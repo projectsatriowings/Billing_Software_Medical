@@ -8926,9 +8926,6 @@ export function App() {
         onNavigateRegister={() => {
           navigateTo('register');
         }}
-        onBackToHome={() => {
-          navigateTo('landing');
-        }}
       />
     );
   }

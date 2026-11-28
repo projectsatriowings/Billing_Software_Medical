@@ -1872,7 +1872,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  cursor: pointer;
+  cursor: default;
   user-select: none;
   align-self: flex-start;
 }

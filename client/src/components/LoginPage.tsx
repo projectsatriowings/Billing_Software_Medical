@@ -62,7 +62,6 @@ interface LoginPageProps {
 
 export const LoginPage: React.FC<LoginPageProps> = ({
   onSuccess,
-  onBackToHome,
   onRequirePasswordChange,
 }) => {
   // No demo logins prefilled
@@ -184,9 +183,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   return (
     <div className="rl-page">
       <div className="rl-card">
-        {/* LEFT COLUMN: Warm Cream Sign-In Form */}
+        {/* LEFT COLUMN: Admin Soft Plum Sign-In Form */}
         <div className="rl-left">
-          <div className="rl-brand" onClick={onBackToHome} title="Surya Textiles Billing">
+          <div className="rl-brand" title="A2Z Billing">
             <div className="rl-brand-icon">
               <StoreLogoIcon size={17} />
             </div>
