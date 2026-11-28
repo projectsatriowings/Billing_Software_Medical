@@ -24,27 +24,81 @@ const LockIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
   </svg>
 );
 
-/** Clean architectural illustration tinted in the Admin Deep Plum palette */
+/** 3D extruded architectural illustration tinted in the Admin Deep Plum palette */
 const StoreIllustration: React.FC = () => (
-  <svg className="rl-illustration-svg" viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <polygon points="32,260 32,126 108,104 108,260" fill="#EADFE8" stroke="#49364A" strokeWidth="2.4" strokeLinejoin="round" />
-    <polygon points="108,260 108,68 186,44 186,260" fill="#FFFFFF" stroke="#49364A" strokeWidth="2.4" strokeLinejoin="round" />
-    <polygon points="186,260 186,102 252,126 252,260" fill="#F5EDF4" stroke="#49364A" strokeWidth="2.4" strokeLinejoin="round" />
-    <rect x="252" y="34" width="96" height="226" fill="#FFFFFF" stroke="#49364A" strokeWidth="2.4" />
-    <polygon points="348,260 348,74 396,96 396,260" fill="#E9DFE9" stroke="#49364A" strokeWidth="2.4" strokeLinejoin="round" />
-    <line x1="126" y1="86" x2="126" y2="236" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
-    <line x1="146" y1="80" x2="146" y2="236" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
-    <line x1="166" y1="74" x2="166" y2="236" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
-    {[56, 82, 108, 134, 160].map((y) => (
+  <svg className="rl-illustration-svg" viewBox="0 0 460 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="plumFaceLight" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#FFFFFF" />
+        <stop offset="100%" stopColor="#F5EDF4" />
+      </linearGradient>
+      <linearGradient id="plumFaceMid" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#F3EBF4" />
+        <stop offset="100%" stopColor="#DFD0E2" />
+      </linearGradient>
+      <linearGradient id="plumSide" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#866E88" />
+        <stop offset="100%" stopColor="#49364A" />
+      </linearGradient>
+      <linearGradient id="plumSideSoft" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#C9B7CB" />
+        <stop offset="100%" stopColor="#9B839E" />
+      </linearGradient>
+      <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="rgba(73, 54, 74, 0.22)" />
+        <stop offset="100%" stopColor="rgba(73, 54, 74, 0)" />
+      </radialGradient>
+    </defs>
+
+    {/* 3D Ground Depth Shadow */}
+    <ellipse cx="230" cy="264" rx="205" ry="14" fill="url(#floorShadow)" />
+
+    {/* Left 3D Building */}
+    <polygon points="34,262 34,132 100,112 100,262" fill="url(#plumFaceMid)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="100,262 100,112 118,122 118,262" fill="url(#plumSideSoft)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+
+    {/* Tall Center-Left 3D Building */}
+    <polygon points="112,262 112,72 184,48 184,262" fill="url(#plumFaceLight)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="184,262 184,48 206,62 206,262" fill="url(#plumSide)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <line x1="130" y1="88" x2="130" y2="240" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
+    <line x1="148" y1="82" x2="148" y2="240" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
+    <line x1="166" y1="76" x2="166" y2="240" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
+
+    {/* Center 3D Storefront Block */}
+    <polygon points="196,262 196,118 258,136 258,262" fill="url(#plumFaceMid)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="258,262 258,136 276,144 276,262" fill="url(#plumSideSoft)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+
+    {/* Main Tall 3D Tower */}
+    <polygon points="266,262 266,42 352,42 352,262" fill="url(#plumFaceLight)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="352,262 352,42 378,56 378,262" fill="url(#plumSide)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    {[62, 88, 114, 140, 166].map((y) => (
       <g key={y}>
-        <line x1="274" y1={y} x2="274" y2={y + 12} stroke="#49364A" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="298" y1={y} x2="298" y2={y + 12} stroke="#49364A" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="322" y1={y} x2="322" y2={y + 12} stroke="#49364A" strokeWidth="2.2" strokeLinecap="round" />
+        <rect x="282" y={y} width="10" height="14" rx="2" fill="#EADFE8" stroke="#49364A" strokeWidth="1.6" />
+        <rect x="304" y={y} width="10" height="14" rx="2" fill="#EADFE8" stroke="#49364A" strokeWidth="1.6" />
+        <rect x="326" y={y} width="10" height="14" rx="2" fill="#EADFE8" stroke="#49364A" strokeWidth="1.6" />
       </g>
     ))}
-    <path d="M74 260v-36c-12 0-18-10-18-20 0-10 8-18 18-18 10 0 18 8 18 18 0 10-6 20-18 20z" fill="#E9DFE9" stroke="#49364A" strokeWidth="2.2" />
-    <path d="M222 260v-42c-14 0-21-11-21-22 0-11 9-21 21-21 12 0 21 10 21 21 0 11-7 22-21 22z" fill="#F3EDF3" stroke="#49364A" strokeWidth="2.2" />
-    <path d="M372 260v-32c-11 0-16-9-16-18 0-9 7-16 16-16 9 0 16 7 16 16 0 9-5 18-16 18z" fill="#EADFE8" stroke="#49364A" strokeWidth="2.2" />
+
+    {/* Right 3D Wing */}
+    <polygon points="366,262 366,86 414,104 414,262" fill="url(#plumFaceMid)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="414,262 414,104 430,114 430,262" fill="url(#plumSideSoft)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+
+    {/* 3D Shaded Foliage Trees */}
+    <g>
+      <circle cx="80" cy="212" r="19" fill="#EADFE8" stroke="#49364A" strokeWidth="2.2" />
+      <path d="M80 193a19 19 0 0 1 0 38c6 0 12-8 12-19s-6-19-12-19z" fill="#D5C2D6" />
+      <line x1="80" y1="224" x2="80" y2="262" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+    <g>
+      <circle cx="230" cy="202" r="22" fill="#F5EDF4" stroke="#49364A" strokeWidth="2.2" />
+      <path d="M230 180a22 22 0 0 1 0 44c7 0 14-10 14-22s-7-22-14-22z" fill="#DFD0E2" />
+      <line x1="230" y1="216" x2="230" y2="262" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+    <g>
+      <circle cx="392" cy="218" r="16" fill="#EADFE8" stroke="#49364A" strokeWidth="2.2" />
+      <path d="M392 202a16 16 0 0 1 0 32c5 0 10-7 10-16s-5-16-10-16z" fill="#D5C2D6" />
+      <line x1="392" y1="228" x2="392" y2="262" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
   </svg>
 );
 
