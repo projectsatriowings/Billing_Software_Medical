@@ -360,6 +360,7 @@ export interface Shop {
   ownerEmail?: string | null;
   invoiceProfiles?: import('../../shared/types.ts').InvoiceProfiles;
   logoUrl?: string | null;
+  publicBaseUrl?: string | null;
 }
 
 export interface DemoBusiness {
@@ -3848,15 +3849,6 @@ export const updateJobWork = (id: string, data: Partial<JobWork>) =>
     method: 'PATCH',
     body: JSON.stringify(data),
   });
-
-export const getVariantSalesStockReport = () =>
-  api<{ report: any[] }>(`/api/reports/variants/sales-stock`);
-
-export const getDeadStockReport = (days = 30) =>
-  api<{ report: any[] }>(`/api/reports/variants/dead-stock?days=${days}`);
-
-export const getPendingTailoringReport = () =>
-  api<{ report: any[] }>(`/api/reports/tailoring/pending`);
 
 // ==========================================
 // DAMAGED & DEFECTIVE STOCK & SUPPLIER RETURNS

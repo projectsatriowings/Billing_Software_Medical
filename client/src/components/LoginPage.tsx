@@ -118,6 +118,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onSuccess,
   onRequirePasswordChange,
 }) => {
+  // Sync store_manager module toggle from server for downstream views without showing role tabs
+  useEffect(() => {
+    let active = true;
+    api<{ success: boolean; storeManagerEnabled: boolean }>('/api/auth/features')
+      .then((res) => {
+        if (active && res && typeof res.storeManagerEnabled === 'boolean') {
+          try {
+            localStorage.setItem('feature_store_manager_enabled', String(res.storeManagerEnabled));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // No demo logins prefilled
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
