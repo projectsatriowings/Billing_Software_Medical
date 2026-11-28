@@ -2591,4 +2591,11 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE stock_moves ADD COLUMN IF NOT EXISTS bdate TEXT`,
     ],
   },
+  {
+    version: 93,
+    statements: [
+      `DROP INDEX IF EXISTS variants_unique_combination_idx`,
+      `CREATE INDEX IF NOT EXISTS variants_lookup_idx ON variants (tenant_id, product_id, lower(trim(coalesce(size, ''))), lower(trim(coalesce(colour, ''))))`,
+    ],
+  },
 ];
