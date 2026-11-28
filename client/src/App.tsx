@@ -58,6 +58,7 @@ import {
   triggerBlobDownload,
 } from './api';
 import { BranchProvider } from './contexts/BranchContext';
+import { CartQtyInput } from './components/CartQtyInput';
 import { moneyInWords } from '../../shared/money.ts';
 import { qrSvg } from '../../shared/qr.ts';
 import {
@@ -4598,6 +4599,21 @@ export function App() {
       if (val <= 0) {
         return prev.filter((_, idx) => idx !== cartIdx);
       }
+      if (target.isReturn && val > target.qty) {
+        showToast('Return item quantity cannot be increased beyond original returned amount.', 'warning');
+        return prev;
+      }
+      if (!target.isReturn && !target.isTemporary && val > target.qty) {
+        const avail = target.variant?.stockMilli != null
+          ? target.variant.stockMilli / 1000
+          : getAvailableStockUnits(target.item.id, target.item);
+        if (val > avail) {
+          playAlertTone();
+          showToast(`Insufficient stock. Only ${avail} unit${avail === 1 ? '' : 's'} available.`, 'warning');
+          const clamped = Math.max(target.qty, Math.floor(avail));
+          return prev.map((c, idx) => (idx === cartIdx ? { ...c, qty: clamped } : c));
+        }
+      }
       return prev.map((c, idx) => (idx === cartIdx ? { ...c, qty: val } : c));
     });
   };
@@ -8962,9 +8978,6 @@ export function App() {
         onNavigateRegister={() => {
           navigateTo('register');
         }}
-        onBackToHome={() => {
-          navigateTo('landing');
-        }}
       />
     );
   }
@@ -11763,7 +11776,11 @@ export function App() {
                                           >
                                             -
                                           </button>
-                                          <span className="bento-qty-value mono">{qty}</span>
+                                          <CartQtyInput
+                                            qty={qty}
+                                            onCommitQty={(newQty) => handleDirectCartQtyChange(cartIdx, newQty)}
+                                            onStep={(delta) => updateCartQtyByIndex(cartIdx, delta)}
+                                          />
                                           <button
                                             type="button"
                                             className={`bento-qty-btn ${isMaxStock ? 'disabled' : ''}`}
@@ -11869,11 +11886,6 @@ export function App() {
                               <span className="summary-val mono">{formatRupees(cartTotalMrpMinor)}</span>
                             </div>
                           )}
-
-                          <div className="bento-summary-row">
-                            <span className="summary-label">{isExchangeActive ? 'New Items Taxable Subtotal' : 'Total Taxable Value'}</span>
-                            <span className="summary-val mono">{formatRupees(cartTaxableMinor)}</span>
-                          </div>
 
                           {isExchangeActive && totalExchangeCreditMinor > 0 && (
                             <div className="bento-summary-row" style={{ background: '#f0fdf4', padding: '0.35rem 0.65rem', borderRadius: '6px', border: '1px solid #bbf7d0', margin: '3px 0' }}>

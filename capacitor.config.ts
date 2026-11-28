@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'A2Z Billing',
   webDir: 'client/dist',
   server: {
-    url: process.env.CAPACITOR_SERVER_URL || 'https://billing.atriowings.in',
+    url: process.env.CAPACITOR_SERVER_URL || 'https://textilebilling.atriowings.in',
     cleartext: true,
     androidScheme: 'https',
   },

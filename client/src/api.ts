@@ -360,6 +360,7 @@ export interface Shop {
   ownerEmail?: string | null;
   invoiceProfiles?: import('../../shared/types.ts').InvoiceProfiles;
   logoUrl?: string | null;
+  publicBaseUrl?: string | null;
 }
 
 export interface DemoBusiness {
