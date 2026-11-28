@@ -226,7 +226,7 @@ import { VariantPickerModal } from './components/pos/VariantPickerModal.tsx';
 import { TemporaryProductModal } from './components/pos/TemporaryProductModal.tsx';
 import { TailoringModal } from './components/tailoring/TailoringModal.tsx';
 import { SizeRatioInwardModal } from './components/purchases/SizeRatioInwardModal.tsx';
-import { getItemVariants, saveItemVariants, type ProductVariant, type TailoringOrder } from './api.ts';
+import { getItemVariants, saveItemVariants, type ProductVariant, type ClosedBusinessDate, type TailoringOrder } from './api.ts';
 import { LateSaleModal } from './components/pos/LateSaleModal.tsx';
 import { LateSaleConfirmModal } from './components/pos/LateSaleConfirmModal.tsx';
 import { Capacitor } from '@capacitor/core';
@@ -631,6 +631,28 @@ export const validateIndianPhone = (raw: string): { valid: boolean; normalized: 
   return { valid: false, normalized: null };
 };
 
+export const getPublicBaseUrl = (configuredUrl?: string | null): string => {
+  if (configuredUrl && typeof configuredUrl === 'string' && configuredUrl.trim()) {
+    return configuredUrl.trim().replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location) {
+    const host = window.location.hostname;
+    const isLocal =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.startsWith('192.168.') ||
+      host.startsWith('10.') ||
+      host.startsWith('172.') ||
+      host.endsWith('.local') ||
+      window.location.protocol === 'file:';
+    if (!isLocal && host.includes('.')) {
+      return window.location.origin.replace(/\/+$/, '');
+    }
+  }
+  // Default live production domain for public bill viewing
+  return 'https://textilebilling.atriowings.in';
+};
+
 export const buildWhatsAppMessage = (opts: {
   shopName: string;
   number: string;
@@ -639,9 +661,11 @@ export const buildWhatsAppMessage = (opts: {
   shareToken?: string;
   lang: 'en' | 'hi' | 'ta';
   includeLink?: boolean;
+  publicBaseUrl?: string;
 }): string => {
+  const base = getPublicBaseUrl(opts.publicBaseUrl);
   const url = opts.includeLink && opts.shareToken
-    ? `${window.location.origin}/b/${opts.shareToken}`
+    ? `${base}/b/${opts.shareToken}`
     : '';
 
   let msg = billMessage({
@@ -778,7 +802,7 @@ export function App() {
         }
         return 'pos';
       }
-      if (savedTab) {
+      if (savedTab && savedTab !== 'textile-reports') {
         return savedTab as any;
       }
     } catch { }
@@ -1456,6 +1480,9 @@ export function App() {
         .then((res) => {
           if (active && res?.access) {
             setModuleAccessConfig(res.access);
+            if (res.access.owner?.store_manager !== undefined) {
+              localStorage.setItem('feature_store_manager_enabled', String(Boolean(res.access.owner.store_manager)));
+            }
           }
         })
         .catch((err) => {
@@ -1466,6 +1493,12 @@ export function App() {
       active = false;
     };
   }, [user]);
+
+  useEffect(() => {
+    if (moduleAccessConfig?.owner?.store_manager !== undefined) {
+      localStorage.setItem('feature_store_manager_enabled', String(Boolean(moduleAccessConfig.owner.store_manager)));
+    }
+  }, [moduleAccessConfig]);
 
   const [selectedBranchScope, setSelectedBranchScope] = useState<string>(() => {
     if (user && user.role !== 'owner' && String(user.role).toUpperCase() !== 'SUPER_ADMIN') {
@@ -1862,6 +1895,7 @@ export function App() {
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
   const [showCustomerPickerModal, setShowCustomerPickerModal] = useState(false);
   const [redeemPoints, setRedeemPoints] = useState(false);
+  const [customFinalRupees, setCustomFinalRupees] = useState<string>('');
   const [appliedDiscountPercent, setAppliedDiscountPercent] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('pos_draft_discount');
@@ -2529,6 +2563,7 @@ export function App() {
   const [isHsnSearching, setIsHsnSearching] = useState(false);
   const [showHsnDropdown, setShowHsnDropdown] = useState(false);
   const [selectedHsnDesc, setSelectedHsnDesc] = useState('');
+  const userManuallyEnteredHsnRef = useRef(false);
 
   // Master Data: Party Form Modal (Customers & Suppliers, Add & Edit)
   const [showPartyModal, setShowPartyModal] = useState(false);
@@ -5273,7 +5308,16 @@ export function App() {
       return acc;
     }, 0);
   }, [normalCartItems]);
-  const discountMinor = cartOfferDiscountMinor + percentDiscountMinor + pointsDiscountMinor + promoDiscountMinor;
+  const preBillDiscountMinor = Math.max(0, cartTotalMinor - cartOfferDiscountMinor - pointsDiscountMinor - promoDiscountMinor);
+  const hasCustomFinal = customFinalRupees.trim() !== '' && !isNaN(parseFloat(customFinalRupees));
+  const customTargetMinor = hasCustomFinal
+    ? Math.min(preBillDiscountMinor, Math.max(0, Math.round(parseFloat(customFinalRupees)) * 100))
+    : 0;
+  const effectiveBillDiscountMinor = hasCustomFinal
+    ? Math.max(0, preBillDiscountMinor - customTargetMinor)
+    : percentDiscountMinor;
+
+  const discountMinor = cartOfferDiscountMinor + effectiveBillDiscountMinor + pointsDiscountMinor + promoDiscountMinor;
 
   // Amount payable on new items after discounts
   const newItemsPayableMinor = Math.max(0, cartTotalMinor - discountMinor);
@@ -5289,10 +5333,13 @@ export function App() {
     ? Math.max(0, totalExchangeCreditMinor - newItemsPayableMinor)
     : 0;
 
-  // Final amount to tender / collect at POS terminal
-  const finalPayableMinor = isExchangeActive
+  // Final amount to tender / collect at POS terminal (rounded to whole rupee: <=.50 down, >=.51 up)
+  const rawPayableMinor = isExchangeActive
     ? exchangeCustomerPayableMinor
     : Math.max(0, cartTotalMinor - discountMinor);
+  const absPayable = Math.abs(rawPayableMinor);
+  const roundedPayableAbs = ((absPayable % 100) > 50 ? Math.floor(absPayable / 100) + 1 : Math.floor(absPayable / 100)) * 100;
+  const finalPayableMinor = rawPayableMinor < 0 ? -roundedPayableAbs : roundedPayableAbs;
 
   // Net Loyalty Points on Exchange / Bill:
   const netLoyaltyPointsToEarn = useMemo(() => {
@@ -6716,7 +6763,7 @@ export function App() {
           counterId: checkoutCounterId || selectedCounterId || undefined,
           branchId: activeBranch?.id || user?.branchId || undefined,
           billDiscountMinor: cartTotalMinor > 0
-            ? Math.round(((percentDiscountMinor + pointsDiscountMinor + (promoEvalResult?.billDiscountMinor || 0)) * cartTaxableMinor) / cartTotalMinor)
+            ? Math.round(((effectiveBillDiscountMinor + pointsDiscountMinor + (promoEvalResult?.billDiscountMinor || 0)) * cartTaxableMinor) / cartTotalMinor)
             : 0,
           appliedPromotions: promoEvalResult?.appliedPromotions || [],
           promotionDiscountMinor: promoDiscountMinor,
@@ -6743,6 +6790,7 @@ export function App() {
       }
       const itemsInBillCount = cart.reduce((acc, c) => acc + c.qty, 0);
       setCart([]);
+      setCustomFinalRupees('');
       setCashReceived('');
       setActiveQrAttempt(null);
       setUpiManualRef('');
@@ -7283,6 +7331,7 @@ export function App() {
         shareToken: checkoutSuccess.shareToken,
         lang: successLang,
         includeLink: true,
+        publicBaseUrl: shop?.publicBaseUrl || (shop as any)?.public_base_url,
       });
 
       // 3. Share flow: Electron Windows EXE vs Direct Browser WhatsApp
@@ -7382,6 +7431,7 @@ export function App() {
         shareToken: resendInvoice.shareToken,
         lang: resendLang,
         includeLink: true,
+        publicBaseUrl: shop?.publicBaseUrl || (shop as any)?.public_base_url,
       });
 
       const link = whatsappLink(check.normalized, msg);
@@ -7516,6 +7566,7 @@ export function App() {
     setHsnSearchResults([]);
     setSelectedHsnDesc('');
     setShowHsnDropdown(false);
+    userManuallyEnteredHsnRef.current = false;
     setShowItemModal(true);
   };
 
@@ -7557,28 +7608,39 @@ export function App() {
     setHsnSearchResults([]);
     setSelectedHsnDesc('');
     setShowHsnDropdown(false);
+    userManuallyEnteredHsnRef.current = true;
+    if (item.hsn) {
+      searchHsnSac(item.hsn, 1).then((res) => {
+        if (res?.results?.[0]?.desc) {
+          setSelectedHsnDesc(res.results[0].desc);
+        }
+      }).catch(() => {});
+    }
     setShowItemModal(true);
   };
 
-  // Auto-suggest HSN codes when typing Product Name or Category in Item Modal (only if HSN not yet selected)
+  // Auto-suggest and pre-fill HSN codes when typing Product Name or Category in Item Modal
   useEffect(() => {
-    if (!showItemModal || !itemFormName.trim() || itemFormHsn.trim()) {
+    if (!showItemModal || !itemFormName.trim()) {
       setHsnSuggestions([]);
       return;
     }
     const timer = setTimeout(async () => {
       try {
         const res = await suggestHsnForProduct(itemFormName, itemFormCategory);
-        // Only set if user hasn't selected an HSN in the meantime
-        if (!itemFormHsn.trim()) {
-          setHsnSuggestions(res.suggestions || []);
+        const sugs = res?.suggestions || [];
+        setHsnSuggestions(sugs);
+        // Automated pre-fill: If adding a new item and user hasn't typed an explicit custom HSN
+        if (!editingItem && !userManuallyEnteredHsnRef.current && sugs.length > 0) {
+          setItemFormHsn(sugs[0].code);
+          setSelectedHsnDesc(sugs[0].desc);
         }
       } catch (err) {
         console.warn('Failed to fetch HSN suggestions', err);
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [itemFormName, itemFormCategory, showItemModal, itemFormHsn]);
+  }, [itemFormName, itemFormCategory, showItemModal, editingItem]);
 
   // Live search when typing inside HSN / SAC field
   useEffect(() => {
@@ -8052,8 +8114,9 @@ export function App() {
     setReceiptSuccessPhoneError('');
     setReceiptSuccessSendState('sending');
 
+    const receiptBase = getPublicBaseUrl(shop?.publicBaseUrl || (shop as any)?.public_base_url);
     const receiptLink = (shop?.whatsappIncludeLink !== false && receiptSuccessPayment.shareToken)
-      ? `${window.location.origin}/r/${receiptSuccessPayment.shareToken}`
+      ? `${receiptBase}/r/${receiptSuccessPayment.shareToken}`
       : undefined;
 
     const msg = receiptMessage({
@@ -8569,9 +8632,10 @@ export function App() {
     setCnWhatsAppPhoneError('');
 
     try {
+      const cnBase = getPublicBaseUrl(shop?.publicBaseUrl || (shop as any)?.public_base_url);
       const publicLink =
         shop?.whatsappIncludeLink && creditNoteWhatsAppTarget.shareToken
-          ? `${window.location.origin}/c/${creditNoteWhatsAppTarget.shareToken}`
+          ? `${cnBase}/c/${creditNoteWhatsAppTarget.shareToken}`
           : undefined;
 
       const msg = creditNoteMessage({
@@ -11227,6 +11291,7 @@ export function App() {
                                   setCustomerSearch('');
                                   setQuickCustomerName('');
                                   setAppliedDiscountPercent(0);
+                                  setCustomFinalRupees('');
                                   setCashReceived('');
                                   setActiveQrAttempt(null);
                                   setUpiManualRef('');
@@ -11621,7 +11686,7 @@ export function App() {
                                                 Save {formatRupees(lineSavings)}
                                               </span>
                                             )}
-                                            {item.offerPercentage && item.offerPercentage > 0 && (
+                                            {item.offerPercentage != null && item.offerPercentage > 0 && (
                                               <span
                                                 className="bento-cart-savings-tag bento-cart-offer-tag"
                                                 style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #86efac', fontWeight: 750 }}
@@ -11825,13 +11890,14 @@ export function App() {
                             <span className="summary-label">Bill Discount</span>
                             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
                               {[0, 5, 10, 15, 20].map((pct) => {
-                                const isActive = appliedDiscountPercent === pct;
+                                const isActive = !hasCustomFinal && appliedDiscountPercent === pct;
                                 return (
                                   <button
                                     key={pct}
                                     type="button"
                                     disabled={cart.length === 0 && pct > 0}
                                     onClick={() => {
+                                      setCustomFinalRupees('');
                                       const next = isActive && pct > 0 ? 0 : pct;
                                       setAppliedDiscountPercent(next);
                                       showToast(next > 0 ? `${next}% bill discount applied!` : 'Discount cleared');
@@ -11872,13 +11938,72 @@ export function App() {
                               >
                                 More…
                               </button>
+                              {cart.length > 0 && !isExchangeActive && (
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginLeft: '0.2rem' }}>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    placeholder="Collect ₹"
+                                    value={customFinalRupees}
+                                    onChange={(e) => {
+                                      setCustomFinalRupees(e.target.value);
+                                    }}
+                                    title="Enter exact rounded final bill amount to collect (e.g. 250 or 240)"
+                                    style={{
+                                      width: '82px',
+                                      padding: '0.2rem 0.45rem',
+                                      borderRadius: '7px',
+                                      border: hasCustomFinal ? '1.5px solid #16a34a' : '1px solid #cbd5e1',
+                                      background: hasCustomFinal ? '#f0fdf4' : '#ffffff',
+                                      fontSize: '0.76rem',
+                                      fontWeight: 700,
+                                      color: '#0f172a',
+                                      textAlign: 'right',
+                                    }}
+                                  />
+                                  {(() => {
+                                    const curRs = Math.round(finalPayableMinor / 100);
+                                    if (curRs <= 0 || curRs % 10 === 0) return null;
+                                    const down10 = Math.floor(curRs / 10) * 10;
+                                    const up10 = Math.ceil(curRs / 10) * 10;
+                                    const maxRs = Math.floor(preBillDiscountMinor / 100);
+                                    const chips = [down10, up10].filter((v) => v > 0 && v <= maxRs && v !== curRs);
+                                    return chips.map((v) => (
+                                      <button
+                                        key={v}
+                                        type="button"
+                                        onClick={() => {
+                                          setCustomFinalRupees(String(v));
+                                          showToast(`Final bill adjusted to ₹${v}`);
+                                        }}
+                                        style={{
+                                          padding: '0.2rem 0.45rem',
+                                          borderRadius: '7px',
+                                          fontSize: '0.73rem',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                          border: '1px solid #bbf7d0',
+                                          background: '#f0fdf4',
+                                          color: '#166534',
+                                        }}
+                                        title={`Round final bill to ₹${v}`}
+                                      >
+                                        ₹{v}
+                                      </button>
+                                    ));
+                                  })()}
+                                </div>
+                              )}
                             </div>
                           </div>
 
-                          {appliedDiscountPercent > 0 && (
+                          {effectiveBillDiscountMinor > 0 && (
                             <div className="bento-summary-row discount-row">
-                              <span className="summary-label">Bill Discount ({appliedDiscountPercent}%)</span>
-                              <span className="summary-val mono text-success">-{formatRupees(percentDiscountMinor)}</span>
+                              <span className="summary-label">
+                                {hasCustomFinal ? 'Bill Discount (Custom)' : `Bill Discount (${appliedDiscountPercent}%)`}
+                              </span>
+                              <span className="summary-val mono text-success">-{formatRupees(effectiveBillDiscountMinor)}</span>
                             </div>
                           )}
 
@@ -16092,9 +16217,17 @@ export function App() {
               (() => {
                 const roleUpper = String(user?.role || '').toUpperCase();
                 if (roleUpper === 'OWNER' || roleUpper === 'SUPER_ADMIN') {
-                  return <UserManagementView key={`users-${selectedBranchScope}`} />;
+                  return <UserManagementView key={`users-${selectedBranchScope}`} isStoreManagerEnabled={isModuleVisible('store_manager')} />;
                 }
                 if (roleUpper === 'MANAGER' || roleUpper === 'STORE_MANAGER') {
+                  if (!isModuleVisible('store_manager')) {
+                    return (
+                      <div style={{ padding: '60px 24px', textAlign: 'center', color: '#5F5B76' }}>
+                        <p style={{ fontSize: '16px', fontWeight: 600 }}>Store Manager module is currently disabled.</p>
+                        <p style={{ fontSize: '13px', color: '#8C88A2', marginTop: '8px' }}>Please contact your Super Admin to enable the Store Manager role in Developer settings.</p>
+                      </div>
+                    );
+                  }
                   return <BranchUserManagementView key={`users-${selectedBranchScope}`} user={user} />;
                 }
                 return (
@@ -20414,54 +20547,62 @@ export function App() {
                           onChange={(e) => setItemFormName(e.target.value)}
                           placeholder="e.g. Paracetamol 650mg / Basmati Rice 1kg"
                         />
-                        {!itemFormHsn && hsnSuggestions.length > 0 && (
-                          <div style={{ marginTop: '0.45rem', padding: '0.45rem 0.65rem', background: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.25)', borderRadius: '6px' }}>
-                            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#38bdf8', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="2.2">
-                                  <circle cx="12" cy="12" r="10" />
-                                  <line x1="12" y1="16" x2="12" y2="12" />
+                        {hsnSuggestions.length > 0 && (
+                          <div style={{ marginTop: '0.45rem', padding: '0.5rem 0.75rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px' }}>
+                            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#15803d', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2.5">
+                                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                  <polyline points="22 4 12 14.01 9 11.01" />
                                 </svg>
-                                <span>Suggested HSN for "${itemFormName}":</span>
+                                <span>Suggested HSN for &quot;{itemFormName}&quot; (Selectable):</span>
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setHsnSuggestions([])}
                                 style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0 }}
+                                title="Dismiss suggestions"
                               >
                                 ✕
                               </button>
                             </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
-                              {hsnSuggestions.map((sug) => (
-                                <button
-                                  key={sug.code}
-                                  type="button"
-                                  onClick={() => {
-                                    setItemFormHsn(sug.code);
-                                    setSelectedHsnDesc(sug.desc);
-                                    setShowHsnDropdown(false);
-                                    setHsnSuggestions([]);
-                                  }}
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.3rem',
-                                    padding: '0.2rem 0.5rem',
-                                    borderRadius: '4px',
-                                    fontSize: '0.74rem',
-                                    cursor: 'pointer',
-                                    border: '1px solid #334155',
-                                    background: 'rgba(30, 41, 59, 0.95)',
-                                    color: '#e2e8f0',
-                                  }}
-                                >
-                                  <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#38bdf8' }}>{sug.code}</span>
-                                  <span style={{ color: '#cbd5e1', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {sug.desc}
-                                  </span>
-                                </button>
-                              ))}
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                              {hsnSuggestions.map((sug) => {
+                                const isSelected = itemFormHsn === sug.code;
+                                return (
+                                  <button
+                                    key={sug.code}
+                                    type="button"
+                                    onClick={() => {
+                                      setItemFormHsn(sug.code);
+                                      setSelectedHsnDesc(sug.desc);
+                                      setShowHsnDropdown(false);
+                                      userManuallyEnteredHsnRef.current = true;
+                                    }}
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.35rem',
+                                      padding: '0.25rem 0.65rem',
+                                      borderRadius: '6px',
+                                      fontSize: '0.75rem',
+                                      cursor: 'pointer',
+                                      border: isSelected ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
+                                      background: isSelected ? '#e0f2fe' : '#ffffff',
+                                      color: isSelected ? '#0369a1' : '#334155',
+                                      fontWeight: isSelected ? 750 : 500,
+                                      boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                                    }}
+                                  >
+                                    <span style={{ fontWeight: 800, fontFamily: 'monospace', color: isSelected ? '#0284c7' : '#0f766e' }}>
+                                      {isSelected ? `✓ ${sug.code}` : sug.code}
+                                    </span>
+                                    <span style={{ maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                      {sug.desc}
+                                    </span>
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
                         )}
@@ -20517,6 +20658,160 @@ export function App() {
                             placeholder="Scan or enter barcode"
                           />
                         </div>
+                      </div>
+
+                      {/* HSN / SAC Code & GST Directory Search */}
+                      <div className="form-group" style={{ position: 'relative', marginBottom: 0 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                          <label className="form-label" style={{ margin: 0, fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b' }}>
+                            HSN / SAC Code (GST Directory)
+                          </label>
+                          <span style={{ fontSize: '0.72rem', color: isHsnSearching ? '#0284c7' : '#64748b', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
+                            {isHsnSearching ? '🔍 Searching 21,000+ codes...' : 'Government HSN/SAC Directory'}
+                          </span>
+                        </div>
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={itemFormHsn}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setItemFormHsn(val);
+                              userManuallyEnteredHsnRef.current = true;
+                              setShowHsnDropdown(true);
+                              if (!val.trim()) setSelectedHsnDesc('');
+                            }}
+                            onFocus={() => {
+                              if (hsnSearchResults.length > 0) setShowHsnDropdown(true);
+                            }}
+                            placeholder="Type HSN code (e.g. 6205) or item name (e.g. shirt, saree, cotton)"
+                            autoComplete="off"
+                            style={{ paddingRight: itemFormHsn ? '2rem' : undefined }}
+                          />
+                          {itemFormHsn && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setItemFormHsn('');
+                                setSelectedHsnDesc('');
+                                setShowHsnDropdown(false);
+                                userManuallyEnteredHsnRef.current = true;
+                              }}
+                              style={{
+                                position: 'absolute',
+                                right: '8px',
+                                background: 'none',
+                                border: 'none',
+                                color: '#94a3b8',
+                                cursor: 'pointer',
+                                fontSize: '0.85rem',
+                                padding: '2px 4px',
+                              }}
+                              title="Clear HSN"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Selected HSN verified badge */}
+                        {selectedHsnDesc && (
+                          <div style={{ marginTop: '0.35rem', fontSize: '0.73rem', color: '#0369a1', background: '#f0f9ff', border: '1px solid #bae6fd', padding: '0.3rem 0.55rem', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            <span style={{ fontWeight: 800, fontFamily: 'monospace' }}>✓ HSN {itemFormHsn}:</span>
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#0c4a6e' }}>{selectedHsnDesc}</span>
+                          </div>
+                        )}
+
+                        {/* Search Dropdown */}
+                        {showHsnDropdown && hsnSearchResults.length > 0 && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '100%',
+                              left: 0,
+                              right: 0,
+                              maxHeight: '220px',
+                              overflowY: 'auto',
+                              background: '#ffffff',
+                              border: '1.5px solid #0284c7',
+                              borderRadius: '8px',
+                              boxShadow: '0 12px 30px rgba(0, 0, 0, 0.15)',
+                              zIndex: 1050,
+                              marginTop: '4px',
+                            }}
+                          >
+                            <div
+                              style={{
+                                padding: '0.35rem 0.65rem',
+                                fontSize: '0.72rem',
+                                color: '#475569',
+                                borderBottom: '1px solid #e2e8f0',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                background: '#f8fafc',
+                                fontWeight: 600,
+                              }}
+                            >
+                              <span>Matches found ({hsnSearchResults.length})</span>
+                              <button
+                                type="button"
+                                onClick={() => setShowHsnDropdown(false)}
+                                style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
+                              >
+                                ✕ Close
+                              </button>
+                            </div>
+                            {hsnSearchResults.map((item) => {
+                              const isCur = itemFormHsn === item.code;
+                              return (
+                                <div
+                                  key={item.code}
+                                  onClick={() => {
+                                    setItemFormHsn(item.code);
+                                    setSelectedHsnDesc(item.desc);
+                                    setShowHsnDropdown(false);
+                                    userManuallyEnteredHsnRef.current = true;
+                                  }}
+                                  style={{
+                                    padding: '0.45rem 0.65rem',
+                                    borderBottom: '1px solid #f1f5f9',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '0.15rem',
+                                    background: isCur ? '#e0f2fe' : '#ffffff',
+                                    textAlign: 'left',
+                                  }}
+                                  onMouseEnter={(e) => { if (!isCur) e.currentTarget.style.background = '#f8fafc'; }}
+                                  onMouseLeave={(e) => { if (!isCur) e.currentTarget.style.background = isCur ? '#e0f2fe' : '#ffffff'; }}
+                                >
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <span style={{ fontWeight: 800, color: '#0284c7', fontFamily: 'monospace', fontSize: '0.85rem' }}>
+                                      {item.code}
+                                    </span>
+                                    <span
+                                      style={{
+                                        fontSize: '0.65rem',
+                                        padding: '1px 5px',
+                                        borderRadius: '4px',
+                                        background: item.type === 'SAC' ? '#e0e7ff' : '#f1f5f9',
+                                        color: item.type === 'SAC' ? '#4338ca' : '#475569',
+                                        fontWeight: 600,
+                                      }}
+                                    >
+                                      {item.type}
+                                    </span>
+                                  </div>
+                                  <div style={{ fontSize: '0.73rem', color: '#475569', lineHeight: 1.3 }}>
+                                    {item.desc}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
 
                       {/* Item Configuration: Simple vs Variant Matrix */}

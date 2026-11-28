@@ -131,17 +131,47 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onRequirePasswordChange,
 }) => {
   const detectInitialRole = (): 'super_admin' | 'store_manager' | 'cashier' => {
-    if (initialRole) return initialRole;
+    const isSmDisabled = typeof window !== 'undefined' && localStorage.getItem('feature_store_manager_enabled') === 'false';
+    if (initialRole) {
+      if (initialRole === 'store_manager' && isSmDisabled) return 'super_admin';
+      return initialRole as any;
+    }
     try {
       const hash = (typeof window !== 'undefined' ? window.location.hash : '').toLowerCase();
       const search = (typeof window !== 'undefined' ? window.location.search : '').toLowerCase();
       if (hash.includes('cashier') || search.includes('cashier')) return 'cashier';
-      if (hash.includes('manager') || search.includes('manager')) return 'store_manager';
+      if (!isSmDisabled && (hash.includes('manager') || search.includes('manager'))) return 'store_manager';
     } catch { }
     return 'super_admin';
   };
 
   const [selectedRole, setSelectedRole] = useState<'super_admin' | 'store_manager' | 'cashier'>(detectInitialRole);
+  const [isStoreManagerEnabled, setIsStoreManagerEnabled] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('feature_store_manager_enabled');
+      if (stored !== null) return stored === 'true';
+    }
+    return true;
+  });
+
+  useEffect(() => {
+    let active = true;
+    api<{ success: boolean; storeManagerEnabled: boolean }>('/api/auth/features')
+      .then((res) => {
+        if (active && res && typeof res.storeManagerEnabled === 'boolean') {
+          setIsStoreManagerEnabled(res.storeManagerEnabled);
+          localStorage.setItem('feature_store_manager_enabled', String(res.storeManagerEnabled));
+          if (!res.storeManagerEnabled && selectedRole === 'store_manager') {
+            setSelectedRole('super_admin');
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [selectedRole]);
+
   // No demo logins prefilled
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -325,24 +355,26 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
             {/* Role Radio Selector: Admin | Manager | Cashier */}
             <div className="rl-role-radios" role="radiogroup" aria-label="Select Login Role">
-              {(['super_admin', 'store_manager', 'cashier'] as const).map((r) => {
-                const active = selectedRole === r;
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`rl-radio-opt ${active ? 'active' : ''}`}
-                    onClick={() => handleRoleChange(r)}
-                  >
-                    <span className="rl-radio-dot">
-                      <span className="rl-radio-dot-inner" />
-                    </span>
-                    <span>{roleConfig[r].radioLabel}</span>
-                  </button>
-                );
-              })}
+              {(['super_admin', 'store_manager', 'cashier'] as const)
+                .filter((r) => r !== 'store_manager' || isStoreManagerEnabled)
+                .map((r) => {
+                  const active = selectedRole === r;
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={`rl-radio-opt ${active ? 'active' : ''}`}
+                      onClick={() => handleRoleChange(r)}
+                    >
+                      <span className="rl-radio-dot">
+                        <span className="rl-radio-dot-inner" />
+                      </span>
+                      <span>{roleConfig[r].radioLabel}</span>
+                    </button>
+                  );
+                })}
             </div>
 
             {error && (
