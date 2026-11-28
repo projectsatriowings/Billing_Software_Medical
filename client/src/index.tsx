@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { MobileScanner } from './components/MobileScanner';
 import { CustomerDisplay } from './components/CustomerDisplay';
+import { initGlobalKeyboardNavigation } from './utils/keyboardNavigation';
 import './index.css';
 import './components/inventory/PurchaseBentoModal.css';
 import './components/inventory/StockTransfer.css';
@@ -217,6 +218,9 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
     return this.props.children;
   }
 }
+
+// Initialize universal keyboard navigation (Enter / Shift+Enter field & table column navigation)
+initGlobalKeyboardNavigation();
 
 const container = document.getElementById('root');
 if (container) {

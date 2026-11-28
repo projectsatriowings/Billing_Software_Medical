@@ -281,6 +281,63 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
     }
   }, [branchCountersList, occupiedList, selectedCode]);
 
+  // Keyboard navigation for SelectCounterModal (Arrow keys, Enter, Space, Escape)
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (canClose) onClose();
+        return;
+      }
+
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const available = branchCountersList.filter(c => !getOccupantForCounter(c));
+        if (available.length > 0) {
+          const curIdx = available.findIndex(c => c.code === selectedCode);
+          const nextIdx = curIdx < available.length - 1 ? curIdx + 1 : 0;
+          const nextCode = available[nextIdx].code;
+          setSelectedCode(nextCode);
+          const cardEl = document.getElementById(`counter-card-${nextCode}`);
+          cardEl?.focus();
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const available = branchCountersList.filter(c => !getOccupantForCounter(c));
+        if (available.length > 0) {
+          const curIdx = available.findIndex(c => c.code === selectedCode);
+          const prevIdx = curIdx > 0 ? curIdx - 1 : available.length - 1;
+          const prevCode = available[prevIdx].code;
+          setSelectedCode(prevCode);
+          const cardEl = document.getElementById(`counter-card-${prevCode}`);
+          cardEl?.focus();
+        }
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        const activeEl = document.activeElement as HTMLElement | null;
+        if (activeEl?.tagName === 'BUTTON') {
+          return; // Let native button click trigger
+        }
+        e.preventDefault();
+        if (isLocked) {
+          onClose();
+        } else {
+          handleConfirm();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, selectedCode, branchCountersList, isLocked, canClose, occupiedList]);
+
   if (!isOpen) return null;
 
   const currentSelectedObj = branchCountersList.find(c => c.code === selectedCode);
@@ -799,6 +856,10 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
               return (
                 <div
                   key={c.code}
+                  id={`counter-card-${c.code}`}
+                  tabIndex={isLockedCard || isOccupied ? -1 : 0}
+                  role="button"
+                  aria-pressed={isCardActive}
                   className={`select-counter-card ${isCardActive && !isOccupied ? 'select-counter-card-active' : ''} ${isOccupied || isLockedCard ? 'select-counter-card-occupied' : ''}`}
                   onClick={() => {
                     if (isLocked) {
@@ -811,6 +872,16 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                       setError(`Billing station "${c.name}" (${c.code}) is currently occupied by ${occupant!.userName}. Please choose an available counter.`);
                     } else {
                       handleSelect(c.code);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      if (isLocked) {
+                        onClose();
+                      } else if (!isOccupied) {
+                        handleSelect(c.code);
+                      }
                     }
                   }}
                   title={
