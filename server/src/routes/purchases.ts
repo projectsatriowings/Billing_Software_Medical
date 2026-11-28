@@ -50,7 +50,13 @@ function formatPurchase(r: any, lines: any[] = [], payments: any[] = []) {
     cgstMinor: Number(r.cgstMinor ?? r.cgst_minor ?? 0),
     sgstMinor: Number(r.sgstMinor ?? r.sgst_minor ?? 0),
     igstMinor: Number(r.igstMinor ?? r.igst_minor ?? 0),
-    itcMinor: Number(r.itcMinor ?? r.itc_minor ?? ((r.cgstMinor ?? r.cgst_minor ?? 0) + (r.sgstMinor ?? r.sgst_minor ?? 0) + (r.igstMinor ?? r.igst_minor ?? 0))),
+    itcMinor: Number(
+      (r.itcMinor !== undefined && r.itcMinor !== null && Number(r.itcMinor) > 0)
+        ? r.itcMinor
+        : (r.itc_minor !== undefined && r.itc_minor !== null && Number(r.itc_minor) > 0)
+          ? r.itc_minor
+          : (Number(r.taxMinor ?? r.tax_minor ?? 0) || ((Number(r.cgstMinor ?? r.cgst_minor ?? 0)) + (Number(r.sgstMinor ?? r.sgst_minor ?? 0)) + (Number(r.igstMinor ?? r.igst_minor ?? 0))))
+    ),
     otherChargesLabel: r.otherChargesLabel ?? r.other_charges_label ?? null,
     otherChargesMinor: Number(r.otherChargesMinor ?? r.other_charges_minor ?? 0),
     otherChargesGstMinor: Number(r.otherChargesGstMinor ?? r.other_charges_gst_minor ?? 0),
@@ -1019,7 +1025,11 @@ export function registerPurchases(r: Router) {
       cgstMinor: Number(purchase.cgst_minor ?? 0),
       sgstMinor: Number(purchase.sgst_minor ?? 0),
       igstMinor: Number(purchase.igst_minor ?? 0),
-      itcMinor: Number(purchase.itc_minor ?? (Number(purchase.cgst_minor ?? 0) + Number(purchase.sgst_minor ?? 0) + Number(purchase.igst_minor ?? 0))),
+      itcMinor: Number(
+        (purchase.itc_minor && Number(purchase.itc_minor) > 0)
+          ? purchase.itc_minor
+          : (Number(purchase.tax_minor || 0) || (Number(purchase.cgst_minor || 0) + Number(purchase.sgst_minor || 0) + Number(purchase.igst_minor || 0)))
+      ),
       otherChargesLabel: purchase.other_charges_label,
       otherChargesMinor: Number(purchase.other_charges_minor ?? 0),
       otherChargesGstMinor: Number(purchase.other_charges_gst_minor ?? 0),

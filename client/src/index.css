@@ -47821,3 +47821,59 @@ tbody tr:hover td.col-sticky-invoice {
     display: none !important;
   }
 }
+
+/* ── Bulk Import Modal Toolbar Pill Inputs ── */
+.bulk-toolbar-pill {
+  transition: all 0.15s ease;
+}
+
+.bulk-toolbar-pill:hover {
+  border-color: #94a3b8 !important;
+}
+
+#bulk-supplier-inv-container:focus-within,
+#bulk-gst-amount-container:focus-within {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25) !important;
+  background-color: #f0f9ff !important;
+}
+
+.bulk-pill-input,
+#bulk-supplier-inv-input,
+#bulk-gst-amount-input {
+  border: 0 !important;
+  border-style: none !important;
+  outline: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: textfield !important;
+  appearance: none !important;
+  margin: 0 !important;
+  padding: 0 4px !important;
+  line-height: normal !important;
+}
+
+.bulk-pill-input:focus,
+#bulk-supplier-inv-input:focus,
+#bulk-gst-amount-input:focus {
+  border: 0 !important;
+  border-style: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.bulk-pill-input::-webkit-outer-spin-button,
+.bulk-pill-input::-webkit-inner-spin-button,
+#bulk-gst-amount-input::-webkit-outer-spin-button,
+#bulk-gst-amount-input::-webkit-inner-spin-button,
+#bulk-global-reorder-input::-webkit-outer-spin-button,
+#bulk-global-reorder-input::-webkit-inner-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+  display: none !important;
+}
+

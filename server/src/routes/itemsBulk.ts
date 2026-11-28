@@ -99,7 +99,11 @@ function validateRow(raw: Record<string, unknown>, rowIndex: number): { errors: 
   const costRaw = toNum(raw.costMinor);
   if (costRaw !== null && costRaw < 0) errors.push('Cost price cannot be negative');
 
-  const openingQtyRaw = toNum(raw.openingQtyMilli ?? raw.openingStockMilli);
+  let openingQtyRaw = toNum(raw.openingQtyMilli ?? raw.openingStockMilli);
+  if (openingQtyRaw === null && (raw.openingStock !== undefined || raw.incomingStock !== undefined)) {
+    const parsedUnits = toNum(raw.openingStock ?? raw.incomingStock);
+    if (parsedUnits !== null) openingQtyRaw = Math.round(parsedUnits * 1000);
+  }
   if (openingQtyRaw !== null && openingQtyRaw < 0) errors.push('Stock quantity cannot be negative');
 
   const reorderRaw = toNum(raw.reorderMilli ?? raw.reorderLevel);
@@ -236,42 +240,41 @@ function validateRow(raw: Record<string, unknown>, rowIndex: number): { errors: 
   };
 }
 
+async function batchInsert(
+  q: any,
+  table: string,
+  columns: string[],
+  rows: unknown[][],
+  chunkSize = 100,
+) {
+  if (rows.length === 0) return;
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    const chunk = rows.slice(i, i + chunkSize);
+    const rowPlaceholder = `(${columns.map(() => '?').join(', ')})`;
+    const placeholders = chunk.map(() => rowPlaceholder).join(', ');
+    const params: unknown[] = [];
+    for (const r of chunk) {
+      for (const val of r) {
+        params.push(val);
+      }
+    }
+    await q.exec(
+      `INSERT INTO ${table} (${columns.join(', ')}) VALUES ${placeholders}`,
+      params,
+    );
+  }
+}
+
 export function registerItemsBulk(r: Router) {
   /**
    * POST /api/items/bulk-import
    *
-   * Body: {
-   *   importBatchId?: string,
-   *   rows: BulkImportRow[]
-   * }
-   * Returns: { importId, totalRows, created, restocked, skipped: results.filter((r) => r.status === 'skipped').length, results: RowResult[] }
-   *
-   * Each row is processed inside a single shared transaction.
-   * New products receive unique SKUs & internal barcodes if not provided.
-   * Restocks add incoming quantity to existing stock and reuse existing product IDs & SKUs.
-   * Missing categories are created safely.
+   * Optimized high-throughput bulk import API.
+   * Executes in parallel pre-fetch + single atomic batch write transaction.
    */
   r.post('/api/items/bulk-import', requirePerm('items.write'), async (ctx) => {
     const b = ctx.body ?? {};
     const tenantId = ctx.user!.tenantId;
-    const scope = await resolveBranchScope(ctx);
-    const rawBranch = (typeof b.branchId === 'string' && b.branchId.trim()) ? b.branchId.trim() : scope.branchId;
-    let branchId = scope.branchId;
-    if (rawBranch && rawBranch.toLowerCase() !== 'all') {
-      const br = await ctx.db.one<{ id: string }>(
-        'SELECT id FROM branches WHERE tenant_id = ? AND (id = ? OR UPPER(code) = UPPER(?)) AND deleted_at IS NULL LIMIT 1',
-        [tenantId, rawBranch, rawBranch],
-      );
-      if (br) branchId = br.id;
-    }
-    if (!branchId) {
-      const fallbackBr = await ctx.db.one<{ id: string }>(
-        "SELECT id FROM branches WHERE tenant_id = ? AND deleted_at IS NULL ORDER BY (code = 'MAIN') DESC, created_at ASC LIMIT 1",
-        [tenantId],
-      );
-      branchId = fallbackBr?.id || null;
-    }
-    if (!branchId) throw bad('Branch is required for bulk product import', 'BRANCH_REQUIRED');
 
     if (!Array.isArray(b.rows)) throw bad('rows must be an array', 'VALIDATION', { field: 'rows' });
     if (b.rows.length === 0) throw bad('rows array is empty', 'VALIDATION', { field: 'rows' });
@@ -284,34 +287,17 @@ export function registerItemsBulk(r: Router) {
       : (typeof b.invoiceNumber === 'string' && b.invoiceNumber.trim())
         ? b.invoiceNumber.trim().toUpperCase()
         : null;
-    let supplier: { id: string; name: string; type: string; active: boolean; gstin: string | null } | null = null;
-    if (supplierId) {
-      supplier = (await ctx.db.one<{ id: string; name: string; type: string; active: boolean; gstin: string | null }>(
-        `SELECT id, name, type, active, gstin FROM parties WHERE id = ? AND tenant_id = ? AND type = 'supplier'`,
-        [supplierId, tenantId],
-      )) ?? null;
-      if (!supplier) {
-        throw bad('Selected supplier was not found or is invalid', 'VALIDATION', { field: 'supplierId' });
-      }
-      if (!supplier.active) {
-        throw bad(`Supplier "${supplier.name}" is deactivated. Please select an active supplier.`, 'VALIDATION', { field: 'supplierId' });
-      }
-    }
+    const gstAmountMinor = typeof b.gstAmountMinor === 'number' && !isNaN(b.gstAmountMinor) && b.gstAmountMinor >= 0
+      ? Math.round(b.gstAmountMinor)
+      : (typeof b.gstAmountRupees === 'number' && !isNaN(b.gstAmountRupees) && b.gstAmountRupees >= 0
+        ? Math.round(b.gstAmountRupees * 100)
+        : 0);
 
     // ── Idempotency check ───────────────────────────────────────────────────
     const importBatchId = b.importBatchId ? String(b.importBatchId).trim() : null;
-    if (importBatchId) {
-      const existingImport = await ctx.db.one<{ id: string; status: string }>(
-        `SELECT id, status FROM imports WHERE id = ? AND tenant_id = ? AND status = 'committed'`,
-        [importBatchId, tenantId],
-      );
-      if (existingImport) {
-        throw conflict('This import batch has already been processed and committed.', 'CONFLICT', { importBatchId });
-      }
-    }
     const importId = importBatchId || newId('imp');
 
-    // ── Step 1: Validate all rows up-front ──────────────────────────────────
+    // ── Step 1: Validate all rows up-front (pure CPU, zero DB) ──────────────
     const validRows: ValidatedRow[] = [];
     const results: RowResult[] = [];
 
@@ -329,34 +315,89 @@ export function registerItemsBulk(r: Router) {
       }
     }
 
-    // ── Step 2: Category Resolution & Subcategory Auto-Mapping ──────────────
     const categoryIds = [...new Set(validRows.map((r) => r.categoryId).filter(Boolean))] as string[];
     const categoryNames = [...new Set(validRows.map((r) => r.category).filter(Boolean))] as string[];
-    const catById = new Map<string, { id: string; name: string; active: boolean }>();
-    const catByName = new Map<string, { id: string; name: string; active: boolean }>();
 
-    if (categoryIds.length > 0) {
-      const placeholders = categoryIds.map(() => '?').join(', ');
-      const cats = await ctx.db.query<{ id: string; name: string; active: boolean }>(
-        `SELECT id, name, active FROM categories WHERE tenant_id = ? AND id IN (${placeholders})`,
-        [tenantId, ...categoryIds],
+    // ── Step 2: Parallel Pre-Flight Queries ─────────────────────────────────
+    const scope = await resolveBranchScope(ctx);
+    const rawBranch = (typeof b.branchId === 'string' && b.branchId.trim()) ? b.branchId.trim() : scope.branchId;
+
+    const [brRow, supplierRow, existingImport, shopRow, catsByIdRows, catsByNameRows] = await Promise.all([
+      (rawBranch && rawBranch.toLowerCase() !== 'all')
+        ? ctx.db.one<{ id: string }>(
+            'SELECT id FROM branches WHERE tenant_id = ? AND (id = ? OR UPPER(code) = UPPER(?)) AND deleted_at IS NULL LIMIT 1',
+            [tenantId, rawBranch, rawBranch],
+          )
+        : Promise.resolve(null),
+      supplierId
+        ? ctx.db.one<{ id: string; name: string; type: string; active: boolean; gstin: string | null }>(
+            `SELECT id, name, type, active, gstin FROM parties WHERE id = ? AND tenant_id = ? AND type = 'supplier'`,
+            [supplierId, tenantId],
+          )
+        : Promise.resolve(null),
+      importBatchId
+        ? ctx.db.one<{ id: string; status: string }>(
+            `SELECT id, status FROM imports WHERE id = ? AND tenant_id = ? AND status = 'committed'`,
+            [importBatchId, tenantId],
+          )
+        : Promise.resolve(null),
+      ctx.db.one<{ locations: unknown }>('SELECT locations FROM tenants WHERE id = ?', [tenantId]),
+      categoryIds.length > 0
+        ? ctx.db.query<{ id: string; name: string; active: boolean }>(
+            `SELECT id, name, active FROM categories WHERE tenant_id = ? AND id IN (${categoryIds.map(() => '?').join(', ')})`,
+            [tenantId, ...categoryIds],
+          )
+        : Promise.resolve([]),
+      categoryNames.length > 0
+        ? ctx.db.query<{ id: string; name: string; active: boolean }>(
+            `SELECT id, name, active FROM categories WHERE tenant_id = ? AND lower(name) IN (${categoryNames.map(() => '?').join(', ')})`,
+            [tenantId, ...categoryNames.map((c) => c.toLowerCase())],
+          )
+        : Promise.resolve([]),
+    ]);
+
+    let branchId = brRow?.id || scope.branchId;
+    if (!branchId) {
+      const fallbackBr = await ctx.db.one<{ id: string }>(
+        "SELECT id FROM branches WHERE tenant_id = ? AND deleted_at IS NULL ORDER BY (code = 'MAIN') DESC, created_at ASC LIMIT 1",
+        [tenantId],
       );
-      for (const c of cats) {
-        catById.set(c.id, c);
-        catByName.set(c.name.toLowerCase(), c);
+      branchId = fallbackBr?.id || null;
+    }
+    if (!branchId) throw bad('Branch is required for bulk product import', 'BRANCH_REQUIRED');
+
+    let supplier: { id: string; name: string; type: string; active: boolean; gstin: string | null } | null = null;
+    if (supplierId) {
+      supplier = supplierRow ?? null;
+      if (!supplier) {
+        throw bad('Selected supplier was not found or is invalid', 'VALIDATION', { field: 'supplierId' });
+      }
+      if (!supplier.active) {
+        throw bad(`Supplier "${supplier.name}" is deactivated. Please select an active supplier.`, 'VALIDATION', { field: 'supplierId' });
       }
     }
 
-    if (categoryNames.length > 0) {
-      const placeholders = categoryNames.map(() => '?').join(', ');
-      const cats = await ctx.db.query<{ id: string; name: string; active: boolean }>(
-        `SELECT id, name, active FROM categories WHERE tenant_id = ? AND lower(name) IN (${placeholders})`,
-        [tenantId, ...categoryNames.map((c) => c.toLowerCase())],
-      );
-      for (const c of cats) {
-        catById.set(c.id, c);
-        catByName.set(c.name.toLowerCase(), c);
+    if (existingImport) {
+      throw conflict('This import batch has already been processed and committed.', 'CONFLICT', { importBatchId });
+    }
+
+    let firstLocation = 'MAIN';
+    if (shopRow?.locations) {
+      const locs = typeof shopRow.locations === 'string' ? JSON.parse(shopRow.locations) : shopRow.locations;
+      if (Array.isArray(locs) && locs.length > 0 && typeof locs[0] === 'string' && locs[0].trim()) {
+        firstLocation = locs[0].trim();
       }
+    }
+
+    const catById = new Map<string, { id: string; name: string; active: boolean }>();
+    const catByName = new Map<string, { id: string; name: string; active: boolean }>();
+    for (const c of catsByIdRows) {
+      catById.set(c.id, c);
+      catByName.set(c.name.toLowerCase(), c);
+    }
+    for (const c of catsByNameRows) {
+      catById.set(c.id, c);
+      catByName.set(c.name.toLowerCase(), c);
     }
 
     const rowsReady: ValidatedRow[] = [];
@@ -376,28 +417,26 @@ export function registerItemsBulk(r: Router) {
           const catName = row.category.trim();
           const newCatId = newId('cat');
           try {
+            await ctx.db.exec(
+              'INSERT INTO categories (id, tenant_id, branch_id, name, active) VALUES (?, ?, ?, ?, true)',
+              [newCatId, tenantId, branchId, catName],
+            );
+            const createdCat = { id: newCatId, name: catName, active: true };
+            catById.set(newCatId, createdCat);
+            catByName.set(catName.toLowerCase(), createdCat);
+            row.categoryId = newCatId;
+            row.category = catName;
+          } catch {
             const existingCat = await ctx.db.one<{ id: string; name: string; active: boolean }>(
-              'SELECT id, name, active FROM categories WHERE tenant_id = ? AND branch_id = ? AND lower(name) = lower(?)',
-              [tenantId, branchId, catName],
+              'SELECT id, name, active FROM categories WHERE tenant_id = ? AND lower(name) = lower(?) LIMIT 1',
+              [tenantId, catName],
             );
             if (existingCat) {
               row.categoryId = existingCat.id;
               row.category = existingCat.name;
               catById.set(existingCat.id, existingCat);
               catByName.set(catName.toLowerCase(), existingCat);
-            } else {
-              await ctx.db.exec(
-                'INSERT INTO categories (id, tenant_id, branch_id, name, active) VALUES (?, ?, ?, ?, true)',
-                [newCatId, tenantId, branchId, catName],
-              );
-              const createdCat = { id: newCatId, name: catName, active: true };
-              catById.set(newCatId, createdCat);
-              catByName.set(catName.toLowerCase(), createdCat);
-              row.categoryId = newCatId;
-              row.category = catName;
             }
-          } catch {
-            // ignore
           }
         }
       }
@@ -406,7 +445,7 @@ export function registerItemsBulk(r: Router) {
 
     // ── Step 3: Intra-batch Barcode & Variant Duplicate Checks ────────────────
     const barcodesInPayload = new Map<string, number>();
-    const variantsInPayload = new Map<string, number>(); // normName:normSize -> rowIndex
+    const variantsInPayload = new Map<string, number>();
     const deduplicatedRows: ValidatedRow[] = [];
 
     for (const row of rowsReady) {
@@ -443,558 +482,934 @@ export function registerItemsBulk(r: Router) {
       deduplicatedRows.push(row);
     }
 
-    // ── Step 4: Get warehouse location & setup collision checkers ─────────────
-    let firstLocation = 'MAIN';
-    const shop = await ctx.db.one<{ locations: unknown }>('SELECT locations FROM tenants WHERE id = ?', [tenantId]);
-    if (shop?.locations) {
-      const locs = typeof shop.locations === 'string' ? JSON.parse(shop.locations) : shop.locations;
-      if (Array.isArray(locs) && locs.length > 0 && typeof locs[0] === 'string' && locs[0].trim()) {
-        firstLocation = locs[0].trim();
+    if (deduplicatedRows.length === 0) {
+      return {
+        importId,
+        purchaseId: null,
+        purchaseNumber: null,
+        supplierId,
+        supplierName: supplier?.name || null,
+        totalRows: b.rows.length,
+        created: 0,
+        restocked: 0,
+        skipped: results.filter((r) => r.status === 'skipped').length,
+        barcodesSaved: 0,
+        results,
+      };
+    }
+
+    // ── Step 4: Batch Pre-Fetching for Candidates (Zero N+1 Queries) ──────────
+    const normParentNames = [...new Set(deduplicatedRows.map((r) => r.name.trim().toLowerCase()))];
+    const matchedItemIds = [...new Set(deduplicatedRows.map((r) => r.matchedItemId).filter(Boolean))] as string[];
+    const batchBarcodes = [...new Set(deduplicatedRows.map((r) => r.barcode?.trim()).filter(Boolean))] as string[];
+
+    const candidateBaseSkus = deduplicatedRows.map((r) => {
+      if (r.sku && r.sku.trim()) return r.sku.trim().toLowerCase();
+      return generateUniqueShortSku(r.name, new Set(), new Set()).toLowerCase();
+    });
+    const skusToCheck = new Set<string>();
+    for (const bSku of candidateBaseSkus) {
+      skusToCheck.add(bSku);
+      skusToCheck.add(`${bSku}-2`);
+      skusToCheck.add(`${bSku}-3`);
+      skusToCheck.add(`${bSku}-4`);
+    }
+    const skusToCheckList = [...skusToCheck];
+
+    const [
+      existingSkusResult,
+      maxBcItemResult,
+      maxBcVariantResult,
+      maxBcProductResult,
+      existingProductBarcodesResult,
+      parentItemsResult,
+      variantsByBcResult,
+      tempSalesResult,
+      purchaseCountResult,
+    ] = await Promise.all([
+      skusToCheckList.length > 0
+        ? ctx.db.query<{ sku: string }>(
+            `SELECT lower(sku) as sku FROM items WHERE tenant_id = ? AND branch_id = ? AND lower(sku) IN (${skusToCheckList.map(() => '?').join(', ')})`,
+            [tenantId, branchId, ...skusToCheckList],
+          )
+        : Promise.resolve([]),
+      ctx.db.one<any>(
+        `SELECT max(barcode) as max_bc FROM items WHERE tenant_id = ? AND barcode LIKE '20%' AND length(barcode) = 13`,
+        [tenantId],
+      ),
+      ctx.db.one<any>(
+        `SELECT max(barcode) as max_bc FROM variants WHERE tenant_id = ? AND barcode LIKE '20%' AND length(barcode) = 13`,
+        [tenantId],
+      ),
+      ctx.db.one<any>(
+        `SELECT max(barcode) as max_bc FROM product_barcodes WHERE tenant_id = ? AND barcode LIKE '20%' AND length(barcode) = 13`,
+        [tenantId],
+      ),
+      batchBarcodes.length > 0
+        ? ctx.db.query<{ id: string; product_id: string; barcode: string; barcode_type: string }>(
+            `SELECT id, product_id, barcode, barcode_type FROM product_barcodes WHERE tenant_id = ? AND branch_id = ? AND barcode IN (${batchBarcodes.map(() => '?').join(', ')})`,
+            [tenantId, branchId, ...batchBarcodes],
+          )
+        : Promise.resolve([]),
+      ctx.db.query<{
+        id: string;
+        name: string;
+        sku: string | null;
+        barcode: string | null;
+        barcode_type: string | null;
+        category: string | null;
+        unit: string | null;
+        hsn: string | null;
+        price_minor: number;
+        cost_minor: number;
+      }>(
+        `SELECT id, name, sku, barcode, barcode_type, category, unit, hsn, price_minor, cost_minor
+         FROM items
+         WHERE tenant_id = ? AND (
+           lower(trim(name)) IN (${normParentNames.map(() => '?').join(', ')})
+           ${matchedItemIds.length > 0 ? `OR id IN (${matchedItemIds.map(() => '?').join(', ')})` : ''}
+         )`,
+        matchedItemIds.length > 0
+          ? [tenantId, ...normParentNames, ...matchedItemIds]
+          : [tenantId, ...normParentNames],
+      ),
+      batchBarcodes.length > 0
+        ? ctx.db.query<{ product_id: string; barcode: string }>(
+            `SELECT product_id, barcode FROM variants WHERE tenant_id = ? AND barcode IN (${batchBarcodes.map(() => '?').join(', ')})`,
+            [tenantId, ...batchBarcodes],
+          )
+        : Promise.resolve([]),
+      supplierInvoiceNumber
+        ? ctx.db.query<any>(
+            `SELECT * FROM temporary_product_sales
+             WHERE tenant_id = ?
+               AND upper(trim(supplier_invoice_number)) = ?
+               AND reconciliation_status != 'reconciled'
+             ORDER BY created_at ASC`,
+            [tenantId, supplierInvoiceNumber],
+          )
+        : Promise.resolve([]),
+      supplier
+        ? ctx.db.one<{ count: string }>('SELECT count(*)::text as count FROM purchases WHERE tenant_id = ?', [tenantId])
+        : Promise.resolve(null),
+    ]);
+
+    const knownParentMapById = new Map<string, any>();
+    const knownParentMapByName = new Map<string, any>();
+    for (const p of parentItemsResult) {
+      knownParentMapById.set(p.id, p);
+      knownParentMapByName.set(p.name.trim().toLowerCase(), p);
+    }
+
+    const missingParentIdsFromBc = variantsByBcResult
+      .map((v: any) => v.productId ?? v.product_id)
+      .filter((pid: string) => pid && !knownParentMapById.has(pid));
+
+    if (missingParentIdsFromBc.length > 0) {
+      const extraParents = await ctx.db.query<any>(
+        `SELECT id, name, sku, barcode, barcode_type, category, unit, hsn, price_minor, cost_minor FROM items WHERE tenant_id = ? AND id IN (${missingParentIdsFromBc.map(() => '?').join(', ')})`,
+        [tenantId, ...missingParentIdsFromBc],
+      );
+      for (const p of extraParents) {
+        knownParentMapById.set(p.id, p);
+        knownParentMapByName.set(p.name.trim().toLowerCase(), p);
       }
     }
 
-    const allBranchSkus = new Set(
-      (await ctx.db.query<{ sku: string }>('SELECT lower(sku) as sku FROM items WHERE tenant_id = ? AND branch_id = ? AND sku IS NOT NULL', [tenantId, branchId]))
-        .map((r) => r.sku)
-    );
-    const seenImportSkus = new Set<string>();
+    const allKnownParentIds = [...knownParentMapById.keys()];
+    const existingVariantsUnderParents = allKnownParentIds.length > 0
+      ? await ctx.db.query<any>(
+          `SELECT id, product_id, size, sku, barcode, stock_milli, cost_minor, price_minor, mrp_minor
+           FROM variants
+           WHERE tenant_id = ? AND product_id IN (${allKnownParentIds.map(() => '?').join(', ')})`,
+          [tenantId, ...allKnownParentIds],
+        )
+      : [];
 
-    const allBranchBarcodes = new Set(
-      (await ctx.db.query<{ barcode: string }>(
-        `SELECT barcode FROM items WHERE tenant_id = ? AND branch_id = ? AND barcode IS NOT NULL AND (barcode LIKE '20%' OR length(barcode) = 13)
-         UNION
-         SELECT barcode FROM product_barcodes WHERE tenant_id = ? AND branch_id = ? AND (barcode_type = 'INTERNAL' OR (barcode LIKE '20%' OR length(barcode) = 13))
-         UNION
-         SELECT barcode FROM variants WHERE tenant_id = ? AND barcode IS NOT NULL AND (barcode LIKE '20%' OR length(barcode) = 13)`,
-        [tenantId, branchId, tenantId, branchId, tenantId],
-      )).map((r) => r.barcode)
-    );
+    const variantsByParentAndSize = new Map<string, any>();
+    const variantsByParentAndBarcode = new Map<string, any>();
+    for (const v of existingVariantsUnderParents) {
+      const pId = v.productId ?? v.product_id;
+      const normSize = (v.size || 'free size').trim().toLowerCase();
+      variantsByParentAndSize.set(`${pId}:${normSize}`, v);
+      if (v.barcode) {
+        variantsByParentAndBarcode.set(`${pId}:${v.barcode.trim()}`, v);
+      }
+    }
+
+    const existingPbMap = new Map<string, any>();
+    for (const pb of existingProductBarcodesResult) {
+      existingPbMap.set(pb.barcode, pb);
+    }
+
+    const variantByBcMap = new Map<string, any>();
+    for (const v of variantsByBcResult as any[]) {
+      variantByBcMap.set(v.barcode, { productId: v.productId ?? v.product_id, barcode: v.barcode });
+    }
+
+    let maxSeq = 0;
+    const checkBc = (bc?: string | null) => {
+      if (bc && bc.startsWith('20') && bc.length === 13) {
+        const numPart = parseInt(bc.slice(2, 12), 10);
+        if (Number.isFinite(numPart) && numPart > maxSeq) {
+          maxSeq = numPart;
+        }
+      }
+    };
+    checkBc(maxBcItemResult?.maxBc ?? maxBcItemResult?.max_bc);
+    checkBc(maxBcVariantResult?.maxBc ?? maxBcVariantResult?.max_bc);
+    checkBc(maxBcProductResult?.maxBc ?? maxBcProductResult?.max_bc);
+
+    const allBranchBarcodes = new Set<string>();
+    for (const pb of existingProductBarcodesResult) allBranchBarcodes.add(pb.barcode);
+    for (const v of variantsByBcResult) allBranchBarcodes.add(v.barcode);
+    for (const v of existingVariantsUnderParents) {
+      if (v.barcode) allBranchBarcodes.add(v.barcode);
+    }
     const seenImportBarcodes = new Set<string>();
 
-    // ── Step 5: Atomic transaction for Parent Products & Variant Matrix ───────
+    const allBranchSkus = new Set(existingSkusResult.map((r) => r.sku));
+    const seenImportSkus = new Set<string>();
+
+    // ── Step 5: In-Memory Processing & Batch Assembly ─────────────────────────
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let purchaseId: string | null = newId('pur');
+    const nextNum = (parseInt(purchaseCountResult?.count || '0', 10) + 1).toString().padStart(4, '0');
+    let purchaseNumber: string | null = `PO-IMP-${nextNum}`;
+
+    const pendingTempSales = [...(tempSalesResult || [])];
+    const resolvedRestockParents = new Map<string, { id: string; name: string; sku: string; isNew: boolean }>();
+    const resolvedNewParents = new Map<string, { id: string; name: string; sku: string; isNew: boolean }>();
+    const affectedParentIds = new Set<string>();
+
+    const newParentsToInsert: unknown[][] = [];
+    const existingParentsToUpdate = new Map<string, { sql: string; params: unknown[] }>();
+
+    const newVariantsToInsert: unknown[][] = [];
+    const restockVariantUpdates: { sql: string; params: unknown[] }[] = [];
+
+    const productBarcodesToInsert: unknown[][] = [];
+    const productBarcodesToUpdate: { sql: string; params: unknown[] }[] = [];
+    const seenPbBarcodes = new Set<string>();
+
+    interface PurchaseLineData {
+      id: string;
+      parentId: string;
+      variantId: string;
+      name: string;
+      hsn: string | null;
+      unit: string;
+      qtyMilli: number;
+      costMinor: number;
+      taxRateBp: number;
+      taxableMinor: number;
+      taxMinor: number;
+      cgstMinor: number;
+      sgstMinor: number;
+      totalMinor: number;
+    }
+    const purchaseLinesData: PurchaseLineData[] = [];
+    const stockMovesToInsert: unknown[][] = [];
+
+    const tempSalesToUpdate: { sql: string; params: unknown[] }[] = [];
+    const invoiceLinesToUpdate: { sql: string; params: unknown[] }[] = [];
+
     let created = 0;
     let restocked = 0;
     let barcodesSaved = 0;
-    let purchaseId: string | null = null;
-    let purchaseNumber: string | null = null;
     let purchaseSubtotal = 0;
     let purchaseTaxable = 0;
     let purchaseTax = 0;
     let purchaseCgst = 0;
     let purchaseSgst = 0;
     let purchaseTotal = 0;
-    let purchaseLinesCount = 0;
+
+    for (const row of deduplicatedRows) {
+      const normParentName = row.name.trim().toLowerCase();
+      const normSize = (row.size || '').trim() || 'Free Size';
+      const isRestock = Boolean(row.isRestock);
+
+      // 1. Resolve or Create Parent Product in `items`
+      let parentInfo: { id: string; name: string; sku: string; isNew: boolean } | null = null;
+      if (row.matchedItemId) {
+        parentInfo = resolvedRestockParents.get(row.matchedItemId) || null;
+        if (!parentInfo) {
+          const existingParent = knownParentMapById.get(row.matchedItemId);
+          if (existingParent) {
+            parentInfo = { id: existingParent.id, name: existingParent.name, sku: existingParent.sku || '', isNew: false };
+            resolvedRestockParents.set(row.matchedItemId, parentInfo);
+            resolvedRestockParents.set(normParentName, parentInfo);
+          }
+        }
+      } else if (isRestock) {
+        parentInfo = resolvedRestockParents.get(normParentName) || null;
+        if (!parentInfo) {
+          let existingParent = knownParentMapByName.get(normParentName);
+          if (!existingParent && row.barcode) {
+            const bcMatch = variantByBcMap.get(row.barcode.trim());
+            if (bcMatch) {
+              existingParent = knownParentMapById.get(bcMatch.productId ?? bcMatch.product_id);
+            }
+          }
+          if (existingParent) {
+            parentInfo = { id: existingParent.id, name: existingParent.name, sku: existingParent.sku || '', isNew: false };
+            resolvedRestockParents.set(normParentName, parentInfo);
+          }
+        }
+      } else {
+        // Explicitly creating a new product
+        parentInfo = resolvedNewParents.get(normParentName) || null;
+      }
+
+      if (parentInfo && !parentInfo.isNew) {
+        const parentId = parentInfo.id;
+        const prevUpdate = existingParentsToUpdate.get(parentId);
+        const updatePrices = Boolean(row.updatePrices) || Boolean(prevUpdate?.params?.[0]);
+        existingParentsToUpdate.set(parentId, {
+          sql: `UPDATE items
+                SET item_type = 'variant',
+                    price_minor = CASE WHEN (?::boolean) THEN ? ELSE price_minor END,
+                    cost_minor = CASE WHEN (?::boolean) THEN ? ELSE cost_minor END,
+                    tax_rate_bp = CASE WHEN (?::boolean) THEN ? ELSE tax_rate_bp END,
+                    barcode = COALESCE(barcode, ?),
+                    barcode_type = COALESCE(barcode_type, ?),
+                    category = COALESCE(category, ?),
+                    category_id = COALESCE(?, category_id),
+                    subcategory_id = COALESCE(?, subcategory_id),
+                    product_type = COALESCE(NULLIF(?, ''), product_type),
+                    material = COALESCE(NULLIF(?, ''), material),
+                    design_pattern = COALESCE(NULLIF(?, ''), design_pattern),
+                    description = COALESCE(NULLIF(?, ''), description),
+                    image_url = COALESCE(NULLIF(?, ''), image_url),
+                    preferred_supplier_id = COALESCE(preferred_supplier_id, ?),
+                    unit = COALESCE(unit, ?),
+                    hsn = COALESCE(hsn, ?),
+                    active = true,
+                    updated_at = now()
+                WHERE id = ? AND tenant_id = ?`,
+          params: [
+            updatePrices,
+            row.priceMinor,
+            updatePrices,
+            row.costMinor ?? 0,
+            updatePrices,
+            row.taxRateBp ?? 0,
+            row.barcode ? row.barcode.trim() : null,
+            row.barcodeType || null,
+            row.category || null,
+            row.categoryId || null,
+            row.subcategoryId || null,
+            row.productType || null,
+            row.material || null,
+            row.designPattern || null,
+            row.description || null,
+            row.imageUrl || null,
+            supplierId || null,
+            row.unit || null,
+            row.hsn || null,
+            parentId,
+            tenantId,
+          ],
+        });
+      } else if (!parentInfo) {
+        const parentId = newId('item');
+        let parentSku = (row.sku && row.sku.trim()) ? row.sku.trim() : generateUniqueShortSku(row.name, allBranchSkus, seenImportSkus);
+        allBranchSkus.add(parentSku.toLowerCase());
+        seenImportSkus.add(parentSku.toLowerCase());
+
+        const initialBarcode = row.barcode ? row.barcode.trim() : null;
+        const initialBarcodeType = row.barcodeType || (initialBarcode?.startsWith('20') && initialBarcode.length === 13 ? 'INTERNAL' : (initialBarcode ? 'MANUFACTURER' : null));
+
+        newParentsToInsert.push([
+          parentId,
+          tenantId,
+          branchId,
+          row.name.trim(),
+          parentSku,
+          initialBarcode,
+          initialBarcodeType,
+          row.category || null,
+          row.categoryId || null,
+          row.subcategoryId || null,
+          row.productType || 'Retail',
+          row.material || null,
+          row.designPattern || null,
+          row.description || null,
+          'variant',
+          row.priceMinor,
+          row.costMinor ?? 0,
+          row.mrpMinor ?? row.priceMinor,
+          row.offerPercentage ?? 0,
+          row.taxRateBp ?? 0,
+          false,
+          true,
+          row.reorderMilli ?? 0,
+          supplierId || null,
+          row.unit || 'pcs',
+          row.hsn || null,
+          true,
+          row.imageUrl || null,
+          row.purchaseDate || todayStr,
+          todayStr,
+        ]);
+        parentInfo = { id: parentId, name: row.name.trim(), sku: parentSku, isNew: true };
+        resolvedNewParents.set(normParentName, parentInfo);
+        knownParentMapById.set(parentId, parentInfo);
+      }
+
+      const parentId = parentInfo.id;
+      affectedParentIds.add(parentId);
+
+      // 2. Check if Variant exists under this Parent Product
+      let existingVariant: any = null;
+      if (isRestock) {
+        if (row.barcode && row.barcode.trim()) {
+          existingVariant = variantsByParentAndBarcode.get(`${parentId}:${row.barcode.trim()}`) || null;
+        }
+        if (!existingVariant) {
+          existingVariant = variantsByParentAndSize.get(`${parentId}:${normSize.toLowerCase()}`) || null;
+        }
+      }
+
+      const qtyMilli = row.openingQtyMilli ?? 0;
+      const costMinor = row.costMinor ?? 0;
+      const taxRateBp = row.taxRateBp ?? 0;
+
+      // Check temporary sales reconciliation
+      let tempSaleToReconcile: any = null;
+      if (pendingTempSales.length > 0) {
+        const matchIdx = pendingTempSales.findIndex((ts: any) => {
+          const tsNorm = (ts.normalizedName || ts.normalized_name || ts.productName || ts.product_name || '')
+            .trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+          const rowNorm = normParentName.replace(/[^a-z0-9]/g, '');
+          return tsNorm === rowNorm;
+        });
+        if (matchIdx !== -1) {
+          tempSaleToReconcile = pendingTempSales[matchIdx];
+          pendingTempSales.splice(matchIdx, 1);
+        }
+      }
+
+      let effectiveStockMilli = qtyMilli;
+      if (tempSaleToReconcile) {
+        const prevSoldQty = Number(tempSaleToReconcile.remainingQuantity ?? tempSaleToReconcile.remaining_quantity ?? 0);
+        const importedQty = qtyMilli / 1000;
+        const netQty = Math.max(0, importedQty - prevSoldQty);
+        effectiveStockMilli = Math.round(netQty * 1000);
+      }
+
+      if (isRestock && existingVariant) {
+        // ── Case A: Restock existing variant ──────────────────────────────────
+        const variantId = existingVariant.id;
+        const finalVariantBarcode = existingVariant.barcode || (row.barcode ? row.barcode.trim() : null);
+
+        if (row.updatePrices) {
+          restockVariantUpdates.push({
+            sql: `UPDATE variants
+                  SET cost_minor = ?, price_minor = ?, mrp_minor = COALESCE(?, mrp_minor),
+                      offer_percentage = COALESCE(?, offer_percentage),
+                      purchase_date = COALESCE(?, (CASE WHEN (?::bigint) > 0 THEN now()::text ELSE purchase_date END)),
+                      stock_milli = stock_milli + ?,
+                      barcode = COALESCE(barcode, ?),
+                      active = true,
+                      updated_at = now()
+                  WHERE id = ? AND tenant_id = ?`,
+            params: [
+              costMinor,
+              row.priceMinor,
+              row.mrpMinor ?? null,
+              row.offerPercentage ?? null,
+              row.purchaseDate || null,
+              effectiveStockMilli,
+              effectiveStockMilli,
+              finalVariantBarcode,
+              variantId,
+              tenantId,
+            ],
+          });
+        } else {
+          restockVariantUpdates.push({
+            sql: `UPDATE variants
+                  SET purchase_date = COALESCE(?, (CASE WHEN (?::bigint) > 0 THEN now()::text ELSE purchase_date END)),
+                      stock_milli = stock_milli + ?,
+                      barcode = COALESCE(barcode, ?),
+                      active = true,
+                      updated_at = now()
+                  WHERE id = ? AND tenant_id = ?`,
+            params: [
+              row.purchaseDate || null,
+              effectiveStockMilli,
+              effectiveStockMilli,
+              finalVariantBarcode,
+              variantId,
+              tenantId,
+            ],
+          });
+        }
+
+        let lineId: string | null = null;
+        if (qtyMilli > 0 && purchaseId) {
+          lineId = newId('prl');
+          const lineSubtotal = Math.round((costMinor * qtyMilli) / 1000);
+          let lineTaxable = lineSubtotal;
+          let lineTax = 0;
+          if (taxRateBp > 0) {
+            lineTaxable = lineSubtotal;
+            lineTax = Math.round((lineTaxable * taxRateBp) / 10000);
+          }
+          const lineTotal = lineTaxable + lineTax;
+          const lineCgst = Math.round(lineTax / 2);
+          const lineSgst = lineTax - lineCgst;
+
+          purchaseLinesData.push({
+            id: lineId,
+            parentId,
+            variantId,
+            name: `${row.name} (${normSize})`,
+            hsn: row.hsn || null,
+            unit: row.unit || 'pcs',
+            qtyMilli,
+            costMinor,
+            taxRateBp,
+            taxableMinor: lineTaxable,
+            taxMinor: lineTax,
+            cgstMinor: lineCgst,
+            sgstMinor: lineSgst,
+            totalMinor: lineTotal,
+          });
+
+          purchaseSubtotal += lineSubtotal;
+          purchaseTaxable += lineTaxable;
+          purchaseTax += lineTax;
+          purchaseCgst += lineCgst;
+          purchaseSgst += lineSgst;
+          purchaseTotal += lineTotal;
+        }
+
+        if (effectiveStockMilli > 0) {
+          stockMovesToInsert.push([
+            newId('sm'),
+            tenantId,
+            branchId,
+            parentId,
+            variantId,
+            firstLocation,
+            effectiveStockMilli,
+            'purchase',
+            'purchase',
+            purchaseId || importId,
+            lineId,
+            costMinor,
+            'Bulk import restock shipment',
+            supplier ? `Supplier: ${supplier.name}` : 'Direct Stock Import',
+            ctx.user!.id,
+          ]);
+        }
+
+        if (tempSaleToReconcile) {
+          const prevSoldQty = Number(tempSaleToReconcile.remainingQuantity ?? tempSaleToReconcile.remaining_quantity ?? 0);
+          const importedQty = qtyMilli / 1000;
+          const reconciledQty = Math.min(importedQty, prevSoldQty);
+          const remainingUnreconciled = Math.max(0, prevSoldQty - importedQty);
+          const newStatus = remainingUnreconciled <= 0 ? 'reconciled' : 'partially_reconciled';
+
+          tempSalesToUpdate.push({
+            sql: `UPDATE temporary_product_sales
+                  SET reconciled_quantity = reconciled_quantity + ?,
+                      remaining_quantity = ?,
+                      reconciliation_status = ?,
+                      matched_item_id = ?,
+                      matched_variant_id = ?,
+                      reconciled_purchase_id = COALESCE(?, reconciled_purchase_id),
+                      reconciled_at = now(),
+                      updated_at = now()
+                  WHERE id = ? AND tenant_id = ?`,
+            params: [reconciledQty, remainingUnreconciled, newStatus, parentId, variantId, purchaseId, tempSaleToReconcile.id, tenantId],
+          });
+
+          if (tempSaleToReconcile.invoiceLineId || tempSaleToReconcile.invoice_line_id) {
+            invoiceLinesToUpdate.push({
+              sql: `UPDATE invoice_lines
+                    SET item_id = COALESCE(item_id, ?),
+                        variant_id = COALESCE(variant_id, ?)
+                    WHERE id = ? AND tenant_id = ?`,
+              params: [parentId, variantId, tempSaleToReconcile.invoiceLineId ?? tempSaleToReconcile.invoice_line_id, tenantId],
+            });
+          }
+        }
+
+        results.push({ rowIndex: row._rowIndex, status: 'restocked', name: row.size ? `${row.name} (${normSize})` : row.name, itemId: parentId });
+        restocked++;
+      } else {
+        // ── Case B: Create new variant under Parent Product ───────────────────
+        const variantId = newId('var');
+        const cleanBase = (parentInfo.sku || row.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 5)).toUpperCase();
+        const cleanSize = normSize.toUpperCase().replace(/[^A-Za-z0-9]/g, '').slice(0, 4) || 'FS';
+        let variantSku = (row.sku && row.sku.trim()) ? row.sku.trim() : `${cleanBase}-${cleanSize}`;
+        if (allBranchSkus.has(variantSku.toLowerCase()) || seenImportSkus.has(variantSku.toLowerCase())) {
+          variantSku = `${cleanBase}-${cleanSize}-${Math.floor(100 + Math.random() * 900)}`;
+        }
+        allBranchSkus.add(variantSku.toLowerCase());
+        seenImportSkus.add(variantSku.toLowerCase());
+
+        let finalBarcode = row.barcode ? row.barcode.trim() : '';
+        let barcodeType: 'INTERNAL' | 'MANUFACTURER' = 'INTERNAL';
+        if (!isRestock && (!finalBarcode || allBranchBarcodes.has(finalBarcode) || seenImportBarcodes.has(finalBarcode))) {
+          finalBarcode = generateUniqueInternalBarcode(allBranchBarcodes, seenImportBarcodes, maxSeq + 1);
+          barcodeType = 'INTERNAL';
+        } else if (finalBarcode) {
+          barcodeType = row.barcodeType || (finalBarcode.startsWith('20') && finalBarcode.length === 13 ? 'INTERNAL' : 'MANUFACTURER');
+        } else {
+          finalBarcode = generateUniqueInternalBarcode(allBranchBarcodes, seenImportBarcodes, maxSeq + 1);
+          barcodeType = 'INTERNAL';
+        }
+        if (finalBarcode) {
+          checkBc(finalBarcode);
+          allBranchBarcodes.add(finalBarcode);
+          seenImportBarcodes.add(finalBarcode);
+        }
+
+        newVariantsToInsert.push([
+          variantId,
+          tenantId,
+          parentId,
+          normSize,
+          null, // colour
+          row.designPattern || null,
+          variantSku,
+          finalBarcode,
+          row.priceMinor,
+          costMinor,
+          row.mrpMinor ?? row.priceMinor,
+          row.offerPercentage ?? 0,
+          effectiveStockMilli,
+          row.reorderMilli ?? 0,
+          row.purchaseDate || todayStr,
+          row.unit || 'pcs',
+          true, // active
+        ]);
+
+        if (finalBarcode && !seenPbBarcodes.has(finalBarcode)) {
+          seenPbBarcodes.add(finalBarcode);
+          const existingPb = existingPbMap.get(finalBarcode);
+          if (existingPb) {
+            productBarcodesToUpdate.push({
+              sql: 'UPDATE product_barcodes SET product_id = ?, barcode_type = ? WHERE id = ?',
+              params: [parentId, barcodeType, existingPb.id],
+            });
+          } else {
+            productBarcodesToInsert.push([
+              newId('bc'),
+              tenantId,
+              branchId,
+              parentId,
+              finalBarcode,
+              barcodeType,
+            ]);
+          }
+          barcodesSaved++;
+        }
+
+        if (Array.isArray(row.additionalBarcodes)) {
+          for (const ab of row.additionalBarcodes) {
+            if (ab.barcode && !seenPbBarcodes.has(ab.barcode)) {
+              seenPbBarcodes.add(ab.barcode);
+              productBarcodesToInsert.push([
+                newId('bc'),
+                tenantId,
+                branchId,
+                parentId,
+                ab.barcode,
+                ab.barcodeType || 'MANUFACTURER',
+              ]);
+              barcodesSaved++;
+            }
+          }
+        }
+
+        let lineId: string | null = null;
+        if (qtyMilli > 0 && purchaseId) {
+          lineId = newId('prl');
+          const lineSubtotal = Math.round((costMinor * qtyMilli) / 1000);
+          let lineTaxable = lineSubtotal;
+          let lineTax = 0;
+          if (taxRateBp > 0) {
+            lineTaxable = lineSubtotal;
+            lineTax = Math.round((lineTaxable * taxRateBp) / 10000);
+          }
+          const lineTotal = lineTaxable + lineTax;
+          const lineCgst = Math.round(lineTax / 2);
+          const lineSgst = lineTax - lineCgst;
+
+          purchaseLinesData.push({
+            id: lineId,
+            parentId,
+            variantId,
+            name: `${row.name} (${normSize})`,
+            hsn: row.hsn || null,
+            unit: row.unit || 'pcs',
+            qtyMilli,
+            costMinor,
+            taxRateBp,
+            taxableMinor: lineTaxable,
+            taxMinor: lineTax,
+            cgstMinor: lineCgst,
+            sgstMinor: lineSgst,
+            totalMinor: lineTotal,
+          });
+
+          purchaseSubtotal += lineSubtotal;
+          purchaseTaxable += lineTaxable;
+          purchaseTax += lineTax;
+          purchaseCgst += lineCgst;
+          purchaseSgst += lineSgst;
+          purchaseTotal += lineTotal;
+        }
+
+        if (effectiveStockMilli > 0) {
+          stockMovesToInsert.push([
+            newId('sm'),
+            tenantId,
+            branchId,
+            parentId,
+            variantId,
+            firstLocation,
+            effectiveStockMilli,
+            isRestock ? 'purchase' : 'opening',
+            'purchase',
+            purchaseId || importId,
+            lineId,
+            costMinor,
+            isRestock ? 'Bulk import restock shipment' : 'Bulk import opening stock',
+            supplier ? `Supplier: ${supplier.name}` : 'Direct Stock Import',
+            ctx.user!.id,
+          ]);
+        }
+
+        if (tempSaleToReconcile) {
+          const prevSoldQty = Number(tempSaleToReconcile.remainingQuantity ?? tempSaleToReconcile.remaining_quantity ?? 0);
+          const importedQty = qtyMilli / 1000;
+          const reconciledQty = Math.min(importedQty, prevSoldQty);
+          const remainingUnreconciled = Math.max(0, prevSoldQty - importedQty);
+          const newStatus = remainingUnreconciled <= 0 ? 'reconciled' : 'partially_reconciled';
+
+          tempSalesToUpdate.push({
+            sql: `UPDATE temporary_product_sales
+                  SET reconciled_quantity = reconciled_quantity + ?,
+                      remaining_quantity = ?,
+                      reconciliation_status = ?,
+                      matched_item_id = ?,
+                      matched_variant_id = ?,
+                      reconciled_purchase_id = COALESCE(?, reconciled_purchase_id),
+                      reconciled_at = now(),
+                      updated_at = now()
+                  WHERE id = ? AND tenant_id = ?`,
+            params: [reconciledQty, remainingUnreconciled, newStatus, parentId, variantId, purchaseId, tempSaleToReconcile.id, tenantId],
+          });
+
+          if (tempSaleToReconcile.invoiceLineId || tempSaleToReconcile.invoice_line_id) {
+            invoiceLinesToUpdate.push({
+              sql: `UPDATE invoice_lines
+                    SET item_id = COALESCE(item_id, ?),
+                        variant_id = COALESCE(variant_id, ?)
+                    WHERE id = ? AND tenant_id = ?`,
+              params: [parentId, variantId, tempSaleToReconcile.invoiceLineId ?? tempSaleToReconcile.invoice_line_id, tenantId],
+            });
+          }
+        }
+
+        if (isRestock) {
+          results.push({ rowIndex: row._rowIndex, status: 'restocked', name: row.size ? `${row.name} (${normSize})` : row.name, itemId: parentId });
+          restocked++;
+        } else {
+          results.push({ rowIndex: row._rowIndex, status: 'created', name: row.size ? `${row.name} (${normSize})` : row.name, itemId: parentId });
+          created++;
+        }
+      }
+    }
+
+    // Pre-apportion purchase invoice GST tax if entered at header level
+    const finalTaxMinor = gstAmountMinor > 0 ? gstAmountMinor : purchaseTax;
+    if (gstAmountMinor > 0 && purchaseTax === 0 && purchaseTaxable > 0 && purchaseLinesData.length > 0) {
+      let allocatedTax = 0;
+      for (let idx = 0; idx < purchaseLinesData.length; idx++) {
+        const pl = purchaseLinesData[idx];
+        const isLast = idx === purchaseLinesData.length - 1;
+        const plTax = isLast
+          ? finalTaxMinor - allocatedTax
+          : Math.round((pl.taxableMinor / purchaseTaxable) * finalTaxMinor);
+        allocatedTax += plTax;
+        const plCgst = Math.round(plTax / 2);
+        const plSgst = plTax - plCgst;
+        const plTotal = pl.taxableMinor + plTax;
+        const effectiveBp = pl.taxableMinor > 0 ? Math.round((plTax / pl.taxableMinor) * 10000) : 0;
+
+        pl.taxRateBp = effectiveBp;
+        pl.taxMinor = plTax;
+        pl.cgstMinor = plCgst;
+        pl.sgstMinor = plSgst;
+        pl.totalMinor = plTotal;
+      }
+    }
+
+    const purchaseLineRows: unknown[][] = purchaseLinesData.map((pl) => [
+      pl.id,
+      tenantId,
+      branchId,
+      purchaseId,
+      pl.parentId,
+      pl.variantId,
+      pl.name,
+      pl.hsn,
+      pl.unit,
+      pl.qtyMilli,
+      pl.qtyMilli,
+      pl.qtyMilli,
+      pl.costMinor,
+      0,
+      pl.taxRateBp,
+      pl.taxableMinor,
+      pl.taxMinor,
+      pl.cgstMinor,
+      pl.sgstMinor,
+      0,
+      pl.totalMinor,
+    ]);
+
+    // ── Step 6: Atomic Batch Write Execution ──────────────────────────────────
+    const itemColumns = [
+      'id', 'tenant_id', 'branch_id', 'name', 'sku', 'barcode', 'barcode_type',
+      'category', 'category_id', 'subcategory_id', 'product_type', 'material',
+      'design_pattern', 'description', 'item_type', 'price_minor', 'cost_minor',
+      'mrp_minor', 'offer_percentage', 'tax_rate_bp', 'tax_inclusive', 'track_stock',
+      'reorder_milli', 'preferred_supplier_id', 'unit', 'hsn', 'active',
+      'image_url', 'purchase_date', 'imported_date',
+    ];
+
+    const variantColumns = [
+      'id', 'tenant_id', 'product_id', 'size', 'colour', 'pattern', 'sku', 'barcode',
+      'price_minor', 'cost_minor', 'mrp_minor', 'offer_percentage', 'stock_milli',
+      'reorder_level_milli', 'purchase_date', 'uom', 'active',
+    ];
+
+    const productBarcodeColumns = [
+      'id', 'tenant_id', 'branch_id', 'product_id', 'barcode', 'barcode_type',
+    ];
+
+    const purchaseLineColumns = [
+      'id', 'tenant_id', 'branch_id', 'purchase_id', 'item_id', 'variant_id', 'name', 'hsn', 'unit',
+      'qty_milli', 'billed_qty_milli', 'received_qty_milli',
+      'cost_minor', 'discount_minor', 'tax_rate_bp',
+      'taxable_minor', 'tax_minor', 'cgst_minor', 'sgst_minor', 'igst_minor', 'total_minor',
+    ];
+
+    const stockMoveColumns = [
+      'id', 'tenant_id', 'branch_id', 'item_id', 'variant_id', 'location',
+      'qty_milli', 'kind', 'ref_type', 'ref_id', 'ref_line_id',
+      'unit_cost_minor', 'reason', 'notes', 'user_id',
+    ];
 
     await ctx.db.tx(async (q) => {
-      // Create purchase header if supplier selected
-      if (supplier) {
-        purchaseId = newId('pur');
-        const countRow = await q.one<{ count: string }>('SELECT count(*)::text as count FROM purchases WHERE tenant_id = ?', [tenantId]);
-        const nextNum = (parseInt(countRow?.count || '0', 10) + 1).toString().padStart(4, '0');
-        purchaseNumber = `PO-IMP-${nextNum}`;
-        const todayStr = new Date().toISOString().slice(0, 10);
+      // 1. Create purchase header (records inward goods even if supplier is not selected)
+      if (purchaseId) {
         await q.exec(
           `INSERT INTO purchases (
             id, tenant_id, branch_id, purchase_number, supplier_id,
             supplier_invoice_number, bdate, purchase_date, status,
             subtotal_minor, taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor,
             total_minor, paid_minor, balance_minor, note, created_by
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'posted', 0, 0, 0, 0, 0, 0, 0, 0, 0, 'Generated from Bulk Product Import', ?)`,
-          [purchaseId, tenantId, branchId, purchaseNumber, supplier.id, supplierInvoiceNumber || importId, todayStr, todayStr, ctx.user!.id],
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'posted', 0, 0, 0, 0, 0, 0, 0, 0, 0, ?, ?)`,
+          [
+            purchaseId,
+            tenantId,
+            branchId,
+            purchaseNumber,
+            supplier?.id || null,
+            supplierInvoiceNumber || importId,
+            todayStr,
+            todayStr,
+            supplier?.name ? `Generated from Bulk Product Import (${supplier.name})` : 'Generated from Bulk Product Import (Direct Stock Inward)',
+            ctx.user!.id,
+          ],
         );
       }
 
-      // Fetch pending temporary sales for this supplier invoice number to reconcile
-      let pendingTempSales: any[] = [];
-      if (supplierInvoiceNumber) {
-        pendingTempSales = await q.query<any>(
-          `SELECT * FROM temporary_product_sales
-           WHERE tenant_id = ?
-             AND upper(trim(supplier_invoice_number)) = ?
-             AND reconciliation_status != 'reconciled'
-           ORDER BY created_at ASC`,
-          [tenantId, supplierInvoiceNumber],
-        );
+      // 2. Batch insert new parent items
+      if (newParentsToInsert.length > 0) {
+        await batchInsert(q, 'items', itemColumns, newParentsToInsert);
       }
 
-      // In-memory cache for Parent Products within this transaction:
-      // key: normalized parent product name -> { id, sku, isNew }
-      const resolvedParents = new Map<string, { id: string; name: string; sku: string; isNew: boolean }>();
-      const affectedParentIds = new Set<string>();
-
-      for (const row of deduplicatedRows) {
-        await q.exec('SAVEPOINT sp_bulk_variant_row');
-        try {
-          const normParentName = row.name.trim().toLowerCase();
-          const normSize = (row.size || '').trim() || 'Free Size';
-          const isRestock = Boolean(row.isRestock);
-
-          // 1. Resolve or Create Parent Product in `items` table
-          let parentInfo = resolvedParents.get(normParentName);
-          if (!parentInfo) {
-            // Check if matching parent product already exists in database:
-            let existingParent = await q.one<{ id: string; name: string; sku: string | null }>(
-              'SELECT id, name, sku FROM items WHERE tenant_id = ? AND lower(trim(name)) = ? LIMIT 1',
-              [tenantId, normParentName],
-            );
-
-            // If not found by name, check if barcode matches an existing variant or item
-            if (!existingParent && row.barcode) {
-              const byBc = await q.one<{ product_id: string }>(
-                'SELECT product_id FROM variants WHERE tenant_id = ? AND barcode = ? LIMIT 1',
-                [tenantId, row.barcode.trim()],
-              );
-              if (byBc) {
-                existingParent = await q.one<{ id: string; name: string; sku: string | null }>(
-                  'SELECT id, name, sku FROM items WHERE tenant_id = ? AND id = ? LIMIT 1',
-                  [tenantId, byBc.product_id],
-                );
-              }
-            }
-
-            if (existingParent) {
-              const parentId = existingParent.id;
-              // Ensure parent product is marked as variant type and update common metadata if provided
-              await q.exec(
-                `UPDATE items
-                 SET item_type = 'variant',
-                     category_id = COALESCE(?, category_id),
-                     subcategory_id = COALESCE(?, subcategory_id),
-                     product_type = COALESCE(NULLIF(?, ''), product_type),
-                     material = COALESCE(NULLIF(?, ''), material),
-                     design_pattern = COALESCE(NULLIF(?, ''), design_pattern),
-                     description = COALESCE(NULLIF(?, ''), description),
-                     image_url = COALESCE(NULLIF(?, ''), image_url),
-                     preferred_supplier_id = COALESCE(preferred_supplier_id, ?),
-                     updated_at = now()
-                 WHERE id = ? AND tenant_id = ?`,
-                [
-                  row.categoryId || null,
-                  row.subcategoryId || null,
-                  row.productType || null,
-                  row.material || null,
-                  row.designPattern || null,
-                  row.description || null,
-                  row.imageUrl || null,
-                  supplierId || null,
-                  parentId,
-                  tenantId,
-                ],
-              );
-              parentInfo = { id: parentId, name: existingParent.name, sku: existingParent.sku || '', isNew: false };
-            } else {
-              // Create NEW Parent Product in `items` table
-              const parentId = newId('item');
-              let parentSku = row.sku && row.sku.trim() ? row.sku.trim() : generateUniqueShortSku(row.name, allBranchSkus, seenImportSkus);
-              allBranchSkus.add(parentSku.toLowerCase());
-              seenImportSkus.add(parentSku);
-
-              await q.exec(
-                `INSERT INTO items (
-                  id, tenant_id, branch_id, name, sku, category_id, subcategory_id,
-                  product_type, material, design_pattern, description, item_type,
-                  price_minor, cost_minor, mrp_minor, offer_percentage, tax_rate_bp,
-                  tax_inclusive, track_stock, reorder_milli, preferred_supplier_id,
-                  active, image_url, purchase_date, imported_date, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'variant', ?, ?, ?, ?, ?, false, true, ?, ?, true, ?, ?, now(), now(), now())`,
-                [
-                  parentId,
-                  tenantId,
-                  branchId,
-                  row.name.trim(),
-                  parentSku,
-                  row.categoryId || null,
-                  row.subcategoryId || null,
-                  row.productType || 'Retail',
-                  row.material || null,
-                  row.designPattern || null,
-                  row.description || null,
-                  row.priceMinor,
-                  row.costMinor ?? 0,
-                  row.mrpMinor ?? row.priceMinor,
-                  row.offerPercentage ?? 0,
-                  row.taxRateBp ?? 0,
-                  row.reorderMilli ?? 0,
-                  supplierId || null,
-                  row.imageUrl || null,
-                  row.purchaseDate || new Date().toISOString().slice(0, 10),
-                ],
-              );
-              parentInfo = { id: parentId, name: row.name.trim(), sku: parentSku, isNew: true };
-            }
-            resolvedParents.set(normParentName, parentInfo);
-          }
-
-          const parentId = parentInfo.id;
-          affectedParentIds.add(parentId);
-
-          // 2. Check if Variant exists under this Parent Product in `variants` table (only for restocks)
-          let existingVariant: {
-            id: string;
-            sku: string | null;
-            barcode: string | null;
-            stock_milli: string | number;
-            cost_minor: number;
-            price_minor: number;
-            mrp_minor: number | null;
-          } | null | undefined = null;
-
-          if (isRestock) {
-            existingVariant = await q.one<{
-              id: string;
-              sku: string | null;
-              barcode: string | null;
-              stock_milli: string | number;
-              cost_minor: number;
-              price_minor: number;
-              mrp_minor: number | null;
-            }>(
-              `SELECT id, sku, barcode, stock_milli, cost_minor, price_minor, mrp_minor
-               FROM variants
-               WHERE tenant_id = ? AND product_id = ? AND lower(trim(COALESCE(size, ''))) = lower(trim(?))
-               LIMIT 1`,
-              [tenantId, parentId, normSize],
-            );
-          }
-
-          const qtyMilli = row.openingQtyMilli ?? 0;
-          const costMinor = row.costMinor ?? 0;
-          const taxRateBp = row.taxRateBp ?? 0;
-
-          // Check for pending temporary sales linked to this supplier invoice
-          let tempSaleToReconcile: any = null;
-          if (pendingTempSales.length > 0) {
-            const matchIdx = pendingTempSales.findIndex((ts: any) => {
-              const tsNorm = (ts.normalizedName || ts.normalized_name || ts.productName || ts.product_name || '')
-                .trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-              const rowNorm = normParentName.replace(/[^a-z0-9]/g, '');
-              return tsNorm === rowNorm;
-            });
-            if (matchIdx !== -1) {
-              tempSaleToReconcile = pendingTempSales[matchIdx];
-              pendingTempSales.splice(matchIdx, 1);
-            }
-          }
-
-          let effectiveStockMilli = qtyMilli;
-          if (tempSaleToReconcile) {
-            const prevSoldQty = Number(tempSaleToReconcile.remainingQuantity ?? tempSaleToReconcile.remaining_quantity ?? 0);
-            const importedQty = qtyMilli / 1000;
-            // Remaining Stock = Imported Purchase Quantity - Previously Sold Temporary Quantity
-            const netQty = Math.max(0, importedQty - prevSoldQty);
-            effectiveStockMilli = Math.round(netQty * 1000);
-          }
-
-          const pricesMatch = Boolean(
-            existingVariant &&
-            Number(existingVariant.cost_minor) === costMinor &&
-            Number(existingVariant.price_minor) === row.priceMinor
-          );
-
-          if (isRestock && existingVariant && pricesMatch) {
-            // ── Case A: Restock existing variant ──────────────────────────────
-            const variantId = existingVariant.id;
-            let finalVariantBarcode = existingVariant.barcode || (row.barcode ? row.barcode.trim() : null);
-
-            if (row.updatePrices) {
-              await q.exec(
-                `UPDATE variants
-                 SET cost_minor = ?, price_minor = ?, mrp_minor = COALESCE(?, mrp_minor),
-                     offer_percentage = COALESCE(?, offer_percentage),
-                     purchase_date = COALESCE(?, (CASE WHEN (?::bigint) > 0 THEN now()::text ELSE purchase_date END)),
-                     stock_milli = stock_milli + ?,
-                     barcode = COALESCE(barcode, ?),
-                     active = true,
-                     updated_at = now()
-                 WHERE id = ? AND tenant_id = ?`,
-                [
-                  row.priceMinor,
-                  costMinor,
-                  row.mrpMinor ?? null,
-                  row.offerPercentage ?? null,
-                  row.purchaseDate || null,
-                  effectiveStockMilli,
-                  effectiveStockMilli,
-                  finalVariantBarcode,
-                  variantId,
-                  tenantId,
-                ],
-              );
-            } else {
-              await q.exec(
-                `UPDATE variants
-                 SET purchase_date = COALESCE(?, (CASE WHEN (?::bigint) > 0 THEN now()::text ELSE purchase_date END)),
-                     stock_milli = stock_milli + ?,
-                     barcode = COALESCE(barcode, ?),
-                     active = true,
-                     updated_at = now()
-                 WHERE id = ? AND tenant_id = ?`,
-                [row.purchaseDate || null, effectiveStockMilli, effectiveStockMilli, finalVariantBarcode, variantId, tenantId],
-              );
-            }
-
-            // Record stock move & purchase line
-            if (qtyMilli > 0) {
-              let lineId: string | null = null;
-              if (purchaseId) {
-                lineId = newId('prl');
-                const lineSubtotal = Math.round((costMinor * qtyMilli) / 1000);
-                let lineTaxable = lineSubtotal;
-                let lineTax = 0;
-                if (taxRateBp > 0) {
-                  lineTaxable = lineSubtotal;
-                  lineTax = Math.round((lineTaxable * taxRateBp) / 10000);
-                }
-                const lineTotal = lineTaxable + lineTax;
-                const lineCgst = Math.round(lineTax / 2);
-                const lineSgst = lineTax - lineCgst;
-
-                await q.exec(
-                  `INSERT INTO purchase_lines (
-                    id, tenant_id, branch_id, purchase_id, item_id, variant_id, name, hsn, unit,
-                    qty_milli, billed_qty_milli, received_qty_milli,
-                    cost_minor, discount_minor, tax_rate_bp,
-                    taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, total_minor
-                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?)`,
-                  [
-                    lineId, tenantId, branchId, purchaseId, parentId, variantId,
-                    `${row.name} (${normSize})`, row.hsn || null, row.unit || 'pcs',
-                    qtyMilli, qtyMilli, qtyMilli, costMinor, taxRateBp,
-                    lineTaxable, lineTax, lineCgst, lineSgst, lineTotal,
-                  ],
-                );
-                purchaseSubtotal += lineSubtotal;
-                purchaseTaxable += lineTaxable;
-                purchaseTax += lineTax;
-                purchaseCgst += lineCgst;
-                purchaseSgst += lineSgst;
-                purchaseTotal += lineTotal;
-                purchaseLinesCount++;
-              }
-
-              if (effectiveStockMilli > 0) {
-                await q.exec(
-                  `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, variant_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, 'purchase', 'purchase', ?, ?, ?, 'Bulk import restock shipment', ?, ?)`,
-                  [newId('sm'), tenantId, branchId, parentId, variantId, firstLocation, effectiveStockMilli, purchaseId || importId, lineId, costMinor, supplier ? `Supplier: ${supplier.name}` : 'Direct Stock Import', ctx.user!.id],
-                );
-              }
-            }
-
-            // Reconcile temporary product sale if matched
-            if (tempSaleToReconcile) {
-              const prevSoldQty = Number(tempSaleToReconcile.remainingQuantity ?? tempSaleToReconcile.remaining_quantity ?? 0);
-              const importedQty = qtyMilli / 1000;
-              const reconciledQty = Math.min(importedQty, prevSoldQty);
-              const remainingUnreconciled = Math.max(0, prevSoldQty - importedQty);
-              const newStatus = remainingUnreconciled <= 0 ? 'reconciled' : 'partially_reconciled';
-
-              await q.exec(
-                `UPDATE temporary_product_sales
-                 SET reconciled_quantity = reconciled_quantity + ?,
-                     remaining_quantity = ?,
-                     reconciliation_status = ?,
-                     matched_item_id = ?,
-                     matched_variant_id = ?,
-                     reconciled_purchase_id = COALESCE(?, reconciled_purchase_id),
-                     reconciled_at = now(),
-                     updated_at = now()
-                 WHERE id = ? AND tenant_id = ?`,
-                [reconciledQty, remainingUnreconciled, newStatus, parentId, variantId, purchaseId, tempSaleToReconcile.id, tenantId],
-              );
-
-              if (tempSaleToReconcile.invoiceLineId || tempSaleToReconcile.invoice_line_id) {
-                await q.exec(
-                  `UPDATE invoice_lines
-                   SET item_id = COALESCE(item_id, ?),
-                       variant_id = COALESCE(variant_id, ?)
-                   WHERE id = ? AND tenant_id = ?`,
-                  [parentId, variantId, tempSaleToReconcile.invoiceLineId ?? tempSaleToReconcile.invoice_line_id, tenantId],
-                );
-              }
-            }
-
-            await q.exec('RELEASE SAVEPOINT sp_bulk_variant_row');
-            results.push({ rowIndex: row._rowIndex, status: 'restocked', name: `${row.name} (${normSize})`, itemId: parentId });
-            restocked++;
-          } else {
-            // ── Case B: Create new variant under Parent Product ───────────────
-            const variantId = newId('var');
-            const cleanBase = (parentInfo.sku || row.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 5)).toUpperCase();
-            const cleanSize = normSize.toUpperCase().replace(/[^A-Za-z0-9]/g, '').slice(0, 4) || 'FS';
-            let variantSku = (row.sku && row.sku.trim()) ? row.sku.trim() : `${cleanBase}-${cleanSize}`;
-            const dupVarSku = await q.one<{ id: string }>('SELECT id FROM variants WHERE tenant_id = ? AND lower(trim(sku)) = lower(trim(?)) LIMIT 1', [tenantId, variantSku]);
-            if (dupVarSku) {
-              variantSku = `${cleanBase}-${cleanSize}-${Math.floor(100 + Math.random() * 900)}`;
-            }
-
-            let finalBarcode = row.barcode ? row.barcode.trim() : '';
-            let barcodeType: 'INTERNAL' | 'MANUFACTURER' = 'INTERNAL';
-            if (!finalBarcode || allBranchBarcodes.has(finalBarcode)) {
-              finalBarcode = generateUniqueInternalBarcode(allBranchBarcodes, seenImportBarcodes);
-              barcodeType = 'INTERNAL';
-              seenImportBarcodes.add(finalBarcode);
-            } else {
-              barcodeType = row.barcodeType || (finalBarcode.startsWith('20') && finalBarcode.length === 13 ? 'INTERNAL' : 'MANUFACTURER');
-              seenImportBarcodes.add(finalBarcode);
-            }
-
-            await q.exec(
-              `INSERT INTO variants (
-                id, tenant_id, product_id, size, colour, pattern, sku, barcode,
-                price_minor, cost_minor, mrp_minor, offer_percentage, stock_milli,
-                reorder_level_milli, purchase_date, uom, active, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true, now(), now())`,
-              [
-                variantId,
-                tenantId,
-                parentId,
-                normSize,
-                null,
-                row.designPattern || null,
-                variantSku,
-                finalBarcode,
-                row.priceMinor,
-                costMinor,
-                row.mrpMinor ?? row.priceMinor,
-                row.offerPercentage ?? 0,
-                effectiveStockMilli,
-                row.reorderMilli ?? 0,
-                row.purchaseDate || new Date().toISOString().slice(0, 10),
-                row.unit || 'pcs',
-              ],
-            );
-
-            // Register barcode in product_barcodes
-            if (finalBarcode) {
-              const existingPb = await q.one<{ id: string }>('SELECT id FROM product_barcodes WHERE tenant_id = ? AND branch_id = ? AND barcode = ?', [tenantId, branchId, finalBarcode]);
-              if (existingPb) {
-                await q.exec('UPDATE product_barcodes SET product_id = ?, barcode_type = ? WHERE id = ?', [parentId, barcodeType, existingPb.id]);
-              } else {
-                await q.exec(
-                  'INSERT INTO product_barcodes (id, tenant_id, branch_id, product_id, barcode, barcode_type) VALUES (?, ?, ?, ?, ?, ?)',
-                  [newId('bc'), tenantId, branchId, parentId, finalBarcode, barcodeType],
-                );
-              }
-              barcodesSaved++;
-            }
-
-            // Record opening stock move & purchase line
-            if (qtyMilli > 0) {
-              let lineId: string | null = null;
-              if (purchaseId) {
-                lineId = newId('prl');
-                const lineSubtotal = Math.round((costMinor * qtyMilli) / 1000);
-                let lineTaxable = lineSubtotal;
-                let lineTax = 0;
-                if (taxRateBp > 0) {
-                  lineTaxable = lineSubtotal;
-                  lineTax = Math.round((lineTaxable * taxRateBp) / 10000);
-                }
-                const lineTotal = lineTaxable + lineTax;
-                const lineCgst = Math.round(lineTax / 2);
-                const lineSgst = lineTax - lineCgst;
-
-                await q.exec(
-                  `INSERT INTO purchase_lines (
-                    id, tenant_id, branch_id, purchase_id, item_id, variant_id, name, hsn, unit,
-                    qty_milli, billed_qty_milli, received_qty_milli,
-                    cost_minor, discount_minor, tax_rate_bp,
-                    taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, total_minor
-                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?)`,
-                  [
-                    lineId, tenantId, branchId, purchaseId, parentId, variantId,
-                    `${row.name} (${normSize})`, row.hsn || null, row.unit || 'pcs',
-                    qtyMilli, qtyMilli, qtyMilli, costMinor, taxRateBp,
-                    lineTaxable, lineTax, lineCgst, lineSgst, lineTotal,
-                  ],
-                );
-                purchaseSubtotal += lineSubtotal;
-                purchaseTaxable += lineTaxable;
-                purchaseTax += lineTax;
-                purchaseCgst += lineCgst;
-                purchaseSgst += lineSgst;
-                purchaseTotal += lineTotal;
-                purchaseLinesCount++;
-              }
-
-              if (effectiveStockMilli > 0) {
-                await q.exec(
-                  `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, variant_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, 'opening', 'purchase', ?, ?, ?, 'Bulk import opening stock', ?, ?)`,
-                  [newId('sm'), tenantId, branchId, parentId, variantId, firstLocation, effectiveStockMilli, purchaseId || importId, lineId, costMinor, supplier ? `Supplier: ${supplier.name}` : 'Direct Stock Import', ctx.user!.id],
-                );
-              }
-            }
-
-            // Reconcile temporary product sale if matched
-            if (tempSaleToReconcile) {
-              const prevSoldQty = Number(tempSaleToReconcile.remainingQuantity ?? tempSaleToReconcile.remaining_quantity ?? 0);
-              const importedQty = qtyMilli / 1000;
-              const reconciledQty = Math.min(importedQty, prevSoldQty);
-              const remainingUnreconciled = Math.max(0, prevSoldQty - importedQty);
-              const newStatus = remainingUnreconciled <= 0 ? 'reconciled' : 'partially_reconciled';
-
-              await q.exec(
-                `UPDATE temporary_product_sales
-                 SET reconciled_quantity = reconciled_quantity + ?,
-                     remaining_quantity = ?,
-                     reconciliation_status = ?,
-                     matched_item_id = ?,
-                     matched_variant_id = ?,
-                     reconciled_purchase_id = COALESCE(?, reconciled_purchase_id),
-                     reconciled_at = now(),
-                     updated_at = now()
-                 WHERE id = ? AND tenant_id = ?`,
-                [reconciledQty, remainingUnreconciled, newStatus, parentId, variantId, purchaseId, tempSaleToReconcile.id, tenantId],
-              );
-
-              if (tempSaleToReconcile.invoiceLineId || tempSaleToReconcile.invoice_line_id) {
-                await q.exec(
-                  `UPDATE invoice_lines
-                   SET item_id = COALESCE(item_id, ?),
-                       variant_id = COALESCE(variant_id, ?)
-                   WHERE id = ? AND tenant_id = ?`,
-                  [parentId, variantId, tempSaleToReconcile.invoiceLineId ?? tempSaleToReconcile.invoice_line_id, tenantId],
-                );
-              }
-            }
-
-            await q.exec('RELEASE SAVEPOINT sp_bulk_variant_row');
-            results.push({ rowIndex: row._rowIndex, status: 'created', name: `${row.name} (${normSize})`, itemId: parentId });
-            created++;
-          }
-        } catch (err: any) {
-          await q.exec('ROLLBACK TO SAVEPOINT sp_bulk_variant_row');
-          console.error(`[bulk-import] Row ${row._rowIndex} failed:`, err?.message || err);
-          results.push({
-            rowIndex: row._rowIndex,
-            status: 'skipped',
-            name: row.name,
-            reason: err?.code === '23505' ? 'Barcode or variant collision' : (err?.message || 'Insertion failed'),
-          });
+      // 3. Update existing parent items (once per unique parent)
+      if (existingParentsToUpdate.size > 0) {
+        for (const u of existingParentsToUpdate.values()) {
+          await q.exec(u.sql, u.params);
         }
       }
 
-      // Synchronize parent items active status
-      for (const parentId of affectedParentIds) {
+      // 4. Batch insert new variants
+      if (newVariantsToInsert.length > 0) {
+        await batchInsert(q, 'variants', variantColumns, newVariantsToInsert);
+      }
+
+      // 5. Execute restock variant updates
+      if (restockVariantUpdates.length > 0) {
+        for (const u of restockVariantUpdates) {
+          await q.exec(u.sql, u.params);
+        }
+      }
+
+      // 6. Batch insert product barcodes
+      if (productBarcodesToInsert.length > 0) {
+        await batchInsert(q, 'product_barcodes', productBarcodeColumns, productBarcodesToInsert);
+      }
+
+      // 7. Execute barcode updates
+      if (productBarcodesToUpdate.length > 0) {
+        for (const u of productBarcodesToUpdate) {
+          await q.exec(u.sql, u.params);
+        }
+      }
+
+      // 8. Batch insert purchase lines
+      if (purchaseLineRows.length > 0) {
+        await batchInsert(q, 'purchase_lines', purchaseLineColumns, purchaseLineRows);
+      }
+
+      // 9. Batch insert stock moves
+      if (stockMovesToInsert.length > 0) {
+        await batchInsert(q, 'stock_moves', stockMoveColumns, stockMovesToInsert);
+      }
+
+      // 10. Execute temporary sales & invoice lines updates
+      for (const u of tempSalesToUpdate) {
+        await q.exec(u.sql, u.params);
+      }
+      for (const u of invoiceLinesToUpdate) {
+        await q.exec(u.sql, u.params);
+      }
+
+      // 11. Synchronize affected parent items active status
+      if (affectedParentIds.size > 0) {
+        const pIds = [...affectedParentIds];
         await q.exec(
-          `UPDATE items
-           SET active = true, updated_at = now()
-           WHERE id = ? AND tenant_id = ?`,
-          [parentId, tenantId],
+          `UPDATE items SET active = true, updated_at = now() WHERE tenant_id = ? AND id IN (${pIds.map(() => '?').join(', ')})`,
+          [tenantId, ...pIds],
         );
       }
 
-      // Finalize purchase header if created
+      // 12. Finalize purchase header
       if (purchaseId) {
-        if (purchaseLinesCount > 0) {
+        if (purchaseLineRows.length > 0) {
+          const finalCgstMinor = Math.round(finalTaxMinor / 2);
+          const finalSgstMinor = finalTaxMinor - finalCgstMinor;
+          const finalTotalMinor = purchaseTaxable + finalTaxMinor;
+
           await q.exec(
             `UPDATE purchases
              SET subtotal_minor = ?, taxable_minor = ?, tax_minor = ?,
-                 cgst_minor = ?, sgst_minor = ?, total_minor = ?, balance_minor = ?
+                 cgst_minor = ?, sgst_minor = ?, itc_minor = ?, total_minor = ?, balance_minor = ?
              WHERE id = ?`,
-            [purchaseSubtotal, purchaseTaxable, purchaseTax, purchaseCgst, purchaseSgst, purchaseTotal, purchaseTotal, purchaseId],
+            [purchaseSubtotal, purchaseTaxable, finalTaxMinor, finalCgstMinor, finalSgstMinor, finalTaxMinor, finalTotalMinor, finalTotalMinor, purchaseId],
           );
         } else {
           await q.exec('DELETE FROM purchases WHERE id = ?', [purchaseId]);
@@ -1003,7 +1418,7 @@ export function registerItemsBulk(r: Router) {
         }
       }
 
-      // Record in imports audit
+      // 13. Record in imports audit
       const totalSkipped = b.rows.length - (created + restocked);
       await q.exec(
         `INSERT INTO imports (id, tenant_id, kind, total_rows, accepted, rejected, status, created_by)
@@ -1011,7 +1426,7 @@ export function registerItemsBulk(r: Router) {
         [importId, tenantId, b.rows.length, created + restocked, totalSkipped, ctx.user!.id],
       );
 
-      // Audit log
+      // 14. Audit log
       await audit(q, ctx, {
         action: 'item.bulk_import',
         entity: 'item',
