@@ -105,7 +105,7 @@ after(async () => {
   process.exit(0);
 });
 
-test('1. Rejects bulk import when supplierId is missing', async () => {
+test('1. Allows bulk import without supplierId (optional direct stock import)', async () => {
   const res = await api('POST', '/api/items/bulk-import', {}, {
     branchId: BRANCH_MAIN,
     rows: [
@@ -113,9 +113,9 @@ test('1. Rejects bulk import when supplierId is missing', async () => {
     ],
   }, ownerToken);
 
-  assert.equal(res.status, 400);
-  const errMsg = res.body?.error?.message || res.body?.error || '';
-  assert.match(errMsg, /supplier is required/i);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.created, 1);
+  assert.equal(res.body.supplierId, null);
 });
 
 test('2. Rejects bulk import when supplierId is invalid or inactive', async () => {

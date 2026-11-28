@@ -7630,7 +7630,7 @@ export function App() {
         if (res?.results?.[0]?.desc) {
           setSelectedHsnDesc(res.results[0].desc);
         }
-      }).catch(() => {});
+      }).catch(() => { });
     }
     setShowItemModal(true);
   };
@@ -9586,14 +9586,7 @@ export function App() {
                     </span>
                     <span className="nav-text">Inventory Hub</span>
                     <span className="nav-right-slot">
-                      {totalStockAlerts > 0 && (
-                        <span
-                          className={`nav-count-badge ${outOfStockItems.length > 0 ? 'blinking-badge-red' : 'blinking-badge-amber'}`}
-                          title={`${outOfStockItems.length} out of stock, ${lowStockItems.length} low stock`}
-                        >
-                          {totalStockAlerts}
-                        </span>
-                      )}
+                      
                       <span className={`sidebar-chevron ${isInventoryOpen ? 'open' : ''}`} aria-hidden="true">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="6 9 12 15 18 9" />
@@ -16300,6 +16293,15 @@ export function App() {
                   onNewPurchase={(sId) => openNewPurchaseModalForSupplier(sId)}
                   onRepeatPurchase={(pur) => handleRepeatPreviousPurchase(pur)}
                   onToggleActive={(s) => handleTogglePartyActive(s)}
+                  onDeleteSupplier={async (s) => {
+                    try {
+                      await api(`/api/parties/${s.id}`, { method: 'DELETE' });
+                      showToast(`Supplier "${s.name}" deleted from database.`);
+                      loadParties();
+                    } catch (err: any) {
+                      alert(err.message || 'Failed to delete supplier');
+                    }
+                  }}
                   onRefresh={() => {
                     loadParties();
                     loadPurchases();
@@ -16311,86 +16313,24 @@ export function App() {
             {/* TAB: PURCHASES & STOCK INWARD */}
             {user?.role !== 'cashier' && displayTab === 'purchases' && (() => {
               const filteredPurchases = purchases.filter((p) => {
-                if (purchaseStatusFilter === 'voided') {
-                  if (p.status !== 'voided') return false;
-                } else if (purchaseStatusFilter === 'unpaid') {
-                  if (p.status === 'voided' || (p.paidMinor || 0) > 0) return false;
-                } else if (purchaseStatusFilter === 'partial') {
-                  if (p.status === 'voided' || (p.paidMinor || 0) === 0 || (p.balanceMinor || 0) === 0) return false;
-                } else if (purchaseStatusFilter === 'paid') {
-                  if (p.status === 'voided' || (p.balanceMinor || 0) > 0) return false;
-                }
                 if (!purchaseSearch.trim()) return true;
                 const q = purchaseSearch.trim().toLowerCase();
+                const supName = (p.supplierName || 'Direct Inward').toLowerCase();
                 return (
                   (p.purchaseNumber && p.purchaseNumber.toLowerCase().includes(q)) ||
                   (p.supplierInvoiceNumber && p.supplierInvoiceNumber.toLowerCase().includes(q)) ||
                   (p.billNo && p.billNo.toLowerCase().includes(q)) ||
-                  (p.supplierName && p.supplierName.toLowerCase().includes(q)) ||
+                  supName.includes(q) ||
+                  (!p.supplierId && 'direct stock inward no supplier'.includes(q)) ||
                   (p.supplierGstin && p.supplierGstin.toLowerCase().includes(q)) ||
                   (p.supplierPhone && p.supplierPhone.includes(q))
                 );
               });
 
-              const nonVoidedPurchases = purchases.filter((p) => p.status !== 'voided');
-              const totalPurchasesVolume = nonVoidedPurchases.reduce((sum, p) => sum + (p.totalMinor || 0), 0);
-              const totalItcRecorded = nonVoidedPurchases.reduce((sum, p) => sum + (p.itcMinor || 0), 0);
-              const totalBalancePayable = nonVoidedPurchases.reduce((sum, p) => sum + (p.balanceMinor || 0), 0);
-              const openBillsCount = nonVoidedPurchases.filter((p) => (p.balanceMinor || 0) > 0).length;
-
               return (
                 <div>
-                  {/* Purchases Metric Cards - Store Manager Deep Burgundy Theme */}
-                  <div className="kpi-grid" style={{ marginBottom: '1.25rem' }}>
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <TruckIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#2D1822' }}>
-                          {formatRupees(totalPurchasesVolume)}
-                        </div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Total Inward Stock Volume</div>
-                      </div>
-                    </div>
-
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <LandmarkIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#2D1822' }}>
-                          {formatRupees(totalItcRecorded)}
-                        </div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Input Tax Credit (ITC) Recorded</div>
-                      </div>
-                    </div>
-
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#522E3C', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <CreditCardIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#522E3C' }}>
-                          {formatRupees(totalBalancePayable)}
-                        </div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Supplier Payable Balance</div>
-                      </div>
-                    </div>
-
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <FileTextIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#2D1822' }}>{openBillsCount}</div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Open Supplier Bills</div>
-                      </div>
-                    </div>
-                  </div>
-
                   {/* Main Purchases Table Card */}
-                  <div className="card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '18px', background: '#ffffff', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
+                  <div className="card" style={{ border: '1.5px solid #D9C8D0', marginTop: '20px', borderRadius: '18px', background: '#ffffff', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
                     <div className="card-title" style={{ flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
                       <div>
                         <div style={{ fontSize: '0.8rem', color: '#64555E', fontWeight: 500, margin: 0 }}>
@@ -16399,37 +16339,6 @@ export function App() {
                       </div>
 
                       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                        {/* Status Filter Tabs */}
-                        <div style={{ display: 'flex', background: '#F5ECF0', borderRadius: '10px', padding: '3px', border: '1px solid #D9C8D0' }}>
-                          {([
-                            { id: 'ALL', label: 'All Bills' },
-                            { id: 'unpaid', label: 'Unpaid' },
-                            { id: 'partial', label: 'Part-Paid' },
-                            { id: 'paid', label: 'Paid' },
-                            { id: 'voided', label: 'Voided' },
-                          ] as const).map((st) => (
-                            <button
-                              key={st.id}
-                              type="button"
-                              style={{
-                                padding: '0.35rem 0.75rem',
-                                fontSize: '0.8rem',
-                                border: 'none',
-                                borderRadius: '7px',
-                                cursor: 'pointer',
-                                fontWeight: 700,
-                                background: purchaseStatusFilter === st.id ? '#653B4B' : 'transparent',
-                                color: purchaseStatusFilter === st.id ? '#ffffff' : '#64555E',
-                                boxShadow: purchaseStatusFilter === st.id ? '0 1px 4px rgba(101, 59, 75, 0.3)' : 'none',
-                                transition: 'all 0.18s ease',
-                              }}
-                              onClick={() => setPurchaseStatusFilter(st.id)}
-                            >
-                              {st.label}
-                            </button>
-                          ))}
-                        </div>
-
                         <input
                           type="text"
                           className="form-input"
@@ -16455,11 +16364,9 @@ export function App() {
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Purchase # & Date</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier Invoice # & Date</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier / Vendor</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Status</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Taxable Amount</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>GST (ITC)</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Total Amount</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Paid / Balance</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Actions</th>
                         </tr>
                       </thead>
@@ -16487,50 +16394,20 @@ export function App() {
                                 </div>
                               </td>
                               <td>
-                                <div style={{ fontWeight: 600 }}>{p.supplierName || 'Unknown Supplier'}</div>
+                                <div style={{ fontWeight: 600 }}>{p.supplierName || 'Direct Inward'}</div>
                                 {p.supplierGstin ? (
                                   <div className="mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
                                     GSTIN: {p.supplierGstin}
                                   </div>
                                 ) : (
-                                  <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Unregistered Supplier</div>
+                                  <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                                    {p.supplierId ? 'Unregistered Supplier' : 'Direct Stock Inward (No Supplier)'}
+                                  </div>
                                 )}
                                 {p.supplierPhone && (
                                   <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PhoneIcon size={12} /> {p.supplierPhone}</span>
                                   </div>
-                                )}
-                              </td>
-                              <td>
-                                {isVoided ? (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#f8fafc', color: '#64748b', border: '1px solid #e2e8f0', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                    title={p.voidReason ? `Voided: ${p.voidReason}` : 'Voided'}
-                                  >
-                                    <XCircleIcon size={12} /> Voided
-                                  </span>
-                                ) : isPaid ? (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#FAF6F8', color: '#522E3C', border: '1px solid #D9C8D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                  >
-                                    <CheckCircleIcon size={12} /> Paid
-                                  </span>
-                                ) : isPartPaid ? (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#F5ECF0', color: '#7A475B', border: '1px solid #D9C8D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                  >
-                                    <ClockIcon size={12} /> Part-Paid
-                                  </span>
-                                ) : (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                  >
-                                    <AlertTriangleIcon size={12} /> UNPAID
-                                  </span>
                                 )}
                               </td>
                               <td className="mono" style={{ color: '#2D1822' }}>{formatRupees(p.taxableMinor)}</td>
@@ -16539,16 +16416,6 @@ export function App() {
                               </td>
                               <td className="mono" style={{ fontWeight: 800, color: '#2D1822' }}>
                                 {formatRupees(p.totalMinor)}
-                              </td>
-                              <td>
-                                <div className="mono" style={{ color: '#653B4B', fontSize: '0.85rem', fontWeight: 600 }}>
-                                  Paid: {formatRupees(p.paidMinor)}
-                                </div>
-                                {(p.balanceMinor || 0) > 0 && !isVoided && (
-                                  <div className="mono" style={{ color: '#522E3C', fontSize: '0.8rem', fontWeight: 700 }}>
-                                    Bal: {formatRupees(p.balanceMinor)}
-                                  </div>
-                                )}
                               </td>
                               <td>
                                 <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -16560,52 +16427,6 @@ export function App() {
                                   >
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><EyeIcon size={13} /> View</span>
                                   </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-secondary"
-                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', borderColor: '#D9C8D0', color: '#653B4B', background: '#FAF6F8' }}
-                                    onClick={() => window.open(`/api/purchases/${p.id}/print?format=a4`, '_blank')}
-                                    title="Print A4 Purchase Document"
-                                  >
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={13} /> Print</span>
-                                  </button>
-                                  {!isVoided && (p.balanceMinor || 0) > 0 && can(user?.role as any, 'purchases.pay') && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-primary"
-                                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', background: '#653B4B', borderColor: '#653B4B', color: '#ffffff', borderRadius: '6px', fontWeight: 600 }}
-                                      onClick={() => {
-                                        const sup = parties.find((part) => part.id === p.supplierId);
-                                        if (sup) {
-                                          handleOpenPaySupplier(sup);
-                                        } else {
-                                          handleOpenPaySupplier({
-                                            id: p.supplierId,
-                                            name: p.supplierName || 'Supplier',
-                                            phone: p.supplierPhone,
-                                            payableMinor: p.balanceMinor,
-                                            openPurchasesCount: 1,
-                                            type: 'supplier',
-                                            creditLimitMinor: 0,
-                                          });
-                                        }
-                                      }}
-                                      title="Pay supplier balance"
-                                    >
-                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><CreditCardIcon size={13} /> Pay</span>
-                                    </button>
-                                  )}
-                                  {!isVoided && can(user?.role as any, 'purchases.void') && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-secondary"
-                                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', color: '#ef4444' }}
-                                      onClick={() => handleOpenVoidPurchase(p)}
-                                      title="Void this purchase and reverse stock inward"
-                                    >
-                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Trash2Icon size={13} /> Void</span>
-                                    </button>
-                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -16613,7 +16434,7 @@ export function App() {
                         })}
                         {filteredPurchases.length === 0 && (
                           <tr>
-                            <td colSpan={9} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
+                            <td colSpan={7} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
                                 <div
                                   style={{
