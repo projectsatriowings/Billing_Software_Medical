@@ -47764,3 +47764,41 @@ tbody tr:hover td.col-sticky-invoice {
 .shifts-overview-layout > .formula-container-card {
   min-width: 0 !important;
 }
+
+/* Top Settings Header in Global Bar */
+.top-settings-header-left {
+  display: flex;
+  flex-direction: column;
+  margin-left: 20px;
+  min-width: 0;
+}
+
+.top-settings-title {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.top-settings-subtitle {
+  font-size: 13px;
+  color: var(--text-muted, #64748b);
+  font-weight: 500;
+  margin-top: 2px;
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .top-settings-header-left {
+    margin-left: 0 !important;
+  }
+  .top-settings-title {
+    font-size: 18px !important;
+  }
+  .top-settings-subtitle {
+    display: none !important;
+  }
+}

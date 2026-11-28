@@ -379,9 +379,11 @@ export const PAGE_TITLES: Record<string, string> = {
   '/receivables': 'Accounts & Finance',
   '/reports': 'Accounts & Finance',
   '/wholesale': 'Wholesale Billing & B2B Tax Invoices',
+  '/settings': 'Business Configuration & Settings',
 };
 
 export const TAB_PAGE_TITLES: Record<string, string> = {
+  'settings': 'Business Configuration & Settings',
   'wholesale': 'Wholesale Billing & B2B Tax Invoices',
   'shifts': 'Cashier Shifts & Day-End Closing',
   'inventory': 'Inventory Hub',
@@ -10101,6 +10103,15 @@ export function App() {
                   Wholesale Billing &amp; B2B Tax Invoices
                 </h1>
               </div>
+            ) : displayTab === 'settings' || activeTab === 'settings' ? (
+              <div className="top-settings-header-left">
+                <h1 className="top-settings-title" title="Business Configuration & Settings">
+                  Business Configuration &amp; Settings
+                </h1>
+                <span className="top-settings-subtitle">
+                  Store profile, GST settings, and tailored trade packs
+                </span>
+              </div>
             ) : currentHeaderTitle ? (
               <h1 className="top-header-title" title={currentHeaderTitle}>
                 {currentHeaderTitle}
@@ -10867,7 +10878,7 @@ export function App() {
           {/* View Transition Stage (SPA Bento Transition) */}
           <div key={displayTab} className={`app-view-stage ${hideBusinessBar ? 'stage-business-bar-hidden' : ''}`}>
             {/* Tab Headers */}
-            {!hideBusinessBar && displayTab !== 'pos' && displayTab !== 'shifts' && displayTab !== 'sales-analysis' && displayTab !== 'dashboard' && displayTab !== 'stock-transfer' && displayTab !== 'wholesale' && activeTab !== 'wholesale' && displayTab !== 'user-management' && activeTab !== 'user-management' && (
+            {!hideBusinessBar && displayTab !== 'pos' && displayTab !== 'shifts' && displayTab !== 'sales-analysis' && displayTab !== 'dashboard' && displayTab !== 'stock-transfer' && displayTab !== 'wholesale' && activeTab !== 'wholesale' && displayTab !== 'user-management' && activeTab !== 'user-management' && displayTab !== 'settings' && activeTab !== 'settings' && (
               <header className="content-top-header">
                 <div className="content-header-left">
                   <h1 className="content-page-title">
@@ -10877,7 +10888,6 @@ export function App() {
                     {displayTab === 'customers' && 'Customer Directory'}
                     {displayTab === 'suppliers' && 'Supplier Directory'}
                     {displayTab === 'reports' && 'Business Analytics & Reports'}
-                    {displayTab === 'settings' && 'Business Configuration & Settings'}
                     {displayTab === 'payments' && 'Supplier Payments & Disbursements'}
                     {displayTab === 'expenses' && 'Business Operational Expenses'}
                     {displayTab === 'receivables' && 'Accounts Receivable & Customer Dues'}
@@ -10898,7 +10908,6 @@ export function App() {
                     {displayTab === 'customers' && 'Manage customer directory, contact numbers, and GSTINs'}
                     {displayTab === 'suppliers' && 'Manage vendors, purchase distributors, GSTIN verification, and credit limits'}
                     {displayTab === 'reports' && 'Real-time sales revenue, tax breakdown, and top selling items'}
-                    {displayTab === 'settings' && 'Store profile, GST settings, and tailored trade packs'}
                     {displayTab === 'payments' && 'Manage supplier payments, vendor disbursements, and payment vouchers'}
                     {displayTab === 'expenses' && 'Record, categorize, track vendor GSTINs, and manage business overhead expenditures'}
                     {displayTab === 'receivables' && 'Outstanding customer credits, ageing analysis, and receivables'}
@@ -10915,35 +10924,6 @@ export function App() {
                 </div>
 
                 <div className="content-header-right" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <div className="header-store-chip" title="Active Branch Scope">
-                    <span className="store-chip-dot"></span>
-                    <span className="store-chip-text">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ marginRight: '5px', verticalAlign: '-1px' }}>
-                        <path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4M9 10h1M14 10h1M9 14h1M14 14h1M9 18h1M14 18h1" />
-                      </svg>
-                      <strong>{currentBranchName}</strong>
-                    </span>
-                  </div>
-                  <div className="header-store-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                    {shop?.logoUrl ? (
-                      <img
-                        src={shop.logoUrl}
-                        alt="Store Logo"
-                        style={{
-                          width: '18px',
-                          height: '18px',
-                          borderRadius: '4px',
-                          objectFit: 'contain',
-                          background: '#ffffff',
-                        }}
-                      />
-                    ) : (
-                      <span className="store-chip-dot"></span>
-                    )}
-                    <span className="store-chip-text">
-                      {shop?.name} • <strong>{shop?.gstin || 'B2C Retail'}</strong>
-                    </span>
-                  </div>
                 </div>
               </header>
             )
@@ -19872,6 +19852,7 @@ export function App() {
               loadItems();
               loadCategories();
               loadParties();
+              loadPurchases();
               showToast('Bulk import completed! Products updated.');
             }}
           />

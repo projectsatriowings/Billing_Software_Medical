@@ -1598,6 +1598,7 @@ export const bulkImportItems = (
   branchId?: string | null,
   supplierId?: string | null,
   supplierInvoiceNumber?: string | null,
+  gstAmountRupees?: number,
 ) =>
   api<BulkImportResult>('/api/items/bulk-import', {
     method: 'POST',
@@ -1607,6 +1608,8 @@ export const bulkImportItems = (
       branchId: branchId || undefined,
       supplierId: supplierId || undefined,
       supplierInvoiceNumber: supplierInvoiceNumber || undefined,
+      gstAmountMinor: typeof gstAmountRupees === 'number' && !isNaN(gstAmountRupees) ? Math.round(gstAmountRupees * 100) : 0,
+      gstAmountRupees: typeof gstAmountRupees === 'number' && !isNaN(gstAmountRupees) ? gstAmountRupees : 0,
     }),
   });
 

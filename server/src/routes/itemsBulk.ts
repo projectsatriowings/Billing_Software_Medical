@@ -527,6 +527,7 @@ export function registerItemsBulk(r: Router) {
         try {
           const normParentName = row.name.trim().toLowerCase();
           const normSize = (row.size || '').trim() || 'Free Size';
+          const isRestock = Boolean(row.isRestock);
 
           // 1. Resolve or Create Parent Product in `items` table
           let parentInfo = resolvedParents.get(normParentName);
@@ -627,8 +628,8 @@ export function registerItemsBulk(r: Router) {
           const parentId = parentInfo.id;
           affectedParentIds.add(parentId);
 
-          // 2. Check if Variant exists under this Parent Product in `variants` table
-          const existingVariant = await q.one<{
+          // 2. Check if Variant exists under this Parent Product in `variants` table (only for restocks)
+          let existingVariant: {
             id: string;
             sku: string | null;
             barcode: string | null;
@@ -636,13 +637,25 @@ export function registerItemsBulk(r: Router) {
             cost_minor: number;
             price_minor: number;
             mrp_minor: number | null;
-          }>(
-            `SELECT id, sku, barcode, stock_milli, cost_minor, price_minor, mrp_minor
-             FROM variants
-             WHERE tenant_id = ? AND product_id = ? AND lower(trim(COALESCE(size, ''))) = lower(trim(?))
-             LIMIT 1`,
-            [tenantId, parentId, normSize],
-          );
+          } | null | undefined = null;
+
+          if (isRestock) {
+            existingVariant = await q.one<{
+              id: string;
+              sku: string | null;
+              barcode: string | null;
+              stock_milli: string | number;
+              cost_minor: number;
+              price_minor: number;
+              mrp_minor: number | null;
+            }>(
+              `SELECT id, sku, barcode, stock_milli, cost_minor, price_minor, mrp_minor
+               FROM variants
+               WHERE tenant_id = ? AND product_id = ? AND lower(trim(COALESCE(size, ''))) = lower(trim(?))
+               LIMIT 1`,
+              [tenantId, parentId, normSize],
+            );
+          }
 
           const qtyMilli = row.openingQtyMilli ?? 0;
           const costMinor = row.costMinor ?? 0;
@@ -672,7 +685,13 @@ export function registerItemsBulk(r: Router) {
             effectiveStockMilli = Math.round(netQty * 1000);
           }
 
-          if (existingVariant) {
+          const pricesMatch = Boolean(
+            existingVariant &&
+            Number(existingVariant.cost_minor) === costMinor &&
+            Number(existingVariant.price_minor) === row.priceMinor
+          );
+
+          if (isRestock && existingVariant && pricesMatch) {
             // ── Case A: Restock existing variant ──────────────────────────────
             const variantId = existingVariant.id;
             let finalVariantBarcode = existingVariant.barcode || (row.barcode ? row.barcode.trim() : null);
@@ -803,12 +822,17 @@ export function registerItemsBulk(r: Router) {
             const variantId = newId('var');
             const cleanBase = (parentInfo.sku || row.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 5)).toUpperCase();
             const cleanSize = normSize.toUpperCase().replace(/[^A-Za-z0-9]/g, '').slice(0, 4) || 'FS';
-            const variantSku = `${cleanBase}-${cleanSize}`;
+            let variantSku = (row.sku && row.sku.trim()) ? row.sku.trim() : `${cleanBase}-${cleanSize}`;
+            const dupVarSku = await q.one<{ id: string }>('SELECT id FROM variants WHERE tenant_id = ? AND lower(trim(sku)) = lower(trim(?)) LIMIT 1', [tenantId, variantSku]);
+            if (dupVarSku) {
+              variantSku = `${cleanBase}-${cleanSize}-${Math.floor(100 + Math.random() * 900)}`;
+            }
 
             let finalBarcode = row.barcode ? row.barcode.trim() : '';
             let barcodeType: 'INTERNAL' | 'MANUFACTURER' = 'INTERNAL';
-            if (!finalBarcode) {
+            if (!finalBarcode || allBranchBarcodes.has(finalBarcode)) {
               finalBarcode = generateUniqueInternalBarcode(allBranchBarcodes, seenImportBarcodes);
+              barcodeType = 'INTERNAL';
               seenImportBarcodes.add(finalBarcode);
             } else {
               barcodeType = row.barcodeType || (finalBarcode.startsWith('20') && finalBarcode.length === 13 ? 'INTERNAL' : 'MANUFACTURER');
