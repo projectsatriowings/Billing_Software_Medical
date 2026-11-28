@@ -641,10 +641,97 @@ export function registerDamagedStock(r: Router): void {
   });
 
   // ==========================================
-  // 3. SUPPLIER REPLACEMENTS ENDPOINTS
+  // 3. SUPPLIER REPLACEMENTS ENDPOINTS (ENHANCED)
   // ==========================================
 
-  // GET /api/inventory/supplier-replacements
+  // GET /api/inventory/supplier-returns/pending-claims
+  // Fetches other open supplier return claims for the same vendor (used for claim adjustment)
+  r.get('/api/inventory/supplier-returns/pending-claims', requirePerm('stock.view'), async (ctx) => {
+    const tenantId = ctx.user!.tenantId;
+    const supplierId = ctx.query?.supplierId as string | undefined;
+    const excludeReturnId = ctx.query?.excludeReturnId as string | undefined;
+    const excludeLineId = ctx.query?.excludeLineId as string | undefined;
+
+    if (!supplierId) {
+      throw bad('Supplier ID is required to fetch pending claims.');
+    }
+
+    let sql = `
+      SELECT 
+        srl.id AS line_id,
+        srl.return_id,
+        sr.return_number,
+        sr.return_date,
+        sr.supplier_id,
+        p.name AS supplier_name,
+        srl.item_id,
+        srl.item_name,
+        srl.sku,
+        srl.barcode,
+        srl.unit,
+        srl.qty_milli,
+        srl.replaced_qty_milli,
+        srl.pending_qty_milli,
+        srl.size,
+        srl.colour,
+        srl.design,
+        srl.roll_no,
+        srl.batch_no,
+        srl.unit_cost_minor
+      FROM supplier_return_lines srl
+      JOIN supplier_returns sr ON sr.id = srl.return_id AND sr.tenant_id = srl.tenant_id
+      JOIN parties p ON p.id = sr.supplier_id AND p.tenant_id = sr.tenant_id
+      WHERE srl.tenant_id = ?
+        AND sr.supplier_id = ?
+        AND srl.pending_qty_milli > 0
+        AND sr.status IN ('APPROVED', 'READY_TO_DISPATCH', 'SENT_TO_SUPPLIER', 'PARTIALLY_REPLACED')
+    `;
+    const params: unknown[] = [tenantId, supplierId];
+
+    if (excludeReturnId) {
+      sql += ' AND srl.return_id != ?';
+      params.push(excludeReturnId);
+    }
+    if (excludeLineId) {
+      sql += ' AND srl.id != ?';
+      params.push(excludeLineId);
+    }
+
+    sql += ' ORDER BY sr.created_at ASC, srl.created_at ASC';
+
+    const claims = await ctx.db.query(sql, params);
+    return { pendingClaims: claims };
+  });
+
+  // GET /api/inventory/supplier-replacements/:id/movements
+  // Fetches full stock movement records associated with a specific replacement
+  r.get('/api/inventory/supplier-replacements/:id/movements', requirePerm('stock.view'), async (ctx) => {
+    const tenantId = ctx.user!.tenantId;
+    const id = ctx.params.id;
+
+    const rep = await ctx.db.one<any>(
+      'SELECT id, purchase_id FROM supplier_replacements WHERE id = ? AND tenant_id = ?',
+      [id, tenantId],
+    );
+    if (!rep) throw notFound('Supplier replacement');
+
+    const moves = await ctx.db.query(
+      `SELECT sm.*, i.name AS item_name, i.sku AS item_sku, i.barcode AS item_barcode, u.name AS user_name
+       FROM stock_moves sm
+       JOIN items i ON i.id = sm.item_id AND i.tenant_id = sm.tenant_id
+       LEFT JOIN users u ON u.id = sm.user_id
+       WHERE sm.tenant_id = ? AND (
+         (sm.ref_type = 'supplier_replacement' AND sm.ref_id = ?)
+         OR (sm.ref_type = 'purchase' AND sm.ref_id = ?)
+       )
+       ORDER BY sm.created_at ASC`,
+      [tenantId, id, rep.purchase_id || 'NONE'],
+    );
+
+    return { stockMoves: moves };
+  });
+
+  // GET /api/inventory/supplier-replacements (Enhanced Register)
   r.get('/api/inventory/supplier-replacements', requirePerm('stock.view'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const scope = await resolveBranchScope(ctx);
@@ -652,31 +739,50 @@ export function registerDamagedStock(r: Router): void {
     const branchParams = (!scope.isSuperAdminAll && scope.branchId) ? [scope.branchId] : [];
 
     const returnId = ctx.query?.returnId as string | undefined;
+    const supplierId = ctx.query?.supplierId as string | undefined;
+    const itemId = ctx.query?.itemId as string | undefined;
+    const from = ctx.query?.from as string | undefined;
+    const to = ctx.query?.to as string | undefined;
+    const statusFilter = ctx.query?.statusFilter as string | undefined;
     const search = (ctx.query?.search as string | undefined)?.trim();
 
     let sql = `
       SELECT 
         srep.*,
         p.name AS supplier_name,
+        p.gstin AS supplier_gstin,
         sr.return_number,
         sr.return_date,
         sr.dispatch_date,
         sr.dispatch_ref,
+        sr.status AS return_status,
+        pur.purchase_number AS original_purchase_number,
+        pur.supplier_invoice_number AS original_supplier_invoice_number,
         ds.damage_date AS customer_return_date,
         ds.damage_number,
+        srl.qty_milli AS original_defective_qty_milli,
+        srl.replaced_qty_milli AS line_replaced_qty_milli,
+        srl.pending_qty_milli AS line_pending_qty_milli,
         orig_i.name AS original_item_name,
         orig_i.sku AS original_sku,
         rep_i.name AS replacement_item_name,
         rep_i.sku AS replacement_sku,
-        u.name AS receiver_name
+        u.name AS receiver_name,
+        appr_u.name AS approver_name,
+        adj_sr.return_number AS adjusted_return_number,
+        paid_pur.purchase_number AS extra_purchase_number
       FROM supplier_replacements srep
       JOIN supplier_returns sr ON sr.id = srep.return_id AND sr.tenant_id = srep.tenant_id
       LEFT JOIN supplier_return_lines srl ON srl.id = srep.return_line_id AND srl.tenant_id = srep.tenant_id
       LEFT JOIN damaged_stock ds ON ds.id = srl.damaged_stock_id AND ds.tenant_id = srep.tenant_id
+      LEFT JOIN purchases pur ON pur.id = sr.purchase_id AND pur.tenant_id = sr.tenant_id
       LEFT JOIN parties p ON p.id = srep.supplier_id AND p.tenant_id = srep.tenant_id
       LEFT JOIN items orig_i ON orig_i.id = srep.original_item_id AND orig_i.tenant_id = srep.tenant_id
       LEFT JOIN items rep_i ON rep_i.id = srep.replacement_item_id AND rep_i.tenant_id = srep.tenant_id
       LEFT JOIN users u ON u.id = srep.received_by AND u.tenant_id = srep.tenant_id
+      LEFT JOIN users appr_u ON appr_u.id = srep.approved_by AND appr_u.tenant_id = srep.tenant_id
+      LEFT JOIN supplier_returns adj_sr ON adj_sr.id = srep.adjusted_return_id AND adj_sr.tenant_id = srep.tenant_id
+      LEFT JOIN purchases paid_pur ON paid_pur.id = srep.purchase_id AND paid_pur.tenant_id = srep.tenant_id
       WHERE srep.tenant_id = ? ${branchFilter}
     `;
     const params: unknown[] = [tenantId, ...branchParams];
@@ -685,33 +791,66 @@ export function registerDamagedStock(r: Router): void {
       sql += ' AND srep.return_id = ?';
       params.push(returnId);
     }
+    if (supplierId) {
+      sql += ' AND srep.supplier_id = ?';
+      params.push(supplierId);
+    }
+    if (itemId) {
+      sql += ' AND (srep.original_item_id = ? OR srep.replacement_item_id = ?)';
+      params.push(itemId, itemId);
+    }
+    if (from) {
+      sql += ' AND srep.received_date >= ?';
+      params.push(from);
+    }
+    if (to) {
+      sql += ' AND srep.received_date <= ?';
+      params.push(to);
+    }
+    if (statusFilter) {
+      if (statusFilter === 'PENDING_REPLACEMENT') {
+        sql += ' AND COALESCE(srl.pending_qty_milli, 0) > 0';
+      } else if (statusFilter === 'PARTIALLY_RECEIVED') {
+        sql += " AND sr.status = 'PARTIALLY_REPLACED'";
+      } else if (statusFilter === 'FULLY_RECEIVED') {
+        sql += " AND sr.status = 'FULLY_REPLACED'";
+      } else if (statusFilter === 'HAS_EXTRA') {
+        sql += ' AND COALESCE(srep.extra_qty_milli, 0) > 0';
+      } else if (statusFilter === 'UNVERIFIED') {
+        sql += " AND (COALESCE(srep.extra_unverified_qty_milli, 0) > 0 OR srep.extra_classification = 'UNVERIFIED' OR srep.supplier_confirmation_status = 'PENDING_CONFIRMATION')";
+      } else if (statusFilter === 'DAMAGED') {
+        sql += " AND (COALESCE(srep.total_damaged_qty_milli, 0) > 0 OR srep.condition != 'GOOD' OR COALESCE(srep.extra_damaged_qty_milli, 0) > 0)";
+      }
+    }
     if (search) {
       sql += ` AND (
         lower(srep.replacement_number) LIKE ? OR 
         lower(sr.return_number) LIKE ? OR 
         lower(COALESCE(srep.challan_no, '')) LIKE ? OR 
-        lower(rep_i.name) LIKE ?
+        lower(COALESCE(p.name, '')) LIKE ? OR
+        lower(COALESCE(rep_i.name, '')) LIKE ? OR
+        lower(COALESCE(rep_i.sku, '')) LIKE ? OR
+        lower(COALESCE(rep_i.barcode, '')) LIKE ? OR
+        lower(COALESCE(srep.roll_no, '')) LIKE ? OR
+        lower(COALESCE(srep.batch_no, '')) LIKE ?
       )`;
       const wild = `%${search.toLowerCase()}%`;
-      params.push(wild, wild, wild, wild);
+      params.push(wild, wild, wild, wild, wild, wild, wild, wild, wild);
     }
 
-    sql += ' ORDER BY srep.created_at DESC LIMIT 100';
+    sql += ' ORDER BY srep.created_at DESC LIMIT 200';
 
     const replacements = await ctx.db.query(sql, params);
     return { supplierReplacements: replacements };
   });
 
-  // POST /api/inventory/supplier-replacements
+  // POST /api/inventory/supplier-replacements (Enhanced Receiving with Extra Handling)
   r.post('/api/inventory/supplier-replacements', requirePerm('stock.adjust'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const b = ctx.body ?? {};
 
     const returnId = V.str(b.returnId, 'Return ID');
     const returnLineId = V.str(b.returnLineId, 'Return Line ID');
-    const condition = ['GOOD', 'DAMAGED', 'DEFECTIVE', 'SHORT_RECEIVED', 'WRONG_PRODUCT'].includes(b.condition)
-      ? b.condition
-      : 'GOOD';
     const challanNo = V.optStr(b.challanNo, 'Challan Number', 100);
     const receivedDate = V.optStr(b.receivedDate, 'Received Date', 20) || new Date().toISOString().slice(0, 10);
     const batchNo = V.optStr(b.batchNo, 'Batch Number', 100);
@@ -721,13 +860,26 @@ export function registerDamagedStock(r: Router): void {
     const design = V.optStr(b.design, 'Design', 100);
     const fabricType = V.optStr(b.fabricType, 'Fabric Type', 100);
     const notes = V.optStr(b.notes, 'Notes', 500);
+    const idempotencyKey = V.optStr(b.idempotencyKey, 'Idempotency Key', 100);
 
     return ctx.db.tx(async (q) => {
-      // 1. Lock return line
+      // 0. Idempotency Guard - prevent duplicate submission / stock double addition
+      if (idempotencyKey) {
+        const existing = await q.one<any>(
+          'SELECT * FROM supplier_replacements WHERE tenant_id = ? AND idempotency_key = ?',
+          [tenantId, idempotencyKey],
+        );
+        if (existing) {
+          return { success: true, supplierReplacement: existing, nextReturnStatus: 'IDEMPOTENT_REPEAT' };
+        }
+      }
+
+      // 1. Lock return line FOR UPDATE to prevent race conditions
       const line = await q.one<any>(
-        `SELECT srl.*, sr.return_number, sr.supplier_id, sr.branch_id
+        `SELECT srl.*, sr.return_number, sr.supplier_id, sr.branch_id, p.name AS supplier_name
          FROM supplier_return_lines srl
          JOIN supplier_returns sr ON sr.id = srl.return_id AND sr.tenant_id = srl.tenant_id
+         JOIN parties p ON p.id = sr.supplier_id AND p.tenant_id = sr.tenant_id
          WHERE srl.id = ? AND srl.return_id = ? AND srl.tenant_id = ? FOR UPDATE`,
         [returnLineId, returnId, tenantId],
       );
@@ -738,69 +890,320 @@ export function registerDamagedStock(r: Router): void {
         throw bad('This return line has already been fully replaced.');
       }
 
-      // 2. Validate quantity
-      let qtyMilli: number;
-      if (b.qtyMilli !== undefined || b.qty_milli !== undefined) {
-        qtyMilli = V.int(b.qtyMilli ?? b.qty_milli, 'Received quantity (milli-units)', { min: 1 });
-      } else {
-        const units = Number(b.qty ?? 1);
-        if (isNaN(units) || units <= 0) throw bad('Received quantity must be positive.');
-        qtyMilli = Math.round(units * 1000);
-      }
-
-      if (qtyMilli > pendingQtyMilli) {
-        throw bad(
-          `Received quantity (${(qtyMilli / 1000).toFixed(2)}) exceeds pending return quantity (${(pendingQtyMilli / 1000).toFixed(2)}).`,
-        );
-      }
-
       const branchId = line.branchId || line.branch_id || (await resolveBranchScope(ctx)).branchId || 'MAIN';
       const replacementItemId = (b.replacementItemId || b.replacement_item_id)
         ? V.str(b.replacementItemId || b.replacement_item_id, 'Replacement Item ID')
         : (line.itemId || line.item_id);
 
-      // 3. Verify replacement item exists
       const repItem = await q.one<any>(
         'SELECT id, name, sku, barcode, cost_minor, unit FROM items WHERE id = ? AND tenant_id = ?',
         [replacementItemId, tenantId],
       );
       if (!repItem) throw notFound('Replacement item');
 
-      // 4. Generate replacement number (SRP-1001)
+      // 2. Quantity calculations: Delivered vs Claimed vs Extra
+      let deliveredQtyMilli: number;
+      if (b.deliveredQtyMilli !== undefined || b.delivered_qty_milli !== undefined) {
+        deliveredQtyMilli = V.int(b.deliveredQtyMilli ?? b.delivered_qty_milli, 'Total delivered quantity (milli-units)', { min: 1 });
+      } else if (b.deliveredQty !== undefined) {
+        const dUnits = Number(b.deliveredQty);
+        if (isNaN(dUnits) || dUnits <= 0) throw bad('Delivered quantity must be positive.');
+        deliveredQtyMilli = Math.round(dUnits * 1000);
+      } else {
+        const qUnits = Number(b.qty ?? 1);
+        if (isNaN(qUnits) || qUnits <= 0) throw bad('Delivered quantity must be positive.');
+        deliveredQtyMilli = Math.round(qUnits * 1000);
+      }
+
+      let claimedQtyMilli: number;
+      if (b.claimedQtyMilli !== undefined || b.claimed_qty_milli !== undefined) {
+        claimedQtyMilli = V.int(b.claimedQtyMilli ?? b.claimed_qty_milli, 'Allocated claim quantity (milli-units)', { min: 0 });
+      } else if (b.claimedQty !== undefined) {
+        const cUnits = Number(b.claimedQty);
+        if (isNaN(cUnits) || cUnits < 0) throw bad('Allocated replacement quantity cannot be negative.');
+        claimedQtyMilli = Math.round(cUnits * 1000);
+      } else {
+        claimedQtyMilli = Math.min(deliveredQtyMilli, pendingQtyMilli);
+      }
+
+      // Check: Allocated claim quantity cannot exceed the remaining pending claim quantity
+      if (claimedQtyMilli > pendingQtyMilli) {
+        throw bad(
+          `Allocated claim quantity (${(claimedQtyMilli / 1000).toFixed(2)}) cannot exceed remaining pending claim (${(pendingQtyMilli / 1000).toFixed(2)}).`,
+        );
+      }
+      if (claimedQtyMilli > deliveredQtyMilli) {
+        throw bad('Allocated claim quantity cannot exceed total delivered quantity.');
+      }
+
+      // Auto-calculate additional quantity
+      const extraQtyMilli = Math.max(0, deliveredQtyMilli - claimedQtyMilli);
+
+      // 3. Extra quantity classification validation
+      let extraClassification = (b.extraClassification || b.extra_classification || 'NONE').toUpperCase();
+      if (extraQtyMilli > 0) {
+        const validClassifications = ['FREE_REPLACEMENT', 'CLAIM_ADJUSTMENT', 'PAID_PURCHASE', 'UNVERIFIED'];
+        if (!validClassifications.includes(extraClassification)) {
+          throw bad(
+            `Additional quantity of ${(extraQtyMilli / 1000).toFixed(2)} ${line.unit} received. Please select an extra quantity classification: ${validClassifications.join(', ')}.`,
+          );
+        }
+      } else {
+        extraClassification = 'NONE';
+      }
+
+      const supplierConfirmationNotes = V.optStr(
+        b.supplierConfirmationNotes || b.supplier_confirmation_notes || b.confirmationNotes,
+        'Supplier Confirmation Notes',
+        500,
+      );
+
+      // 4. Physical condition & inspection breakdown
+      const originalCondition = ['GOOD', 'DAMAGED', 'DEFECTIVE', 'PENDING_INSPECTION'].includes(b.originalCondition || b.condition)
+        ? (b.originalCondition || b.condition)
+        : 'GOOD';
+      const extraCondition = ['GOOD', 'DAMAGED', 'DEFECTIVE', 'PENDING_INSPECTION'].includes(b.extraCondition)
+        ? b.extraCondition
+        : 'GOOD';
+
+      let originalGoodQtyMilli = 0;
+      let originalDamagedQtyMilli = 0;
+      if (b.originalGoodQty !== undefined) {
+        originalGoodQtyMilli = Math.round(Number(b.originalGoodQty) * 1000);
+        originalDamagedQtyMilli = Math.max(0, claimedQtyMilli - originalGoodQtyMilli);
+      } else if (originalCondition === 'GOOD') {
+        originalGoodQtyMilli = claimedQtyMilli;
+        originalDamagedQtyMilli = 0;
+      } else {
+        originalGoodQtyMilli = 0;
+        originalDamagedQtyMilli = claimedQtyMilli;
+      }
+
+      let extraGoodQtyMilli = 0;
+      let extraDamagedQtyMilli = 0;
+      let extraUnverifiedQtyMilli = 0;
+
+      if (extraClassification === 'UNVERIFIED') {
+        extraUnverifiedQtyMilli = extraQtyMilli;
+        extraGoodQtyMilli = 0;
+        extraDamagedQtyMilli = 0;
+      } else if (b.extraGoodQty !== undefined) {
+        extraGoodQtyMilli = Math.round(Number(b.extraGoodQty) * 1000);
+        extraDamagedQtyMilli = Math.max(0, extraQtyMilli - extraGoodQtyMilli);
+      } else if (extraCondition === 'GOOD') {
+        extraGoodQtyMilli = extraQtyMilli;
+        extraDamagedQtyMilli = 0;
+      } else {
+        extraGoodQtyMilli = 0;
+        extraDamagedQtyMilli = extraQtyMilli;
+      }
+
+      const totalSaleableQtyMilli = originalGoodQtyMilli + extraGoodQtyMilli;
+      const totalDamagedQtyMilli = originalDamagedQtyMilli + extraDamagedQtyMilli;
+
+      // 5. Handling specific classifications:
+      let adjustedReturnId: string | null = null;
+      let adjustedReturnLineId: string | null = null;
+      let adjustedReturnNumber: string | null = null;
+
+      if (extraClassification === 'CLAIM_ADJUSTMENT' && extraQtyMilli > 0) {
+        adjustedReturnId = V.str(b.adjustedReturnId || b.adjusted_return_id, 'Adjusted Return ID');
+        adjustedReturnLineId = V.str(b.adjustedReturnLineId || b.adjusted_return_line_id, 'Adjusted Return Line ID');
+
+        if (adjustedReturnLineId === returnLineId) {
+          throw bad('Cannot adjust against the same return line. Use original replacement claim allocation instead.');
+        }
+
+        const secondLine = await q.one<any>(
+          `SELECT srl.*, sr.return_number, sr.supplier_id
+           FROM supplier_return_lines srl
+           JOIN supplier_returns sr ON sr.id = srl.return_id AND sr.tenant_id = srl.tenant_id
+           WHERE srl.id = ? AND srl.return_id = ? AND srl.tenant_id = ? FOR UPDATE`,
+          [adjustedReturnLineId, adjustedReturnId, tenantId],
+        );
+        if (!secondLine) throw notFound('Second return claim line for adjustment');
+        if (secondLine.supplier_id !== line.supplier_id) {
+          throw bad('Claim adjustment can only be performed between claims of the exact same supplier.');
+        }
+
+        const secondPendingMilli = Number(secondLine.pendingQtyMilli ?? secondLine.pending_qty_milli ?? 0);
+        if (extraQtyMilli > secondPendingMilli) {
+          throw bad(
+            `Adjustment quantity (${(extraQtyMilli / 1000).toFixed(2)}) exceeds second claim pending quantity (${(secondPendingMilli / 1000).toFixed(2)}).`,
+          );
+        }
+
+        adjustedReturnNumber = secondLine.return_number;
+
+        // Settle the second return line
+        const secNewPendingMilli = secondPendingMilli - extraQtyMilli;
+        const secNewReplacedMilli = Number(secondLine.replacedQtyMilli ?? secondLine.replaced_qty_milli ?? 0) + extraQtyMilli;
+
+        await q.exec(
+          `UPDATE supplier_return_lines 
+           SET replaced_qty_milli = ?, pending_qty_milli = ?
+           WHERE id = ? AND tenant_id = ?`,
+          [secNewReplacedMilli, secNewPendingMilli, adjustedReturnLineId, tenantId],
+        );
+
+        // Update second return status
+        const secRemaining = await q.query<any>(
+          'SELECT pending_qty_milli FROM supplier_return_lines WHERE return_id = ? AND tenant_id = ?',
+          [adjustedReturnId, tenantId],
+        );
+        const secTotalPending = secRemaining.reduce((acc, row) => acc + Number(row.pendingQtyMilli ?? row.pending_qty_milli ?? 0), 0);
+        const secStatus = secTotalPending === 0 ? 'FULLY_REPLACED' : 'PARTIALLY_REPLACED';
+        await q.exec(
+          'UPDATE supplier_returns SET status = ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+          [secStatus, adjustedReturnId, tenantId],
+        );
+
+        if (secondLine.damaged_stock_id) {
+          const secDmgStatus = secTotalPending === 0 ? 'RESOLVED' : 'REPLACEMENT_PENDING';
+          await q.exec(
+            'UPDATE damaged_stock SET status = ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+            [secDmgStatus, secondLine.damaged_stock_id, tenantId],
+          );
+        }
+      }
+
+      let createdPurchaseId: string | null = null;
+      let extraCostMinor = 0;
+      let extraTaxRateBp = 0;
+      let supplierInvoiceNo: string | null = null;
+      let supplierInvoiceDate: string | null = null;
+
+      if (extraClassification === 'PAID_PURCHASE' && extraQtyMilli > 0) {
+        extraCostMinor = Number(b.extraCostMinor ?? b.extra_cost_minor ?? repItem.costMinor ?? repItem.cost_minor ?? 0);
+        extraTaxRateBp = Number(b.extraTaxRateBp ?? b.extra_tax_rate_bp ?? 500); // Default 5% GST if not provided
+        supplierInvoiceNo = V.optStr(b.supplierInvoiceNo || b.supplier_invoice_no || challanNo, 'Supplier Invoice Number', 100);
+        supplierInvoiceDate = V.optStr(b.supplierInvoiceDate || b.supplier_invoice_date || receivedDate, 'Supplier Invoice Date', 20);
+
+        // Follow existing Purchase / Stock Inward workflow:
+        const purNumber = await getNextSeriesNumber(q, tenantId, branchId, 'PUR', 'PUR', 1000);
+        createdPurchaseId = newId('pur');
+
+        const extraUnits = extraQtyMilli / 1000;
+        const taxableMinor = Math.round(extraUnits * extraCostMinor);
+        const taxMinor = Math.round((taxableMinor * extraTaxRateBp) / 10000);
+        const cgstMinor = Math.round(taxMinor / 2);
+        const sgstMinor = taxMinor - cgstMinor;
+        const totalMinor = taxableMinor + taxMinor;
+        const balanceMinor = totalMinor; // Increases supplier payable!
+
+        await q.exec(
+          `INSERT INTO purchases (
+            id, tenant_id, branch_id, supplier_id, purchase_number, bill_no, supplier_invoice_number,
+            supplier_invoice_date, purchase_date, bdate, status,
+            subtotal_minor, discount_minor, taxable_minor, tax_minor,
+            cgst_minor, sgst_minor, igst_minor, itc_minor,
+            round_off_minor, total_minor, paid_minor, balance_minor,
+            note, created_by, created_at
+          ) VALUES (
+            ?, ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, 'posted',
+            ?, 0, ?, ?,
+            ?, ?, 0, ?,
+            0, ?, 0, ?,
+            ?, ?, now()
+          )`,
+          [
+            createdPurchaseId, tenantId, branchId, line.supplier_id, purNumber,
+            supplierInvoiceNo, supplierInvoiceNo, supplierInvoiceDate, receivedDate, receivedDate,
+            taxableMinor, taxableMinor, taxMinor,
+            cgstMinor, sgstMinor, taxMinor,
+            totalMinor, balanceMinor,
+            `Paid additional purchase delivered with replacement (Challan: ${challanNo || 'N/A'})`,
+            ctx.user!.id,
+          ],
+        );
+
+        const purLineId = newId('prl');
+        await q.exec(
+          `INSERT INTO purchase_lines (
+            id, tenant_id, branch_id, purchase_id, item_id, name, unit,
+            qty_milli, billed_qty_milli, received_qty_milli,
+            cost_minor, discount_minor, tax_rate_bp,
+            taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, total_minor,
+            batch_no
+          ) VALUES (
+            ?, ?, ?, ?, ?, ?, ?,
+            ?, ?, ?,
+            ?, 0, ?,
+            ?, ?, ?, ?, 0, ?,
+            ?
+          )`,
+          [
+            purLineId, tenantId, branchId, createdPurchaseId, replacementItemId, repItem.name, b.unit || repItem.unit || 'pcs',
+            extraQtyMilli, extraQtyMilli, extraGoodQtyMilli,
+            extraCostMinor, extraTaxRateBp,
+            taxableMinor, taxMinor, cgstMinor, sgstMinor, totalMinor,
+            batchNo || null,
+          ],
+        );
+
+        // Update last purchase cost on product master
+        await q.exec(
+          'UPDATE items SET cost_minor = ?, restocked_date = now(), updated_at = now() WHERE id = ? AND tenant_id = ?',
+          [extraCostMinor, replacementItemId, tenantId],
+        );
+      }
+
+      // 6. Generate replacement record (SRP-1001)
       const replacementNumber = await getNextSeriesNumber(q, tenantId, branchId, 'SRP', 'SRP', 1000);
       const replacementId = newId('srp');
       const now = new Date().toISOString();
 
-      const origItemId = line.itemId || line.item_id;
-      const supplierId = line.supplierId || line.supplier_id;
-      const retNum = line.returnNumber || line.return_number;
-      const damagedStockId = line.damagedStockId || line.damaged_stock_id;
+      const isManagerOrOwner = ['owner', 'manager', 'admin'].includes(ctx.user!.role);
+      const approvedBy = isManagerOrOwner ? ctx.user!.id : null;
+      const approvedAt = isManagerOrOwner ? now : null;
 
-      // 5. Insert into supplier_replacements
+      const supplierConfirmationStatus = extraClassification === 'UNVERIFIED'
+        ? 'PENDING_CONFIRMATION'
+        : 'CONFIRMED';
+
       await q.exec(
         `INSERT INTO supplier_replacements (
           id, tenant_id, branch_id, replacement_number, return_id, return_line_id,
           supplier_id, challan_no, received_date, original_item_id, replacement_item_id,
           qty_milli, unit, condition, batch_no, roll_no, size, colour, design, fabric_type,
-          notes, received_by, created_at
+          notes, received_by, created_at,
+          delivered_qty_milli, claimed_qty_milli, extra_qty_milli, extra_classification, extra_condition,
+          extra_saleable_qty_milli, extra_damaged_qty_milli, extra_unverified_qty_milli,
+          original_damaged_qty_milli, total_saleable_qty_milli, total_damaged_qty_milli,
+          adjusted_return_id, adjusted_return_line_id, purchase_id,
+          extra_cost_minor, extra_tax_rate_bp, supplier_invoice_no, supplier_invoice_date,
+          supplier_confirmation_status, supplier_confirmation_notes, approved_by, approved_at, idempotency_key
         ) VALUES (
           ?, ?, ?, ?, ?, ?,
           ?, ?, ?, ?, ?,
           ?, ?, ?, ?, ?, ?, ?, ?, ?,
-          ?, ?, ?
+          ?, ?, ?,
+          ?, ?, ?, ?, ?,
+          ?, ?, ?,
+          ?, ?, ?,
+          ?, ?, ?,
+          ?, ?, ?, ?,
+          ?, ?, ?, ?, ?
         )`,
         [
           replacementId, tenantId, branchId, replacementNumber, returnId, returnLineId,
-          supplierId, challanNo || null, receivedDate, origItemId, replacementItemId,
-          qtyMilli, b.unit || line.unit || repItem.unit || 'pcs', condition, batchNo || null, rollNo || null,
+          line.supplier_id, challanNo || null, receivedDate, line.itemId || line.item_id, replacementItemId,
+          deliveredQtyMilli, b.unit || line.unit || repItem.unit || 'pcs', originalCondition, batchNo || null, rollNo || null,
           size || null, colour || null, design || null, fabricType || null,
           notes || null, ctx.user!.id, now,
+          deliveredQtyMilli, claimedQtyMilli, extraQtyMilli, extraClassification, extraCondition,
+          extraGoodQtyMilli, extraDamagedQtyMilli, extraUnverifiedQtyMilli,
+          originalDamagedQtyMilli, totalSaleableQtyMilli, totalDamagedQtyMilli,
+          adjustedReturnId, adjustedReturnLineId, createdPurchaseId,
+          extraCostMinor, extraTaxRateBp, supplierInvoiceNo, supplierInvoiceDate,
+          supplierConfirmationStatus, supplierConfirmationNotes || null, approvedBy, approvedAt, idempotencyKey || null,
         ],
       );
 
-      // 6. Update supplier_return_lines replaced and pending quantities
-      const newPendingMilli = pendingQtyMilli - qtyMilli;
-      const newReplacedMilli = Number(line.replacedQtyMilli ?? line.replaced_qty_milli ?? 0) + qtyMilli;
+      // 7. Settle original claim line
+      const newPendingMilli = pendingQtyMilli - claimedQtyMilli;
+      const newReplacedMilli = Number(line.replacedQtyMilli ?? line.replaced_qty_milli ?? 0) + claimedQtyMilli;
 
       await q.exec(
         `UPDATE supplier_return_lines 
@@ -809,35 +1212,88 @@ export function registerDamagedStock(r: Router): void {
         [newReplacedMilli, newPendingMilli, returnLineId, tenantId],
       );
 
-      // 7. STOCK BEHAVIOUR ACCORDING TO CONDITION:
-      // If condition === 'GOOD':
-      //   -> Add to saleable stock via append-only stock_moves
-      //   -> NO new purchase invoice or duplicate payables/ITC created!
-      if (condition === 'GOOD') {
-        const moveId = newId('sm');
+      // 8. STOCK MOVEMENT RULES (Separate Movement References & Reasons)
+
+      // A. Original replacement accepted stock move (only if condition good and qty > 0)
+      if (originalGoodQtyMilli > 0) {
         await q.exec(
           `INSERT INTO stock_moves (
             id, tenant_id, branch_id, item_id, location, qty_milli, kind,
-            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, created_at
+            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
           ) VALUES (
             ?, ?, ?, ?, 'MAIN', ?, 'adjust',
-            'supplier_replacement', ?, ?, 'Supplier Replacement Received', ?, ?, ?
+            'supplier_replacement', ?, ?, 'SUPPLIER_REPLACEMENT_RECEIVED', ?, ?, ?, ?
           )`,
           [
-            moveId, tenantId, branchId, replacementItemId, qtyMilli,
+            newId('sm'), tenantId, branchId, replacementItemId, originalGoodQtyMilli,
             replacementId, Number(line.unitCostMinor ?? line.unit_cost_minor ?? repItem.costMinor ?? repItem.cost_minor ?? 0),
-            `Replacement ${replacementNumber} for Return ${retNum} (Challan: ${challanNo || 'N/A'})`,
-            ctx.user!.id, now,
+            `Original replacement accepted against Return ${line.return_number} (Challan: ${challanNo || 'N/A'})`,
+            ctx.user!.id, receivedDate, now,
           ],
         );
+      }
 
-        // Sync item stock status to enable in POS
-        await syncItemStockStatus(q, tenantId, [replacementItemId], branchId);
-      } else {
-        // If replacement arrived damaged/defective:
-        // Do NOT add to saleable stock. Record a new damaged_stock entry!
-        const secDmgId = newId('dmg');
-        const secDmgNum = await getNextSeriesNumber(q, tenantId, branchId, 'DMG', 'DMG', 1000);
+      // B. Additional Free Goods stock move
+      if (extraClassification === 'FREE_REPLACEMENT' && extraGoodQtyMilli > 0) {
+        await q.exec(
+          `INSERT INTO stock_moves (
+            id, tenant_id, branch_id, item_id, location, qty_milli, kind,
+            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
+          ) VALUES (
+            ?, ?, ?, ?, 'MAIN', ?, 'adjust',
+            'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS', ?, ?, ?, ?
+          )`,
+          [
+            newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli,
+            replacementId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0),
+            `Confirmed free replacement / goodwill from ${line.supplier_name || 'supplier'} (Challan: ${challanNo || 'N/A'})`,
+            ctx.user!.id, receivedDate, now,
+          ],
+        );
+      }
+
+      // C. Claim Adjustment stock move
+      if (extraClassification === 'CLAIM_ADJUSTMENT' && extraGoodQtyMilli > 0) {
+        await q.exec(
+          `INSERT INTO stock_moves (
+            id, tenant_id, branch_id, item_id, location, qty_milli, kind,
+            ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
+          ) VALUES (
+            ?, ?, ?, ?, 'MAIN', ?, 'adjust',
+            'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED', ?, ?, ?, ?
+          )`,
+          [
+            newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli,
+            replacementId, adjustedReturnLineId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0),
+            `Claim adjustment settled against Return ${adjustedReturnNumber} (Challan: ${challanNo || 'N/A'})`,
+            ctx.user!.id, receivedDate, now,
+          ],
+        );
+      }
+
+      // D. Paid Purchase stock move
+      if (extraClassification === 'PAID_PURCHASE' && extraGoodQtyMilli > 0 && createdPurchaseId) {
+        await q.exec(
+          `INSERT INTO stock_moves (
+            id, tenant_id, branch_id, item_id, location, qty_milli, kind,
+            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
+          ) VALUES (
+            ?, ?, ?, ?, 'MAIN', ?, 'purchase',
+            'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?
+          )`,
+          [
+            newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli,
+            createdPurchaseId, extraCostMinor,
+            `Paid additional purchase inward (Invoice: ${supplierInvoiceNo || 'N/A'})`,
+            ctx.user!.id, receivedDate, now,
+          ],
+        );
+      }
+
+      // E. Damaged / Defective Stock Quarantine (Kept OUT of saleable stock!)
+      if (totalDamagedQtyMilli > 0) {
+        const dmgId = newId('dmg');
+        const dmgNum = await getNextSeriesNumber(q, tenantId, branchId, 'DMG', 'DMG', 1000);
         await q.exec(
           `INSERT INTO damaged_stock (
             id, tenant_id, branch_id, damage_number, item_id, item_name,
@@ -849,52 +1305,308 @@ export function registerDamagedStock(r: Router): void {
             ?, ?, ?, ?, ?, ?,
             ?, ?, ?, ?, ?, ?, ?,
             ?, ?, ?, ?, ?,
-            ?, 'Replacement Goods Defective', ?, ?,
+            ?, 'SUPPLIER_RECEIPT_DAMAGED', ?, ?,
             'DEFECTIVE', 'DEFECTIVE', ?, ?, ?
           )`,
           [
-            secDmgId, tenantId, branchId, secDmgNum, replacementItemId, repItem.name,
-            repItem.category || null, repItem.sku || null, repItem.barcode || null, qtyMilli, b.unit || 'pcs', rollNo || null, batchNo || null,
-            size || null, colour || null, design || null, fabricType || null, supplierId,
-            receivedDate, `Condition: ${condition} on replacement arrival`,
-            `Received in Replacement ${replacementNumber} for Return ${retNum}. Challan: ${challanNo || 'N/A'}`,
+            dmgId, tenantId, branchId, dmgNum, replacementItemId, repItem.name,
+            repItem.category || null, repItem.sku || null, repItem.barcode || null, totalDamagedQtyMilli,
+            b.unit || repItem.unit || 'pcs', rollNo || null, batchNo || null,
+            size || null, colour || null, design || null, fabricType || null, line.supplier_id,
+            receivedDate,
+            `Damaged on delivery from replacement ${replacementNumber} (Challan: ${challanNo || 'N/A'})`,
+            `Condition: ${originalCondition !== 'GOOD' ? originalCondition : extraCondition}. Orig Damaged: ${originalDamagedQtyMilli / 1000}, Extra Damaged: ${extraDamagedQtyMilli / 1000}`,
             ctx.user!.id, now, now,
           ],
         );
       }
 
-      // 8. Check overall return status (all lines)
+      // F. Variant stock synchronization
+      if (b.variantId && totalSaleableQtyMilli > 0) {
+        await q.exec(
+          'UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+          [totalSaleableQtyMilli, b.variantId, tenantId],
+        );
+      }
+
+      // G. Sync item saleable stock status
+      if (totalSaleableQtyMilli > 0) {
+        await syncItemStockStatus(q, tenantId, [replacementItemId], branchId);
+      }
+
+      // 9. Update overall original return status
       const remainingLines = await q.query<any>(
         'SELECT pending_qty_milli FROM supplier_return_lines WHERE return_id = ? AND tenant_id = ?',
         [returnId, tenantId],
       );
       const totalRemainingMilli = remainingLines.reduce((acc, row) => acc + Number(row.pendingQtyMilli ?? row.pending_qty_milli ?? 0), 0);
-
       const nextReturnStatus = totalRemainingMilli === 0 ? 'FULLY_REPLACED' : 'PARTIALLY_REPLACED';
       await q.exec(
-        `UPDATE supplier_returns SET status = ?, updated_at = now() WHERE id = ? AND tenant_id = ?`,
+        'UPDATE supplier_returns SET status = ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
         [nextReturnStatus, returnId, tenantId],
       );
 
-      // 9. Update original damaged stock status if applicable
-      if (damagedStockId) {
+      // 10. Update original customer defective stock if linked
+      if (line.damaged_stock_id || line.damagedStockId) {
+        const origDmgId = line.damaged_stock_id || line.damagedStockId;
         const nextDmgStatus = totalRemainingMilli === 0 ? 'RESOLVED' : 'REPLACEMENT_PENDING';
         await q.exec(
-          `UPDATE damaged_stock SET status = ?, updated_at = now() WHERE id = ? AND tenant_id = ?`,
-          [nextDmgStatus, damagedStockId, tenantId],
+          'UPDATE damaged_stock SET status = ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+          [nextDmgStatus, origDmgId, tenantId],
         );
       }
 
-      // 10. Audit log
+      // 11. Audit log
       await audit(q, ctx, {
         action: 'supplier_replacement.received',
         entity: 'supplier_replacements',
         entityId: replacementId,
-        detail: { replacementNumber, returnNumber: line.return_number, qtyMilli, condition },
+        detail: {
+          replacementNumber,
+          returnNumber: line.return_number,
+          deliveredQtyMilli,
+          claimedQtyMilli,
+          extraQtyMilli,
+          extraClassification,
+          totalSaleableQtyMilli,
+          totalDamagedQtyMilli,
+          extraUnverifiedQtyMilli,
+        },
       });
 
       const created = await q.one('SELECT * FROM supplier_replacements WHERE id = ?', [replacementId]);
       return { success: true, supplierReplacement: created, nextReturnStatus };
+    });
+  });
+
+  // POST /api/inventory/supplier-replacements/:id/classify-unverified
+  // Authorised resolution of unverified extra stock after supplier confirmation
+  r.post('/api/inventory/supplier-replacements/:id/classify-unverified', requirePerm('stock.adjust'), async (ctx) => {
+    const tenantId = ctx.user!.tenantId;
+    const id = ctx.params.id;
+    const b = ctx.body ?? {};
+
+    const targetClassification = V.str(b.targetClassification || b.newClassification, 'New Classification').toUpperCase();
+    const reason = V.str(b.reason, 'Classification Reason', { min: 3, max: 255 });
+    const notes = V.optStr(b.notes, 'Notes', 500);
+
+    const validTargets = ['FREE_REPLACEMENT', 'CLAIM_ADJUSTMENT', 'PAID_PURCHASE', 'SCRAP_OR_DEFECTIVE'];
+    if (!validTargets.includes(targetClassification)) {
+      throw bad(`Invalid target classification. Must be one of: ${validTargets.join(', ')}`);
+    }
+
+    return ctx.db.tx(async (q) => {
+      const rep = await q.one<any>(
+        'SELECT * FROM supplier_replacements WHERE id = ? AND tenant_id = ? FOR UPDATE',
+        [id, tenantId],
+      );
+      if (!rep) throw notFound('Supplier replacement');
+
+      const unverifiedMilli = Number(rep.extra_unverified_qty_milli ?? 0);
+      if (unverifiedMilli <= 0 && rep.extra_classification !== 'UNVERIFIED') {
+        throw bad('This replacement record does not contain any unverified quantity.');
+      }
+
+      const branchId = rep.branch_id || 'MAIN';
+      const itemId = rep.replacement_item_id;
+      const now = new Date().toISOString();
+
+      const repItem = await q.one<any>(
+        'SELECT id, name, sku, barcode, cost_minor, unit FROM items WHERE id = ? AND tenant_id = ?',
+        [itemId, tenantId],
+      );
+      if (!repItem) throw notFound('Item');
+
+      let createdPurchaseId = rep.purchase_id;
+
+      if (targetClassification === 'FREE_REPLACEMENT') {
+        // Add to saleable stock as free goods
+        await q.exec(
+          `INSERT INTO stock_moves (
+            id, tenant_id, branch_id, item_id, location, qty_milli, kind,
+            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
+          ) VALUES (
+            ?, ?, ?, ?, 'MAIN', ?, 'adjust',
+            'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS', ?, ?, ?, ?
+          )`,
+          [
+            newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
+            id, Number(repItem.costMinor ?? repItem.cost_minor ?? 0),
+            `Confirmed unverified stock resolved as Free Replacement: ${reason}`,
+            ctx.user!.id, rep.received_date, now,
+          ],
+        );
+
+        await syncItemStockStatus(q, tenantId, [itemId], branchId);
+      } else if (targetClassification === 'CLAIM_ADJUSTMENT') {
+        const adjustedReturnId = V.str(b.adjustedReturnId, 'Adjusted Return ID');
+        const adjustedReturnLineId = V.str(b.adjustedReturnLineId, 'Adjusted Return Line ID');
+
+        const secLine = await q.one<any>(
+          `SELECT srl.*, sr.return_number 
+           FROM supplier_return_lines srl
+           JOIN supplier_returns sr ON sr.id = srl.return_id AND sr.tenant_id = srl.tenant_id
+           WHERE srl.id = ? AND srl.return_id = ? AND srl.tenant_id = ? FOR UPDATE`,
+          [adjustedReturnLineId, adjustedReturnId, tenantId],
+        );
+        if (!secLine) throw notFound('Target claim line for adjustment');
+
+        const secPending = Number(secLine.pending_qty_milli ?? 0);
+        if (unverifiedMilli > secPending) {
+          throw bad(`Unverified quantity (${unverifiedMilli / 1000}) exceeds claim pending quantity (${secPending / 1000}).`);
+        }
+
+        await q.exec(
+          `UPDATE supplier_return_lines 
+           SET replaced_qty_milli = replaced_qty_milli + ?, pending_qty_milli = pending_qty_milli - ?
+           WHERE id = ? AND tenant_id = ?`,
+          [unverifiedMilli, unverifiedMilli, adjustedReturnLineId, tenantId],
+        );
+
+        await q.exec(
+          `INSERT INTO stock_moves (
+            id, tenant_id, branch_id, item_id, location, qty_milli, kind,
+            ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
+          ) VALUES (
+            ?, ?, ?, ?, 'MAIN', ?, 'adjust',
+            'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED', ?, ?, ?, ?
+          )`,
+          [
+            newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
+            id, adjustedReturnLineId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0),
+            `Confirmed unverified stock resolved as Claim Adjustment for Return ${secLine.return_number}`,
+            ctx.user!.id, rep.received_date, now,
+          ],
+        );
+
+        await syncItemStockStatus(q, tenantId, [itemId], branchId);
+      } else if (targetClassification === 'PAID_PURCHASE') {
+        const costMinor = Number(b.extraCostMinor ?? repItem.cost_minor ?? 0);
+        const taxRateBp = Number(b.extraTaxRateBp ?? 500);
+        const invNo = V.optStr(b.supplierInvoiceNo || rep.challan_no, 'Invoice Number', 100);
+        const invDate = V.optStr(b.supplierInvoiceDate || rep.received_date, 'Invoice Date', 20);
+
+        const purNumber = await getNextSeriesNumber(q, tenantId, branchId, 'PUR', 'PUR', 1000);
+        createdPurchaseId = newId('pur');
+
+        const extraUnits = unverifiedMilli / 1000;
+        const taxableMinor = Math.round(extraUnits * costMinor);
+        const taxMinor = Math.round((taxableMinor * taxRateBp) / 10000);
+        const totalMinor = taxableMinor + taxMinor;
+
+        await q.exec(
+          `INSERT INTO purchases (
+            id, tenant_id, branch_id, supplier_id, purchase_number, bill_no, supplier_invoice_number,
+            supplier_invoice_date, purchase_date, bdate, status,
+            subtotal_minor, discount_minor, taxable_minor, tax_minor,
+            cgst_minor, sgst_minor, igst_minor, itc_minor,
+            round_off_minor, total_minor, paid_minor, balance_minor,
+            note, created_by, created_at
+          ) VALUES (
+            ?, ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, 'posted',
+            ?, 0, ?, ?,
+            ?, ?, 0, ?,
+            0, ?, 0, ?,
+            ?, ?, now()
+          )`,
+          [
+            createdPurchaseId, tenantId, branchId, rep.supplier_id, purNumber,
+            invNo, invNo, invDate, rep.received_date, rep.received_date,
+            taxableMinor, taxableMinor, taxMinor,
+            Math.round(taxMinor / 2), taxMinor - Math.round(taxMinor / 2), taxMinor,
+            totalMinor, totalMinor,
+            `Resolved unverified stock into paid purchase (Challan: ${rep.challan_no || 'N/A'})`,
+            ctx.user!.id,
+          ],
+        );
+
+        await q.exec(
+          `INSERT INTO stock_moves (
+            id, tenant_id, branch_id, item_id, location, qty_milli, kind,
+            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
+          ) VALUES (
+            ?, ?, ?, ?, 'MAIN', ?, 'purchase',
+            'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?
+          )`,
+          [
+            newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
+            createdPurchaseId, costMinor,
+            `Resolved unverified stock into paid purchase (Invoice: ${invNo || 'N/A'})`,
+            ctx.user!.id, rep.received_date, now,
+          ],
+        );
+
+        await syncItemStockStatus(q, tenantId, [itemId], branchId);
+      } else if (targetClassification === 'SCRAP_OR_DEFECTIVE') {
+        const dmgId = newId('dmg');
+        const dmgNum = await getNextSeriesNumber(q, tenantId, branchId, 'DMG', 'DMG', 1000);
+        await q.exec(
+          `INSERT INTO damaged_stock (
+            id, tenant_id, branch_id, damage_number, item_id, item_name,
+            category, sku, barcode, qty_milli, unit, supplier_id,
+            damage_date, damage_reason, custom_reason, notes,
+            status, classification, reported_by, created_at, updated_at
+          ) VALUES (
+            ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?,
+            ?, 'SUPPLIER_RECEIPT_DAMAGED', ?, ?,
+            'DEFECTIVE', 'DEFECTIVE', ?, ?, ?
+          )`,
+          [
+            dmgId, tenantId, branchId, dmgNum, itemId, repItem.name,
+            repItem.category || null, repItem.sku || null, repItem.barcode || null, unverifiedMilli,
+            rep.unit || 'pcs', rep.supplier_id, rep.received_date,
+            `Unverified goods rejected/damaged: ${reason}`,
+            notes || null, ctx.user!.id, now, now,
+          ],
+        );
+      }
+
+      // Record classification change audit trail
+      const classId = newId('src');
+      await q.exec(
+        `INSERT INTO supplier_replacement_classifications (
+          id, tenant_id, branch_id, replacement_id, previous_classification, new_classification, reason, notes, changed_by, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now())`,
+        [classId, tenantId, branchId, id, rep.extra_classification, targetClassification, reason, notes || null, ctx.user!.id],
+      );
+
+      // Update supplier replacement master record
+      await q.exec(
+        `UPDATE supplier_replacements
+         SET extra_classification = ?,
+             supplier_confirmation_status = 'RESOLVED',
+             supplier_confirmation_notes = COALESCE(supplier_confirmation_notes || E'\n', '') || ?,
+             extra_unverified_qty_milli = 0,
+             extra_saleable_qty_milli = (CASE WHEN ? IN ('FREE_REPLACEMENT', 'CLAIM_ADJUSTMENT', 'PAID_PURCHASE') THEN extra_qty_milli ELSE 0 END),
+             extra_damaged_qty_milli = (CASE WHEN ? = 'SCRAP_OR_DEFECTIVE' THEN extra_qty_milli ELSE 0 END),
+             total_saleable_qty_milli = total_saleable_qty_milli + (CASE WHEN ? IN ('FREE_REPLACEMENT', 'CLAIM_ADJUSTMENT', 'PAID_PURCHASE') THEN extra_qty_milli ELSE 0 END),
+             total_damaged_qty_milli = total_damaged_qty_milli + (CASE WHEN ? = 'SCRAP_OR_DEFECTIVE' THEN extra_qty_milli ELSE 0 END),
+             purchase_id = COALESCE(purchase_id, ?)
+         WHERE id = ? AND tenant_id = ?`,
+        [
+          targetClassification,
+          `[Resolved on ${new Date().toLocaleDateString('en-IN')} by ${ctx.user!.email}]: ${reason}`,
+          targetClassification,
+          targetClassification,
+          targetClassification,
+          targetClassification,
+          createdPurchaseId || null,
+          id,
+          tenantId,
+        ],
+      );
+
+      await audit(q, ctx, {
+        action: 'supplier_replacement.unverified_resolved',
+        entity: 'supplier_replacements',
+        entityId: id,
+        detail: { previousClassification: rep.extra_classification, newClassification: targetClassification, reason },
+      });
+
+      const updated = await q.one('SELECT * FROM supplier_replacements WHERE id = ?', [id]);
+      return { success: true, supplierReplacement: updated };
     });
   });
 }

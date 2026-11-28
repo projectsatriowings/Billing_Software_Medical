@@ -48,6 +48,51 @@ function fitText(text: string, font: any, size: number, maxWidth: number): strin
 }
 
 /**
+ * Wrap text into multiple lines within maxWidth.
+ */
+function wrapText(text: string, font: any, size: number, maxWidth: number): string[] {
+  if (!text) return [];
+  const clean = cleanAscii(text).trim();
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let currentLine = '';
+
+  for (const word of words) {
+    const testLine = currentLine ? `${currentLine} ${word}` : word;
+    if (font.widthOfTextAtSize(testLine, size) <= maxWidth) {
+      currentLine = testLine;
+    } else {
+      if (currentLine) {
+        lines.push(currentLine);
+        currentLine = word;
+      } else {
+        let clipped = word;
+        while (clipped.length > 0 && font.widthOfTextAtSize(clipped + '...', size) > maxWidth) {
+          clipped = clipped.slice(0, -1);
+        }
+        lines.push(clipped ? clipped + '...' : word);
+        currentLine = '';
+      }
+    }
+  }
+  if (currentLine) {
+    lines.push(currentLine);
+  }
+  return lines;
+}
+
+function drawRightText(page: any, text: string, font: any, size: number, rightX: number, y: number, color = BLACK) {
+  const w = font.widthOfTextAtSize(text, size);
+  page.drawText(text, { x: rightX - w, y, size, font, color });
+}
+
+function drawCenterText(page: any, text: string, font: any, size: number, centerX: number, y: number, color = BLACK) {
+  const w = font.widthOfTextAtSize(text, size);
+  page.drawText(text, { x: centerX - (w / 2), y, size, font, color });
+}
+
+/**
  * Generate a traditional A4 B2B Tax Invoice PDF matching the Indian GST standard layout.
  */
 export async function generateWholesaleInvoicePdf(bill: PrintableBill): Promise<Buffer> {
@@ -795,163 +840,336 @@ export async function generateWholesaleInvoicePdf(bill: PrintableBill): Promise<
 }
 
 /**
- * Generate a standard retail bill PDF (compact thermal/receipt representation on A4 page).
+ * Generate a standard retail POS thermal bill PDF (dynamic height receipt slip matching POS thermal format).
  */
 export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buffer> {
   const doc = await PDFDocument.create();
-  // Standard receipt width: 280 pt, height: calculated or A4
-  const page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
 
   const fontRegular = await doc.embedFont(StandardFonts.Helvetica);
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
 
   const t = bill.totals;
-  const shopName = bill.shop.name || 'Store';
-  const address = bill.shop.address || '';
-  const phone = bill.shop.phone || '';
-  const gstin = bill.shop.gstin || '';
+  const shopName = cleanAscii(bill.shop.name || 'Store').toUpperCase();
+  const address = cleanAscii(bill.shop.address || '');
+  const phone = cleanAscii(bill.shop.phone || '');
+  const gstin = cleanAscii(bill.shop.gstin || '');
 
-  // Center receipt on page
+  const isCn = bill.kind === 'credit_note';
+  const badgeText = isCn ? 'CREDIT NOTE' : (bill.shop.gstin ? 'TAX INVOICE' : 'RETAIL INVOICE');
+  const counterField = bill.customFields?.find((f) => f.label.toLowerCase().includes('counter'));
+
   const receiptW = 280;
-  const rx = (PAGE_WIDTH - receiptW) / 2;
-  let ry = TOP_Y - 20;
+  const padX = 10;
+  const leftX = padX;
+  const rightX = receiptW - padX;
 
-  // Receipt box
+  // Address lines (wrapped to fit width)
+  const addrLines = address ? wrapText(address, fontRegular, 7.5, receiptW - 24) : [];
+
+  // Contact line
+  const contactParts: string[] = [];
+  if (phone) contactParts.push(`Ph: ${phone}`);
+  if (gstin) contactParts.push(`GSTIN: ${gstin}`);
+  const contactText = contactParts.join(' | ');
+
+  // Customer line
+  const hasCustomer = Boolean(bill.customer?.name || bill.customer?.phone);
+  const custName = bill.customer?.name ? cleanAscii(bill.customer.name) : (hasCustomer ? 'Walk-in' : '');
+  const custPhone = bill.customer?.phone ? cleanAscii(bill.customer.phone) : '';
+  const custGstin = bill.customer?.gstin ? cleanAscii(bill.customer.gstin) : '';
+
+  // Calculate items and wrap long item names
+  interface PreparedLine {
+    line1: string;
+    line2: string;
+    discText: string;
+    qtyStr: string;
+    rateStr: string;
+    amtStr: string;
+  }
+  const preparedLines: PreparedLine[] = [];
+  for (const l of bill.lines) {
+    const rawName = cleanAscii(l.name || 'Item');
+    const nameLines = wrapText(rawName, fontRegular, 8, 125);
+    const line1 = nameLines[0] || rawName;
+    const line2 = nameLines.slice(1).join(' ');
+    const discText = l.discountMinor > 0 ? `(Disc: -Rs. ${money(l.discountMinor)})` : '';
+    const qtyStr = fmtQty(l.qtyMilli);
+    const rateStr = money(l.priceMinor);
+    const amtStr = money(l.taxableMinor + l.cgstMinor + l.sgstMinor + l.igstMinor);
+    preparedLines.push({ line1, line2, discText, qtyStr, rateStr, amtStr });
+  }
+
+  // Savings calculation (discounts + MRP savings)
+  let mrpSavingsMinor = 0;
+  for (const l of bill.lines) {
+    const lineMrp = (l.mrpMinor && l.mrpMinor > 0) ? l.mrpMinor : 0;
+    if (lineMrp > l.priceMinor) {
+      mrpSavingsMinor += Math.round(((lineMrp - l.priceMinor) * l.qtyMilli) / 1000);
+    }
+  }
+  const totalSavingsMinor = (t.discountMinor || 0) + mrpSavingsMinor;
+
+  const totalTax = (t.cgstMinor || 0) + (t.sgstMinor || 0) + (t.igstMinor || 0);
+  const totalQty = bill.lines.reduce((acc, l) => acc + (l.qtyMilli / 1000), 0);
+
+  // ── Calculate dynamic height ──
+  let h = 0;
+  h += 18; // Top border & initial margin
+  h += 15; // Shop Name
+  h += addrLines.length * 10; // Address
+  if (contactText) h += 12; // Phone & GSTIN
+  h += 9; // Divider
+
+  h += 16; // Badge
+  h += 12; // Bill No & Date
+  if (counterField || bill.linkedNumber) h += 11;
+  if (hasCustomer) {
+    h += 12;
+    if (custGstin) h += 11;
+  }
+  h += 9; // Divider
+
+  h += 13; // Table header
+  h += 7; // Divider
+
+  for (const pl of preparedLines) {
+    h += 13; // line1 with qty, rate, amt
+    if (pl.line2) h += 10;
+    if (pl.discText) h += 9;
+  }
+  h += 9; // Divider
+
+  h += 12; // Total Items & Total Qty
+  h += 7; // Divider
+
+  if (t.discountMinor > 0) h += 22; // Subtotal + Discount
+  h += 11; // Taxable Amount
+  if (totalTax > 0) h += 11; // GST
+  if (t.roundOffMinor !== 0) h += 11; // Round Off
+  h += 9; // Thick divider
+  h += 18; // GRAND TOTAL
+
+  if (totalSavingsMinor > 0) h += 18; // Savings callout
+
+  if (bill.payments && bill.payments.length > 0) h += 12;
+  if (bill.tender && bill.tender.changeReturnedMinor > 0) h += 11;
+  h += 12; // Status
+  h += 9; // Divider
+
+  h += 13; // Thank you
+  h += 10; // E. & O. E.
+  h += 16; // Bottom border padding
+
+  const pageHeight = Math.ceil(h);
+  const page = doc.addPage([receiptW, pageHeight]);
+
+  // Outer border enclosing the receipt cleanly
   page.drawRectangle({
-    x: rx,
-    y: BOTTOM_Y + 20,
-    width: receiptW,
-    height: CONTENT_HEIGHT - 40,
+    x: 4,
+    y: 4,
+    width: receiptW - 8,
+    height: pageHeight - 8,
     borderColor: BLACK,
     borderWidth: 1,
   });
 
+  // Start drawing content from top with safe padding below border
+  let ry = pageHeight - 20;
+
   // Shop Header
-  const nameW = fontBold.widthOfTextAtSize(shopName, 13);
-  page.drawText(shopName, { x: rx + (receiptW - nameW) / 2, y: ry, size: 13, font: fontBold, color: BLACK });
-  ry -= 14;
+  const shopNameW = fontBold.widthOfTextAtSize(shopName, 12);
+  if (shopNameW > receiptW - 24) {
+    drawCenterText(page, fitText(shopName, fontBold, 10.5, receiptW - 24), fontBold, 10.5, receiptW / 2, ry, BLACK);
+  } else {
+    drawCenterText(page, shopName, fontBold, 12, receiptW / 2, ry, BLACK);
+  }
+  ry -= 13;
 
-  if (address) {
-    const addrW = fontRegular.widthOfTextAtSize(fitText(address, fontRegular, 8, receiptW - 20), 8);
-    page.drawText(fitText(address, fontRegular, 8, receiptW - 20), { x: rx + (receiptW - addrW) / 2, y: ry, size: 8, font: fontRegular, color: DARK_GRAY });
-    ry -= 12;
+  for (const aLine of addrLines) {
+    drawCenterText(page, aLine, fontRegular, 7.5, receiptW / 2, ry, DARK_GRAY);
+    ry -= 10;
   }
 
-  if (phone) {
-    const phW = fontRegular.widthOfTextAtSize(`Ph: ${phone}`, 8);
-    page.drawText(`Ph: ${phone}`, { x: rx + (receiptW - phW) / 2, y: ry, size: 8, font: fontRegular, color: DARK_GRAY });
-    ry -= 12;
-  }
-
-  if (gstin) {
-    const gstW = fontBold.widthOfTextAtSize(`GSTIN: ${gstin}`, 8.5);
-    page.drawText(`GSTIN: ${gstin}`, { x: rx + (receiptW - gstW) / 2, y: ry, size: 8.5, font: fontBold, color: BLACK });
-    ry -= 14;
+  if (contactText) {
+    drawCenterText(page, contactText, fontRegular, 7.5, receiptW / 2, ry, DARK_GRAY);
+    ry -= 11;
   }
 
   // Divider
-  page.drawLine({ start: { x: rx + 8, y: ry }, end: { x: rx + receiptW - 8, y: ry }, thickness: 0.5, color: BLACK });
+  page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
+  ry -= 12;
+
+  // Title Badge
+  const bTextW = fontBold.widthOfTextAtSize(badgeText, 8);
+  const bBoxW = bTextW + 16;
+  page.drawRectangle({
+    x: (receiptW - bBoxW) / 2,
+    y: ry - 2,
+    width: bBoxW,
+    height: 12,
+    borderColor: BLACK,
+    borderWidth: 0.75,
+  });
+  drawCenterText(page, badgeText, fontBold, 8, receiptW / 2, ry + 1.5, BLACK);
   ry -= 14;
 
   // Invoice Meta
-  page.drawText(`Bill No: ${bill.number}`, { x: rx + 10, y: ry, size: 8.5, font: fontBold, color: BLACK });
-  const dtW = fontRegular.widthOfTextAtSize(bill.dateText, 8);
-  page.drawText(bill.dateText, { x: rx + receiptW - dtW - 10, y: ry, size: 8, font: fontRegular, color: BLACK });
-  ry -= 14;
+  page.drawText(`Bill No: ${bill.number}`, { x: leftX, y: ry, size: 8, font: fontBold, color: BLACK });
+  drawRightText(page, cleanAscii(bill.dateText), fontRegular, 7.5, rightX, ry, BLACK);
+  ry -= 11;
 
-  if (bill.customer?.name) {
-    page.drawText(`Customer: ${bill.customer.name}`, { x: rx + 10, y: ry, size: 8, font: fontRegular, color: BLACK });
-    if (bill.customer.phone) {
-      const phW = fontRegular.widthOfTextAtSize(bill.customer.phone, 8);
-      page.drawText(bill.customer.phone, { x: rx + receiptW - phW - 10, y: ry, size: 8, font: fontRegular, color: BLACK });
+  if (counterField || bill.linkedNumber) {
+    const counterText = counterField ? `POS: ${cleanAscii(counterField.value)}` : 'POS Billing';
+    page.drawText(counterText, { x: leftX, y: ry, size: 7.5, font: fontRegular, color: DARK_GRAY });
+    if (bill.linkedNumber) {
+      drawRightText(page, `Against: #${cleanAscii(bill.linkedNumber)}`, fontRegular, 7.5, rightX, ry, DARK_GRAY);
     }
-    ry -= 14;
+    ry -= 11;
   }
 
-  // Table Header
-  page.drawLine({ start: { x: rx + 8, y: ry }, end: { x: rx + receiptW - 8, y: ry }, thickness: 0.5, color: BLACK });
-  ry -= 12;
-  page.drawText('ITEM', { x: rx + 10, y: ry, size: 8, font: fontBold, color: BLACK });
-  page.drawText('QTY', { x: rx + 140, y: ry, size: 8, font: fontBold, color: BLACK });
-  page.drawText('RATE', { x: rx + 185, y: ry, size: 8, font: fontBold, color: BLACK });
-  page.drawText('AMT', { x: rx + receiptW - 35, y: ry, size: 8, font: fontBold, color: BLACK });
-  ry -= 6;
-  page.drawLine({ start: { x: rx + 8, y: ry }, end: { x: rx + receiptW - 8, y: ry }, thickness: 0.5, color: BLACK });
-  ry -= 12;
-
-  // Lines
-  for (const l of bill.lines.slice(0, 25)) {
-    page.drawText(fitText(l.name, fontRegular, 8, 125), { x: rx + 10, y: ry, size: 8, font: fontRegular, color: BLACK });
-    page.drawText(fmtQty(l.qtyMilli), { x: rx + 140, y: ry, size: 8, font: fontRegular, color: BLACK });
-    page.drawText(money(l.priceMinor), { x: rx + 185, y: ry, size: 8, font: fontRegular, color: BLACK });
-    const amtStr = money(l.taxableMinor + l.cgstMinor + l.sgstMinor + l.igstMinor);
-    const aW = fontRegular.widthOfTextAtSize(amtStr, 8);
-    page.drawText(amtStr, { x: rx + receiptW - aW - 10, y: ry, size: 8, font: fontRegular, color: BLACK });
-    ry -= 13;
+  if (hasCustomer) {
+    const custLabel = fitText(`Customer: ${custName}`, fontBold, 7.5, 150);
+    page.drawText(custLabel, { x: leftX, y: ry, size: 7.5, font: fontBold, color: BLACK });
+    if (custPhone) {
+      drawRightText(page, custPhone, fontRegular, 7.5, rightX, ry, BLACK);
+    }
+    ry -= 11;
+    if (custGstin) {
+      page.drawText(`GSTIN: ${custGstin}`, { x: leftX, y: ry, size: 7.5, font: fontRegular, color: DARK_GRAY });
+      ry -= 11;
+    }
   }
 
   // Divider
-  page.drawLine({ start: { x: rx + 8, y: ry }, end: { x: rx + receiptW - 8, y: ry }, thickness: 0.5, color: BLACK });
-  ry -= 14;
+  page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
+  ry -= 11;
 
-  // Subtotal & Taxes
-  page.drawText('Taxable Amount', { x: rx + 10, y: ry, size: 8, font: fontRegular, color: BLACK });
-  const txW = fontRegular.widthOfTextAtSize(money(t.taxableMinor), 8);
-  page.drawText(money(t.taxableMinor), { x: rx + receiptW - txW - 10, y: ry, size: 8, font: fontRegular, color: BLACK });
-  ry -= 12;
+  // Table Header: ITEM, QTY, RATE, AMT
+  page.drawText('ITEM', { x: leftX, y: ry, size: 7.5, font: fontBold, color: BLACK });
+  page.drawText('QTY', { x: 142, y: ry, size: 7.5, font: fontBold, color: BLACK });
+  drawRightText(page, 'RATE', fontBold, 7.5, 215, ry, BLACK);
+  drawRightText(page, 'AMT', fontBold, 7.5, rightX, ry, BLACK);
+  ry -= 4;
+  page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
+  ry -= 11;
 
-  const totalTax = t.cgstMinor + t.sgstMinor + t.igstMinor;
-  if (totalTax > 0) {
-    page.drawText('Total GST', { x: rx + 10, y: ry, size: 8, font: fontRegular, color: BLACK });
-    const gstValW = fontRegular.widthOfTextAtSize(money(totalTax), 8);
-    page.drawText(money(totalTax), { x: rx + receiptW - gstValW - 10, y: ry, size: 8, font: fontRegular, color: BLACK });
-    ry -= 12;
+  // Line items
+  for (const pl of preparedLines) {
+    page.drawText(pl.line1, { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+    page.drawText(pl.qtyStr, { x: 142, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+    drawRightText(page, pl.rateStr, fontRegular, 7.5, 215, ry, BLACK);
+    drawRightText(page, pl.amtStr, fontRegular, 7.5, rightX, ry, BLACK);
+    ry -= 10;
+
+    if (pl.line2) {
+      page.drawText(pl.line2, { x: leftX + 4, y: ry, size: 7, font: fontRegular, color: DARK_GRAY });
+      ry -= 9;
+    }
+    if (pl.discText) {
+      page.drawText(pl.discText, { x: leftX + 4, y: ry, size: 6.5, font: fontRegular, color: DARK_GRAY });
+      ry -= 8;
+    }
+    ry -= 2;
   }
 
-  // Grand Total
-  page.drawLine({ start: { x: rx + 8, y: ry }, end: { x: rx + receiptW - 8, y: ry }, thickness: 1, color: BLACK });
-  ry -= 14;
-  page.drawText('GRAND TOTAL', { x: rx + 10, y: ry, size: 10, font: fontBold, color: BLACK });
-  const gtStr = `Rs. ${money(t.totalMinor)}`;
-  const gtW = fontBold.widthOfTextAtSize(gtStr, 11);
-  page.drawText(gtStr, { x: rx + receiptW - gtW - 10, y: ry, size: 11, font: fontBold, color: BLACK });
-  ry -= 15;
+  // Divider
+  page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
+  ry -= 11;
 
-  // Payments / Tender breakdown
+  // Summary (Total Quantity & Total Items)
+  const qtyStr = totalQty % 1 === 0 ? totalQty.toFixed(0) : totalQty.toFixed(2);
+  page.drawText(`Total Items: ${bill.lines.length}`, { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+  drawRightText(page, `Total Qty: ${qtyStr}`, fontRegular, 7.5, rightX, ry, BLACK);
+  ry -= 4;
+  page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
+  ry -= 11;
+
+  // Financial Breakdown
+  if (t.discountMinor > 0) {
+    page.drawText('Subtotal', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+    drawRightText(page, money(t.subtotalMinor), fontRegular, 7.5, rightX, ry, BLACK);
+    ry -= 11;
+    page.drawText('Discount', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+    drawRightText(page, `-Rs. ${money(t.discountMinor)}`, fontRegular, 7.5, rightX, ry, BLACK);
+    ry -= 11;
+  }
+
+  page.drawText('Taxable Amount', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+  drawRightText(page, money(t.taxableMinor), fontRegular, 7.5, rightX, ry, BLACK);
+  ry -= 11;
+
+  if (totalTax > 0) {
+    page.drawText('Total GST', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+    drawRightText(page, money(totalTax), fontRegular, 7.5, rightX, ry, BLACK);
+    ry -= 11;
+  }
+
+  if (t.roundOffMinor !== 0) {
+    const sign = t.roundOffMinor > 0 ? '+' : '-';
+    page.drawText('Round Off', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+    drawRightText(page, `${sign}Rs. ${money(Math.abs(t.roundOffMinor))}`, fontRegular, 7.5, rightX, ry, BLACK);
+    ry -= 11;
+  }
+
+  // Thick Divider for Grand Total
+  ry += 2;
+  page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 1.2, color: BLACK });
+  ry -= 13;
+
+  // GRAND TOTAL
+  page.drawText('GRAND TOTAL', { x: leftX, y: ry, size: 10, font: fontBold, color: BLACK });
+  drawRightText(page, `Rs. ${money(t.totalMinor)}`, fontBold, 11, rightX, ry, BLACK);
+  ry -= 14;
+
+  // Savings Callout
+  if (totalSavingsMinor > 0) {
+    page.drawRectangle({
+      x: leftX,
+      y: ry - 3,
+      width: rightX - leftX,
+      height: 14,
+      borderColor: rgb(0.5, 0.5, 0.5),
+      borderWidth: 0.5,
+      color: rgb(0.96, 0.96, 0.96),
+    });
+    drawCenterText(page, `* YOU SAVED Rs. ${money(totalSavingsMinor)} ON THIS BILL! *`, fontBold, 7.5, receiptW / 2, ry + 1.5, BLACK);
+    ry -= 16;
+  }
+
+  // Payments / Tender
   if (bill.payments && bill.payments.length > 0) {
     const payStr = bill.payments.map((p) => `${cleanAscii(p.method).toUpperCase()}: Rs. ${money(p.amountMinor)}`).join(' | ');
-    const payW = fontRegular.widthOfTextAtSize(payStr, 7.5);
-    page.drawText(fitText(payStr, fontRegular, 7.5, receiptW - 20), { x: rx + 10, y: ry, size: 7.5, font: fontRegular, color: DARK_GRAY });
+    page.drawText(fitText(payStr, fontRegular, 7.5, receiptW - 20), { x: leftX, y: ry, size: 7.5, font: fontRegular, color: DARK_GRAY });
     ry -= 11;
   }
 
   if (bill.tender && bill.tender.changeReturnedMinor > 0) {
-    const chgStr = `Change Returned: Rs. ${money(bill.tender.changeReturnedMinor)}`;
-    page.drawText(chgStr, { x: rx + 10, y: ry, size: 7.5, font: fontBold, color: BLACK });
+    page.drawText(`Change Returned: Rs. ${money(bill.tender.changeReturnedMinor)}`, { x: leftX, y: ry, size: 7.5, font: fontBold, color: BLACK });
     ry -= 11;
   }
 
   if (t.balanceMinor > 0) {
-    const balStr = `Balance Due: Rs. ${money(t.balanceMinor)}`;
-    page.drawText(balStr, { x: rx + 10, y: ry, size: 8, font: fontBold, color: BLACK });
-    ry -= 13;
+    page.drawText(`Balance Due: Rs. ${money(t.balanceMinor)}`, { x: leftX, y: ry, size: 8, font: fontBold, color: BLACK });
+    ry -= 12;
   } else {
-    page.drawText('Status: PAID', { x: rx + 10, y: ry, size: 8, font: fontBold, color: BLACK });
-    ry -= 13;
+    page.drawText('Status: PAID', { x: leftX, y: ry, size: 8, font: fontBold, color: BLACK });
+    ry -= 12;
   }
 
+  // Divider
+  page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
+  ry -= 11;
+
   // Footer Thanks
-  const thanksStr = 'Thank you for shopping with us!';
-  const thkW = fontRegular.widthOfTextAtSize(thanksStr, 8.5);
-  page.drawText(thanksStr, { x: rx + (receiptW - thkW) / 2, y: ry, size: 8.5, font: fontRegular, color: DARK_GRAY });
+  drawCenterText(page, 'Thank you for shopping with us!', fontRegular, 8, receiptW / 2, ry, DARK_GRAY);
+  ry -= 10;
+  drawCenterText(page, 'E. & O. E.', fontRegular, 6.5, receiptW / 2, ry, DARK_GRAY);
 
   const pdfBytes = await doc.save();
   return Buffer.from(pdfBytes);
 }
 
-/**
- * Universal entry point to generate PDF for an invoice.
- */
 export async function generateInvoicePdf(bill: PrintableBill): Promise<Buffer> {
   const isWholesale =
     bill.invoiceType === 'wholesale' ||

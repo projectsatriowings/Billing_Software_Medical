@@ -2583,6 +2583,8 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
       {activeSubTab === 'replacements' && (
         <div className="inv-subview-content">
           <SupplierReplacementsView
+            items={items}
+            suppliers={suppliers}
             userRole={userRole}
             showToast={showToast}
             onNavigateToReturns={() => setActiveSubTab('returns')}

@@ -463,6 +463,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
           onClose={() => setReplacementTargetReturn(null)}
           supplierReturn={replacementTargetReturn}
           items={items}
+          userRole={userRole}
           onSuccess={() => {
             loadData();
             onInventoryUpdated();
