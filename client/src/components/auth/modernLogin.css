@@ -1858,9 +1858,9 @@
   box-shadow: none;
 }
 
-/* Left Panel (Warm Cream Form) */
+/* Left Panel (Admin Soft Plum Form) */
 .rl-left {
-  background: #F3F2EC;
+  background: #F5EDF4;
   padding: 2.5rem 3.5rem;
   display: flex;
   flex-direction: column;
@@ -1881,7 +1881,7 @@
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: #1F5135;
+  background: #49364A;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1891,7 +1891,7 @@
 .rl-brand-name {
   font-size: 1.05rem;
   font-weight: 800;
-  color: #1A1A1A;
+  color: #1D151F;
   letter-spacing: -0.02em;
 }
 
@@ -1906,7 +1906,7 @@
   margin: 0;
   font-size: 1.85rem;
   font-weight: 800;
-  color: #1A1A1A;
+  color: #1D151F;
   letter-spacing: -0.02em;
 }
 
@@ -1914,7 +1914,7 @@
   text-align: center;
   margin: 0.45rem 0 1.75rem;
   font-size: 0.86rem;
-  color: #6B7280;
+  color: #604B61;
   font-weight: 500;
 }
 
@@ -1940,7 +1940,7 @@
 .rl-label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #374151;
+  color: #352638;
 }
 
 .rl-forgot-btn {
@@ -1949,7 +1949,7 @@
   padding: 0;
   font-size: 0.78rem;
   font-weight: 600;
-  color: #1F5135;
+  color: #49364A;
   cursor: pointer;
   font-family: inherit;
 }
@@ -1967,7 +1967,7 @@
 .rl-input-icon {
   position: absolute;
   left: 1rem;
-  color: #9CA3AF;
+  color: #8E7A90;
   display: flex;
   align-items: center;
   pointer-events: none;
@@ -1978,11 +1978,11 @@
   height: 46px;
   padding: 0 2.75rem 0 2.65rem;
   border-radius: 999px;
-  border: 1px solid #E5E7EB;
+  border: 1px solid #D8CBD8;
   background: #FFFFFF;
   font-size: 0.88rem;
   font-weight: 500;
-  color: #111827;
+  color: #1D151F;
   outline: none;
   box-sizing: border-box;
   font-family: inherit;
@@ -1994,8 +1994,8 @@
 }
 
 .rl-input:focus {
-  border-color: #1F5135;
-  box-shadow: 0 0 0 3px rgba(31, 81, 53, 0.12);
+  border-color: #49364A;
+  box-shadow: 0 0 0 3px rgba(73, 54, 74, 0.14);
 }
 
 .rl-pwd-toggle {
@@ -2003,7 +2003,7 @@
   right: 0.9rem;
   background: none;
   border: none;
-  color: #9CA3AF;
+  color: #8E7A90;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -2011,7 +2011,7 @@
 }
 
 .rl-pwd-toggle:hover {
-  color: #4B5563;
+  color: #49364A;
 }
 
 .rl-remember-row {
@@ -2026,8 +2026,13 @@
   align-items: center;
   gap: 0.45rem;
   font-size: 0.78rem;
-  color: #4B5563;
+  color: #49364A;
   font-weight: 500;
+  cursor: pointer;
+}
+
+.rl-remember-label input[type="checkbox"] {
+  accent-color: #49364A;
   cursor: pointer;
 }
 
@@ -2036,14 +2041,14 @@
   height: 46px;
   border-radius: 999px;
   border: none;
-  background: #1F5135;
+  background: linear-gradient(135deg, #604B61 0%, #49364A 100%);
   color: #FFFFFF;
   font-size: 0.92rem;
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
   margin-top: 0.25rem;
-  box-shadow: 0 6px 16px rgba(31, 81, 53, 0.24);
+  box-shadow: 0 6px 16px rgba(73, 54, 74, 0.28);
   transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -2060,7 +2065,7 @@
 .rl-footer-links {
   text-align: center;
   font-size: 0.76rem;
-  color: #6B7280;
+  color: #604B61;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -2073,7 +2078,7 @@
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
-  color: #4B5563;
+  color: #49364A;
   text-decoration: underline;
 }
 
@@ -2099,7 +2104,7 @@
   font-size: 2.75rem;
   line-height: 1;
   font-weight: 900;
-  color: #F59E0B;
+  color: #604B61;
   font-family: Georgia, serif;
   display: block;
   margin-bottom: -0.35rem;
@@ -2115,7 +2120,7 @@
   font-size: 1.12rem;
   line-height: 1.58;
   font-weight: 700;
-  color: #1F2937;
+  color: #1D151F;
   margin: 0.25rem 0;
 }
 
@@ -2130,7 +2135,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #1F5135;
+  background: #49364A;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2143,12 +2148,12 @@
 .rl-author-name {
   font-size: 0.85rem;
   font-weight: 700;
-  color: #111827;
+  color: #1D151F;
 }
 
 .rl-author-sub {
   font-size: 0.75rem;
-  color: #6B7280;
+  color: #604B61;
 }
 
 .rl-illustration-wrap {

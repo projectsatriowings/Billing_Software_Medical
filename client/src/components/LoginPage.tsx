@@ -24,27 +24,27 @@ const LockIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
   </svg>
 );
 
-/** Clean architectural illustration for the unified login screen */
+/** Clean architectural illustration tinted in the Admin Deep Plum palette */
 const StoreIllustration: React.FC = () => (
   <svg className="rl-illustration-svg" viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <polygon points="32,260 32,126 108,104 108,260" fill="#DCEEF2" stroke="#264143" strokeWidth="2.4" strokeLinejoin="round" />
-    <polygon points="108,260 108,68 186,44 186,260" fill="#FFFFFF" stroke="#264143" strokeWidth="2.4" strokeLinejoin="round" />
-    <polygon points="186,260 186,102 252,126 252,260" fill="#F9DFD1" stroke="#264143" strokeWidth="2.4" strokeLinejoin="round" />
-    <rect x="252" y="34" width="96" height="226" fill="#FFFFFF" stroke="#264143" strokeWidth="2.4" />
-    <polygon points="348,260 348,74 396,96 396,260" fill="#D5EBE1" stroke="#264143" strokeWidth="2.4" strokeLinejoin="round" />
-    <line x1="126" y1="86" x2="126" y2="236" stroke="#264143" strokeWidth="2" strokeLinecap="round" />
-    <line x1="146" y1="80" x2="146" y2="236" stroke="#264143" strokeWidth="2" strokeLinecap="round" />
-    <line x1="166" y1="74" x2="166" y2="236" stroke="#264143" strokeWidth="2" strokeLinecap="round" />
+    <polygon points="32,260 32,126 108,104 108,260" fill="#EADFE8" stroke="#49364A" strokeWidth="2.4" strokeLinejoin="round" />
+    <polygon points="108,260 108,68 186,44 186,260" fill="#FFFFFF" stroke="#49364A" strokeWidth="2.4" strokeLinejoin="round" />
+    <polygon points="186,260 186,102 252,126 252,260" fill="#F5EDF4" stroke="#49364A" strokeWidth="2.4" strokeLinejoin="round" />
+    <rect x="252" y="34" width="96" height="226" fill="#FFFFFF" stroke="#49364A" strokeWidth="2.4" />
+    <polygon points="348,260 348,74 396,96 396,260" fill="#E9DFE9" stroke="#49364A" strokeWidth="2.4" strokeLinejoin="round" />
+    <line x1="126" y1="86" x2="126" y2="236" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
+    <line x1="146" y1="80" x2="146" y2="236" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
+    <line x1="166" y1="74" x2="166" y2="236" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
     {[56, 82, 108, 134, 160].map((y) => (
       <g key={y}>
-        <line x1="274" y1={y} x2="274" y2={y + 12} stroke="#264143" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="298" y1={y} x2="298" y2={y + 12} stroke="#264143" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="322" y1={y} x2="322" y2={y + 12} stroke="#264143" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="274" y1={y} x2="274" y2={y + 12} stroke="#49364A" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="298" y1={y} x2="298" y2={y + 12} stroke="#49364A" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="322" y1={y} x2="322" y2={y + 12} stroke="#49364A" strokeWidth="2.2" strokeLinecap="round" />
       </g>
     ))}
-    <path d="M74 260v-36c-12 0-18-10-18-20 0-10 8-18 18-18 10 0 18 8 18 18 0 10-6 20-18 20z" fill="#D5EBE1" stroke="#264143" strokeWidth="2.2" />
-    <path d="M222 260v-42c-14 0-21-11-21-22 0-11 9-21 21-21 12 0 21 10 21 21 0 11-7 22-21 22z" fill="#F4E9D2" stroke="#264143" strokeWidth="2.2" />
-    <path d="M372 260v-32c-11 0-16-9-16-18 0-9 7-16 16-16 9 0 16 7 16 16 0 9-5 18-16 18z" fill="#F9DFD1" stroke="#264143" strokeWidth="2.2" />
+    <path d="M74 260v-36c-12 0-18-10-18-20 0-10 8-18 18-18 10 0 18 8 18 18 0 10-6 20-18 20z" fill="#E9DFE9" stroke="#49364A" strokeWidth="2.2" />
+    <path d="M222 260v-42c-14 0-21-11-21-22 0-11 9-21 21-21 12 0 21 10 21 21 0 11-7 22-21 22z" fill="#F3EDF3" stroke="#49364A" strokeWidth="2.2" />
+    <path d="M372 260v-32c-11 0-16-9-16-18 0-9 7-16 16-16 9 0 16 7 16 16 0 9-5 18-16 18z" fill="#EADFE8" stroke="#49364A" strokeWidth="2.2" />
   </svg>
 );
 
@@ -315,15 +315,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <div className="rl-quote-block">
             <span className="rl-quote-mark" aria-hidden="true">“</span>
             <p className="rl-quote-text">
-              Complete visibility across your textile store, wholesale tax invoices, live inventory valuation, and daily profits—all in one clean workspace.
+              Fast barcode POS billing, GST retail &amp; wholesale invoices, live multi-branch stock tracking, and effortless daily register closing—built for A2Z Billing.
             </p>
             <span className="rl-quote-mark closing" aria-hidden="true">”</span>
 
             <div className="rl-author-row">
               <div className="rl-author-avatar">A</div>
               <div>
-                <div className="rl-author-name">A2Z Billing</div>
-                <div className="rl-author-sub">Retail &amp; Wholesale Store Suite</div>
+                <div className="rl-author-name">A2Z Billing Software</div>
+                <div className="rl-author-sub">POS Counter, GST Invoicing &amp; Inventory Hub</div>
               </div>
             </div>
           </div>
@@ -502,14 +502,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     width: '46px',
                     height: '46px',
                     borderRadius: '12px',
-                    boxShadow: '0 4px 12px rgba(31, 81, 53, 0.25)',
+                    boxShadow: '0 4px 12px rgba(73, 54, 74, 0.25)',
                     objectFit: 'contain',
                   }}
                 />
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     A2Z Software Download
-                    <span style={{ fontSize: '0.7rem', background: '#DCFCE7', color: '#1F5135', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.7rem', background: '#F5EDF4', color: '#49364A', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700 }}>
                       v0.1.0
                     </span>
                   </h3>
@@ -550,7 +550,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   gap: '0.65rem',
                   padding: '0.9rem 1.25rem',
                   borderRadius: '14px',
-                  backgroundColor: '#1F5135',
+                  backgroundColor: '#49364A',
                   color: '#FFFFFF',
                   border: 'none',
                   fontSize: '0.95rem',
