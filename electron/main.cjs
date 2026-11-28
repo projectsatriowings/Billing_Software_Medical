@@ -8,7 +8,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const http = require('node:http');
 
-const LIVE_PRODUCTION_URL = 'https://billing.atriowings.in/';
+const LIVE_PRODUCTION_URL = 'https://textilebilling.atriowings.in/';
 
 let mainWindow = null;
 
@@ -42,7 +42,7 @@ app.on('certificate-error', (event, webContents, url, error, certificate, callba
   try {
     const parsed = new URL(url);
     if (
-      parsed.hostname === 'billing.atriowings.in' ||
+      parsed.hostname === 'textilebilling.atriowings.in' ||
       parsed.hostname === 'localhost' ||
       parsed.hostname === '127.0.0.1' ||
       parsed.hostname.startsWith('192.168.') ||
@@ -66,7 +66,15 @@ function getSavedServerUrl() {
     const cfgPath = getConfigPath();
     if (fs.existsSync(cfgPath)) {
       const data = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
-      if (data && data.serverUrl) return data.serverUrl;
+      if (data && data.serverUrl) {
+        const saved = String(data.serverUrl).trim();
+        // Auto-migrate any previously saved old domain URL to the new production domain
+        if (/^https?:\/\/billing\.atriowings\.in(\/|$)/i.test(saved)) {
+          saveServerUrl(LIVE_PRODUCTION_URL);
+          return LIVE_PRODUCTION_URL;
+        }
+        return saved;
+      }
     }
   } catch (err) {
     console.error('[A2Z Desktop] Error reading server config:', err);
@@ -218,11 +226,11 @@ function getFallbackHtml(currentUrl, errorMsg) {
   <div class="card">
     <div class="badge">Connection Offline</div>
     <h1>Connecting to A2Z Server</h1>
-    <p>Could not reach the server at <strong>${currentUrl || 'https://billing.atriowings.in/'}</strong>.</p>
+    <p>Could not reach the server at <strong>${currentUrl || 'https://textilebilling.atriowings.in/'}</strong>.</p>
     ${errorMsg ? `<div class="err-detail">Details: ${errorMsg}</div>` : ''}
     
     <label class="label">Server Address (URL):</label>
-    <input id="serverUrl" class="input" type="text" value="${currentUrl || 'https://billing.atriowings.in/'}" placeholder="https://billing.atriowings.in/" />
+    <input id="serverUrl" class="input" type="text" value="${currentUrl || 'https://textilebilling.atriowings.in/'}" placeholder="https://textilebilling.atriowings.in/" />
     
     <div class="actions">
       <button class="btn-primary" onclick="reconnect()">Save & Connect</button>
