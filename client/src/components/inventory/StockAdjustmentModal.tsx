@@ -17,6 +17,7 @@ interface StockAdjustmentModalProps {
   onSuccess: (resultingStockMilli: number, itemName: string) => void;
   items: Item[];
   preselectedItem?: Item | null;
+  preselectedVariantId?: string | null;
   userRole?: Role;
   allowNegativeStock?: boolean;
 }
@@ -27,10 +28,12 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
   onSuccess,
   items,
   preselectedItem,
+  preselectedVariantId,
   userRole,
   allowNegativeStock = false,
 }) => {
   const [selectedItemId, setSelectedItemId] = useState<string>('');
+  const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [adjustmentType, setAdjustmentType] = useState<'quantity' | 'physical_count'>('quantity');
   const [qtyInput, setQtyInput] = useState<string>('');
@@ -44,9 +47,17 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
     if (preselectedItem) {
       setSelectedItemId(preselectedItem.id);
       setSearchQuery(preselectedItem.name);
+      if (preselectedVariantId) {
+        setSelectedVariantId(preselectedVariantId);
+      } else if (preselectedItem.variants && preselectedItem.variants.length > 0) {
+        setSelectedVariantId(preselectedItem.variants[0].id);
+      } else {
+        setSelectedVariantId('');
+      }
     } else {
       setSelectedItemId('');
       setSearchQuery('');
+      setSelectedVariantId('');
     }
     setAdjustmentType('quantity');
     setQtyInput('');
@@ -54,15 +65,22 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
     setNotes('');
     setError(null);
     setShowConfirm(false);
-  }, [isOpen, preselectedItem]);
+  }, [isOpen, preselectedItem, preselectedVariantId]);
 
   if (!isOpen) return null;
 
   const isAuthorized = can(userRole, 'stock.adjust');
   const selectedItem = items.find((i) => i.id === selectedItemId);
-  const currentStockMilli = selectedItem ? selectedItem.currentStockMilli : 0;
+  const activeVariant = selectedItem?.variants?.find((v) => v.id === selectedVariantId) || null;
+
+  const currentStockMilli = activeVariant
+    ? (activeVariant.stockMilli ?? 0)
+    : (selectedItem ? selectedItem.currentStockMilli : 0);
   const currentUnits = currentStockMilli / 1000;
   const unit = selectedItem?.unit || 'pcs';
+
+  const displaySku = activeVariant?.sku || selectedItem?.sku || null;
+  const displayBarcode = activeVariant?.barcode || selectedItem?.barcode || null;
 
   const enteredUnits = parseFloat(qtyInput) || 0;
   const enteredMilli = Math.round(enteredUnits * 1000);
@@ -131,6 +149,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
     try {
       const payload: any = {
         itemId: selectedItem.id,
+        variantId: activeVariant?.id || undefined,
         adjustmentType,
         reason,
         notes: notes.trim(),
@@ -145,7 +164,8 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
       const res = await adjustStock(payload);
       setIsSubmitting(false);
       setShowConfirm(false);
-      onSuccess(res.resultingStockMilli, selectedItem.name);
+      const adjustedName = activeVariant ? `${selectedItem.name} (Size: ${activeVariant.size || 'Variant'})` : selectedItem.name;
+      onSuccess(res.resultingStockMilli, adjustedName);
       onClose();
     } catch (err: any) {
       setIsSubmitting(false);
@@ -240,15 +260,22 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
               ) : (
                 <div className="selected-item-pill-card">
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '1rem' }}>{selectedItem?.name}</div>
+                    <div style={{ fontWeight: 700, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span>{selectedItem?.name}</span>
+                      {activeVariant?.size && (
+                        <span className="badge badge-purple" style={{ fontSize: '0.75rem', padding: '2px 8px' }}>
+                          Size: {activeVariant.size}
+                        </span>
+                      )}
+                    </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                      {selectedItem?.sku ? `SKU: ${selectedItem.sku} • ` : ''}
-                      {selectedItem?.barcode ? `Barcode: ${selectedItem.barcode} • ` : ''}
+                      {displaySku ? `SKU: ${displaySku} • ` : ''}
+                      {displayBarcode ? `Barcode: ${displayBarcode} • ` : ''}
                       Category: {selectedItem?.category || 'General'}
                     </div>
                   </div>
                   <div className="item-stock-stat-badge">
-                    <span className="badge-lbl">Current Stock</span>
+                    <span className="badge-lbl">{activeVariant ? `Size ${activeVariant.size} Stock` : 'Current Stock'}</span>
                     <span className="badge-val">
                       {currentUnits.toFixed(1)} {unit}
                     </span>
@@ -259,10 +286,87 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
 
             {selectedItem && (
               <>
+                {/* Variant Selector (if item has variants) */}
+                {selectedItem.variants && selectedItem.variants.length > 0 && (
+                  <div
+                    style={{
+                      background: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '10px',
+                      padding: '0.75rem 0.9rem',
+                      marginBottom: '1rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                      <span style={{ fontWeight: 700, fontSize: '0.82rem', color: '#334155' }}>
+                        Select Size / Variant to Adjust:
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                        {selectedItem.variants.length} Variants Available
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      {selectedItem.variants.map((v) => {
+                        const isSelected = v.id === selectedVariantId;
+                        const vUnits = ((v.stockMilli ?? 0) / 1000);
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedVariantId(v.id);
+                              setQtyInput('');
+                              setError(null);
+                            }}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '8px',
+                              border: isSelected ? '2px solid #582C4D' : '1px solid #cbd5e1',
+                              background: isSelected ? '#582C4D' : '#ffffff',
+                              color: isSelected ? '#ffffff' : '#1e293b',
+                              fontWeight: 600,
+                              fontSize: '0.82rem',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              transition: 'all 0.15s ease',
+                              boxShadow: isSelected ? '0 2px 4px rgba(88,44,77,0.25)' : 'none',
+                            }}
+                          >
+                            <span>Size {v.size || 'Free'}</span>
+                            <span
+                              style={{
+                                fontSize: '0.72rem',
+                                padding: '1px 6px',
+                                borderRadius: '9999px',
+                                background: isSelected ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
+                                color: isSelected ? '#ffffff' : '#64748b',
+                                fontWeight: 700,
+                              }}
+                            >
+                              {vUnits.toFixed(1)} {unit}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {activeVariant && (
+                      <div style={{ marginTop: '0.55rem', fontSize: '0.78rem', color: '#475569', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                        <span>Selected SKU: <strong style={{ fontFamily: 'monospace' }}>{activeVariant.sku || '—'}</strong></span>
+                        <span>Barcode: <strong style={{ fontFamily: 'monospace' }}>{activeVariant.barcode || '—'}</strong></span>
+                        <span>Price: <strong>₹{((activeVariant.priceMinor || 0) / 100).toFixed(2)}</strong></span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Current Stock Banner */}
                 <div className="current-stock-info-banner">
                   <div className="info-stat">
-                    <span className="stat-label">System Stock Balance</span>
+                    <span className="stat-label">
+                      {activeVariant ? `Size "${activeVariant.size}" Stock Balance` : 'System Stock Balance'}
+                    </span>
                     <span className="stat-number">
                       {currentUnits.toFixed(1)} <small>{unit}</small>
                     </span>
@@ -420,7 +524,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
               <div className="confirm-icon-wrap amber"><AlertTriangleIcon size={24} /></div>
               <h3 className="confirm-title">Confirm Stock Adjustment</h3>
               <p className="confirm-desc">
-                You are about to record a permanent stock movement for <strong>{selectedItem.name}</strong>.
+                You are about to record a permanent stock movement for <strong>{selectedItem.name}{activeVariant?.size ? ` (Size: ${activeVariant.size})` : ''}</strong>.
               </p>
 
               <div className="confirm-summary-list">

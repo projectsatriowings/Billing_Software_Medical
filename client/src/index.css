@@ -38129,7 +38129,7 @@ select.expense-input-control {
   vertical-align: middle;
 }
 
-/* Bill Chip */
+/* Bill Chip & Text */
 .bento-bill-btn {
   display: inline-flex;
   align-items: center;
@@ -38150,6 +38150,22 @@ select.expense-input-control {
   background: #e0e7ff;
   border-color: #a5b4fc;
   transform: translateY(-1px);
+}
+
+.bento-bill-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #4338ca;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 0.28rem 0.65rem;
+  border-radius: 8px;
+  cursor: default;
+  user-select: text;
 }
 
 .invoices-tag-credit-note {
@@ -38243,7 +38259,7 @@ select.expense-input-control {
   padding: 1px 6px;
   border-radius: 6px;
   margin-top: 3px;
-  cursor: pointer;
+  cursor: default;
   width: fit-content;
 }
 
