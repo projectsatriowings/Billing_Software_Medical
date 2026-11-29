@@ -966,6 +966,7 @@ export const fetchInventoryItems = (params: {
 
 export const fetchStockLedger = (params: {
   itemId?: string;
+  variantId?: string;
   kind?: string;
   from?: string;
   to?: string;
@@ -975,6 +976,7 @@ export const fetchStockLedger = (params: {
 } = {}, signal?: AbortSignal) => {
   const sp = new URLSearchParams();
   if (params.itemId) sp.set('itemId', params.itemId);
+  if (params.variantId) sp.set('variantId', params.variantId);
   if (params.kind && params.kind !== 'ALL') sp.set('kind', params.kind);
   if (params.from) sp.set('from', params.from);
   if (params.to) sp.set('to', params.to);
@@ -987,6 +989,7 @@ export const fetchStockLedger = (params: {
 
 export const adjustStock = (data: {
   itemId: string;
+  variantId?: string;
   adjustmentType: 'quantity' | 'physical_count';
   changeQtyMilli?: number;
   newQtyMilli?: number;

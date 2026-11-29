@@ -16156,6 +16156,7 @@ export function App() {
                 openWhatsAppResend={openWhatsAppResend}
                 handleOpenCreditNoteWhatsApp={handleOpenCreditNoteWhatsApp}
                 onNavigateToPos={() => setActiveTab('pos')}
+                openPrintModal={setPrintModalInvoiceId}
               />
             )}
 
@@ -19296,6 +19297,23 @@ export function App() {
         {printModalInvoiceId && (() => {
           const targetInv = invoices.find(i => i.id === printModalInvoiceId);
           const isTargetWholesale = (targetInv?.invoiceType || (targetInv as any)?.invoice_type) === 'wholesale';
+          const isCreditNote = targetInv?.kind === 'credit_note';
+          const modalTitle = isCreditNote
+            ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
+            : isTargetWholesale
+            ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
+            : 'Retail Thermal Receipt Preview';
+          const previewUrl = isCreditNote
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
+            : isTargetWholesale
+            ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
+            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
+          const printUrl = isCreditNote
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
+            : isTargetWholesale
+            ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
+            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+
           return (
             <div
               className="modal-overlay"
@@ -19318,9 +19336,7 @@ export function App() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>
-                    {isTargetWholesale
-                      ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-                      : 'Retail Thermal Receipt Preview'}
+                    {modalTitle}
                   </h3>
                   <button
                     style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
@@ -19331,20 +19347,16 @@ export function App() {
                 </div>
                 <div style={{ padding: '0.5rem', maxHeight: isTargetWholesale ? '75vh' : '520px', overflowY: 'auto' }}>
                   <iframe
-                    src={
-                      isTargetWholesale
-                        ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
-                        : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`
-                    }
+                    src={previewUrl}
                     style={{ width: '100%', height: isTargetWholesale ? '680px' : '480px', border: 'none' }}
-                    title={isTargetWholesale ? 'Wholesale A4 Tax Invoice' : 'Thermal Receipt'}
+                    title={modalTitle}
                   />
                 </div>
                 <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', borderTop: '1px solid #e5e7eb' }}>
                   {isTargetWholesale ? (
                     <>
                       <a
-                        href={`/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`}
+                        href={printUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="btn btn-primary"
@@ -19373,13 +19385,13 @@ export function App() {
                   ) : (
                     <>
                       <a
-                        href={`/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`}
+                        href={printUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="btn btn-primary"
                         style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
                       >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> Print Thermal Receipt</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Thermal Receipt'}</span>
                       </a>
                     </>
                   )}

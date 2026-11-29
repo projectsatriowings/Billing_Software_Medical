@@ -4,10 +4,12 @@ import { fetchStockLedger } from '../../api.ts';
 import { LockIcon, FileTextIcon, XIcon, UserIcon, AlertTriangleIcon } from './InventoryIcons.tsx';
 import { TableSkeleton, type TableSkeletonColumn } from '../common/TableSkeleton.tsx';
 import { Skeleton } from '../common/Skeleton.tsx';
+import { Pagination } from '../common/Pagination.tsx';
 import { useDelayedLoading } from '../../hooks/useDelayedLoading.ts';
 
 interface StockLedgerViewProps {
   initialItemId?: string;
+  initialVariantId?: string;
   items: Item[];
   onOpenInvoice?: (invoiceId: string) => void;
   onOpenPurchase?: (purchaseId: string) => void;
@@ -15,6 +17,7 @@ interface StockLedgerViewProps {
 
 export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
   initialItemId,
+  initialVariantId,
   items,
 }) => {
   const [moves, setMoves] = useState<StockMove[]>([]);
@@ -24,15 +27,22 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const [selectedItemId, setSelectedItemId] = useState<string>(initialItemId || '');
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(initialVariantId || '');
   const [kindFilter, setKindFilter] = useState<string>('ALL');
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [debouncedSearch, setDebouncedSearch] = useState<string>('');
   const [page, setPage] = useState<number>(1);
-  const pageSize = 25;
+  const [pageSize, setPageSize] = useState<number>(25);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    setSelectedItemId(initialItemId || '');
+    setSelectedVariantId(initialVariantId || '');
+    setPage(1);
+  }, [initialItemId, initialVariantId]);
 
   // Debounce search query by 300ms to preserve input focus
   useEffect(() => {
@@ -68,6 +78,7 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
       const res = await fetchStockLedger(
         {
           itemId: selectedItemId || undefined,
+          variantId: selectedVariantId || undefined,
           kind: kindFilter !== 'ALL' ? kindFilter : undefined,
           from: fromDate || undefined,
           to: toDate || undefined,
@@ -87,7 +98,7 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [selectedItemId, kindFilter, fromDate, toDate, debouncedSearch, page]);
+  }, [selectedItemId, selectedVariantId, kindFilter, fromDate, toDate, debouncedSearch, page, pageSize]);
 
   useEffect(() => {
     loadLedger();
@@ -268,6 +279,7 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
               disabled={showSkeleton}
               onChange={(e) => {
                 setSelectedItemId(e.target.value);
+                setSelectedVariantId('');
                 setPage(1);
               }}
             >
@@ -281,6 +293,33 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
                 ))}
             </select>
           </div>
+
+          {/* Variant / Size Dropdown (when selected item has variants) */}
+          {(() => {
+            const selectedProduct = items.find((i) => i.id === selectedItemId);
+            if (!selectedProduct || !selectedProduct.variants || selectedProduct.variants.length === 0) return null;
+            return (
+              <div className="filter-field" style={{ flex: '0 1 180px' }}>
+                <label className="filter-label">Filter by Variant / Size</label>
+                <select
+                  className="filter-select"
+                  value={selectedVariantId}
+                  disabled={showSkeleton}
+                  onChange={(e) => {
+                    setSelectedVariantId(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">-- All Sizes (Total) --</option>
+                  {selectedProduct.variants.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      Size {v.size || 'Free'} {v.colour ? `(${v.colour})` : ''} — {((v.stockMilli || 0) / 1000).toFixed(1)} {selectedProduct.unit || 'pcs'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          })()}
 
           {/* Movement Kind */}
           <div className="filter-field" style={{ flex: '0 1 180px' }}>
@@ -335,7 +374,7 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
           </div>
 
           {/* Reset Filters */}
-          {(selectedItemId || kindFilter !== 'ALL' || fromDate || toDate || searchQuery) && (
+          {(selectedItemId || selectedVariantId || kindFilter !== 'ALL' || fromDate || toDate || searchQuery) && (
             <div className="filter-field" style={{ alignSelf: 'flex-end' }}>
               <button
                 type="button"
@@ -343,6 +382,7 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
                 disabled={showSkeleton}
                 onClick={() => {
                   setSelectedItemId('');
+                  setSelectedVariantId('');
                   setKindFilter('ALL');
                   setFromDate('');
                   setToDate('');
@@ -433,7 +473,39 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
                       {formatDateTime(m.createdAt)}
                     </td>
                     <td>
-                      <div className="item-cell-title">{m.itemName}</div>
+                      <div className="item-cell-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                        <span>{m.itemName}</span>
+                        {m.variantSize && (
+                          <span
+                            className="badge badge-purple"
+                            style={{
+                              fontSize: '0.72rem',
+                              padding: '2px 7px',
+                              borderRadius: '4px',
+                              fontWeight: 600,
+                              background: '#ede9fe',
+                              color: '#6d28d9',
+                              border: '1px solid #ddd6fe',
+                            }}
+                          >
+                            Size: {m.variantSize}
+                          </span>
+                        )}
+                        {m.variantColour && (
+                          <span
+                            className="badge badge-slate"
+                            style={{
+                              fontSize: '0.72rem',
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                              background: '#f1f5f9',
+                              color: '#475569',
+                            }}
+                          >
+                            {m.variantColour}
+                          </span>
+                        )}
+                      </div>
                       <div className="item-cell-sub">
                         {m.sku ? `SKU: ${m.sku}` : ''}
                         {m.sku && m.barcode ? ' • ' : ''}
@@ -498,34 +570,21 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
         )}
       </div>
 
-      {/* Pagination Bar */}
-      {total > pageSize && !showSkeleton && !error && (
-        <div className="pagination-bar">
-          <div className="pagination-info">
-            Showing {(page - 1) * pageSize + 1} to {Math.min(page * pageSize, total)} of {total} movements
-          </div>
-          <div className="pagination-buttons">
-            <button
-              type="button"
-              className="page-btn"
-              disabled={page <= 1 || isRefreshing}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              Previous
-            </button>
-            <span className="page-current">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              className="page-btn"
-              disabled={page >= totalPages || isRefreshing}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+      {/* Modern Unified Pagination */}
+      {!showSkeleton && !error && total > 0 && (
+        <Pagination
+          currentPage={page}
+          totalItems={total}
+          pageSize={pageSize}
+          onPageChange={(p) => setPage(p)}
+          onPageSizeChange={(sz) => {
+            setPageSize(sz);
+            setPage(1);
+          }}
+          pageSizeOptions={[10, 25, 50, 100]}
+          itemLabel="movements"
+          disabled={isRefreshing}
+        />
       )}
     </div>
   );

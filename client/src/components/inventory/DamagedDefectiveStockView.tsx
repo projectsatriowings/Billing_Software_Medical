@@ -3,6 +3,7 @@ import type { Item, Party, Role, DamagedStockItem, DamagedStockStats } from '../
 import { fetchDamagedStock, fetchDamagedStockStats, scrapDamagedStock } from '../../api.ts';
 import { DamagedStockModal } from './DamagedStockModal.tsx';
 import { SupplierReturnModal } from './SupplierReturnModal.tsx';
+import { Pagination } from '../common/Pagination.tsx';
 
 interface DamagedDefectiveStockViewProps {
   items: Item[];
@@ -27,6 +28,8 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
   const [search, setSearch] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [classificationFilter, setClassificationFilter] = useState<string>('ALL');
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   const [isRecordModalOpen, setIsRecordModalOpen] = useState<boolean>(false);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState<boolean>(false);
@@ -329,117 +332,133 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
                 </td>
               </tr>
             ) : (
-              damagedItems.map((item) => (
-                <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                    <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.damageNumber || item.damage_number}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#b45309', fontWeight: 600 }}>Cust Return: {formatDate(item.damageDate || item.damage_date)}</div>
-                  </td>
-                  <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                    <div style={{ fontWeight: 600, color: '#0f172a' }}>{item.itemName || item.item_name}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
-                      {item.sku && <span>SKU: {item.sku}</span>}
-                      {(item.rollNo || item.roll_no) && <span style={{ backgroundColor: '#f1f5f9', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Roll: {item.rollNo || item.roll_no}</span>}
-                      {(item.batchNo || item.batch_no) && <span style={{ backgroundColor: '#f1f5f9', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Batch: {item.batchNo || item.batch_no}</span>}
-                      {item.size && <span>Size: {item.size}</span>}
-                      {item.colour && <span>Color: {item.colour}</span>}
-                    </div>
-                  </td>
-                  <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                    <strong style={{ color: '#dc2626' }}>
-                      {(((item.qtyMilli ?? item.qty_milli ?? 0) / 1000)).toFixed(2)} {item.unit}
-                    </strong>
-                  </td>
-                  <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                    <div style={{ fontWeight: 500, color: '#334155' }}>{item.damageReason || item.damage_reason}</div>
-                    {item.notes && <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>{item.notes}</div>}
-                  </td>
-                  <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                    <div style={{ color: '#334155', fontWeight: 600 }}>{item.supplierName || item.supplier_name || '—'}</div>
-                    {(item.supplierReturnDate || item.supplier_return_date) && (
-                      <div style={{ fontSize: '0.75rem', color: '#2563eb' }}>
-                        Shop Return: {formatDate(item.supplierReturnDate || item.supplier_return_date)} ({item.supplierReturnNumber || item.supplier_return_number})
+              (() => {
+                const startIdx = (page - 1) * pageSize;
+                const paginatedItems = damagedItems.slice(startIdx, startIdx + pageSize);
+                return paginatedItems.map((item) => (
+                  <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.damageNumber || item.damage_number}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#b45309', fontWeight: 600 }}>Cust Return: {formatDate(item.damageDate || item.damage_date)}</div>
+                    </td>
+                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                      <div style={{ fontWeight: 600, color: '#0f172a' }}>{item.itemName || item.item_name}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
+                        {item.sku && <span>SKU: {item.sku}</span>}
+                        {(item.rollNo || item.roll_no) && <span style={{ backgroundColor: '#f1f5f9', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Roll: {item.rollNo || item.roll_no}</span>}
+                        {(item.batchNo || item.batch_no) && <span style={{ backgroundColor: '#f1f5f9', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Batch: {item.batchNo || item.batch_no}</span>}
+                        {item.size && <span>Size: {item.size}</span>}
+                        {item.colour && <span>Color: {item.colour}</span>}
                       </div>
-                    )}
-                    {(item.dispatchDate || item.dispatch_date) && (
-                      <div style={{ fontSize: '0.75rem', color: '#0284c7' }}>
-                        Dispatched: {formatDate(item.dispatchDate || item.dispatch_date)}
-                      </div>
-                    )}
-                    {(item.replacementReceivedDate || item.replacement_received_date) && (
-                      <div style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>
-                        Replaced: {formatDate(item.replacementReceivedDate || item.replacement_received_date)}
-                      </div>
-                    )}
-                    {(item.originalPurchaseNumber || item.original_purchase_number) && (
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Pur: {item.originalPurchaseNumber || item.original_purchase_number}</div>
-                    )}
-                  </td>
-                  <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                    {getStatusBadge(item.status)}
-                  </td>
-                  <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top', textAlign: 'right' }}>
-                    <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                      {(item.status === 'DAMAGED' || item.status === 'DEFECTIVE') && (
-                        <>
+                    </td>
+                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                      <strong style={{ color: '#dc2626' }}>
+                        {(((item.qtyMilli ?? item.qty_milli ?? 0) / 1000)).toFixed(2)} {item.unit}
+                      </strong>
+                    </td>
+                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                      <div style={{ fontWeight: 500, color: '#334155' }}>{item.damageReason || item.damage_reason}</div>
+                      {item.notes && <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>{item.notes}</div>}
+                    </td>
+                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                      <div style={{ color: '#334155', fontWeight: 600 }}>{item.supplierName || item.supplier_name || '—'}</div>
+                      {(item.supplierReturnDate || item.supplier_return_date) && (
+                        <div style={{ fontSize: '0.75rem', color: '#2563eb' }}>
+                          Shop Return: {formatDate(item.supplierReturnDate || item.supplier_return_date)} ({item.supplierReturnNumber || item.supplier_return_number})
+                        </div>
+                      )}
+                      {(item.dispatchDate || item.dispatch_date) && (
+                        <div style={{ fontSize: '0.75rem', color: '#0284c7' }}>
+                          Dispatched: {formatDate(item.dispatchDate || item.dispatch_date)}
+                        </div>
+                      )}
+                      {(item.replacementReceivedDate || item.replacement_received_date) && (
+                        <div style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>
+                          Replaced: {formatDate(item.replacementReceivedDate || item.replacement_received_date)}
+                        </div>
+                      )}
+                      {(item.originalPurchaseNumber || item.original_purchase_number) && (
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Pur: {item.originalPurchaseNumber || item.original_purchase_number}</div>
+                      )}
+                    </td>
+                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                      {getStatusBadge(item.status)}
+                    </td>
+                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top', textAlign: 'right' }}>
+                      <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                        {(item.status === 'DAMAGED' || item.status === 'DEFECTIVE') && (
+                          <>
+                            <button
+                              onClick={() => handleInitiateReturn(item)}
+                              title="Create Supplier Return"
+                              style={{
+                                padding: '0.35rem 0.75rem',
+                                backgroundColor: '#eff6ff',
+                                color: '#2563eb',
+                                border: '1px solid #bfdbfe',
+                                borderRadius: '6px',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Return to Supplier
+                            </button>
+                            <button
+                              onClick={() => handleScrap(item)}
+                              title="Scrap / Write-off"
+                              style={{
+                                padding: '0.35rem 0.6rem',
+                                backgroundColor: '#fef2f2',
+                                color: '#dc2626',
+                                border: '1px solid #fecaca',
+                                borderRadius: '6px',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Scrap
+                            </button>
+                          </>
+                        )}
+                        {item.status === 'SENT_TO_SUPPLIER' && onNavigateToReturns && (
                           <button
-                            onClick={() => handleInitiateReturn(item)}
-                            title="Create Supplier Return"
+                            onClick={onNavigateToReturns}
                             style={{
                               padding: '0.35rem 0.75rem',
-                              backgroundColor: '#eff6ff',
-                              color: '#2563eb',
-                              border: '1px solid #bfdbfe',
+                              backgroundColor: '#f8fafc',
+                              color: '#475569',
+                              border: '1px solid #cbd5e1',
                               borderRadius: '6px',
                               fontSize: '0.75rem',
-                              fontWeight: 600,
+                              fontWeight: 500,
                               cursor: 'pointer',
                             }}
                           >
-                            Return to Supplier
+                            View Return
                           </button>
-                          <button
-                            onClick={() => handleScrap(item)}
-                            title="Scrap / Write-off"
-                            style={{
-                              padding: '0.35rem 0.6rem',
-                              backgroundColor: '#fef2f2',
-                              color: '#dc2626',
-                              border: '1px solid #fecaca',
-                              borderRadius: '6px',
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Scrap
-                          </button>
-                        </>
-                      )}
-                      {item.status === 'SENT_TO_SUPPLIER' && onNavigateToReturns && (
-                        <button
-                          onClick={onNavigateToReturns}
-                          style={{
-                            padding: '0.35rem 0.75rem',
-                            backgroundColor: '#f8fafc',
-                            color: '#475569',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '6px',
-                            fontSize: '0.75rem',
-                            fontWeight: 500,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          View Return
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ));
+              })()
             )}
           </tbody>
         </table>
+        <Pagination
+          currentPage={page}
+          totalItems={damagedItems.length}
+          pageSize={pageSize}
+          onPageChange={(p) => setPage(p)}
+          onPageSizeChange={(sz) => {
+            setPageSize(sz);
+            setPage(1);
+          }}
+          pageSizeOptions={[5, 10, 20, 50]}
+          itemLabel="damaged records"
+        />
       </div>
 
       {/* Record Modal */}
