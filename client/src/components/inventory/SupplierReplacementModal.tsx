@@ -86,14 +86,24 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
       const initialRows: ReceivedProductRow[] = returnLines.map((line, idx) => {
         const pQty = (line.pendingQtyMilli ?? line.pending_qty_milli ?? line.qtyMilli ?? line.qty_milli ?? 1000) / 1000;
         const initialItem = items.find((it) => it.id === (line.itemId || line.item_id));
+        const itemVariants = initialItem?.variants || [];
+        const matchingVariant = itemVariants.find((v: any) =>
+          (line.variantId && v.id === line.variantId) ||
+          (line.variant_id && v.id === line.variant_id) ||
+          (line.barcode && v.barcode === line.barcode) ||
+          (line.sku && v.sku === line.sku) ||
+          ((line.size || initialItem?.size) && v.size === (line.size || initialItem?.size) && (line.colour || initialItem?.colour) && v.colour === (line.colour || initialItem?.colour)) ||
+          ((line.size || initialItem?.size) && v.size === (line.size || initialItem?.size)) ||
+          ((line.colour || initialItem?.colour) && v.colour === (line.colour || initialItem?.colour))
+        ) || itemVariants[0];
 
         return {
           rowId: `row-${line.id || idx}-${Date.now()}`,
           returnLineId: line.id,
-          itemId: line.itemId || line.item_id || '',
+          itemId: line.itemId || line.item_id || initialItem?.id || '',
           itemName: line.itemName || line.item_name || initialItem?.name || 'Product',
-          sku: line.sku || initialItem?.sku || '',
-          barcode: line.barcode || initialItem?.barcode || '',
+          sku: matchingVariant?.sku || line.sku || initialItem?.sku || '',
+          barcode: matchingVariant?.barcode || line.barcode || initialItem?.barcode || '',
           unit: line.unit || initialItem?.unit || 'pcs',
           expectedQty: pQty > 0 ? pQty : 1,
           deliveredQty: pQty > 0 ? pQty : 1,
@@ -107,26 +117,28 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           adjustedReturnLineId: '',
           extraCost: initialItem?.cost_minor ? (initialItem.cost_minor / 100).toFixed(2) : '0',
           extraTaxRateBp: 500,
-          size: line.size || initialItem?.size || '',
-          colour: line.colour || initialItem?.colour || '',
-          design: line.design || initialItem?.designPattern || '',
+          size: matchingVariant?.size || line.size || initialItem?.size || '',
+          colour: matchingVariant?.colour || line.colour || initialItem?.colour || '',
+          design: matchingVariant?.pattern || line.design || initialItem?.designPattern || '',
           fabricType: line.fabricType || line.fabric_type || initialItem?.material || '',
           batchNo: line.batchNo || line.batch_no || '',
           rollNo: line.rollNo || line.roll_no || '',
-          selectedVariantId: '',
+          selectedVariantId: matchingVariant?.id || '',
         };
       });
       setProductRows(initialRows);
     } else {
       // Empty fallback row
+      const firstItem = items[0];
+      const firstVariant = firstItem?.variants?.[0];
       setProductRows([
         {
           rowId: `row-new-${Date.now()}`,
-          itemId: items[0]?.id || '',
-          itemName: items[0]?.name || '',
-          sku: items[0]?.sku || '',
-          barcode: items[0]?.barcode || '',
-          unit: items[0]?.unit || 'pcs',
+          itemId: firstItem?.id || '',
+          itemName: firstItem?.name || '',
+          sku: firstVariant?.sku || firstItem?.sku || '',
+          barcode: firstVariant?.barcode || firstItem?.barcode || '',
+          unit: firstItem?.unit || 'pcs',
           expectedQty: 0,
           deliveredQty: 1,
           condition: 'GOOD',
@@ -137,15 +149,15 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           extraClassification: 'FREE_REPLACEMENT',
           extraNotes: '',
           adjustedReturnLineId: '',
-          extraCost: items[0]?.cost_minor ? (items[0].cost_minor / 100).toFixed(2) : '0',
+          extraCost: firstItem?.cost_minor ? (firstItem.cost_minor / 100).toFixed(2) : '0',
           extraTaxRateBp: 500,
-          size: items[0]?.size || '',
-          colour: items[0]?.colour || '',
-          design: items[0]?.designPattern || '',
-          fabricType: items[0]?.material || '',
+          size: firstVariant?.size || firstItem?.size || '',
+          colour: firstVariant?.colour || firstItem?.colour || '',
+          design: firstVariant?.pattern || firstItem?.designPattern || '',
+          fabricType: firstItem?.material || '',
           batchNo: '',
           rollNo: '',
-          selectedVariantId: '',
+          selectedVariantId: firstVariant?.id || '',
         },
       ]);
     }
@@ -624,12 +636,33 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                             <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
                               {row.itemName}
                             </span>
-                            <div style={{ fontSize: '0.73rem', color: '#64748b', marginTop: '2px', display: 'flex', gap: '8px' }}>
+                            <div style={{ fontSize: '0.73rem', color: '#64748b', marginTop: '2px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                               {row.sku && <span>SKU: {row.sku}</span>}
                               {row.size && <span>Size: <strong>{row.size}</strong></span>}
                               {row.colour && <span>Color: <strong>{row.colour}</strong></span>}
                               {row.fabricType && <span>Fabric: {row.fabricType}</span>}
                             </div>
+                            {itemVariants.length > 1 && (
+                              <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Variant:</span>
+                                <select
+                                  value={row.selectedVariantId}
+                                  onChange={(e) => handleSelectVariant(row.rowId, e.target.value, itemVariants)}
+                                  style={{
+                                    fontSize: '0.73rem',
+                                    padding: '2px 4px',
+                                    borderRadius: '4px',
+                                    border: '1px solid #cbd5e1',
+                                  }}
+                                >
+                                  {itemVariants.map((v) => (
+                                    <option key={v.id} value={v.id}>
+                                      {v.size || ''} {v.colour || ''} {v.sku ? `(${v.sku})` : ''}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <div>

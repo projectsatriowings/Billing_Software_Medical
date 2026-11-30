@@ -980,6 +980,30 @@ export function registerDamagedStock(r: Router): void {
         );
         if (!repItem) throw notFound('Replacement item');
 
+        // Resolve variant if item has variants
+        let resolvedVariantId = V.optStr(item.variantId || item.variant_id, 'Variant ID') || null;
+        if (!resolvedVariantId) {
+          const itemVariants = await q.query<any>(
+            'SELECT id, sku, barcode, size, colour FROM variants WHERE product_id = ? AND tenant_id = ?',
+            [replacementItemId, tenantId],
+          );
+          if (itemVariants.length > 0) {
+            const itemBarcode = item.barcode || line?.barcode || repItem.barcode;
+            const itemSku = item.sku || line?.sku || repItem.sku;
+            const itemSize = size || line?.size;
+            const itemColour = colour || line?.colour;
+
+            const matched = itemVariants.find((v: any) =>
+              (itemBarcode && v.barcode === itemBarcode) ||
+              (itemSku && v.sku === itemSku) ||
+              (itemSize && itemColour && v.size === itemSize && v.colour === itemColour) ||
+              (itemSize && v.size === itemSize) ||
+              (itemColour && v.colour === itemColour)
+            ) || itemVariants[0];
+            resolvedVariantId = matched?.id || null;
+          }
+        }
+
         // Quantity calculations
         let deliveredQtyMilli: number;
         if (item.deliveredQtyMilli !== undefined || item.delivered_qty_milli !== undefined) {
@@ -1140,14 +1164,14 @@ export function registerDamagedStock(r: Router): void {
               qty_milli, billed_qty_milli, received_qty_milli,
               cost_minor, discount_minor, tax_rate_bp,
               taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, total_minor,
-              batch_no
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?, ?)`,
+              batch_no, variant_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
             [
               newId('prl'), tenantId, branchId, createdPurchaseId, replacementItemId, repItem.name, item.unit || repItem.unit || 'pcs',
               extraQtyMilli, extraQtyMilli, extraGoodQtyMilli,
               extraCostMinor, extraTaxRateBp,
               taxableMinor, taxMinor, cgstMinor, sgstMinor, totalMinor,
-              batchNo || null,
+              batchNo || null, resolvedVariantId || null,
             ],
           );
         }
@@ -1213,30 +1237,30 @@ export function registerDamagedStock(r: Router): void {
         // Stock movements
         if (originalGoodQtyMilli > 0) {
           await q.exec(
-            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at)
-             VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, 'SUPPLIER_REPLACEMENT_RECEIVED', ?, ?, ?, ?)`,
-            [newId('sm'), tenantId, branchId, replacementItemId, originalGoodQtyMilli, replacementId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0), `Replacement accepted (Challan: ${challanNo || 'N/A'})`, ctx.user!.id, receivedDate, now],
+            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
+             VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, 'SUPPLIER_REPLACEMENT_RECEIVED', ?, ?, ?, ?, ?)`,
+            [newId('sm'), tenantId, branchId, replacementItemId, originalGoodQtyMilli, replacementId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0), `Replacement accepted (Challan: ${challanNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
           );
         }
         if (extraClassification === 'FREE_REPLACEMENT' && extraGoodQtyMilli > 0) {
           await q.exec(
-            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at)
-             VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS', ?, ?, ?, ?)`,
-            [newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli, replacementId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0), `Free extra goods from supplier (Challan: ${challanNo || 'N/A'})`, ctx.user!.id, receivedDate, now],
+            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
+             VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS', ?, ?, ?, ?, ?)`,
+            [newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli, replacementId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0), `Free extra goods from supplier (Challan: ${challanNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
           );
         }
         if (extraClassification === 'CLAIM_ADJUSTMENT' && extraGoodQtyMilli > 0) {
           await q.exec(
-            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at)
-             VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED', ?, ?, ?, ?)`,
-            [newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli, replacementId, adjustedReturnLineId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0), `Claim adjustment settled (Challan: ${challanNo || 'N/A'})`, ctx.user!.id, receivedDate, now],
+            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
+             VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED', ?, ?, ?, ?, ?)`,
+            [newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli, replacementId, adjustedReturnLineId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0), `Claim adjustment settled (Challan: ${challanNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
           );
         }
         if (extraClassification === 'PAID_PURCHASE' && extraGoodQtyMilli > 0 && createdPurchaseId) {
           await q.exec(
-            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at)
-             VALUES (?, ?, ?, ?, 'MAIN', ?, 'purchase', 'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?)`,
-            [newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli, createdPurchaseId, extraCostMinor, `Paid additional purchase inward (Invoice: ${supplierInvoiceNo || 'N/A'})`, ctx.user!.id, receivedDate, now],
+            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
+             VALUES (?, ?, ?, ?, 'MAIN', ?, 'purchase', 'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?, ?)`,
+            [newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli, createdPurchaseId, extraCostMinor, `Paid additional purchase inward (Invoice: ${supplierInvoiceNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
           );
         }
 
@@ -1265,10 +1289,10 @@ export function registerDamagedStock(r: Router): void {
         }
 
         // Variant stock synchronization
-        if (item.variantId && totalSaleableQtyMilli > 0) {
+        if (resolvedVariantId && totalSaleableQtyMilli > 0) {
           await q.exec(
             'UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
-            [totalSaleableQtyMilli, item.variantId, tenantId],
+            [totalSaleableQtyMilli, resolvedVariantId, tenantId],
           );
         }
 
@@ -1341,6 +1365,21 @@ export function registerDamagedStock(r: Router): void {
       );
       if (!repItem) throw notFound('Item');
 
+      // Resolve variant if item has variants
+      let repVariantId: string | null = null;
+      const unverifiedVars = await q.query<any>(
+        'SELECT id, sku, barcode, size, colour FROM variants WHERE product_id = ? AND tenant_id = ?',
+        [itemId, tenantId],
+      );
+      if (unverifiedVars.length > 0) {
+        const matched = unverifiedVars.find((v: any) =>
+          (rep.size && rep.colour && v.size === rep.size && v.colour === rep.colour) ||
+          (rep.size && v.size === rep.size) ||
+          (rep.colour && v.colour === rep.colour)
+        ) || unverifiedVars[0];
+        repVariantId = matched?.id || null;
+      }
+
       let createdPurchaseId = rep.purchaseId || rep.purchase_id;
 
       if (targetClassification === 'FREE_REPLACEMENT') {
@@ -1348,18 +1387,25 @@ export function registerDamagedStock(r: Router): void {
         await q.exec(
           `INSERT INTO stock_moves (
             id, tenant_id, branch_id, item_id, location, qty_milli, kind,
-            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
+            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id
           ) VALUES (
             ?, ?, ?, ?, 'MAIN', ?, 'adjust',
-            'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS', ?, ?, ?, ?
+            'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS', ?, ?, ?, ?, ?
           )`,
           [
             newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
             id, Number(repItem.costMinor ?? repItem.cost_minor ?? 0),
             `Confirmed unverified stock resolved as Free Replacement: ${reason}`,
-            ctx.user!.id, repReceivedDate, now,
+            ctx.user!.id, repReceivedDate, now, repVariantId || null,
           ],
         );
+
+        if (repVariantId && unverifiedMilli > 0) {
+          await q.exec(
+            'UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+            [unverifiedMilli, repVariantId, tenantId],
+          );
+        }
 
         await syncItemStockStatus(q, tenantId, [itemId], branchId);
       } else if (targetClassification === 'CLAIM_ADJUSTMENT') {
@@ -1390,18 +1436,25 @@ export function registerDamagedStock(r: Router): void {
         await q.exec(
           `INSERT INTO stock_moves (
             id, tenant_id, branch_id, item_id, location, qty_milli, kind,
-            ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
+            ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id
           ) VALUES (
             ?, ?, ?, ?, 'MAIN', ?, 'adjust',
-            'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED', ?, ?, ?, ?
+            'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED', ?, ?, ?, ?, ?
           )`,
           [
             newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
             id, adjustedReturnLineId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0),
             `Confirmed unverified stock resolved as Claim Adjustment for Return ${secLine.return_number || secLine.returnNumber}`,
-            ctx.user!.id, repReceivedDate, now,
+            ctx.user!.id, repReceivedDate, now, repVariantId || null,
           ],
         );
+
+        if (repVariantId && unverifiedMilli > 0) {
+          await q.exec(
+            'UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+            [unverifiedMilli, repVariantId, tenantId],
+          );
+        }
 
         await syncItemStockStatus(q, tenantId, [itemId], branchId);
       } else if (targetClassification === 'PAID_PURCHASE') {
@@ -1446,20 +1499,44 @@ export function registerDamagedStock(r: Router): void {
         );
 
         await q.exec(
+          `INSERT INTO purchase_lines (
+            id, tenant_id, branch_id, purchase_id, item_id, name, unit,
+            qty_milli, billed_qty_milli, received_qty_milli,
+            cost_minor, discount_minor, tax_rate_bp,
+            taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, total_minor,
+            batch_no, variant_id
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+          [
+            newId('prl'), tenantId, branchId, createdPurchaseId, itemId, repItem.name, repItem.unit || 'pcs',
+            unverifiedMilli, unverifiedMilli, unverifiedMilli,
+            costMinor, taxRateBp,
+            taxableMinor, taxMinor, Math.round(taxMinor / 2), taxMinor - Math.round(taxMinor / 2), totalMinor,
+            rep.batchNo || rep.batch_no || null, repVariantId || null,
+          ],
+        );
+
+        await q.exec(
           `INSERT INTO stock_moves (
             id, tenant_id, branch_id, item_id, location, qty_milli, kind,
-            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
+            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id
           ) VALUES (
             ?, ?, ?, ?, 'MAIN', ?, 'purchase',
-            'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?
+            'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?, ?
           )`,
           [
             newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
             createdPurchaseId, costMinor,
             `Resolved unverified stock into paid purchase (Invoice: ${invNo || 'N/A'})`,
-            ctx.user!.id, repReceivedDate, now,
+            ctx.user!.id, repReceivedDate, now, repVariantId || null,
           ],
         );
+
+        if (repVariantId && unverifiedMilli > 0) {
+          await q.exec(
+            'UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+            [unverifiedMilli, repVariantId, tenantId],
+          );
+        }
 
         await syncItemStockStatus(q, tenantId, [itemId], branchId);
       } else if (targetClassification === 'SCRAP_OR_DEFECTIVE') {
