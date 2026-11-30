@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import './Pagination.css';
 
 export interface PaginationProps {
@@ -22,7 +22,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   pageSize,
   onPageChange,
   onPageSizeChange,
-  pageSizeOptions = [7, 10, 15, 20, 25, 50, 100],
+  pageSizeOptions = [7, 10, 15, 20, 50],
   limitLabel = 'Limit:',
   itemLabel = 'items',
   showPageNumbers = true,
@@ -30,6 +30,23 @@ export const Pagination: React.FC<PaginationProps> = ({
   className = '',
   style,
 }) => {
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    if (isDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isDropdownOpen]);
+
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 
@@ -57,27 +74,68 @@ export const Pagination: React.FC<PaginationProps> = ({
 
   return (
     <div className={`app-pagination-container ${className}`} style={style}>
-      {/* Left: Summary text and Rows per page selector */}
+      {/* Left: Custom Dropdown selector */}
       <div className="app-pagination-info-group">
         {onPageSizeChange && (
-          <div className="app-pagination-size-selector">
-            <span>{limitLabel}</span>
-            <select
-              className="app-pagination-select"
-              value={pageSize}
+          <div className="app-pagination-size-selector" ref={dropdownRef}>
+            <span className="app-pagination-limit-label">{limitLabel}</span>
+            <button
+              type="button"
+              className={`app-pagination-trigger-btn ${isDropdownOpen ? 'open' : ''}`}
+              onClick={() => !disabled && setIsDropdownOpen((prev) => !prev)}
               disabled={disabled}
-              onChange={(e) => {
-                const newSize = Number(e.target.value);
-                onPageSizeChange(newSize);
-              }}
-              aria-label="Select number of rows per page"
+              aria-haspopup="listbox"
+              aria-expanded={isDropdownOpen}
+              title="Change rows per page"
             >
-              {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt} per page
-                </option>
-              ))}
-            </select>
+              <span className="app-pagination-trigger-text">
+                {pageSize} per page
+              </span>
+              <svg
+                className={`app-pagination-chevron ${isDropdownOpen ? 'rotated' : ''}`}
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+
+            {isDropdownOpen && (
+              <div className="app-pagination-popover-menu" role="listbox">
+                <div className="app-pagination-popover-header">
+                  <span>Display Limit</span>
+                </div>
+                {pageSizeOptions.map((opt) => {
+                  const isSelected = opt === pageSize;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      className={`app-pagination-option-item ${isSelected ? 'selected' : ''}`}
+                      onClick={() => {
+                        onPageSizeChange(opt);
+                        setIsDropdownOpen(false);
+                      }}
+                    >
+                      <span>{opt} per page</span>
+                      {isSelected && (
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>

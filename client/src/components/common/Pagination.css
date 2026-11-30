@@ -36,11 +36,147 @@
 }
 
 .app-pagination-size-selector {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.45rem;
   color: #64748b;
   font-size: 0.8rem;
+}
+
+.app-pagination-limit-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #582C4D;
+  user-select: none;
+}
+
+.app-pagination-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 12px;
+  background: #FAF8F9;
+  border: 1.2px solid #E8E2E6;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #3B1E36;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 1px 2px rgba(59, 30, 54, 0.03);
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.app-pagination-trigger-btn:hover:not(:disabled) {
+  background: #F4EEF2;
+  border-color: #D4C5D0;
+  color: #582C4D;
+  box-shadow: 0 1px 4px rgba(59, 30, 54, 0.08);
+}
+
+.app-pagination-trigger-btn.open,
+.app-pagination-trigger-btn:focus-visible {
+  border-color: #582C4D;
+  box-shadow: 0 0 0 2px rgba(88, 44, 77, 0.18);
+  background: #ffffff;
+}
+
+.app-pagination-trigger-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.app-pagination-chevron {
+  color: #582C4D;
+  flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.app-pagination-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+/* Floating Custom Popover Menu */
+.app-pagination-popover-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  min-width: 145px;
+  background: #ffffff;
+  border: 1.2px solid #E8E2E6;
+  border-radius: 12px;
+  box-shadow: 0 14px 30px -4px rgba(59, 30, 54, 0.18), 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+  padding: 6px;
+  z-index: 1000;
+  animation: paginationMenuEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  box-sizing: border-box;
+}
+
+@keyframes paginationMenuEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.app-pagination-popover-header {
+  padding: 4px 8px 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #8c7585;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #f1edf0;
+  margin-bottom: 4px;
+}
+
+.app-pagination-option-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #3B1E36;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.12s ease;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.app-pagination-option-item:hover {
+  background: #F4EEF2;
+  color: #582C4D;
+  font-weight: 600;
+}
+
+.app-pagination-option-item.selected {
+  background: #582C4D !important;
+  color: #ffffff !important;
+  font-weight: 700;
+}
+
+.app-pagination-option-item.selected svg {
+  color: #ffffff;
+  stroke: #ffffff;
 }
 
 .app-pagination-select {
