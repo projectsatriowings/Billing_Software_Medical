@@ -180,6 +180,7 @@ export async function connectPg(url: string): Promise<DB> {
     console.warn(JSON.stringify({ level: 'warn', msg: 'pg pool error (handled)', error: e.message }));
   });
   pool.on('connect', (client: any) => {
+    client.query('SET search_path TO public, "$user"').catch(() => {});
     client.on('error', (err: any) => {
       console.warn(JSON.stringify({ level: 'warn', msg: 'pg client socket error (handled)', error: err?.message || String(err) }));
     });
