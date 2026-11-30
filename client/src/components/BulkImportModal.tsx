@@ -2537,8 +2537,13 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
         const parsedCost = parseImportNumeric(r.costPrice);
         const cost = parsedCost !== null ? Math.round(parsedCost * 100) : 0;
 
+        const recon = getRowReplacementReconciliation(r);
         const parsedStock = parseImportNumeric(r.openingStock);
-        const stock = parsedStock !== null ? Math.round(parsedStock * 1000) : 0;
+        const rawStock = parsedStock !== null ? Math.round(parsedStock * 1000) : 0;
+        // Deduct pre-received supplier replacement quantity so stock addition is strictly net!
+        const stock = recon ? Math.round(recon.remainingImportQty * 1000) : rawStock;
+        const reconciledReplacementQtyMilli = recon && recon.reconciledQty > 0 ? Math.round(recon.reconciledQty * 1000) : null;
+        const replacementId = recon?.rep?.id || null;
 
         const taxRateBp = parseGstToBp(r.gstRate) ?? 500;
         const finalBarcode = r.barcode && r.barcode.trim() ? r.barcode.trim() : null;
@@ -2612,6 +2617,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
           parentProductId: parentMatch ? parentMatch.id : null,
           matchedItemId: parentMatch ? parentMatch.id : null,
           updatePrices: isRestock ? r.updatePrices : false,
+          reconciledReplacementQtyMilli,
+          replacementId,
         };
       });
 
@@ -2655,18 +2662,23 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
     downloadCsv('bulk_import_summary_report.csv', ['Row #', 'Product Name', 'Status', 'Item ID', 'Details'], reportRows);
   };
 
-  // ── Total inward stock calculation ──────────────────────────────────────────
+  // ── Total inward stock calculation (net of pre-received replacements) ─────────
   const totalInwardStock = useMemo(() => {
-    return eligibleRows.reduce((sum, r) => sum + (parseImportNumeric(r.openingStock) || 0), 0);
-  }, [eligibleRows]);
+    return eligibleRows.reduce((sum, r) => {
+      const recon = getRowReplacementReconciliation(r);
+      const qty = recon ? recon.remainingImportQty : (parseImportNumeric(r.openingStock) || 0);
+      return sum + qty;
+    }, 0);
+  }, [eligibleRows, getRowReplacementReconciliation]);
 
   const purchaseTaxableTotal = useMemo(() => {
     return eligibleRows.reduce((sum, r) => {
+      const recon = getRowReplacementReconciliation(r);
       const cost = parseImportNumeric(r.costPrice) || 0;
-      const qty = parseImportNumeric(r.openingStock) || 0;
+      const qty = recon ? recon.remainingImportQty : (parseImportNumeric(r.openingStock) || 0);
       return sum + (cost * qty);
     }, 0);
-  }, [eligibleRows]);
+  }, [eligibleRows, getRowReplacementReconciliation]);
 
   // ── Confirm Step Linking & Restock Calculations ───────────────────────────
   const totalInputRows = rawRows.length;
@@ -2697,7 +2709,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
         }
       }
 
-      const incomingQty = parseImportNumeric(r.openingStock) ?? 0;
+      const recon = getRowReplacementReconciliation(r);
+      const rawIncomingQty = parseImportNumeric(r.openingStock) ?? 0;
+      const incomingQty = recon ? recon.remainingImportQty : rawIncomingQty;
       const finalStock = Math.round((existingStock + incomingQty) * 100) / 100;
 
       const sizeDisplay = (r.size || matchedVar?.size || 'Free Size').trim();
@@ -2714,7 +2728,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
         importAction: 'Restock Existing Variant',
       };
     });
-  }, [restockRows, existingParentByName, findMatchingVariant]);
+  }, [restockRows, existingParentByName, findMatchingVariant, getRowReplacementReconciliation]);
 
   // New products and variants lists for separate summary
   const newProductsList = useMemo(() => {

@@ -1584,6 +1584,10 @@ export interface BulkImportRow {
   matchedItemId?: string | null;
   /** Whether to update the existing product price details */
   updatePrices?: boolean;
+  /** Reconciled pre-received replacement quantity in milli-units (to prevent double counting) */
+  reconciledReplacementQtyMilli?: number | null;
+  /** Linked supplier replacement receipt ID */
+  replacementId?: string | null;
 }
 
 export interface BulkImportRowResult {
