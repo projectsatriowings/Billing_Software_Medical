@@ -7676,7 +7676,7 @@ export function App() {
     setHsnSearchResults([]);
     setSelectedHsnDesc('');
     setShowHsnDropdown(false);
-    userManuallyEnteredHsnRef.current = true;
+    userManuallyEnteredHsnRef.current = Boolean(item.hsn);
     if (item.hsn) {
       searchHsnSac(item.hsn, 1).then((res) => {
         if (res?.results?.[0]?.desc) {
@@ -7689,7 +7689,7 @@ export function App() {
 
   // Auto-suggest and pre-fill HSN codes when typing Product Name or Category in Item Modal
   useEffect(() => {
-    if (!showItemModal || !itemFormName.trim()) {
+    if (!showItemModal || !itemFormName.trim() || itemFormName.trim().length < 2) {
       setHsnSuggestions([]);
       return;
     }
@@ -7698,17 +7698,17 @@ export function App() {
         const res = await suggestHsnForProduct(itemFormName, itemFormCategory);
         const sugs = res?.suggestions || [];
         setHsnSuggestions(sugs);
-        // Automated pre-fill: If adding a new item and user hasn't typed an explicit custom HSN
-        if (!editingItem && !userManuallyEnteredHsnRef.current && sugs.length > 0) {
+        // Automated pre-fill: If user hasn't explicitly locked a custom HSN code or HSN is currently empty
+        if ((!itemFormHsn.trim() || !userManuallyEnteredHsnRef.current) && sugs.length > 0) {
           setItemFormHsn(sugs[0].code);
           setSelectedHsnDesc(sugs[0].desc);
         }
       } catch (err) {
         console.warn('Failed to fetch HSN suggestions', err);
       }
-    }, 300);
+    }, 250);
     return () => clearTimeout(timer);
-  }, [itemFormName, itemFormCategory, showItemModal, editingItem]);
+  }, [itemFormName, itemFormCategory, showItemModal]);
 
   // Live search when typing inside HSN / SAC field
   useEffect(() => {
@@ -14446,9 +14446,16 @@ export function App() {
                                 )}
 
                                 <div className="bento-tile-footer">
-                                  <span className="bento-tile-sku mono">
-                                    {item.barcode ? (item.barcode.length > 8 ? `..${item.barcode.slice(-6)}` : item.barcode) : item.sku || ''}
-                                  </span>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                                    <span className="bento-tile-sku mono">
+                                      {item.barcode ? (item.barcode.length > 8 ? `..${item.barcode.slice(-6)}` : item.barcode) : item.sku || ''}
+                                    </span>
+                                    {item.hsn && (
+                                      <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#0284c7', background: '#e0f2fe', padding: '0px 3px', borderRadius: '3px' }}>
+                                        HSN {item.hsn}
+                                      </span>
+                                    )}
+                                  </div>
                                   {inCartCount > 0 ? (
                                     <div className="bento-tile-stepper" onClick={(e) => e.stopPropagation()}>
                                       <button
@@ -14831,6 +14838,21 @@ export function App() {
                           )}
                           <div className="product-mobile-badges" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
                             <span className="badge badge-blue">{i.category || 'General'}</span>
+                            {i.hsn && (
+                              <span
+                                className="badge badge-sky"
+                                style={{
+                                  fontFamily: 'monospace',
+                                  fontWeight: 700,
+                                  fontSize: '0.72rem',
+                                  background: '#e0f2fe',
+                                  color: '#0369a1',
+                                  border: '1px solid #bae6fd',
+                                }}
+                              >
+                                HSN: {i.hsn}
+                              </span>
+                            )}
                             {i.subcategoryName && <span className="badge badge-slate">{i.subcategoryName}</span>}
                             <span className={`badge ${i.productType === 'Wholesale' ? 'badge-purple' : 'badge-slate'}`}>{i.productType || 'Retail'}</span>
                             {(i.material || i.designPattern) && (
@@ -14915,6 +14937,12 @@ export function App() {
                           <div className="product-mobile-spec-item">
                             <span className="product-mobile-spec-label">SKU / Code</span>
                             <span className="product-mobile-spec-val mono" style={{ fontSize: '0.8rem' }}>{i.sku || '—'}</span>
+                          </div>
+                          <div className="product-mobile-spec-item">
+                            <span className="product-mobile-spec-label">HSN / SAC</span>
+                            <span className="product-mobile-spec-val mono" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#0369a1' }}>
+                              {i.hsn || '—'}
+                            </span>
                           </div>
                         </div>
 
@@ -15081,6 +15109,7 @@ export function App() {
                           <tr>
                             <th className="col-product-name col-sticky-name">Product Name</th>
                             <th className="col-nowrap">Category / Subcategory</th>
+                            <th className="col-nowrap">HSN / SAC</th>
                             <th className="col-nowrap">Variants</th>
                             <th className="col-nowrap">Total Stock</th>
                             <th className="col-nowrap">SKU / Code</th>
@@ -15097,7 +15126,25 @@ export function App() {
                             <React.Fragment key={i.id}>
                               <tr style={{ opacity: i.active === false ? 0.75 : 1 }}>
                                 <td className="col-product-name col-sticky-name" style={{ fontWeight: 600 }}>
-                                  <div style={{ color: '#0f172a', fontWeight: 600 }}>{i.name}</div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                    <span style={{ color: '#0f172a', fontWeight: 600 }}>{i.name}</span>
+                                    {i.hsn && (
+                                      <span
+                                        style={{
+                                          fontSize: '0.68rem',
+                                          fontWeight: 700,
+                                          color: '#0369a1',
+                                          background: '#f0f9ff',
+                                          border: '1px solid #bae6fd',
+                                          padding: '1px 5px',
+                                          borderRadius: '4px',
+                                          fontFamily: 'monospace',
+                                        }}
+                                      >
+                                        HSN: {i.hsn}
+                                      </span>
+                                    )}
+                                  </div>
                                   {i.description && (
                                     <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '1px' }}>
                                       {i.description}
@@ -15111,6 +15158,26 @@ export function App() {
                                       <span style={{ fontSize: '0.72rem', color: '#475569' }}>↳ {i.subcategoryName}</span>
                                     )}
                                   </div>
+                                </td>
+                                <td className="mono col-nowrap">
+                                  {i.hsn ? (
+                                    <span
+                                      className="badge badge-sky"
+                                      style={{
+                                        fontFamily: 'monospace',
+                                        fontWeight: 700,
+                                        fontSize: '0.74rem',
+                                        background: '#e0f2fe',
+                                        color: '#0369a1',
+                                        border: '1px solid #bae6fd',
+                                        letterSpacing: '0.5px',
+                                      }}
+                                    >
+                                      {i.hsn}
+                                    </span>
+                                  ) : (
+                                    <span style={{ color: '#94a3b8' }}>—</span>
+                                  )}
                                 </td>
                                 <td className="col-nowrap">
                                   <button
@@ -15268,7 +15335,7 @@ export function App() {
                               </tr>
                               {expandedProductIds.has(i.id) && (
                                 <tr key={`variants-subtable-${i.id}`} style={{ background: '#f8fafc' }}>
-                                  <td colSpan={can(user?.role as any, 'purchases') ? 11 : 10} style={{ padding: '0.65rem 1rem 0.85rem 2.2rem' }}>
+                                  <td colSpan={can(user?.role as any, 'purchases') ? 12 : 11} style={{ padding: '0.65rem 1rem 0.85rem 2.2rem' }}>
                                     <div style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.75rem', boxShadow: '0 2px 4px rgba(0,0,0,0.04)' }}>
                                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.4rem' }}>
                                         <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -15286,6 +15353,7 @@ export function App() {
                                               <th style={{ padding: '0.35rem 0.55rem' }}>Size</th>
                                               <th style={{ padding: '0.35rem 0.55rem' }}>SKU</th>
                                               <th style={{ padding: '0.35rem 0.55rem' }}>Barcode</th>
+                                              <th style={{ padding: '0.35rem 0.55rem' }}>HSN</th>
                                               {can(user?.role as any, 'purchases') && <th style={{ padding: '0.35rem 0.55rem' }}>Cost Price</th>}
                                               <th style={{ padding: '0.35rem 0.55rem' }}>Selling Price</th>
                                               <th style={{ padding: '0.35rem 0.55rem' }}>MRP</th>
@@ -15312,6 +15380,15 @@ export function App() {
                                                 </td>
                                                 <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', color: '#475569' }}>{v.sku || '—'}</td>
                                                 <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', color: '#475569' }}>{v.barcode || '—'}</td>
+                                                <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', color: '#0369a1', fontWeight: 600 }}>
+                                                  {v.hsn || i.hsn ? (
+                                                    <span style={{ background: '#f0f9ff', border: '1px solid #bae6fd', padding: '1px 5px', borderRadius: '4px' }}>
+                                                      {v.hsn || i.hsn}
+                                                    </span>
+                                                  ) : (
+                                                    <span style={{ color: '#94a3b8' }}>—</span>
+                                                  )}
+                                                </td>
                                                 {can(user?.role as any, 'purchases') && (
                                                   <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', fontWeight: 600, color: '#334155' }}>
                                                     {v.costMinor ? formatRupees(v.costMinor) : '—'}
@@ -20449,17 +20526,17 @@ export function App() {
                           required
                           value={itemFormName}
                           onChange={(e) => setItemFormName(e.target.value)}
-                          placeholder="e.g. Paracetamol 650mg / Basmati Rice 1kg"
+                          placeholder="e.g. Men Cotton Formal Shirt / Silk Saree / Kurti / Denim Shorts"
                         />
                         {hsnSuggestions.length > 0 && (
-                          <div style={{ marginTop: '0.45rem', padding: '0.5rem 0.75rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px' }}>
-                            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#15803d', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <div style={{ marginTop: '0.45rem', padding: '0.5rem 0.75rem', background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: '8px', boxShadow: '0 2px 5px rgba(0,0,0,0.03)' }}>
+                            <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#15803d', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2.5">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2.5">
                                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                                   <polyline points="22 4 12 14.01 9 11.01" />
                                 </svg>
-                                <span>Suggested HSN for &quot;{itemFormName}&quot; (Selectable):</span>
+                                <span>Suggested HSN for &quot;{itemFormName}&quot; (Selectable &amp; Auto-prefilled):</span>
                               </span>
                               <button
                                 type="button"
@@ -20600,7 +20677,7 @@ export function App() {
                                 setItemFormHsn('');
                                 setSelectedHsnDesc('');
                                 setShowHsnDropdown(false);
-                                userManuallyEnteredHsnRef.current = true;
+                                userManuallyEnteredHsnRef.current = false;
                               }}
                               style={{
                                 position: 'absolute',
