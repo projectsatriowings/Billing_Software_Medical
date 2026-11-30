@@ -25,7 +25,7 @@ interface SupplierReturnsViewProps {
   suppliers: Party[];
   userRole?: Role;
   onInventoryUpdated: () => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, type?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({

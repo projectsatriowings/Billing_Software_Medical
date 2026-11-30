@@ -22,7 +22,7 @@ interface SupplierReplacementModalProps {
   supplierReturn: SupplierReturn;
   items: Item[];
   onSuccess: () => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, type?: 'success' | 'error' | 'warning' | 'info') => void;
   userRole?: Role;
 }
 
@@ -414,32 +414,32 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
     e.preventDefault();
 
     if (productRows.length === 0) {
-      showToast('Please add at least one product.');
+      showToast('Please add at least one product.', 'warning');
       return;
     }
 
       for (let i = 0; i < productRows.length; i++) {
         const r = productRows[i];
         if (r.deliveredQty <= 0) {
-          showToast(`Row ${i + 1} (${r.itemName}): Delivered quantity must be greater than zero.`);
+          showToast(`Row ${i + 1} (${r.itemName}): Delivered quantity must be greater than zero.`, 'warning');
           return;
         }
         const extra = Math.max(0, r.deliveredQty - r.expectedQty);
         if (extra > 0 && r.extraClassification === 'NONE') {
-          showToast(`Row ${i + 1} (${r.itemName}): Please select why the supplier brought ${extra} extra pieces.`);
+          showToast(`Row ${i + 1} (${r.itemName}): Please select why the supplier brought ${extra} extra pieces.`, 'warning');
           return;
         }
         if (extra > 0 && r.extraClassification === 'CLAIM_ADJUSTMENT' && !r.adjustedReturnLineId) {
-          showToast(`Row ${i + 1} (${r.itemName}): Please select another pending claim to adjust.`);
+          showToast(`Row ${i + 1} (${r.itemName}): Please select another pending claim to adjust.`, 'warning');
           return;
         }
         if (extra > 0 && r.extraClassification === 'PAID_PURCHASE' && (!r.extraCost || parseFloat(r.extraCost) <= 0)) {
-          showToast(`Row ${i + 1} (${r.itemName}): Please enter an agreed cost for paid additional purchase.`);
+          showToast(`Row ${i + 1} (${r.itemName}): Please enter an agreed cost for paid additional purchase.`, 'warning');
           return;
         }
         if (extra > 0 && (r.rateMode === 'NEW_RATE' || r.rateMode === 'SPLIT_RATE')) {
           if (!r.newSellingPrice || parseFloat(r.newSellingPrice) <= 0) {
-            showToast(`Row ${i + 1} (${r.itemName}): Please enter the new selling price / rate for additional items.`);
+            showToast(`Row ${i + 1} (${r.itemName}): Please enter the new selling price / rate for additional items.`, 'warning');
             return;
           }
         }
@@ -518,11 +518,11 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
         items: itemsPayload,
       });
 
-      showToast(`Successfully received ${summary.totalPhysical} pieces (${summary.saleableAddition} added to saleable stock).`);
+      showToast(`Successfully received ${summary.totalPhysical} pieces (${summary.saleableAddition} added to saleable stock).`, 'success');
       onSuccess();
       onClose();
     } catch (err: any) {
-      showToast(err.message || 'Failed to record supplier receiving.');
+      showToast(err.message || 'Failed to record supplier receiving.', 'error');
     } finally {
       setSubmitting(false);
     }

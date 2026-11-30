@@ -898,7 +898,8 @@ export function registerDamagedStock(r: Router): void {
     const globalReceivedDate = V.optStr(b.receivedDate, 'Received Date', 20) || new Date().toISOString().slice(0, 10);
     const globalNotes = V.optStr(b.notes, 'Notes', 500);
 
-    return ctx.db.tx(async (q) => {
+    try {
+      return await ctx.db.tx(async (q) => {
       const createdReplacements: any[] = [];
 
       for (const item of itemsList) {
@@ -1130,12 +1131,33 @@ export function registerDamagedStock(r: Router): void {
         let targetNewRateVariantId: string | null = null;
 
         if (newRateGoodQtyMilli > 0) {
+          // Fetch existing SKUs across both items and variants to prevent collision
+          const allDbSkus = await q.query<any>(
+            `SELECT lower(sku) as s FROM items WHERE tenant_id = ? AND sku IS NOT NULL
+             UNION
+             SELECT lower(sku) as s FROM variants WHERE tenant_id = ? AND sku IS NOT NULL`,
+            [tenantId, tenantId],
+          );
+          // Fetch existing barcodes across items, product_barcodes and variants
+          const allDbBarcodes = await q.query<any>(
+            `SELECT barcode as b FROM items WHERE tenant_id = ? AND barcode IS NOT NULL
+             UNION
+             SELECT barcode as b FROM product_barcodes WHERE tenant_id = ? AND barcode IS NOT NULL
+             UNION
+             SELECT barcode as b FROM variants WHERE tenant_id = ? AND barcode IS NOT NULL`,
+            [tenantId, tenantId, tenantId],
+          );
+          const existingSkus = new Set<string>(allDbSkus.map((r: any) => r.s).filter(Boolean));
+          const existingBarcodes = new Set<string>(allDbBarcodes.map((r: any) => r.b).filter(Boolean));
+          const seenSkus = new Set<string>();
+          const seenBarcodes = new Set<string>();
+
           // Check if an existing product with same name and new rate already exists
           const existingMatch = await q.one<any>(
             `SELECT id, name, sku, barcode FROM items 
              WHERE tenant_id = ? 
                AND (branch_id = ? OR branch_id IS NULL)
-               AND lower(name) = lower(?)
+               AND lower(trim(name)) = lower(trim(?))
                AND price_minor = ?
              LIMIT 1`,
             [tenantId, branchId, repItem.name, targetNewSellingPriceMinor],
@@ -1154,16 +1176,31 @@ export function registerDamagedStock(r: Router): void {
               (itemSize && v.size === itemSize) ||
               (itemColour && v.colour === itemColour)
             ) || itemVariants[0];
-            targetNewRateVariantId = matched?.id || null;
+
+            if (matched) {
+              targetNewRateVariantId = matched.id;
+            } else {
+              targetNewRateVariantId = newId('var');
+              const varSku = generateUniqueShortSku(repItem.name, existingSkus, seenSkus);
+              const varBarcode = generateUniqueInternalBarcode(existingBarcodes, seenBarcodes);
+              await q.exec(
+                `INSERT INTO variants (
+                  id, tenant_id, product_id, size, colour, pattern, sku, barcode,
+                  price_minor, mrp_minor, cost_minor, stock_milli, reorder_level_milli, active
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)
+                ON CONFLICT (tenant_id, product_id, lower(trim(coalesce(size, ''))), lower(trim(coalesce(colour, ''))))
+                DO UPDATE SET price_minor = EXCLUDED.price_minor, cost_minor = EXCLUDED.cost_minor, updated_at = now()
+                RETURNING id`,
+                [
+                  targetNewRateVariantId, tenantId, targetNewRateItemId,
+                  itemSize || null, itemColour || null,
+                  design || null, varSku, varBarcode,
+                  targetNewSellingPriceMinor, targetNewMrpMinor, targetNewCostMinor,
+                ],
+              );
+            }
           } else {
             // Create separate new product entry for new rate
-            const allDbSkus = await q.query<any>('SELECT lower(sku) as s FROM items WHERE tenant_id = ?', [tenantId]);
-            const allDbBarcodes = await q.query<any>('SELECT barcode as b FROM items WHERE tenant_id = ? AND barcode IS NOT NULL', [tenantId]);
-            const existingSkus = new Set<string>(allDbSkus.map((r: any) => r.s).filter(Boolean));
-            const existingBarcodes = new Set<string>(allDbBarcodes.map((r: any) => r.b).filter(Boolean));
-            const seenSkus = new Set<string>();
-            const seenBarcodes = new Set<string>();
-
             const newSku = generateUniqueShortSku(repItem.name, existingSkus, seenSkus);
             const newBarcode = generateUniqueInternalBarcode(existingBarcodes, seenBarcodes);
             targetNewRateItemId = newId('itm');
@@ -1186,18 +1223,33 @@ export function registerDamagedStock(r: Router): void {
               ],
             );
 
-            await q.exec(
-              `INSERT INTO product_barcodes (id, tenant_id, branch_id, product_id, barcode, barcode_type)
-               VALUES (?, ?, ?, ?, ?, 'INTERNAL')`,
-              [newId('bc'), tenantId, branchId, targetNewRateItemId, newBarcode],
+            const existingPb = await q.one<{ id: string }>(
+              'SELECT id FROM product_barcodes WHERE tenant_id = ? AND barcode = ?',
+              [tenantId, newBarcode],
             );
+            if (existingPb) {
+              await q.exec(
+                'UPDATE product_barcodes SET product_id = ?, branch_id = ?, barcode_type = ? WHERE id = ?',
+                [targetNewRateItemId, branchId, 'INTERNAL', existingPb.id],
+              );
+            } else {
+              await q.exec(
+                `INSERT INTO product_barcodes (id, tenant_id, branch_id, product_id, barcode, barcode_type)
+                 VALUES (?, ?, ?, ?, ?, 'INTERNAL')
+                 ON CONFLICT DO NOTHING`,
+                [newId('bc'), tenantId, branchId, targetNewRateItemId, newBarcode],
+              );
+            }
 
             targetNewRateVariantId = newId('var');
             await q.exec(
               `INSERT INTO variants (
                 id, tenant_id, product_id, size, colour, pattern, sku, barcode,
                 price_minor, mrp_minor, cost_minor, stock_milli, reorder_level_milli, active
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)`,
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)
+              ON CONFLICT (tenant_id, product_id, lower(trim(coalesce(size, ''))), lower(trim(coalesce(colour, ''))))
+              DO UPDATE SET price_minor = EXCLUDED.price_minor, cost_minor = EXCLUDED.cost_minor, updated_at = now()
+              RETURNING id`,
               [
                 targetNewRateVariantId, tenantId, targetNewRateItemId,
                 size || repItem.size || null, colour || repItem.colour || null,
@@ -1524,6 +1576,16 @@ export function registerDamagedStock(r: Router): void {
         nextReturnStatus,
       };
     });
+    } catch (err: any) {
+      console.error('[POST /api/inventory/supplier-replacements] Failed:', {
+        code: err?.code,
+        constraint: err?.constraint,
+        detail: err?.detail,
+        table: err?.table,
+        message: err?.message,
+      });
+      throw err;
+    }
   });
 
   // POST /api/inventory/supplier-replacements/:id/classify-unverified
