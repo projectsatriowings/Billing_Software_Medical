@@ -37,6 +37,7 @@ import {
   RupeeIcon,
   XIcon,
 } from '../inventory/InventoryIcons.tsx';
+import { Pagination } from '../common/Pagination.tsx';
 
 type DatePreset = 'all' | 'today' | 'this_month' | 'last_month' | 'this_quarter' | 'this_fy' | 'custom';
 
@@ -141,6 +142,7 @@ export function ExpensesView({
   const [itcFilter, setItcFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(7);
   const [totalCount, setTotalCount] = useState(0);
 
   // Summary Metrics
@@ -199,7 +201,7 @@ export function ExpensesView({
     setLoading(true);
     setError(null);
     try {
-      const params: Record<string, string> = { page: String(page), limit: String(EXPENSES_PER_PAGE) };
+      const params: Record<string, string> = { page: String(page), limit: String(pageSize) };
       if (from) params.from = from;
       if (to) params.to = to;
       if (categoryFilter !== 'ALL') params.category = categoryFilter;
@@ -221,7 +223,7 @@ export function ExpensesView({
 
   useEffect(() => {
     loadExpenses();
-  }, [from, to, categoryFilter, statusFilter, treatmentFilter, itcFilter, page]);
+  }, [from, to, categoryFilter, statusFilter, treatmentFilter, itcFilter, page, pageSize]);
 
   useEffect(() => {
     const handleExpenseRefresh = () => {
@@ -359,6 +361,7 @@ export function ExpensesView({
 
       const payload = {
         branchId: branchIdParam,
+        ...(!editingExpense ? { idempotencyKey: `exp_${Date.now()}_${Math.random().toString(36).slice(2, 9)}` } : {}),
         expenseDate: formDate,
         category: formCategory,
         description: formDesc || undefined,
@@ -531,7 +534,7 @@ export function ExpensesView({
     return count;
   }, [from, to, categoryFilter, statusFilter, treatmentFilter, itcFilter, searchQuery]);
 
-  const totalPages = Math.ceil(totalCount / EXPENSES_PER_PAGE) || 1;
+  const totalPages = Math.ceil(totalCount / pageSize) || 1;
 
   return (
     <div className="expense-view-root">
@@ -919,7 +922,10 @@ export function ExpensesView({
                 type="text"
                 placeholder="Search expense #, vendor, invoice..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
                 onKeyDown={(e) => e.key === 'Enter' && loadExpenses()}
                 style={{
                   width: '100%',
@@ -980,7 +986,7 @@ export function ExpensesView({
       </div>
 
       {/* Main Expense Table Card */}
-      <div style={{ background: '#ffffff', borderRadius: '14px', border: '1.5px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 2px 8px rgba(49, 46, 129, 0.04)' }}>
+      <div style={{ background: '#ffffff', borderRadius: '14px', border: '1.5px solid #e2e8f0', boxShadow: '0 2px 8px rgba(49, 46, 129, 0.04)' }}>
         {loading ? (
           <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', color: '#64748b' }}>
             <span style={{ fontSize: '1.75rem', display: 'block', marginBottom: '0.5rem' }}>⏳</span>
@@ -1382,100 +1388,28 @@ export function ExpensesView({
           </>
         )}
 
-        {/* Pagination Strip */}
+        {/* Modern Unified Pagination */}
         {totalCount > 0 && (
-          <div className="expense-pagination-strip" style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0.85rem 1.25rem',
-            background: '#ffffff',
-            borderTop: '1px solid #e2e8f0',
-            flexWrap: 'wrap',
-            gap: '0.75rem',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-              <span style={{ fontSize: '0.72rem', background: '#f5f3ff', color: primaryColor, border: '1px solid #e9d5ff', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 700 }}>
-                {EXPENSES_PER_PAGE} per page
-              </span>
-            </div>
-
-            <div className="expense-pagination-btns" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                style={{
-                  padding: '0.35rem 0.75rem',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
-                  background: page <= 1 ? '#f8fafc' : '#ffffff',
-                  color: page <= 1 ? '#94a3b8' : '#334155',
-                  cursor: page <= 1 ? 'not-allowed' : 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                ← Previous
-              </button>
-
-              {/* Numbered page pills */}
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
-                .reduce<(number | string)[]>((acc, p, idx, arr) => {
-                  if (idx > 0 && p - (arr[idx - 1] as number) > 1) {
-                    acc.push('...');
-                  }
-                  acc.push(p);
-                  return acc;
-                }, [])
-                .map((p, idx) => (
-                  typeof p === 'number' ? (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setPage(p)}
-                      style={{
-                        minWidth: '32px',
-                        height: '32px',
-                        padding: '0 0.5rem',
-                        fontSize: '0.8rem',
-                        fontWeight: p === page ? 700 : 500,
-                        borderRadius: '6px',
-                        border: p === page ? `1.5px solid ${primaryColor}` : '1px solid #cbd5e1',
-                        background: p === page ? primaryColor : '#ffffff',
-                        color: p === page ? '#ffffff' : '#334155',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {p}
-                    </button>
-                  ) : (
-                    <span key={`ellipsis-${idx}`} style={{ color: '#94a3b8', padding: '0 0.25rem', fontSize: '0.8rem' }}>…</span>
-                  )
-                ))}
-
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                style={{
-                  padding: '0.35rem 0.75rem',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
-                  background: page >= totalPages ? '#f8fafc' : '#ffffff',
-                  color: page >= totalPages ? '#94a3b8' : '#334155',
-                  cursor: page >= totalPages ? 'not-allowed' : 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                Next →
-              </button>
-            </div>
-          </div>
+          <Pagination
+            currentPage={page}
+            totalItems={totalCount}
+            pageSize={pageSize}
+            onPageChange={(p) => setPage(p)}
+            onPageSizeChange={(sz) => {
+              setPageSize(sz);
+              setPage(1);
+            }}
+            pageSizeOptions={[7, 10, 15, 20, 25, 50, 100]}
+            limitLabel="Limit:"
+            itemLabel="expenses"
+            style={{
+              borderTop: '1px solid #e2e8f0',
+              padding: '0.85rem 1.25rem',
+              background: '#ffffff',
+              borderBottomLeftRadius: '14px',
+              borderBottomRightRadius: '14px',
+            }}
+          />
         )}
       </div>
 

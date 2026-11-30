@@ -296,6 +296,8 @@ export function createHandler(opts: ServerOptions): http.RequestListener {
         let duplicateMsg = 'This record already exists';
         if (err.constraint === 'invoices_number_uq') {
           duplicateMsg = 'An invoice with this number already exists. Please retry.';
+        } else if (err.constraint === 'expenses_tenant_num_uq') {
+          duplicateMsg = 'An expense with this number already exists. Please retry.';
         } else if (err.constraint === 'users_email_uq') {
           duplicateMsg = 'A user with this email address already exists.';
         } else if (err.constraint === 'items_barcode_uq' || err.constraint === 'product_barcodes_uq' || err.constraint === 'product_barcodes_internal_branch_uq') {

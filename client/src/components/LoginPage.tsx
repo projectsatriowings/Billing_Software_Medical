@@ -302,22 +302,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </div>
 
               <div className="rl-field-group">
-                <div className="rl-label-row">
-                  <label className="rl-label" htmlFor="rl-password">
-                    Password *
-                  </label>
-                  <button
-                    type="button"
-                    className="rl-forgot-btn"
-                    onClick={() => {
-                      setForgotIdentifier(email);
-                      setForgotStatus(null);
-                      setShowForgotModal(true);
-                    }}
-                  >
-                    Forgot password?
-                  </button>
-                </div>
+                <label className="rl-label" htmlFor="rl-password">
+                  Password *
+                </label>
                 <div className="rl-input-wrap">
                   <span className="rl-input-icon">
                     <LockIcon size={16} />
@@ -351,17 +338,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     )}
                   </button>
                 </div>
-              </div>
-
-              <div className="rl-remember-row">
-                <label className="rl-remember-label">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                  />
-                  <span>Remember me</span>
-                </label>
               </div>
 
               <button type="submit" className="rl-submit-btn" disabled={isLoading}>
