@@ -8,6 +8,17 @@ import { createDB, type DB, type RawConn, type RawPool } from './index.ts';
 
 interface Msg { type: string; body: Buffer }
 const i32 = (n: number) => { const b = Buffer.alloc(4); b.writeInt32BE(n); return b; };
+
+/** JS array -> Postgres array literal ({"a","b",NULL}), matching node-postgres' encoding. */
+function toPgArrayLiteral(arr: unknown[]): string {
+  const parts = arr.map((v) => {
+    if (v === null || v === undefined) return 'NULL';
+    if (Array.isArray(v)) return toPgArrayLiteral(v);
+    const s = v instanceof Date ? v.toISOString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
+    return `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  });
+  return `{${parts.join(',')}}`;
+}
 const i16 = (n: number) => { const b = Buffer.alloc(2); b.writeInt16BE(n); return b; };
 const cstr = (s: string) => Buffer.concat([Buffer.from(s, 'utf8'), Buffer.from([0])]);
 const frame = (type: string, ...parts: Buffer[]) => {
@@ -97,6 +108,9 @@ class WireConn {
       let s: string;
       if (typeof p === 'boolean') s = p ? 'true' : 'false';
       else if (p instanceof Date) s = p.toISOString();
+      // Arrays become Postgres array literals, exactly like the `pg` driver does, so queries such as
+      // "id = ANY(?)" behave the same on both drivers. (JSON columns are passed pre-stringified via j().)
+      else if (Array.isArray(p)) s = toPgArrayLiteral(p);
       else if (typeof p === 'object') s = JSON.stringify(p);
       else s = String(p);
       const b = Buffer.from(s, 'utf8');

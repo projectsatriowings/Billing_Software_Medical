@@ -3551,7 +3551,18 @@ export function App() {
         }
       }
       setCategoriesList(uniqueCats);
-      const activeCats = uniqueCats.filter((c) => c.active).map((c) => c.name);
+      // Name list for filters / pickers: the same subcategory name can exist under several
+      // parents ("Shirts" under Men's Wear and Boys' Wear), so de-duplicate case-insensitively.
+      const seenNames = new Set<string>();
+      const activeCats = uniqueCats
+        .filter((c) => c.active)
+        .map((c) => c.name)
+        .filter((n) => {
+          const k = n.trim().toLowerCase();
+          if (seenNames.has(k)) return false;
+          seenNames.add(k);
+          return true;
+        });
       setCategories(activeCats);
     } catch (err) {
       console.error('Failed to load categories', err);

@@ -15,7 +15,8 @@ import {
   classifyProductNature,
 } from '../../shared/bulkImport.ts';
 import { createApp } from '../src/app.ts';
-import { connectWire } from '../src/db/wire.ts';
+// Same driver as production (pg), against the throw-away local test database
+import { connectPg } from '../src/db/index.ts';
 import { migrate, type DB } from '../src/db/index.ts';
 import { startTestDb, type TestDb } from './support/testdb.ts';
 
@@ -144,7 +145,7 @@ before(async () => {
     skipReason = 'PostgreSQL server programs (initdb, pg_ctl) were not found. Install PostgreSQL or set PG_BIN.';
     return;
   }
-  db = await connectWire(pg.url);
+  db = await connectPg(pg.url);
   server = http.createServer(createApp(db, { secret: 'test-secret', log: false }));
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as any).port}`;
@@ -152,7 +153,7 @@ before(async () => {
 });
 
 after(async () => {
-  if (server) await new Promise<void>((r) => server.close(() => r()));
+  if (server) await new Promise<void>((r) => (server.closeAllConnections(), server.close(() => r())));
   if (db) await db.close();
   pg?.stop();
 });

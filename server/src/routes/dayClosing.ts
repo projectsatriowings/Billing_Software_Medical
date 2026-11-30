@@ -4126,7 +4126,7 @@ export function registerDayClosing(r: Router) {
     const rawBranchId = (!scope.isSuperAdminAll && scope.branchId) ? scope.branchId : (ctx.query.branchId as string);
     const branchIds = await getBranchIds(ctx.db, tenantId, rawBranchId);
     const cashierId = ctx.query.cashierId as string;
-    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit || 50)));
+    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit || 50) || 50));
 
     let sql = `
       SELECT dc.*, u.name AS closed_by_name, vu.name AS verified_by_name,

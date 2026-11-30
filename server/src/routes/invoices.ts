@@ -20,7 +20,7 @@ export function registerInvoices(r: Router) {
   r.get('/api/invoices', requireUser, async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const scope = await resolveBranchScope(ctx);
-    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit ?? 50)));
+    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit ?? 50) || 50));
     const q = (ctx.query.q ?? '').trim().toLowerCase();
 
     let sql = `

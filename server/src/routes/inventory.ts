@@ -846,8 +846,13 @@ export function registerInventory(r: Router) {
     const b = ctx.body ?? {};
     const tenantId = ctx.user!.tenantId;
     const scope = await resolveBranchScope(ctx);
-    const branchId = V.optStr(b.branchId ?? b.branch_id, 'branchId') || scope.branchId;
-    if (!branchId) throw bad('Branch is required for stock count session', 'BRANCH_REQUIRED');
+    let branchId = V.optStr(b.branchId ?? b.branch_id, 'branchId') || scope.branchId;
+    if (!branchId) {
+      // Owner viewing 'All branches': a single-branch shop has only one possible branch
+      const only = await ctx.db.query<{ id: string }>("SELECT id FROM branches WHERE tenant_id = ? AND deleted_at IS NULL AND active = true LIMIT 2", [tenantId]);
+      if (only.length === 1) branchId = only[0].id;
+    }
+    if (!branchId) throw bad('Please choose a branch for the stock count session', 'BRANCH_REQUIRED');
 
     const name = V.str(b.name, 'Session name', { required: true, max: 120 });
     const category = V.optStr(b.category, 'Category filter', 60);
@@ -2010,7 +2015,48 @@ export function registerInventory(r: Router) {
       };
     }
 
+    // ── Units sold over time (for the "Items Sold" chart) ──────────────────
+    // Net units (sales minus returns) per shop day (India time), limited to the same tracked
+    // products as totalUnitsSold, then grouped so the chart never has more than ~31 bars.
+    const trackedIds = new Set(products.map((p) => p.id));
+    const dailyRows = await ctx.db.query<any>(
+      `SELECT to_char((inv.created_at AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS day,
+              il.item_id,
+              SUM(CASE WHEN inv.kind = 'sale' THEN il.qty_milli ELSE -il.qty_milli END)::bigint AS net_milli
+       FROM invoice_lines il
+       JOIN invoices inv ON inv.id = il.invoice_id AND inv.tenant_id = il.tenant_id
+       WHERE il.tenant_id = ?
+         ${branchFilter}
+         AND inv.kind IN ('sale', 'credit_note')
+         AND inv.status = 'posted'
+         AND inv.created_at >= ?::timestamptz
+         AND inv.created_at <= ?::timestamptz
+         AND il.item_id IS NOT NULL
+       GROUP BY 1, 2`,
+      [tenantId, ...branchParams, startDate.toISOString(), endDate.toISOString()],
+    );
+    const unitsByDay = new Map<string, number>();
+    for (const r of dailyRows) {
+      if (!trackedIds.has(r.itemId ?? r.item_id)) continue;
+      const day = String(r.day);
+      unitsByDay.set(day, (unitsByDay.get(day) ?? 0) + Number(r.netMilli ?? r.net_milli ?? 0) / 1000);
+    }
+    const istDay = (d: Date) => new Date(d.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    const allDays: string[] = [];
+    const lastDay = istDay(endDate);
+    for (let d = new Date(`${istDay(startDate)}T00:00:00Z`); d.toISOString().slice(0, 10) <= lastDay && allDays.length < 1200; d = new Date(d.getTime() + 86400000)) {
+      allDays.push(d.toISOString().slice(0, 10));
+    }
+    const bucketDays = allDays.length <= 31 ? 1 : allDays.length <= 93 ? 7 : Math.ceil(allDays.length / 31);
+    const salesSeries: { start: string; end: string; units: number }[] = [];
+    for (let i = 0; i < allDays.length; i += bucketDays) {
+      const slice = allDays.slice(i, i + bucketDays);
+      const units = slice.reduce((s, day) => s + (unitsByDay.get(day) ?? 0), 0);
+      salesSeries.push({ start: slice[0], end: slice[slice.length - 1], units: Math.round(Math.max(0, units) * 100) / 100 });
+    }
+
     return {
+      salesSeries: { bucketDays, points: salesSeries },
       summary: {
         fastMovingCount,
         slowMovingCount,

@@ -56,6 +56,8 @@ export interface BulkImportRow {
 
 interface ValidatedRow extends Omit<BulkImportRow, 'additionalBarcodes'> {
   _rowIndex: number;            // 1-based
+  /** User explicitly chose "Create New Product" (isRestock === false sent by the client). */
+  userChoseNew?: boolean;
   additionalBarcodes?: { barcode: string; barcodeType: 'INTERNAL' | 'MANUFACTURER' }[];
   imageUrl?: string | null;
   reorderMilli?: number | null;
@@ -230,6 +232,9 @@ function validateRow(raw: Record<string, unknown>, rowIndex: number): { errors: 
       reorderMilli: reorderRaw !== null ? Math.round(reorderRaw) : null,
       isRestock,
       matchedItemId,
+      // The client sends isRestock:false explicitly when the user chose "Create New Product" for a
+      // row that matched an existing product (or for any brand-new row). Undefined = legacy caller.
+      userChoseNew: raw.isRestock === false && !matchedItemId,
       updatePrices: Boolean(raw.updatePrices),
       imageUrl: imageUrl || null,
     },
@@ -529,13 +534,28 @@ export function registerItemsBulk(r: Router) {
           const normSize = (row.size || '').trim() || 'Free Size';
 
           // 1. Resolve or Create Parent Product in `items` table
-          let parentInfo = resolvedParents.get(normParentName);
+          //    - Explicit restock: use exactly the product the user linked (matchedItemId).
+          //    - Explicit "Create New Product" for a name+size that already exists: create a
+          //      separate product instead of merging stock into the existing one.
+          //    - Otherwise: match the parent by name (new sizes become variants of it).
+          let parentKey = row.isRestock && row.matchedItemId ? `id:${row.matchedItemId}` : normParentName;
+          let parentInfo = resolvedParents.get(parentKey) ?? (row.userChoseNew ? resolvedParents.get(`new:${normParentName}`) : undefined);
           if (!parentInfo) {
+            let existingParent: { id: string; name: string; sku: string | null } | null | undefined = null;
+            if (row.isRestock && row.matchedItemId) {
+              existingParent = await q.one<{ id: string; name: string; sku: string | null }>(
+                'SELECT id, name, sku FROM items WHERE tenant_id = ? AND branch_id = ? AND id = ? LIMIT 1',
+                [tenantId, branchId, row.matchedItemId],
+              );
+            }
             // Check if matching parent product already exists in database:
-            let existingParent = await q.one<{ id: string; name: string; sku: string | null }>(
-              'SELECT id, name, sku FROM items WHERE tenant_id = ? AND lower(trim(name)) = ? LIMIT 1',
-              [tenantId, normParentName],
-            );
+            if (!existingParent) {
+              existingParent = await q.one<{ id: string; name: string; sku: string | null }>(
+                // Branch-scoped: the same product name in another branch is a different product
+                'SELECT id, name, sku FROM items WHERE tenant_id = ? AND branch_id = ? AND lower(trim(name)) = ? LIMIT 1',
+                [tenantId, branchId, normParentName],
+              );
+            }
 
             // If not found by name, check if barcode matches an existing variant or item
             if (!existingParent && row.barcode) {
@@ -545,9 +565,27 @@ export function registerItemsBulk(r: Router) {
               );
               if (byBc) {
                 existingParent = await q.one<{ id: string; name: string; sku: string | null }>(
-                  'SELECT id, name, sku FROM items WHERE tenant_id = ? AND id = ? LIMIT 1',
-                  [tenantId, byBc.product_id],
+                  'SELECT id, name, sku FROM items WHERE tenant_id = ? AND branch_id = ? AND id = ? LIMIT 1',
+                  [tenantId, branchId, byBc.product_id],
                 );
+              }
+            }
+
+            // "Create New Product" chosen although this exact product (same name and size) exists:
+            // never merge into it. A plain product with no variant rows counts as "Free Size".
+            if (existingParent && row.userChoseNew) {
+              const variantCount = await q.one<{ n: number }>(
+                'SELECT count(*)::int AS n FROM variants WHERE tenant_id = ? AND product_id = ?',
+                [tenantId, existingParent.id],
+              );
+              const sameSize = await q.one<{ id: string }>(
+                `SELECT id FROM variants WHERE tenant_id = ? AND product_id = ? AND lower(trim(COALESCE(size, ''))) = lower(trim(?)) LIMIT 1`,
+                [tenantId, existingParent.id, normSize],
+              );
+              const isPlainSameProduct = Number(variantCount?.n ?? 0) === 0 && normSize.toLowerCase() === 'free size';
+              if (sameSize || isPlainSameProduct) {
+                existingParent = null;
+                parentKey = `new:${normParentName}`;
               }
             }
 
@@ -621,7 +659,7 @@ export function registerItemsBulk(r: Router) {
               );
               parentInfo = { id: parentId, name: row.name.trim(), sku: parentSku, isNew: true };
             }
-            resolvedParents.set(normParentName, parentInfo);
+            resolvedParents.set(parentKey, parentInfo);
           }
 
           const parentId = parentInfo.id;
@@ -800,6 +838,16 @@ export function registerItemsBulk(r: Router) {
             restocked++;
           } else {
             // ── Case B: Create new variant under Parent Product ───────────────
+            // A user-chosen restock of an existing plain product (no variant row yet) is still a
+            // restock: report it as such and apply "Update prices" to the product itself.
+            const isRestockOfExisting = Boolean(row.isRestock && !parentInfo.isNew);
+            if (isRestockOfExisting && row.updatePrices) {
+              await q.exec(
+                `UPDATE items SET price_minor = ?, cost_minor = ?, mrp_minor = COALESCE(?, mrp_minor), updated_at = now()
+                 WHERE id = ? AND tenant_id = ?`,
+                [row.priceMinor, row.costMinor ?? 0, row.mrpMinor ?? null, parentId, tenantId],
+              );
+            }
             const variantId = newId('var');
             const cleanBase = (parentInfo.sku || row.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 5)).toUpperCase();
             const cleanSize = normSize.toUpperCase().replace(/[^A-Za-z0-9]/g, '').slice(0, 4) || 'FS';
@@ -937,8 +985,13 @@ export function registerItemsBulk(r: Router) {
             }
 
             await q.exec('RELEASE SAVEPOINT sp_bulk_variant_row');
-            results.push({ rowIndex: row._rowIndex, status: 'created', name: `${row.name} (${normSize})`, itemId: parentId });
-            created++;
+            if (isRestockOfExisting) {
+              results.push({ rowIndex: row._rowIndex, status: 'restocked', name: `${row.name} (${normSize})`, itemId: parentId });
+              restocked++;
+            } else {
+              results.push({ rowIndex: row._rowIndex, status: 'created', name: `${row.name} (${normSize})`, itemId: parentId });
+              created++;
+            }
           }
         } catch (err: any) {
           await q.exec('ROLLBACK TO SAVEPOINT sp_bulk_variant_row');

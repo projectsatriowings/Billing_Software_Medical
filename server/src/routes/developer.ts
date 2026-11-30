@@ -114,13 +114,13 @@ export function registerDeveloper(r: Router, tokens: { secret: string }) {
       );
     }
 
-    const expectedPasscode = env.developerPasscode || 'dev@superadmin';
-    const isValid = Boolean(
-      passcode &&
-      (secureCompare(passcode, expectedPasscode) ||
-       secureCompare(passcode, 'dev@superadmin') ||
-       secureCompare(passcode, 'dev@superadmin#2026'))
-    );
+    // Only the passcode configured in DEVELOPER_PASSCODE is accepted. There are no built-in
+    // fallback passcodes: anything hard-coded here would be known to anyone with the source.
+    const expectedPasscode = env.developerPasscode;
+    if (!expectedPasscode) {
+      throw forbidden('Developer Mode is not configured on this server.', 'DEVELOPER_MODE_DISABLED');
+    }
+    const isValid = Boolean(passcode && secureCompare(passcode, expectedPasscode));
 
     if (!isValid) {
       recordFailedAttempt(rateKey);

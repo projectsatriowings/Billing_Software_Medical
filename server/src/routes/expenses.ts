@@ -58,8 +58,11 @@ export function registerExpenses(r: Router) {
     const tenantId = ctx.user!.tenantId;
     const scope = await resolveBranchScope(ctx);
     const { from, to, category, paymentStatus, gstTreatment, itcEligibility, supplierId, q, location } = ctx.query;
-    const page = Math.max(1, parseInt(ctx.query.page || '1', 10));
-    const limit = Math.min(100, Math.max(10, parseInt(ctx.query.limit || '50', 10)));
+    // Non-numeric ?page= / ?limit= must not reach SQL as "LIMIT NaN" (500 error)
+    const pageRaw = parseInt(ctx.query.page || '1', 10);
+    const limitRaw = parseInt(ctx.query.limit || '50', 10);
+    const page = Math.max(1, Number.isFinite(pageRaw) ? pageRaw : 1);
+    const limit = Math.min(100, Math.max(10, Number.isFinite(limitRaw) ? limitRaw : 50));
     const offset = (page - 1) * limit;
 
     const where: string[] = ['tenant_id = ?'];

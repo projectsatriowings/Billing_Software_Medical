@@ -110,7 +110,7 @@ before(async () => {
 });
 
 after(async () => {
-  if (server) await new Promise<void>((r) => server.close(() => r()));
+  if (server) await new Promise<void>((r) => (server.closeAllConnections(), server.close(() => r())));
   if (db) {
     await db.exec('DELETE FROM invoices WHERE tenant_id = ?', [TEST_TENANT]);
     await db.exec('DELETE FROM categories WHERE tenant_id = ?', [TEST_TENANT]);

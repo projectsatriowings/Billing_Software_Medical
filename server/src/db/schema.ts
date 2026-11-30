@@ -2591,4 +2591,18 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE stock_moves ADD COLUMN IF NOT EXISTS bdate TEXT`,
     ],
   },
+  {
+    // Columns the code writes that were only ever added to the live database by hand, so fresh
+    // installs crashed on damaged-stock entry, damaged returns, supplier returns and temporary sales.
+    // IF NOT EXISTS makes this a no-op on databases that already have them.
+    version: 93,
+    statements: [
+      `ALTER TABLE damaged_stock ADD COLUMN IF NOT EXISTS item_name TEXT`,
+      `ALTER TABLE damaged_stock ADD COLUMN IF NOT EXISTS category TEXT`,
+      `ALTER TABLE supplier_returns ADD COLUMN IF NOT EXISTS total_items INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE supplier_returns ADD COLUMN IF NOT EXISTS total_qty_milli BIGINT NOT NULL DEFAULT 0`,
+      `ALTER TABLE temporary_product_sales ADD COLUMN IF NOT EXISTS sold_qty_milli BIGINT NOT NULL DEFAULT 0`,
+      `ALTER TABLE temporary_product_sales ADD COLUMN IF NOT EXISTS reconciled_purchase_id TEXT`,
+    ],
+  },
 ];

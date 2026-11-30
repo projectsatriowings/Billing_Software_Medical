@@ -79,6 +79,38 @@ function findCategoryByLabel<T extends { id: string; name: string; parentName?: 
   return cats.find((c) => c.name.toLowerCase() === lower);
 }
 
+/**
+ * Parses an imported purchase date to YYYY-MM-DD. Accepts ISO (2026-11-28) and Indian day-first
+ * dates (28-11-2026, 28/11/2026, 28.11.26). Anything else (e.g. a stray stock number "3") → ''.
+ */
+function parseImportDate(raw: string): string {
+  const s = (raw || '').trim();
+  if (!s) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const valid = (y: number, m: number, d: number) => {
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d && y >= 1990 && y <= 2100;
+  };
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/);
+  if (m) {
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    return valid(y, mo, d) ? `${y}-${pad(mo)}-${pad(d)}` : '';
+  }
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);
+  if (m) {
+    const d = Number(m[1]);
+    const mo = Number(m[2]);
+    const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+    return valid(y, mo, d) ? `${y}-${pad(mo)}-${pad(d)}` : '';
+  }
+  // Textual dates such as "28 Nov 2026" / "Nov 28, 2026" (must contain a month name and a 4-digit year)
+  if (/[a-z]{3,}/i.test(s) && /\b\d{4}\b/.test(s)) {
+    const dt = new Date(s);
+    if (!isNaN(dt.getTime())) return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  }
+  return '';
+}
+
 /** Dropdown label that tells duplicate subcategory names apart ("Men's Wear → Shirts"). */
 function categoryOptionLabel(c: { name: string; parentName?: string | null }): string {
   return c.parentName ? `${c.parentName} → ${c.name}` : c.name;
@@ -1245,16 +1277,12 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       const unitRaw = isCompactFormat ? 'pcs' : getVal(parts, iUnit, 11);
       const rawSupplier = isCompactFormat ? '' : getVal(parts, iSupplier, 12);
       const rawStock = iStock >= 0 ? getVal(parts, iStock, -1) : (isSixColFormat ? getVal(parts, -1, 4) : (isFiveColFormat || isFourColFormat ? getVal(parts, -1, 3) : getVal(parts, -1, 13)));
-      const rawPurchaseDate = iPurchaseDate >= 0 ? getVal(parts, iPurchaseDate, -1) : (isSixColFormat ? getVal(parts, -1, 5) : (isFiveColFormat ? getVal(parts, -1, 4) : ''));
-      let parsedPurchaseDate = '';
-      if (rawPurchaseDate) {
-        const pd = new Date(rawPurchaseDate);
-        if (!isNaN(pd.getTime())) {
-          parsedPurchaseDate = pd.toISOString().split('T')[0];
-        } else {
-          parsedPurchaseDate = rawPurchaseDate;
-        }
-      }
+      // Positional purchase date only for header-less files: with a header (e.g. the supplier-invoice
+      // handoff "Product Name | HSN | Size | Cost | Stock") column 5 is Stock, not a date.
+      const rawPurchaseDate = iPurchaseDate >= 0
+        ? getVal(parts, iPurchaseDate, -1)
+        : (!headers && isSixColFormat ? getVal(parts, -1, 5) : (!headers && isFiveColFormat ? getVal(parts, -1, 4) : ''));
+      const parsedPurchaseDate = parseImportDate(rawPurchaseDate);
       const hsn = getVal(parts, iHsn, -1);
       const gst = getVal(parts, iGst, -1);
       const incl = getVal(parts, iInclusive, -1);
@@ -1502,7 +1530,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
           const wb = XLSX.read(new Uint8Array(buffer), { type: 'array', raw: false });
           const firstSheet = wb.SheetNames[0];
           const ws = wb.Sheets[firstSheet];
-          const lines = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1, defval: '', raw: false });
+          const lines = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1, defval: '', raw: false, dateNF: 'yyyy-mm-dd' });
           ingestSupplierData(lines, 'Uploaded Excel');
         } catch (err: any) {
           setParseError(`Failed to parse Excel file: ${err.message || 'Corrupted file'}`);
