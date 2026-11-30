@@ -539,20 +539,74 @@ export function registerParties(r: Router) {
     const tenantId = ctx.user!.tenantId;
     const scope = await resolveBranchScope(ctx);
 
-    const branchFilter = (!scope.isSuperAdminAll && scope.branchId) ? ' AND branch_id = ?' : '';
+    const branchFilter = (!scope.isSuperAdminAll && scope.branchId) ? ' AND (branch_id = ? OR branch_id IS NULL)' : '';
     const branchParams = (!scope.isSuperAdminAll && scope.branchId) ? [scope.branchId] : [];
 
     const party = await ctx.db.one(`SELECT * FROM parties WHERE id = ? AND tenant_id = ?${branchFilter}`, [ctx.params.id, tenantId, ...branchParams]);
-    if (!party) throw notFound('Party');
+    if (!party) throw notFound('Supplier or Customer');
+
+    // 1. Check if associated with purchase bills
+    const purchaseCountRes = await ctx.db.one<{ count: string | number }>(
+      'SELECT COUNT(*)::int AS count FROM purchases WHERE supplier_id = ? AND tenant_id = ?',
+      [party.id, tenantId]
+    );
+    const purchaseCount = Number(purchaseCountRes?.count || 0);
+
+    // 2. Check if associated with supplier returns
+    const returnCountRes = await ctx.db.one<{ count: string | number }>(
+      'SELECT COUNT(*)::int AS count FROM supplier_returns WHERE supplier_id = ? AND tenant_id = ?',
+      [party.id, tenantId]
+    );
+    const returnCount = Number(returnCountRes?.count || 0);
+
+    // 3. Check if associated with supplier replacements
+    const repCountRes = await ctx.db.one<{ count: string | number }>(
+      'SELECT COUNT(*)::int AS count FROM supplier_replacements WHERE supplier_id = ? AND tenant_id = ?',
+      [party.id, tenantId]
+    );
+    const repCount = Number(repCountRes?.count || 0);
+
+    // 4. Check if associated with supplier payment allocations
+    const allocCountRes = await ctx.db.one<{ count: string | number }>(
+      'SELECT COUNT(*)::int AS count FROM supplier_payment_allocations WHERE supplier_id = ? AND tenant_id = ?',
+      [party.id, tenantId]
+    );
+    const allocCount = Number(allocCountRes?.count || 0);
+
+    // 5. Check if associated with invoices
+    const invoiceCountRes = await ctx.db.one<{ count: string | number }>(
+      'SELECT COUNT(*)::int AS count FROM invoices WHERE party_id = ? AND tenant_id = ?',
+      [party.id, tenantId]
+    );
+    const invoiceCount = Number(invoiceCountRes?.count || 0);
+
+    if (purchaseCount > 0 || returnCount > 0 || repCount > 0 || allocCount > 0 || invoiceCount > 0) {
+      const reasons: string[] = [];
+      if (purchaseCount > 0) reasons.push(`${purchaseCount} purchase bill(s)`);
+      if (returnCount > 0) reasons.push(`${returnCount} supplier return(s)`);
+      if (repCount > 0) reasons.push(`${repCount} replacement record(s)`);
+      if (allocCount > 0) reasons.push(`${allocCount} payment record(s)`);
+      if (invoiceCount > 0) reasons.push(`${invoiceCount} invoice record(s)`);
+
+      throw bad(
+        `Cannot delete "${party.name}" because they are linked to ${reasons.join(', ')}. Historical purchase records and accounting ledgers cannot be broken. To prevent future transactions with this party, please deactivate them instead.`,
+        'PARTY_HAS_TRANSACTIONS'
+      );
+    }
 
     await ctx.db.tx(async (q) => {
-      await q.exec('UPDATE invoices SET party_id = NULL WHERE party_id = ? AND tenant_id = ?', [party.id, tenantId]);
-      await q.exec('UPDATE purchases SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE items SET preferred_supplier_id = NULL WHERE preferred_supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE expenses SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE damaged_stock SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE supplier_invoice_mappings SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE supplier_invoice_jobs SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE supplier_invoice_corrections SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE payments SET party_id = NULL WHERE party_id = ? AND tenant_id = ?', [party.id, tenantId]);
       await q.exec('DELETE FROM parties WHERE id = ? AND tenant_id = ?', [party.id, tenantId]);
       await audit(q, ctx, { action: 'party.delete', entity: 'party', entityId: party.id, detail: { name: party.name, type: party.type } });
     });
 
-    return { ok: true, deleted: party.id };
+    return { ok: true, deleted: party.id, name: party.name };
   });
 
   // Supplier Payables Summary & Ageing (0-30, 31-60, 60+ days)
