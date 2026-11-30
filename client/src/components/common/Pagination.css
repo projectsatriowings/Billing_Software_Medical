@@ -292,3 +292,89 @@
     font-size: 0.76rem;
   }
 }
+
+/* Cashier Theme ("Teal & Slate") Overrides */
+body.theme-cashier .app-pagination-limit-label,
+.theme-cashier .app-pagination-limit-label {
+  color: var(--primary, #0F766E);
+}
+
+body.theme-cashier .app-pagination-trigger-btn,
+.theme-cashier .app-pagination-trigger-btn {
+  background: var(--primary-soft, #E6F4F3);
+  border-color: #B7DFDC;
+  color: var(--sidebar, #0F2D2E);
+  box-shadow: 0 1px 2px rgba(15, 118, 110, 0.06);
+}
+
+body.theme-cashier .app-pagination-trigger-btn:hover:not(:disabled),
+.theme-cashier .app-pagination-trigger-btn:hover:not(:disabled) {
+  background: #D3ECEA;
+  border-color: #7FC8C2;
+  color: var(--primary-hover, #115E59);
+  box-shadow: 0 1px 4px rgba(15, 118, 110, 0.14);
+}
+
+body.theme-cashier .app-pagination-trigger-btn.open,
+.theme-cashier .app-pagination-trigger-btn.open,
+body.theme-cashier .app-pagination-trigger-btn:focus-visible,
+.theme-cashier .app-pagination-trigger-btn:focus-visible {
+  border-color: var(--primary, #0F766E);
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.2);
+  background: #ffffff;
+}
+
+body.theme-cashier .app-pagination-chevron,
+.theme-cashier .app-pagination-chevron {
+  color: var(--primary, #0F766E);
+}
+
+body.theme-cashier .app-pagination-popover-menu,
+.theme-cashier .app-pagination-popover-menu {
+  border-color: #B7DFDC;
+  box-shadow: 0 14px 30px -4px rgba(15, 45, 46, 0.18), 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+}
+
+body.theme-cashier .app-pagination-popover-header,
+.theme-cashier .app-pagination-popover-header {
+  color: #4D7270;
+  border-bottom-color: #E6F4F3;
+}
+
+body.theme-cashier .app-pagination-option-item,
+.theme-cashier .app-pagination-option-item {
+  color: var(--sidebar, #0F2D2E);
+}
+
+body.theme-cashier .app-pagination-option-item:hover,
+.theme-cashier .app-pagination-option-item:hover {
+  background: var(--primary-soft, #E6F4F3);
+  color: var(--primary, #0F766E);
+}
+
+body.theme-cashier .app-pagination-option-item.selected,
+.theme-cashier .app-pagination-option-item.selected {
+  background: var(--primary, #0F766E) !important;
+  color: #ffffff !important;
+}
+
+body.theme-cashier .app-pagination-select:focus,
+.theme-cashier .app-pagination-select:focus {
+  border-color: var(--primary, #0F766E);
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.18);
+}
+
+body.theme-cashier .app-pagination-btn:hover:not(:disabled),
+.theme-cashier .app-pagination-btn:hover:not(:disabled) {
+  background: var(--primary-soft, #E6F4F3);
+  border-color: #8FD0CA;
+  color: var(--primary-hover, #115E59);
+}
+
+body.theme-cashier .app-pagination-btn.active,
+.theme-cashier .app-pagination-btn.active {
+  background: var(--primary, #0F766E) !important;
+  border-color: var(--primary, #0F766E) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.28);
+}

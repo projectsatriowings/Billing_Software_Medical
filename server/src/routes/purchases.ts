@@ -1,6 +1,6 @@
 import { requirePerm } from '../auth.ts';
 import { resolveBranchScope } from '../branchScope.ts';
-import { bad, conflict, notFound, forbidden, V, type Router } from '../http.ts';
+import { bad, conflict, notFound, forbidden, HtmlResponse, V, type Router } from '../http.ts';
 import { newId } from '../security.ts';
 import { audit } from '../audit.ts';
 import { calcPurchase, planSupplierPayment } from '../../../shared/purchases.ts';
@@ -403,14 +403,45 @@ export function registerPurchases(r: Router) {
       await ctx.db.tx(async (q) => {
         // 5. Generate collision-free purchase number from number_series (PUR- prefix)
         const seriesRow = await q.one<{ assignedNo?: number; assigned_no?: number }>(
-          `INSERT INTO number_series (tenant_id, series, next_no)
-         VALUES (?, 'PUR', 2)
-         ON CONFLICT (tenant_id, series) DO UPDATE SET next_no = number_series.next_no + 1
+          `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+         VALUES (?, ?, 'PUR', 2)
+         ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = number_series.next_no + 1
          RETURNING (next_no - 1) AS assigned_no`,
-          [tenantId],
+          [tenantId, branchId],
         );
-        const seqNo = Number(seriesRow?.assignedNo ?? seriesRow?.assigned_no ?? 1);
+        let seqNo = Number(seriesRow?.assignedNo ?? seriesRow?.assigned_no ?? 1);
         savedPurchaseNumber = `PUR-${1000 + seqNo}`;
+
+        // Check collision with existing purchase numbers within tenant
+        const existingPur = await q.one(
+          'SELECT id FROM purchases WHERE tenant_id = ? AND (purchase_number = ? OR bill_no = ?)',
+          [tenantId, savedPurchaseNumber, savedPurchaseNumber],
+        );
+        if (existingPur) {
+          const maxPur = await q.one<{ maxNo?: number; max_no?: number }>(
+            `SELECT COALESCE(MAX(NULLIF(regexp_replace(purchase_number, '\\D', '', 'g'), '')::bigint), 0) AS max_no
+             FROM purchases WHERE tenant_id = ? AND purchase_number LIKE 'PUR-%'`,
+            [tenantId],
+          );
+          const maxNo = Number(maxPur?.maxNo ?? maxPur?.max_no ?? 0);
+          const baseOffset = maxNo >= 1000 ? maxNo - 1000 : maxNo;
+          seqNo = Math.max(seqNo, baseOffset) + 1;
+          savedPurchaseNumber = `PUR-${1000 + seqNo}`;
+        }
+
+        // Guarantee tenant-wide uniqueness: while loop safeguard
+        while (await q.one('SELECT id FROM purchases WHERE tenant_id = ? AND (purchase_number = ? OR bill_no = ?)', [tenantId, savedPurchaseNumber, savedPurchaseNumber])) {
+          seqNo++;
+          savedPurchaseNumber = `PUR-${1000 + seqNo}`;
+        }
+
+        // Keep number_series ahead of any existing numbers
+        await q.exec(
+          `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+           VALUES (?, ?, 'PUR', ?)
+           ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = GREATEST(number_series.next_no, ?)`,
+          [tenantId, branchId, seqNo + 2, seqNo + 2],
+        );
 
         // Insert purchase master
         await q.exec(
@@ -544,24 +575,37 @@ export function registerPurchases(r: Router) {
         // 6. Record Payment at purchase time if paidMinor > 0
         if (paidMinor > 0) {
           const paySeriesRow = await q.one<{ assignedNo?: number; assigned_no?: number }>(
-            `INSERT INTO number_series (tenant_id, series, next_no)
-           VALUES (?, 'PAY', 2)
-           ON CONFLICT (tenant_id, series) DO UPDATE SET next_no = number_series.next_no + 1
+            `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+           VALUES (?, ?, 'PAY', 2)
+           ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = number_series.next_no + 1
            RETURNING (next_no - 1) AS assigned_no`,
-            [tenantId],
+            [tenantId, branchId],
           );
-          const paySeqNo = Number(paySeriesRow?.assignedNo ?? paySeriesRow?.assigned_no ?? 1);
+          let paySeqNo = Number(paySeriesRow?.assignedNo ?? paySeriesRow?.assigned_no ?? 1);
           savedPaymentNumber = `PAY-${1000 + paySeqNo}`;
+
+          while (await q.one('SELECT id FROM payments WHERE tenant_id = ? AND payment_number = ?', [tenantId, savedPaymentNumber])) {
+            paySeqNo++;
+            savedPaymentNumber = `PAY-${1000 + paySeqNo}`;
+          }
+
+          await q.exec(
+            `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+             VALUES (?, ?, 'PAY', ?)
+             ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = GREATEST(number_series.next_no, ?)`,
+            [tenantId, branchId, paySeqNo + 2, paySeqNo + 2],
+          );
 
           const paymentId = newId('pay');
           await q.exec(
             `INSERT INTO payments (
-            id, tenant_id, kind, method, amount_minor, purchase_id, party_id,
+            id, tenant_id, branch_id, kind, method, amount_minor, purchase_id, party_id,
             reference, bdate, payment_date, payment_number, status, created_by
-          ) VALUES (?, ?, 'supplier_payment', ?, ?, ?, ?, ?, ?, now(), ?, 'posted', ?)`,
+          ) VALUES (?, ?, ?, 'supplier_payment', ?, ?, ?, ?, ?, ?, now(), ?, 'posted', ?)`,
             [
               paymentId,
               tenantId,
+              branchId,
               paymentMethod,
               paidMinor,
               purchaseId,
@@ -575,11 +619,12 @@ export function registerPurchases(r: Router) {
 
           await q.exec(
             `INSERT INTO supplier_payment_allocations (
-            id, tenant_id, payment_id, purchase_id, supplier_id, amount_minor, status, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, 'posted', now())`,
+            id, tenant_id, branch_id, payment_id, purchase_id, supplier_id, amount_minor, status, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'posted', now())`,
             [
               newId('spa'),
               tenantId,
+              branchId,
               paymentId,
               purchaseId,
               supplierId,
@@ -633,6 +678,15 @@ export function registerPurchases(r: Router) {
   r.post('/api/purchases/pay-supplier', requirePerm('purchases.pay'), async (ctx) => {
     const b = ctx.body ?? {};
     const tenantId = ctx.user!.tenantId;
+    const scope = await resolveBranchScope(ctx);
+    let branchId = V.optStr(b.branchId ?? b.branch_id, 'branchId') || scope.branchId;
+    if (!branchId) {
+      const fallbackBr = await ctx.db.one<{ id: string }>(
+        "SELECT id FROM branches WHERE tenant_id = ? AND (deleted_at IS NULL OR active = true) ORDER BY (code = 'MAIN') DESC, created_at ASC LIMIT 1",
+        [tenantId],
+      );
+      branchId = fallbackBr?.id || null;
+    }
 
     const supplierId = V.str(b.supplierId, 'Supplier', { required: true });
     const amountMinor = V.int(b.amountMinor, 'Payment amount', { min: 1, required: true });
@@ -685,23 +739,36 @@ export function registerPurchases(r: Router) {
     await ctx.db.tx(async (q) => {
       // 2. Sequential payment number from series PAY
       const paySeriesRow = await q.one<{ assignedNo?: number; assigned_no?: number }>(
-        `INSERT INTO number_series (tenant_id, series, next_no)
-         VALUES (?, 'PAY', 2)
-         ON CONFLICT (tenant_id, series) DO UPDATE SET next_no = number_series.next_no + 1
+        `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+         VALUES (?, ?, 'PAY', 2)
+         ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = number_series.next_no + 1
          RETURNING (next_no - 1) AS assigned_no`,
-        [tenantId],
+        [tenantId, branchId],
       );
-      const paySeqNo = Number(paySeriesRow?.assignedNo ?? paySeriesRow?.assigned_no ?? 1);
+      let paySeqNo = Number(paySeriesRow?.assignedNo ?? paySeriesRow?.assigned_no ?? 1);
       savedPaymentNumber = `PAY-${1000 + paySeqNo}`;
+
+      while (await q.one('SELECT id FROM payments WHERE tenant_id = ? AND payment_number = ?', [tenantId, savedPaymentNumber])) {
+        paySeqNo++;
+        savedPaymentNumber = `PAY-${1000 + paySeqNo}`;
+      }
+
+      await q.exec(
+        `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+         VALUES (?, ?, 'PAY', ?)
+         ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = GREATEST(number_series.next_no, ?)`,
+        [tenantId, branchId, paySeqNo + 2, paySeqNo + 2],
+      );
 
       await q.exec(
         `INSERT INTO payments (
-          id, tenant_id, kind, method, amount_minor, party_id, reference, note,
+          id, tenant_id, branch_id, kind, method, amount_minor, party_id, reference, note,
           bdate, payment_date, payment_number, status, created_by
-        ) VALUES (?, ?, 'supplier_payment', ?, ?, ?, ?, ?, ?, now(), ?, 'posted', ?)`,
+        ) VALUES (?, ?, ?, 'supplier_payment', ?, ?, ?, ?, ?, ?, now(), ?, 'posted', ?)`,
         [
           paymentId,
           tenantId,
+          branchId,
           paymentMode,
           amountMinor,
           supplierId,
@@ -717,11 +784,12 @@ export function registerPurchases(r: Router) {
       for (const alloc of plan.allocations) {
         await q.exec(
           `INSERT INTO supplier_payment_allocations (
-            id, tenant_id, payment_id, purchase_id, supplier_id, amount_minor, status, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, 'posted', now())`,
+            id, tenant_id, branch_id, payment_id, purchase_id, supplier_id, amount_minor, status, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'posted', now())`,
           [
             newId('spa'),
             tenantId,
+            branchId,
             paymentId,
             alloc.purchaseId,
             supplierId,
@@ -964,7 +1032,7 @@ export function registerPurchases(r: Router) {
   // Print Document (Thermal or A4 format)
   r.get('/api/purchases/:id/print', requirePerm('purchases'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
-    const format = (ctx.query.format || 'a4') as 'a4' | 'thermal58' | 'thermal80';
+    const format = (ctx.query.format || 'a4') as string;
 
     const purchase = await ctx.db.one(
       `SELECT p.*,
@@ -1052,7 +1120,8 @@ export function registerPurchases(r: Router) {
       isIntraState,
     };
 
-    const paper = format === 'thermal58' ? 'thermal58' : (format === 'thermal80' ? 'thermal80' : 'a4');
+    const paper = format === 'thermal58' ? 'thermal58' : (format === 'thermal' || format === 'thermal80' ? 'thermal80' : 'a4');
+    const autoPrint = ctx.query.autoprint === 'true' || ctx.query.autoPrint === 'true' || ctx.query.print === 'true';
     const html = renderPurchaseDoc(printable, {
       paper,
       showHsn: true,
@@ -1065,9 +1134,8 @@ export function registerPurchases(r: Router) {
       terms: '',
       copies: 1,
       language: 'en',
-    });
+    }, { autoPrint });
 
-    ctx.res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return html;
+    return new HtmlResponse(html);
   });
 }
