@@ -45,6 +45,30 @@ interface ProductMovementAnalysisViewProps {
 import { AnimatedCounter } from '../common/AnimatedCounter.tsx';
 export { AnimatedCounter };
 
+/** Unit counts in Indian style: 1,25,430 up to 10 lakh, then 12.5L / 1.2Cr (fits the card at any volume). */
+function formatUnitsIN(n: number): string {
+  const v = Math.round(n * 100) / 100;
+  const abs = Math.abs(v);
+  if (abs >= 1e7) return `${(v / 1e7).toFixed(abs >= 1e8 ? 0 : 1).replace(/\.0$/, '')}Cr`;
+  if (abs >= 1e6) return `${(v / 1e5).toFixed(abs >= 1e7 ? 0 : 1).replace(/\.0$/, '')}L`;
+  return v.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+
+/** Short chart labels: 340, 1.2K, 12K, 1.5L, 2.3Cr */
+function formatUnitsShort(n: number): string {
+  const abs = Math.abs(n);
+  if (abs >= 1e7) return `${(n / 1e7).toFixed(1).replace(/\.0$/, '')}Cr`;
+  if (abs >= 1e5) return `${(n / 1e5).toFixed(1).replace(/\.0$/, '')}L`;
+  if (abs >= 1e3) return `${(n / 1e3).toFixed(abs >= 1e4 ? 0 : 1).replace(/\.0$/, '')}K`;
+  return String(abs >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
+}
+
+/** "12 Nov" from YYYY-MM-DD */
+function shortDay(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
 export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewProps> = ({
   categories = [],
   onNavigateToPurchases,
@@ -393,12 +417,26 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
         : 0
     )
   );
+  // Plain-language status for the Stock Activity card (based on the real fast / slow / not-selling mix)
+  const soldCount = fastCount + slowCount;
+  const activityStatus: { label: string; tone: 'green' | 'amber' | 'red' | 'purple' } =
+    totalTracked === 0 ? { label: 'No products yet', tone: 'purple' }
+    : soldCount === 0 ? { label: 'No sales yet', tone: 'red' }
+    : nonPct >= 50 ? { label: 'Many not selling', tone: 'red' }
+    : fastPct >= 30 ? { label: 'Selling well', tone: 'green' }
+    : { label: 'Selling slowly', tone: 'amber' };
+  const fastRule = `${summary?.fastMinUnits ?? 20}+ sold`;
+  const slowRule = `1–${Math.max(1, (summary?.fastMinUnits ?? 20) - 1)} sold`;
   // Semi-circle arc circumference for radius=58: pi * 58 ~= 182.2
   const arcDasharray = 182.2;
   const arcDashoffset = arcDasharray * (1 - circPct / 100);
 
-  // 7 pillar bar heights for recent volume momentum
-  const pillarHeights = [38, 65, 42, 85, 55, 100, 75];
+  // Units sold over time (real data from the server; older servers send none)
+  const salesPoints = data?.salesSeries?.points ?? [];
+  const bucketDays = data?.salesSeries?.bucketDays ?? 1;
+  const peakUnits = salesPoints.reduce((m, p) => Math.max(m, p.units), 0);
+  const avgUnits = salesPoints.length ? salesPoints.reduce((s, p) => s + p.units, 0) / salesPoints.length : 0;
+  const perLabel = bucketDays === 1 ? 'day' : bucketDays === 7 ? 'week' : `${bucketDays} days`;
 
   const hasActiveFilters = searchQuery !== '' || categoryFilter !== 'ALL' || statusFilter !== 'ALL';
 
@@ -581,44 +619,48 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                 <div>
                   <span className="srb-tile-label">Stock Activity</span>
                   <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'block' }}>
-                    Overall Sales Health
+                    Products that sold in the last {summary.rangeDays} days
                   </span>
                 </div>
               </div>
-              <span className="srb-tile-pill purple">
-                {circPct >= 60 ? 'Good Sales' : 'Needs Attention'}
+              <span className={`srb-tile-pill ${activityStatus.tone}`}>
+                {activityStatus.label}
               </span>
             </div>
 
             {/* Arc Speedometer Gauge */}
             <div className="srb-arc-gauge-wrap">
-              <svg className="srb-arc-svg" viewBox="0 0 170 98">
-                <defs>
-                  <linearGradient id="srbGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#10b981" />
-                    <stop offset="60%" stopColor="#6d4aff" />
-                    <stop offset="100%" stopColor="#8b5cf6" />
-                  </linearGradient>
-                </defs>
-                {/* Background Arc */}
-                <path
-                  className="srb-arc-bg"
-                  d="M 27,85 A 58,58 0 0,1 143,85"
-                />
-                {/* Dynamic Colored Arc Fill */}
-                <path
-                  className="srb-arc-fill"
-                  d="M 27,85 A 58,58 0 0,1 143,85"
-                  strokeDasharray={arcDasharray}
-                  strokeDashoffset={animateIn ? arcDashoffset : arcDasharray}
-                />
-              </svg>
-              <div className="srb-arc-center-text">
-                <span className="srb-arc-pct">
-                  <AnimatedCounter value={circPct} suffix="%" triggerKey={animationKey} />
-                </span>
-                <span className="srb-arc-sub">SELLING</span>
+              <div className="srb-arc-svg-stage">
+                <svg className="srb-arc-svg" viewBox="0 0 170 98">
+                  <defs>
+                    <linearGradient id="srbGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#10b981" />
+                      <stop offset="60%" stopColor="#6d4aff" />
+                      <stop offset="100%" stopColor="#8b5cf6" />
+                    </linearGradient>
+                  </defs>
+                  {/* Background Arc */}
+                  <path
+                    className="srb-arc-bg"
+                    d="M 27,85 A 58,58 0 0,1 143,85"
+                  />
+                  {/* Dynamic Colored Arc Fill */}
+                  <path
+                    className="srb-arc-fill"
+                    d="M 27,85 A 58,58 0 0,1 143,85"
+                    strokeDasharray={arcDasharray}
+                    strokeDashoffset={animateIn ? arcDashoffset : arcDasharray}
+                  />
+                </svg>
+                <div className="srb-arc-center-text">
+                  <span className="srb-arc-pct">
+                    <AnimatedCounter value={circPct} suffix="%" triggerKey={animationKey} />
+                  </span>
+                </div>
               </div>
+              <span className="srb-arc-sub" title="Share of your products that sold at least one piece in this period">
+                {soldCount} of {totalTracked} products sold
+              </span>
             </div>
 
             {/* 3D Inset Panel with Segmented Meter */}
@@ -641,14 +683,17 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                 />
               </div>
               <div className="srb-circ-legend-row">
-                <span style={{ color: '#059669', fontWeight: 700 }}>
-                  ● Fast <AnimatedCounter value={fastPct} suffix="%" triggerKey={animationKey} />
+                <span className="srb-legend-cell" title={`Fast: ${fastCount} products (${fastPct}%) sold ${fastRule} or in ${summary.fastMinTxns}+ bills`}>
+                  <span style={{ color: '#059669', fontWeight: 700 }}>● Fast {fastCount}</span>
+                  <small>{fastRule}</small>
                 </span>
-                <span style={{ color: '#d97706', fontWeight: 700 }}>
-                  ● Slow <AnimatedCounter value={slowPct} suffix="%" triggerKey={animationKey} />
+                <span className="srb-legend-cell" title={`Slow: ${slowCount} products (${slowPct}%) sold ${slowRule}`}>
+                  <span style={{ color: '#d97706', fontWeight: 700 }}>● Slow {slowCount}</span>
+                  <small>{slowRule}</small>
                 </span>
-                <span style={{ color: '#dc2626', fontWeight: 700 }}>
-                  ● Not Selling <AnimatedCounter value={nonPct} suffix="%" triggerKey={animationKey} />
+                <span className="srb-legend-cell" title={`Not selling: ${nonMovingCount} products (${nonPct}%) sold nothing`}>
+                  <span style={{ color: '#dc2626', fontWeight: 700 }}>● Not selling {nonMovingCount}</span>
+                  <small>none sold</small>
                 </span>
               </div>
             </div>
@@ -685,29 +730,52 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
 
             <div style={{ marginTop: '0.5rem' }}>
               <div className="srb-pulse-num">
-                <AnimatedCounter value={summary.totalUnitsSold} triggerKey={animationKey} />
+                <AnimatedCounter value={summary.totalUnitsSold} formatter={formatUnitsIN} triggerKey={animationKey} />
                 <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#64748b' }}>
                   units
                 </span>
               </div>
               <div className="srb-pulse-sub">
-                Total items sold across <AnimatedCounter value={summary.totalSalesBills} triggerKey={animationKey} /> bills
+                Total items sold across <AnimatedCounter value={summary.totalSalesBills} formatter={formatUnitsIN} triggerKey={animationKey} /> bills
               </div>
             </div>
 
-            {/* 7-Pillar Micro Bar Chart */}
-            <div className="srb-pillar-bars-chart">
-              {pillarHeights.map((h, i) => (
-                <div key={i} className="srb-pillar-col" title={`Interval volume index: ${h}%`}>
-                  <div
-                    className="srb-pillar-fill"
-                    style={{
-                      height: animateIn ? `${h}%` : '0%',
-                      transitionDelay: `${i * 65}ms`,
-                    }}
-                  />
-                </div>
-              ))}
+            {/* Units sold over time: one bar per day / week, scaled to the busiest period */}
+            <div className="srb-sold-chart" role="img"
+              aria-label={salesPoints.length
+                ? `Units sold per ${perLabel}: peak ${formatUnitsIN(peakUnits)}, average ${formatUnitsIN(avgUnits)}`
+                : 'No sales in this period'}>
+              {peakUnits > 0 ? (
+                <>
+                  <div className="srb-sold-chart-head">
+                    <span>Peak <b>{formatUnitsShort(peakUnits)}</b>/{perLabel}</span>
+                    <span>Avg <b>{formatUnitsShort(avgUnits)}</b>/{perLabel}</span>
+                  </div>
+                  <div className={`srb-sold-bars${salesPoints.length > 16 ? ' dense' : ''}`}>
+                    {salesPoints.map((p, i) => {
+                      const pct = peakUnits > 0 ? (p.units / peakUnits) * 100 : 0;
+                      const label = p.start === p.end ? shortDay(p.start) : `${shortDay(p.start)} – ${shortDay(p.end)}`;
+                      return (
+                        <div key={p.start} className="srb-sold-col" data-tip={`${label} · ${formatUnitsIN(p.units)} units`}>
+                          <div
+                            className={`srb-sold-fill${p.units <= 0 ? ' zero' : ''}${p.units === peakUnits ? ' peak' : ''}`}
+                            style={{
+                              height: animateIn ? (p.units > 0 ? `max(3px, ${pct}%)` : '2px') : '0%',
+                              transitionDelay: `${Math.min(i, 30) * 18}ms`,
+                            }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="srb-sold-chart-axis">
+                    <span>{shortDay(salesPoints[0].start)}</span>
+                    <span>{shortDay(salesPoints[salesPoints.length - 1].end)}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="srb-sold-empty">No sales in this period</div>
+              )}
             </div>
 
             <div className="srb-pulse-footer">
