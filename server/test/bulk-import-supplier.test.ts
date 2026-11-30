@@ -105,8 +105,7 @@ after(async () => {
   process.exit(0);
 });
 
-test('1. Supplier is optional: bulk import without supplierId still imports', async () => {
-  // Supplier selection is optional by design ("Supplier: None (Optional)" in Bulk Import)
+test('1. Allows bulk import without supplierId (optional direct stock import)', async () => {
   const res = await api('POST', '/api/items/bulk-import', {}, {
     branchId: BRANCH_MAIN,
     rows: [
@@ -115,7 +114,8 @@ test('1. Supplier is optional: bulk import without supplierId still imports', as
   }, ownerToken);
 
   assert.equal(res.status, 200, JSON.stringify(res.body));
-  assert.ok(!res.body.supplierId, 'no supplier should be linked');
+  assert.equal(res.body.created, 1);
+  assert.equal(res.body.supplierId, null);
 });
 
 test('2. Rejects bulk import when supplierId is invalid or inactive', async () => {

@@ -69,26 +69,31 @@ function formatItem(r: any) {
     ? variants.reduce((sum: number, v: any) => sum + v.stockMilli, 0)
     : currentStockMilli;
 
-  // Bulk import stores the barcode on the product's variant row and leaves items.barcode empty.
-  // For a single-variant product (e.g. "Free Size") expose that barcode as the product barcode,
-  // so lists, labels and restock matching still show it.
-  const ownBarcode: string | null = r.barcode ?? null;
-  const singleVariantBarcode: string | null = !ownBarcode && variants.length === 1 ? variants[0].barcode : null;
-  const effectiveBarcode = ownBarcode ?? singleVariantBarcode;
-  const allBarcodes: Array<{ barcode?: string; barcodeType?: string; barcode_type?: string }> =
+  const allBarcodesList: Array<{ barcode?: string; branchId?: string; branch_id?: string; barcodeType?: string; barcode_type?: string }> =
     (typeof (r.allBarcodes ?? r.all_barcodes) === 'string'
       ? JSON.parse(r.allBarcodes ?? r.all_barcodes)
       : (r.allBarcodes ?? r.all_barcodes ?? r.barcodes ?? [])) || [];
+  const branchMatchedBc = Array.isArray(allBarcodesList) && (r.branchId ?? r.branch_id)
+    ? allBarcodesList.find((b: any) => (b.branchId ?? b.branch_id) === (r.branchId ?? r.branch_id))
+    : null;
+  // Bulk import stores the barcode on the product's variant row and leaves items.barcode empty.
+  // For a single-variant product (e.g. "Free Size") expose that barcode as the product barcode,
+  // so lists, labels and restock matching still show it.
+  const ownBarcode: string | null = branchMatchedBc?.barcode || r.barcode || null;
+  const singleVariantBarcode: string | null = !ownBarcode && variants.length === 1 ? variants[0].barcode : null;
+  const effectiveBarcode = ownBarcode ?? singleVariantBarcode;
   // items.barcode_type has a column default, so it is only meaningful when items.barcode is set
-  const effectiveBarcodeType = ownBarcode
-    ? (r.barcodeType ?? r.barcode_type ?? null)
-    : singleVariantBarcode
-      ? (() => {
-          const reg = allBarcodes.find((b) => b && b.barcode === singleVariantBarcode);
-          const t = reg?.barcodeType ?? reg?.barcode_type;
-          return t || (/^2\d{12}$/.test(singleVariantBarcode) ? 'INTERNAL' : 'MANUFACTURER');
-        })()
-      : (r.barcodeType ?? r.barcode_type ?? null);
+  const effectiveBarcodeType = branchMatchedBc
+    ? (branchMatchedBc.barcodeType ?? branchMatchedBc.barcode_type ?? null)
+    : r.barcode
+      ? (r.barcodeType ?? r.barcode_type ?? null)
+      : singleVariantBarcode
+        ? (() => {
+            const reg = allBarcodesList.find((b) => b && b.barcode === singleVariantBarcode);
+            const t = reg?.barcodeType ?? reg?.barcode_type;
+            return t || (/^2\d{12}$/.test(singleVariantBarcode) ? 'INTERNAL' : 'MANUFACTURER');
+          })()
+        : (r.barcodeType ?? r.barcode_type ?? null);
 
   return {
     id: r.id,
@@ -100,9 +105,7 @@ function formatItem(r: any) {
     sku: r.sku ?? null,
     barcode: effectiveBarcode,
     barcodeType: effectiveBarcodeType,
-    barcodes: (typeof (r.allBarcodes ?? r.all_barcodes) === 'string'
-      ? JSON.parse(r.allBarcodes ?? r.all_barcodes)
-      : (r.allBarcodes ?? r.all_barcodes ?? r.barcodes ?? [])),
+    barcodes: allBarcodesList,
     hsn: r.hsn ?? null,
     unit: r.unit,
     category: r.category ?? null,

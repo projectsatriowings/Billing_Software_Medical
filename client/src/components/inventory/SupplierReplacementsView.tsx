@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import type { SupplierReplacement, Role } from '../../api.ts';
 import { fetchSupplierReplacements } from '../../api.ts';
+import { Pagination } from '../common/Pagination.tsx';
 
 interface SupplierReplacementsViewProps {
   userRole?: Role;
@@ -16,6 +17,8 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
   const [replacements, setReplacements] = useState<SupplierReplacement[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   const loadData = useCallback(async () => {
     try {
@@ -219,91 +222,107 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                 </td>
               </tr>
             ) : (
-              replacements.map((rep) => {
-                const repNum = rep.replacementNumber || rep.replacement_number;
-                const recDate = rep.receivedDate || rep.received_date;
-                const retNum = rep.returnNumber || rep.return_number;
-                const suppName = rep.supplierName || rep.supplier_name;
-                const itemName = rep.replacementItemName || rep.replacement_item_name || rep.originalItemName || rep.original_item_name;
-                const origItemName = rep.originalItemName || rep.original_item_name;
-                const isSubstituted = (rep.replacementItemId || rep.replacement_item_id) !== (rep.originalItemId || rep.original_item_id);
-                const roll = rep.rollNo || rep.roll_no;
-                const batch = rep.batchNo || rep.batch_no;
-                const qtyUnits = (((rep.qtyMilli ?? rep.qty_milli ?? 0) / 1000)).toFixed(2);
-                const challan = rep.challanNo || rep.challan_no;
-                const receiver = rep.receiverName || rep.receiver_name;
+              (() => {
+                const startIdx = (page - 1) * pageSize;
+                const paginatedReplacements = replacements.slice(startIdx, startIdx + pageSize);
+                return paginatedReplacements.map((rep) => {
+                  const repNum = rep.replacementNumber || rep.replacement_number;
+                  const recDate = rep.receivedDate || rep.received_date;
+                  const retNum = rep.returnNumber || rep.return_number;
+                  const suppName = rep.supplierName || rep.supplier_name;
+                  const itemName = rep.replacementItemName || rep.replacement_item_name || rep.originalItemName || rep.original_item_name;
+                  const origItemName = rep.originalItemName || rep.original_item_name;
+                  const isSubstituted = (rep.replacementItemId || rep.replacement_item_id) !== (rep.originalItemId || rep.original_item_id);
+                  const roll = rep.rollNo || rep.roll_no;
+                  const batch = rep.batchNo || rep.batch_no;
+                  const qtyUnits = (((rep.qtyMilli ?? rep.qty_milli ?? 0) / 1000)).toFixed(2);
+                  const challan = rep.challanNo || rep.challan_no;
+                  const receiver = rep.receiverName || rep.receiver_name;
 
-                return (
-                  <tr key={rep.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{repNum}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>Replaced: {formatDate(recDate)}</div>
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 600, color: '#2563eb' }}>{retNum || '—'}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>{suppName || 'Vendor'}</div>
-                      {(rep.returnDate || rep.return_date) && (
-                        <div style={{ fontSize: '0.75rem', color: '#475569' }}>
-                          Shop Return: {formatDate(rep.returnDate || rep.return_date)}
+                  return (
+                    <tr key={rep.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                        <div style={{ fontWeight: 700, color: '#0f172a' }}>{repNum}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>Replaced: {formatDate(recDate)}</div>
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                        <div style={{ fontWeight: 600, color: '#2563eb' }}>{retNum || '—'}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>{suppName || 'Vendor'}</div>
+                        {(rep.returnDate || rep.return_date) && (
+                          <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+                            Shop Return: {formatDate(rep.returnDate || rep.return_date)}
+                          </div>
+                        )}
+                        {(rep.dispatchDate || rep.dispatch_date) && (
+                          <div style={{ fontSize: '0.75rem', color: '#0284c7' }}>
+                            Dispatched: {formatDate(rep.dispatchDate || rep.dispatch_date)}
+                          </div>
+                        )}
+                        {(rep.customerReturnDate || rep.customer_return_date) && (
+                          <div style={{ fontSize: '0.75rem', color: '#b45309' }}>
+                            Cust Return: {formatDate(rep.customerReturnDate || rep.customer_return_date)}
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                        <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                          {itemName}
                         </div>
-                      )}
-                      {(rep.dispatchDate || rep.dispatch_date) && (
-                        <div style={{ fontSize: '0.75rem', color: '#0284c7' }}>
-                          Dispatched: {formatDate(rep.dispatchDate || rep.dispatch_date)}
+                        {isSubstituted && origItemName && (
+                          <div style={{ fontSize: '0.75rem', color: '#d97706' }}>
+                            (Substituted for: {origItemName})
+                          </div>
+                        )}
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
+                          {roll && <span>Roll: {roll}</span>}
+                          {batch && <span>Batch: {batch}</span>}
+                          {rep.size && <span>Size: {rep.size}</span>}
+                          {rep.colour && <span>Color: {rep.colour}</span>}
                         </div>
-                      )}
-                      {(rep.customerReturnDate || rep.customer_return_date) && (
-                        <div style={{ fontSize: '0.75rem', color: '#b45309' }}>
-                          Cust Return: {formatDate(rep.customerReturnDate || rep.customer_return_date)}
-                        </div>
-                      )}
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 600, color: '#0f172a' }}>
-                        {itemName}
-                      </div>
-                      {isSubstituted && origItemName && (
-                        <div style={{ fontSize: '0.75rem', color: '#d97706' }}>
-                          (Substituted for: {origItemName})
-                        </div>
-                      )}
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
-                        {roll && <span>Roll: {roll}</span>}
-                        {batch && <span>Batch: {batch}</span>}
-                        {rep.size && <span>Size: {rep.size}</span>}
-                        {rep.colour && <span>Color: {rep.colour}</span>}
-                      </div>
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                      <strong style={{ color: rep.condition === 'GOOD' ? '#059669' : '#dc2626' }}>
-                        {qtyUnits} {rep.unit}
-                      </strong>
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                      {getConditionBadge(rep.condition)}
-                      {rep.condition === 'GOOD' ? (
-                        <div style={{ fontSize: '0.75rem', color: '#059669', marginTop: '0.25rem' }}>
-                          ✓ Added to saleable stock & POS
-                        </div>
-                      ) : (
-                        <div style={{ fontSize: '0.75rem', color: '#b91c1c', marginTop: '0.25rem' }}>
-                          ✗ Kept in defective stock
-                        </div>
-                      )}
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 500, color: '#334155' }}>{challan || '—'}</div>
-                      {rep.notes && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{rep.notes}</div>}
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top', color: '#64748b' }}>
-                      {receiver || 'Staff'}
-                    </td>
-                  </tr>
-                );
-              })
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                        <strong style={{ color: rep.condition === 'GOOD' ? '#059669' : '#dc2626' }}>
+                          {qtyUnits} {rep.unit}
+                        </strong>
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                        {getConditionBadge(rep.condition)}
+                        {rep.condition === 'GOOD' ? (
+                          <div style={{ fontSize: '0.75rem', color: '#059669', marginTop: '0.25rem' }}>
+                            ✓ Added to saleable stock & POS
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: '0.75rem', color: '#b91c1c', marginTop: '0.25rem' }}>
+                            ✗ Kept in defective stock
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
+                        <div style={{ fontWeight: 500, color: '#334155' }}>{challan || '—'}</div>
+                        {rep.notes && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{rep.notes}</div>}
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top', color: '#64748b' }}>
+                        {receiver || 'Staff'}
+                      </td>
+                    </tr>
+                  );
+                });
+              })()
             )}
           </tbody>
         </table>
+        <Pagination
+          currentPage={page}
+          totalItems={replacements.length}
+          pageSize={pageSize}
+          onPageChange={(p) => setPage(p)}
+          onPageSizeChange={(sz) => {
+            setPageSize(sz);
+            setPage(1);
+          }}
+          pageSizeOptions={[5, 10, 20, 50]}
+          itemLabel="replacements"
+        />
       </div>
     </div>
   );

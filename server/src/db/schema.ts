@@ -2592,10 +2592,24 @@ export const MIGRATIONS: Migration[] = [
     ],
   },
   {
+    version: 93,
+    statements: [
+      `DROP INDEX IF EXISTS variants_unique_combination_idx`,
+      `CREATE INDEX IF NOT EXISTS variants_lookup_idx ON variants (tenant_id, product_id, lower(trim(coalesce(size, ''))), lower(trim(coalesce(colour, ''))))`,
+    ],
+  },
+  {
+    version: 94,
+    statements: [
+      `ALTER TABLE stock_adjustments ADD COLUMN IF NOT EXISTS variant_id TEXT REFERENCES variants(id) ON DELETE SET NULL`,
+      `CREATE INDEX IF NOT EXISTS stock_adjustments_variant_idx ON stock_adjustments (tenant_id, variant_id)`,
+    ],
+  },
+  {
     // Columns the code writes that were only ever added to the live database by hand, so fresh
     // installs crashed on damaged-stock entry, damaged returns, supplier returns and temporary sales.
     // IF NOT EXISTS makes this a no-op on databases that already have them.
-    version: 93,
+    version: 95,
     statements: [
       `ALTER TABLE damaged_stock ADD COLUMN IF NOT EXISTS item_name TEXT`,
       `ALTER TABLE damaged_stock ADD COLUMN IF NOT EXISTS category TEXT`,

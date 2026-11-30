@@ -23,6 +23,7 @@ import {
 import { TableSkeleton, type TableSkeletonColumn } from '../common/TableSkeleton.tsx';
 import { CardSkeleton } from '../common/CardSkeleton.tsx';
 import { Skeleton } from '../common/Skeleton.tsx';
+import { Pagination } from '../common/Pagination.tsx';
 import { useDelayedLoading } from '../../hooks/useDelayedLoading.ts';
 
 interface PhysicalStockCountViewProps {
@@ -141,6 +142,12 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
   // Filter within active session
   const [lineFilter, setLineFilter] = useState<'all' | 'pending' | 'discrepancy' | 'matched'>('all');
   const [lineSearch, setLineSearch] = useState<string>('');
+
+  // Pagination states
+  const [sessionPage, setSessionPage] = useState<number>(1);
+  const [sessionPageSize, setSessionPageSize] = useState<number>(10);
+  const [sheetPage, setSheetPage] = useState<number>(1);
+  const [sheetPageSize, setSheetPageSize] = useState<number>(25);
 
   const isAuthorized = can(userRole, 'stock.adjust');
 
@@ -516,74 +523,90 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {counts.map((c) => (
-                    <tr key={c.id}>
-                      <td className="mono" style={{ fontWeight: 700 }}>
-                        {c.countNumber}
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>{c.name}</div>
-                        {c.notes && <div className="item-cell-sub">{c.notes}</div>}
-                      </td>
-                      <td style={{ minWidth: '130px', textAlign: 'left', whiteSpace: 'nowrap' }}>
-                        <span className="category-pill">{c.category || 'All Products'}</span>
-                      </td>
-                      <td>
-                        <span
-                          className={`status-pill ${c.status === 'completed' ? 'green' : c.status === 'in_progress' ? 'amber' : 'gray'
-                            }`}
-                        >
-                          {c.status === 'in_progress'
-                            ? 'In Progress'
-                            : c.status === 'completed'
-                              ? 'Completed'
-                              : 'Cancelled'}
-                        </span>
-                      </td>
-                      <td>
-                        <div>
-                          <strong>{c.countedItemsCount}</strong> / {c.totalItemsCount} counted
-                        </div>
-                        <div className="mini-progress-bar">
-                          <div
-                            className="progress-fill"
-                            style={{
-                              width: `${c.totalItemsCount ? Math.min(100, Math.round((c.countedItemsCount! / c.totalItemsCount) * 100)) : 0
-                                }%`,
-                            }}
-                          ></div>
-                        </div>
-                      </td>
-                      <td>
-                        {c.discrepancyCount && c.discrepancyCount > 0 ? (
-                          <span className="discrepancy-pill">
-                            {c.discrepancyCount} difference(s)
+                  {(() => {
+                    const startIdx = (sessionPage - 1) * sessionPageSize;
+                    const paginatedCounts = counts.slice(startIdx, startIdx + sessionPageSize);
+                    return paginatedCounts.map((c) => (
+                      <tr key={c.id}>
+                        <td className="mono" style={{ fontWeight: 700 }}>
+                          {c.countNumber}
+                        </td>
+                        <td>
+                          <div style={{ fontWeight: 600 }}>{c.name}</div>
+                          {c.notes && <div className="item-cell-sub">{c.notes}</div>}
+                        </td>
+                        <td style={{ minWidth: '130px', textAlign: 'left', whiteSpace: 'nowrap' }}>
+                          <span className="category-pill">{c.category || 'All Products'}</span>
+                        </td>
+                        <td>
+                          <span
+                            className={`status-pill ${c.status === 'completed' ? 'green' : c.status === 'in_progress' ? 'amber' : 'gray'
+                              }`}
+                          >
+                            {c.status === 'in_progress'
+                              ? 'In Progress'
+                              : c.status === 'completed'
+                                ? 'Completed'
+                                : 'Cancelled'}
                           </span>
-                        ) : (
-                          <span style={{ color: 'var(--text-muted)' }}>0 discrepancies</span>
-                        )}
-                      </td>
-                      <td>{c.createdByName || 'System'}</td>
-                      <td className="mono" style={{ fontSize: '0.8rem' }}>
-                        {new Date(c.createdAt).toLocaleDateString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button
-                          type="button"
-                          className="btn-action-small"
-                          onClick={() => handleOpenCountSession(c.id)}
-                        >
-                          {c.status === 'in_progress' ? 'Continue Count →' : 'View Audit →'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td>
+                          <div>
+                            <strong>{c.countedItemsCount}</strong> / {c.totalItemsCount} counted
+                          </div>
+                          <div className="mini-progress-bar">
+                            <div
+                              className="progress-fill"
+                              style={{
+                                width: `${c.totalItemsCount ? Math.min(100, Math.round((c.countedItemsCount! / c.totalItemsCount) * 100)) : 0
+                                  }%`,
+                              }}
+                            ></div>
+                          </div>
+                        </td>
+                        <td>
+                          {c.discrepancyCount && c.discrepancyCount > 0 ? (
+                            <span className="discrepancy-pill">
+                              {c.discrepancyCount} difference(s)
+                            </span>
+                          ) : (
+                            <span style={{ color: 'var(--text-muted)' }}>0 discrepancies</span>
+                          )}
+                        </td>
+                        <td>{c.createdByName || 'System'}</td>
+                        <td className="mono" style={{ fontSize: '0.8rem' }}>
+                          {new Date(c.createdAt).toLocaleDateString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            className="btn-action-small"
+                            onClick={() => handleOpenCountSession(c.id)}
+                          >
+                            {c.status === 'in_progress' ? 'Continue Count →' : 'View Audit →'}
+                          </button>
+                        </td>
+                      </tr>
+                    ));
+                  })()}
                 </tbody>
               </table>
+              <Pagination
+                currentPage={sessionPage}
+                totalItems={counts.length}
+                pageSize={sessionPageSize}
+                onPageChange={(p) => setSessionPage(p)}
+                onPageSizeChange={(sz) => {
+                  setSessionPageSize(sz);
+                  setSessionPage(1);
+                }}
+                pageSizeOptions={[5, 10, 20, 50]}
+                itemLabel="sessions"
+              />
             </div>
           )}
         </div>
@@ -693,28 +716,40 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
               <button
                 type="button"
                 className={`filter-tab ${lineFilter === 'all' ? 'active' : ''}`}
-                onClick={() => setLineFilter('all')}
+                onClick={() => {
+                  setLineFilter('all');
+                  setSheetPage(1);
+                }}
               >
                 All Items ({activeLines.length})
               </button>
               <button
                 type="button"
                 className={`filter-tab ${lineFilter === 'pending' ? 'active' : ''}`}
-                onClick={() => setLineFilter('pending')}
+                onClick={() => {
+                  setLineFilter('pending');
+                  setSheetPage(1);
+                }}
               >
                 Pending Count ({activeLines.length - totalCounted})
               </button>
               <button
                 type="button"
                 className={`filter-tab ${lineFilter === 'discrepancy' ? 'active' : ''}`}
-                onClick={() => setLineFilter('discrepancy')}
+                onClick={() => {
+                  setLineFilter('discrepancy');
+                  setSheetPage(1);
+                }}
               >
                 Discrepancies Only ({totalDiscrepancy})
               </button>
               <button
                 type="button"
                 className={`filter-tab ${lineFilter === 'matched' ? 'active' : ''}`}
-                onClick={() => setLineFilter('matched')}
+                onClick={() => {
+                  setLineFilter('matched');
+                  setSheetPage(1);
+                }}
               >
                 Matched ({totalMatched})
               </button>
@@ -726,7 +761,10 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                 className="filter-input"
                 placeholder="Search items on this sheet..."
                 value={lineSearch}
-                onChange={(e) => setLineSearch(e.target.value)}
+                onChange={(e) => {
+                  setLineSearch(e.target.value);
+                  setSheetPage(1);
+                }}
               />
             </div>
           </div>
@@ -751,94 +789,110 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredLines.map((l) => {
-                    const systemUnits = l.systemQtyMilli / 1000;
-                    const valStr = countedInputs[l.id] ?? '';
-                    const hasCount = valStr.trim() !== '';
-                    const num = hasCount ? parseFloat(valStr) : NaN;
-                    const isCounted = !isNaN(num);
-                    const diffUnits = isCounted ? num - systemUnits : 0;
-                    const isCompleted = activeCount?.status === 'completed';
+                  {(() => {
+                    const startIdx = (sheetPage - 1) * sheetPageSize;
+                    const paginatedLines = filteredLines.slice(startIdx, startIdx + sheetPageSize);
+                    return paginatedLines.map((l) => {
+                      const systemUnits = l.systemQtyMilli / 1000;
+                      const valStr = countedInputs[l.id] ?? '';
+                      const hasCount = valStr.trim() !== '';
+                      const num = hasCount ? parseFloat(valStr) : NaN;
+                      const isCounted = !isNaN(num);
+                      const diffUnits = isCounted ? num - systemUnits : 0;
+                      const isCompleted = activeCount?.status === 'completed';
 
-                    return (
-                      <tr key={l.id} className={isCounted && Math.abs(diffUnits) >= 0.001 ? 'discrepancy-row' : ''}>
-                        <td>
-                          <div className="item-cell-title">{l.itemName}</div>
-                          <div className="item-cell-sub">
-                            {l.sku ? `SKU: ${l.sku}` : ''}
-                            {l.sku && l.barcode ? ' • ' : ''}
-                            {l.barcode ? `Barcode: ${l.barcode}` : ''}
-                          </div>
-                        </td>
-                        <td style={{ minWidth: '130px', textAlign: 'left', whiteSpace: 'nowrap' }}>
-                          <span className="category-pill">{l.category || 'General'}</span>
-                        </td>
-                        <td style={{ textAlign: 'right' }} className="mono">
-                          <strong style={{ fontSize: '0.95rem' }}>
-                            {systemUnits.toFixed(1)} {l.unit}
-                          </strong>
-                        </td>
-                        <td>
-                          {isCompleted ? (
-                            <span className="mono" style={{ fontWeight: 700 }}>
-                              {l.countedQtyMilli !== null ? `${(l.countedQtyMilli / 1000).toFixed(1)} ${l.unit}` : '--'}
-                            </span>
-                          ) : (
-                            <div className="input-with-unit small">
+                      return (
+                        <tr key={l.id} className={isCounted && Math.abs(diffUnits) >= 0.001 ? 'discrepancy-row' : ''}>
+                          <td>
+                            <div className="item-cell-title">{l.itemName}</div>
+                            <div className="item-cell-sub">
+                              {l.sku ? `SKU: ${l.sku}` : ''}
+                              {l.sku && l.barcode ? ' • ' : ''}
+                              {l.barcode ? `Barcode: ${l.barcode}` : ''}
+                            </div>
+                          </td>
+                          <td style={{ minWidth: '130px', textAlign: 'left', whiteSpace: 'nowrap' }}>
+                            <span className="category-pill">{l.category || 'General'}</span>
+                          </td>
+                          <td style={{ textAlign: 'right' }} className="mono">
+                            <strong style={{ fontSize: '0.95rem' }}>
+                              {systemUnits.toFixed(1)} {l.unit}
+                            </strong>
+                          </td>
+                          <td>
+                            {isCompleted ? (
+                              <span className="mono" style={{ fontWeight: 700 }}>
+                                {l.countedQtyMilli !== null ? `${(l.countedQtyMilli / 1000).toFixed(1)} ${l.unit}` : '--'}
+                              </span>
+                            ) : (
+                              <div className="input-with-unit small">
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  className="form-input count-input-box"
+                                  placeholder="Enter count..."
+                                  value={valStr}
+                                  onChange={(e) => {
+                                    const v = e.target.value;
+                                    setCountedInputs((prev) => ({ ...prev, [l.id]: v }));
+                                  }}
+                                />
+                                <span className="input-unit-tag">{l.unit}</span>
+                              </div>
+                            )}
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            {!isCounted ? (
+                              <span className="diff-pill pending">Pending</span>
+                            ) : Math.abs(diffUnits) < 0.001 ? (
+                              <span className="diff-pill match" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                <CheckIcon size={12} /> Match
+                              </span>
+                            ) : diffUnits < 0 ? (
+                              <span className="diff-pill shortage">
+                                ▼ {diffUnits.toFixed(1)} {l.unit}
+                              </span>
+                            ) : (
+                              <span className="diff-pill surplus">
+                                ▲ +{diffUnits.toFixed(1)} {l.unit}
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            {isCompleted ? (
+                              <span>{l.notes || '--'}</span>
+                            ) : (
                               <input
-                                type="number"
-                                step="any"
-                                min="0"
-                                className="form-input count-input-box"
-                                placeholder="Enter count..."
-                                value={valStr}
+                                type="text"
+                                className="form-input line-note-box"
+                                placeholder="Observation..."
+                                value={lineNotesInputs[l.id] ?? ''}
                                 onChange={(e) => {
                                   const v = e.target.value;
-                                  setCountedInputs((prev) => ({ ...prev, [l.id]: v }));
+                                  setLineNotesInputs((prev) => ({ ...prev, [l.id]: v }));
                                 }}
                               />
-                              <span className="input-unit-tag">{l.unit}</span>
-                            </div>
-                          )}
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          {!isCounted ? (
-                            <span className="diff-pill pending">Pending</span>
-                          ) : Math.abs(diffUnits) < 0.001 ? (
-                            <span className="diff-pill match" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                              <CheckIcon size={12} /> Match
-                            </span>
-                          ) : diffUnits < 0 ? (
-                            <span className="diff-pill shortage">
-                              ▼ {diffUnits.toFixed(1)} {l.unit}
-                            </span>
-                          ) : (
-                            <span className="diff-pill surplus">
-                              ▲ +{diffUnits.toFixed(1)} {l.unit}
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          {isCompleted ? (
-                            <span>{l.notes || '--'}</span>
-                          ) : (
-                            <input
-                              type="text"
-                              className="form-input line-note-box"
-                              placeholder="Observation..."
-                              value={lineNotesInputs[l.id] ?? ''}
-                              onChange={(e) => {
-                                const v = e.target.value;
-                                setLineNotesInputs((prev) => ({ ...prev, [l.id]: v }));
-                              }}
-                            />
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    });
+                  })()}
                 </tbody>
               </table>
+              <Pagination
+                currentPage={sheetPage}
+                totalItems={filteredLines.length}
+                pageSize={sheetPageSize}
+                onPageChange={(p) => setSheetPage(p)}
+                onPageSizeChange={(sz) => {
+                  setSheetPageSize(sz);
+                  setSheetPage(1);
+                }}
+                pageSizeOptions={[10, 25, 50, 100]}
+                itemLabel="audit items"
+              />
             </div>
           )}
         </div>

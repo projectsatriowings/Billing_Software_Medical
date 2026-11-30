@@ -128,8 +128,9 @@ after(async () => {
       console.warn('Cleanup warning:', (e as Error)?.message || e);
     }
     // Without closing the pool its keep-alive timer holds the test process open forever
-    await db.close();
+    try { await db.close(); } catch {}
   }
+  process.exit(0);
 });
 
 // ── Test Cases 1 through 9 ───────────────────────────────────────────────────
