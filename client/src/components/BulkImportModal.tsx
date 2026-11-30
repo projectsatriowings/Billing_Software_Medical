@@ -2080,10 +2080,11 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
 
   const addEmptyRow = () => {
     const maxRowNum = rawRows.reduce((max, r) => Math.max(max, r.rowNum), 0);
+    const newId = nextId.current++;
     setRawRows((prev) => [
       ...prev,
       {
-        _id: nextId.current++,
+        _id: newId,
         rowNum: maxRowNum + 1,
         name: '',
         sku: '',
@@ -2115,6 +2116,13 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
         updatePrices: globalUpdatePrices,
       },
     ]);
+    setTimeout(() => {
+      const el = document.getElementById(`bulk-row-name-${newId}`) as HTMLInputElement | null;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    }, 60);
   };
 
   const handleApplySelectedReorder = () => {
@@ -4327,6 +4335,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                 {/* PRODUCT NAME */}
                                 <td style={{ padding: '0.45rem 0.35rem' }}>
                                   <input
+                                    id={`bulk-row-name-${row._id}`}
                                     type="text"
                                     value={row.name}
                                     placeholder="Product name"

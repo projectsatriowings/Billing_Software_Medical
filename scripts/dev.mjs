@@ -9,7 +9,8 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(rootDir);
 
 try { process.loadEnvFile('.env'); } catch {}
-const port = Number(process.env.PORT || 3001);
+try { process.loadEnvFile('server/.env'); } catch {}
+const port = Number(process.env.PORT || 3000);
 
 async function startDev() {
   const distDir = path.resolve('client/dist');
@@ -41,6 +42,10 @@ async function startDev() {
 
   await ctx.watch();
   console.log('Client esbuild watcher active.');
+  console.log(`\n==================================================`);
+  console.log(`  🚀 A2Z Billing Application Ready`);
+  console.log(`  👉 Open in your browser: http://localhost:${port}`);
+  console.log(`==================================================\n`);
 
   console.log('Starting backend server with tsx and --watch (scoped to server/src, shared)...');
   const server = spawn('node', ['--watch-path=server/src', '--watch-path=shared', '--import', 'tsx', 'server/src/index.ts'], {
