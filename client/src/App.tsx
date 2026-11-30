@@ -7606,7 +7606,7 @@ export function App() {
     setHsnSearchResults([]);
     setSelectedHsnDesc('');
     setShowHsnDropdown(false);
-    userManuallyEnteredHsnRef.current = true;
+    userManuallyEnteredHsnRef.current = Boolean(item.hsn);
     if (item.hsn) {
       searchHsnSac(item.hsn, 1).then((res) => {
         if (res?.results?.[0]?.desc) {
@@ -7619,7 +7619,7 @@ export function App() {
 
   // Auto-suggest and pre-fill HSN codes when typing Product Name or Category in Item Modal
   useEffect(() => {
-    if (!showItemModal || !itemFormName.trim()) {
+    if (!showItemModal || !itemFormName.trim() || itemFormName.trim().length < 2) {
       setHsnSuggestions([]);
       return;
     }
@@ -7628,17 +7628,17 @@ export function App() {
         const res = await suggestHsnForProduct(itemFormName, itemFormCategory);
         const sugs = res?.suggestions || [];
         setHsnSuggestions(sugs);
-        // Automated pre-fill: If adding a new item and user hasn't typed an explicit custom HSN
-        if (!editingItem && !userManuallyEnteredHsnRef.current && sugs.length > 0) {
+        // Automated pre-fill: If user hasn't explicitly locked a custom HSN code or HSN is currently empty
+        if ((!itemFormHsn.trim() || !userManuallyEnteredHsnRef.current) && sugs.length > 0) {
           setItemFormHsn(sugs[0].code);
           setSelectedHsnDesc(sugs[0].desc);
         }
       } catch (err) {
         console.warn('Failed to fetch HSN suggestions', err);
       }
-    }, 300);
+    }, 250);
     return () => clearTimeout(timer);
-  }, [itemFormName, itemFormCategory, showItemModal, editingItem]);
+  }, [itemFormName, itemFormCategory, showItemModal]);
 
   // Live search when typing inside HSN / SAC field
   useEffect(() => {
@@ -20830,17 +20830,17 @@ export function App() {
                           required
                           value={itemFormName}
                           onChange={(e) => setItemFormName(e.target.value)}
-                          placeholder="e.g. Paracetamol 650mg / Basmati Rice 1kg"
+                          placeholder="e.g. Men Cotton Formal Shirt / Silk Saree / Kurti / Denim Shorts"
                         />
                         {hsnSuggestions.length > 0 && (
-                          <div style={{ marginTop: '0.45rem', padding: '0.5rem 0.75rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px' }}>
-                            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#15803d', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <div style={{ marginTop: '0.45rem', padding: '0.5rem 0.75rem', background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: '8px', boxShadow: '0 2px 5px rgba(0,0,0,0.03)' }}>
+                            <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#15803d', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2.5">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2.5">
                                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                                   <polyline points="22 4 12 14.01 9 11.01" />
                                 </svg>
-                                <span>Suggested HSN for &quot;{itemFormName}&quot; (Selectable):</span>
+                                <span>Suggested HSN for &quot;{itemFormName}&quot; (Selectable &amp; Auto-prefilled):</span>
                               </span>
                               <button
                                 type="button"
@@ -20981,7 +20981,7 @@ export function App() {
                                 setItemFormHsn('');
                                 setSelectedHsnDesc('');
                                 setShowHsnDropdown(false);
-                                userManuallyEnteredHsnRef.current = true;
+                                userManuallyEnteredHsnRef.current = false;
                               }}
                               style={{
                                 position: 'absolute',
