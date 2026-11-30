@@ -887,7 +887,7 @@ export function BulkBarcodeModal({ isOpen, onClose, items, shopName, shopLogoUrl
 
                   <div className="bulk-barcode-filter-status">
                     <span>
-                      Showing {filteredItems.length} products ({filteredItems.filter((it) => it.barcode && it.barcode.trim()).length} with barcode)
+                      {filteredItems.length} products ({filteredItems.filter((it) => it.barcode && it.barcode.trim()).length} with barcode)
                     </span>
                     <button
                       type="button"

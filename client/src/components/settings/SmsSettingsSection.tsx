@@ -783,7 +783,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
               SMS Delivery History
             </h4>
             <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-              Showing {history.length} of {historyTotal} records
+              {historyTotal} records
             </span>
           </div>
 

@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import type { Invoice, Party, User, Shop } from '../../api.ts';
 import { downloadInvoicePdf, triggerBlobDownload } from '../../api.ts';
 import type { Branch } from '../../../../shared/types.ts';
+import { Pagination } from '../common/Pagination.tsx';
 import {
   ReceiptIcon,
   PrinterIcon,
@@ -82,6 +83,15 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
   const [paymentFilter, setPaymentFilter] = useState<'all' | 'cash' | 'upi' | 'card'>('all');
   const [localPrintModalInvoiceId, setLocalPrintModalInvoiceId] = useState<string | null>(null);
 
+  // Pagination state (default limit 7)
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(7);
+
+  // Reset to page 1 whenever any filter or search changes
+  useEffect(() => {
+    setPage(1);
+  }, [invoiceFilterDate, paymentFilter, searchQuery]);
+
   const handleViewBill = (invId: string) => {
     if (openPrintModal) {
       openPrintModal(invId);
@@ -143,6 +153,14 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
     searchQuery,
   ]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredInvoices.length / pageSize));
+  const safeCurrentPage = Math.min(Math.max(1, page), totalPages);
+
+  const paginatedInvoices = useMemo(() => {
+    const start = (safeCurrentPage - 1) * pageSize;
+    return filteredInvoices.slice(start, start + pageSize);
+  }, [filteredInvoices, safeCurrentPage, pageSize]);
+
   // Compute Bento KPI Metrics
   const metrics = useMemo(() => {
     const salesInvs = filteredInvoices.filter((i) => i.kind === 'sale' && i.status === 'posted');
@@ -191,8 +209,8 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
     const thermalPrintUrl = isCreditNote
       ? `/api/credit-notes/${inv.id}/print?paper=thermal80&autoprint=true`
       : isWholesale
-      ? `/api/invoices/${inv.id}/print?paper=wholesale_a4&autoprint=true`
-      : `/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`;
+        ? `/api/invoices/${inv.id}/print?paper=wholesale_a4&autoprint=true`
+        : `/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`;
 
     return (
       <div className={`bento-act-group ${isMobileCard ? 'm-card-actions' : ''}`}>
@@ -482,7 +500,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
           <>
             {/* 4A. Mobile Responsive Cards View */}
             <div className={`invoices-mobile-cards-wrap ${viewMode === 'cards' ? 'active' : ''}`}>
-              {filteredInvoices.map((inv) => {
+              {paginatedInvoices.map((inv) => {
                 return (
                   <div key={inv.id} className="invoices-m-card">
                     {/* Top Row: Bill Number + Status Tags + Date & Time */}
@@ -664,7 +682,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredInvoices.map((inv) => (
+                  {paginatedInvoices.map((inv) => (
                     <tr key={inv.id}>
                       {/* Invoice Number */}
                       <td className="col-sticky-invoice">
@@ -814,6 +832,23 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination Controls */}
+            {filteredInvoices.length > 0 && (
+              <Pagination
+                currentPage={safeCurrentPage}
+                totalItems={filteredInvoices.length}
+                pageSize={pageSize}
+                onPageChange={(p) => setPage(p)}
+                onPageSizeChange={(sz) => {
+                  setPageSize(sz);
+                  setPage(1);
+                }}
+                pageSizeOptions={[7, 10, 15, 20, 25, 50, 100]}
+                limitLabel="Limit:"
+                itemLabel="bills"
+              />
+            )}
           </>
         )}
       </div>
@@ -826,18 +861,18 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
         const modalTitle = isCreditNote
           ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
           : isTargetWholesale
-          ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-          : 'Retail Thermal Receipt Preview';
+            ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
+            : 'Retail Thermal Receipt Preview';
         const previewUrl = isCreditNote
           ? `/api/credit-notes/${localPrintModalInvoiceId}/print?paper=thermal80`
           : isTargetWholesale
-          ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4`
-          : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80`;
+            ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4`
+            : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80`;
         const printUrl = isCreditNote
           ? `/api/credit-notes/${localPrintModalInvoiceId}/print?paper=thermal80&autoprint=true`
           : isTargetWholesale
-          ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
-          : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+            ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
+            : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80&autoprint=true`;
 
         return (
           <div

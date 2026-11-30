@@ -227,7 +227,7 @@ export function ProductCategoryModal({
         {activeTab === 'products' && mode !== 'single-product' && (
           <div className="promo-selection-bar">
             <span>
-              Showing {filteredItems.length} products • <strong>{tempProductIds.length} selected</strong>
+              {filteredItems.length} products • <strong>{tempProductIds.length} selected</strong>
             </span>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button type="button" className="promo-btn-link" onClick={selectAllFilteredProducts}>

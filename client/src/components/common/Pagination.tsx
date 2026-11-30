@@ -8,6 +8,7 @@ export interface PaginationProps {
   onPageChange: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
   pageSizeOptions?: number[];
+  limitLabel?: string;
   itemLabel?: string;
   showPageNumbers?: boolean;
   disabled?: boolean;
@@ -21,7 +22,8 @@ export const Pagination: React.FC<PaginationProps> = ({
   pageSize,
   onPageChange,
   onPageSizeChange,
-  pageSizeOptions = [10, 20, 25, 50, 100],
+  pageSizeOptions = [7, 10, 15, 20, 25, 50, 100],
+  limitLabel = 'Limit:',
   itemLabel = 'items',
   showPageNumbers = true,
   disabled = false,
@@ -57,13 +59,9 @@ export const Pagination: React.FC<PaginationProps> = ({
     <div className={`app-pagination-container ${className}`} style={style}>
       {/* Left: Summary text and Rows per page selector */}
       <div className="app-pagination-info-group">
-        <span className="app-pagination-summary">
-          Showing <strong>{startRecord}</strong>–<strong>{endRecord}</strong> of <strong>{totalItems}</strong> {itemLabel}
-        </span>
-
         {onPageSizeChange && (
           <div className="app-pagination-size-selector">
-            <span>Rows:</span>
+            <span>{limitLabel}</span>
             <select
               className="app-pagination-select"
               value={pageSize}
@@ -76,7 +74,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
-                  {opt}
+                  {opt} per page
                 </option>
               ))}
             </select>

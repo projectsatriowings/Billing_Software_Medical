@@ -1419,10 +1419,6 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
           </div>
 
           <div className="srb-meta-bar">
-            <div className="srb-meta-count">
-              Showing <b>{filteredProducts.length}</b> of <b>{data?.products.length || 0}</b> products
-            </div>
-
             <div className="srb-view-toggle">
               <button
                 type="button"
@@ -1722,12 +1718,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
 
         {/* Table Footer with Pagination */}
         {totalItems > 0 && (
-          <div className="srb-table-pagination">
-            <div>
-              Showing {(page - 1) * pageSize + 1} to{' '}
-              {Math.min(page * pageSize, totalItems)} of {totalItems} items
-            </div>
-
+          <div className="srb-table-pagination" style={{ justifyContent: 'flex-end' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
               <div
                 style={{

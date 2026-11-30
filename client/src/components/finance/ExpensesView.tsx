@@ -1395,9 +1395,6 @@ export function ExpensesView({
             gap: '0.75rem',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-              <span style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>
-                Showing <strong style={{ color: '#0f172a' }}>{Math.min((page - 1) * EXPENSES_PER_PAGE + 1, totalCount)}</strong>–<strong style={{ color: '#0f172a' }}>{Math.min(page * EXPENSES_PER_PAGE, totalCount)}</strong> of <strong style={{ color: '#0f172a' }}>{totalCount}</strong> vouchers
-              </span>
               <span style={{ fontSize: '0.72rem', background: '#f5f3ff', color: primaryColor, border: '1px solid #e9d5ff', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 700 }}>
                 {EXPENSES_PER_PAGE} per page
               </span>

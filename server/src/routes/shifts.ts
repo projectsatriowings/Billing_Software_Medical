@@ -506,8 +506,8 @@ export function registerShifts(r: Router) {
             userId,
             bdate,
             'shift_open',
-            `Shift #${shiftNumber} Started · ${branchName}`,
-            `Cashier ${cashierName} checked and verified drawer cash float of ₹${openingCashFormatted} and started shift on ${counterDisplayName} (${branchName}).`,
+            `Shift #${shiftNumber} Started`,
+            `Cashier ${cashierName} checked and verified drawer cash float of ₹${openingCashFormatted} and started shift on ${counterDisplayName}.`,
             'info',
             now,
             JSON.stringify({
@@ -516,8 +516,8 @@ export function registerShifts(r: Router) {
               cashierId: userId,
               cashierName,
               branchId,
-              branchName,
-              branchCode,
+              branchName: null,
+              branchCode: null,
               counter: counterDisplayName,
               counterId: resolvedCounterId || null,
               openingCashMinor,
@@ -1500,7 +1500,7 @@ export function registerShifts(r: Router) {
         const notifId = newId('notif');
         const bdate = now.slice(0, 10);
         const severity = varianceMinor !== 0 ? 'warning' : 'success';
-        const closeMsg = `Cashier ${cashierName} closed Shift #${shiftNum} at ${branchName}. Today's Sales: ₹${totalSalesFormatted} (${billsCount} bills) · Returns: ${returnsCount} (₹${refundsFormatted}) · Drawer Cash: ₹${countedCashFormatted} (${varianceText}).`;
+        const closeMsg = `Cashier ${cashierName} closed Shift #${shiftNum}. Today's Sales: ₹${totalSalesFormatted} (${billsCount} bills) · Returns: ${returnsCount} (₹${refundsFormatted}) · Drawer Cash: ₹${countedCashFormatted} (${varianceText}).`;
 
         await q.exec(
           `INSERT INTO day_closing_notifications (
@@ -1515,7 +1515,7 @@ export function registerShifts(r: Router) {
             shift.userId ?? shift.user_id,
             bdate,
             'shift_close',
-            `Shift #${shiftNum} Closed · ${branchName}`,
+            `Shift #${shiftNum} Closed`,
             closeMsg,
             severity,
             now,
@@ -1525,8 +1525,8 @@ export function registerShifts(r: Router) {
               cashierId: shift.userId ?? shift.user_id,
               cashierName,
               branchId: shift.branchId ?? shift.branch_id,
-              branchName,
-              branchCode,
+              branchName: null,
+              branchCode: null,
               counter: counterDisplayName,
               counterId: shift.counterId ?? shift.counter_id ?? null,
               totalSalesMinor,
