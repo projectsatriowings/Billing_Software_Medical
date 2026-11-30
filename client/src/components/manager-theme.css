@@ -432,6 +432,10 @@ body.theme-manager .bento-catalog-drawer,
   box-shadow: 0 2px 6px rgba(101, 59, 75, 0.3) !important;
 }
 
+.theme-manager .invoices-date-picker-input:focus {
+  border-color: var(--primary) !important;
+}
+
 .theme-manager .invoices-bento-table thead th {
   background: var(--primary-soft) !important;
   color: var(--sidebar) !important;

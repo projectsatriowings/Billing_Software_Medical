@@ -83,6 +83,8 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | 'cash' | 'upi' | 'card'>('all');
   const [localPrintModalInvoiceId, setLocalPrintModalInvoiceId] = useState<string | null>(null);
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
 
   // Pagination state (default limit 7)
   const [page, setPage] = useState<number>(1);
@@ -91,7 +93,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
   // Reset to page 1 whenever any filter or search changes
   useEffect(() => {
     setPage(1);
-  }, [invoiceFilterDate, paymentFilter, searchQuery]);
+  }, [invoiceFilterDate, dateFrom, dateTo, paymentFilter, searchQuery]);
 
   const handleViewBill = (invId: string) => {
     if (openPrintModal) {
@@ -123,9 +125,15 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
   const filteredInvoices = useMemo(() => {
     return invoices.filter((inv) => {
       // 1. Date Filter
+      const invDate = inv.bdate || (inv.createdAt ? inv.createdAt.split('T')[0] : '');
       if (invoiceFilterDate) {
-        const invDate = inv.bdate || (inv.createdAt ? inv.createdAt.split('T')[0] : '');
         if (invDate !== invoiceFilterDate) return false;
+      }
+      if (dateFrom) {
+        if (invDate < dateFrom) return false;
+      }
+      if (dateTo) {
+        if (invDate > dateTo) return false;
       }
 
       // 2. Payment Method Filter
@@ -150,6 +158,8 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
   }, [
     invoices,
     invoiceFilterDate,
+    dateFrom,
+    dateTo,
     paymentFilter,
     searchQuery,
   ]);
@@ -252,7 +262,11 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
               <ReceiptIcon size={20} />
             </div>
             <span className="invoices-kpi-badge indigo">
-              {invoiceFilterDate === todayStr ? 'Today' : invoiceFilterDate ? 'Filtered' : 'All Bills'}
+              {invoiceFilterDate === todayStr && !dateFrom && !dateTo
+                ? 'Today'
+                : invoiceFilterDate || dateFrom || dateTo
+                ? 'Filtered'
+                : 'All Bills'}
             </span>
           </div>
           <div className="invoices-kpi-body">
@@ -346,40 +360,82 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
           <div className="invoices-filter-group">
             <button
               type="button"
-              className={`invoices-filter-pill ${invoiceFilterDate === todayStr ? 'active' : ''}`}
-              onClick={() => setInvoiceFilterDate(invoiceFilterDate === todayStr ? '' : todayStr)}
+              className={`invoices-filter-pill ${!invoiceFilterDate && !dateFrom && !dateTo ? 'active' : ''}`}
+              onClick={() => {
+                setInvoiceFilterDate('');
+                setDateFrom('');
+                setDateTo('');
+              }}
+              title="Show bills from all dates"
+            >
+              <span>All Dates</span>
+            </button>
+            <button
+              type="button"
+              className={`invoices-filter-pill ${invoiceFilterDate === todayStr && !dateFrom && !dateTo ? 'active' : ''}`}
+              onClick={() => {
+                setDateFrom('');
+                setDateTo('');
+                setInvoiceFilterDate(invoiceFilterDate === todayStr ? '' : todayStr);
+              }}
+              title="Show bills from today"
             >
               <CalendarIcon size={12} />
               <span>Today</span>
             </button>
             <button
               type="button"
-              className={`invoices-filter-pill ${invoiceFilterDate === yesterdayStr ? 'active' : ''}`}
-              onClick={() => setInvoiceFilterDate(invoiceFilterDate === yesterdayStr ? '' : yesterdayStr)}
+              className={`invoices-filter-pill ${invoiceFilterDate === yesterdayStr && !dateFrom && !dateTo ? 'active' : ''}`}
+              onClick={() => {
+                setDateFrom('');
+                setDateTo('');
+                setInvoiceFilterDate(invoiceFilterDate === yesterdayStr ? '' : yesterdayStr);
+              }}
+              title="Show bills from yesterday"
             >
               <ClockIcon size={12} />
               <span>Yesterday</span>
             </button>
-            <button
-              type="button"
-              className={`invoices-filter-pill ${!invoiceFilterDate ? 'active' : ''}`}
-              onClick={() => setInvoiceFilterDate('')}
-            >
-              <span>All Dates</span>
-            </button>
-            {invoiceFilterDate && invoiceFilterDate !== todayStr && invoiceFilterDate !== yesterdayStr && (
-              <span className="invoices-filter-pill active">
-                <CalendarIcon size={12} />
-                <span>{invoiceFilterDate}</span>
+
+            {/* Date Range / Custom Date Controls */}
+            <div className="invoices-date-range-container">
+              <span className="invoices-date-range-label">From:</span>
+              <input
+                type="date"
+                className="invoices-date-picker-input"
+                value={dateFrom}
+                title="Filter from date"
+                onChange={(e) => {
+                  setInvoiceFilterDate('');
+                  setDateFrom(e.target.value);
+                }}
+              />
+              <span className="invoices-date-range-label">To:</span>
+              <input
+                type="date"
+                className="invoices-date-picker-input"
+                value={dateTo}
+                title="Filter to date"
+                onChange={(e) => {
+                  setInvoiceFilterDate('');
+                  setDateTo(e.target.value);
+                }}
+              />
+              {(dateFrom || dateTo || (invoiceFilterDate && invoiceFilterDate !== todayStr && invoiceFilterDate !== yesterdayStr)) && (
                 <button
                   type="button"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginLeft: 4, color: 'inherit' }}
-                  onClick={() => setInvoiceFilterDate('')}
+                  className="invoices-date-clear-btn"
+                  title="Clear date filter (Show All Dates)"
+                  onClick={() => {
+                    setInvoiceFilterDate('');
+                    setDateFrom('');
+                    setDateTo('');
+                  }}
                 >
-                  ✕
+                  ✕ Clear
                 </button>
-              </span>
-            )}
+              )}
+            </div>
           </div>
 
           {/* Payment Method Filter */}
@@ -434,7 +490,15 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
 
           <div className="invoices-header-right-tools">
             <div className="invoices-date-label-badge">
-              {invoiceFilterDate ? `Date: ${invoiceFilterDate}` : 'All Recent Records'}
+              {invoiceFilterDate
+                ? `Date: ${invoiceFilterDate}`
+                : dateFrom && dateTo
+                ? `Date: ${dateFrom} to ${dateTo}`
+                : dateFrom
+                ? `From: ${dateFrom}`
+                : dateTo
+                ? `Up to: ${dateTo}`
+                : 'All Recent Records'}
             </div>
             {/* View Switcher: Cards (mobile-friendly) vs Table (full columns) */}
             <div className="invoices-view-toggle">

@@ -20,8 +20,16 @@ export function registerInvoices(r: Router) {
   r.get('/api/invoices', requireUser, async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const scope = await resolveBranchScope(ctx);
-    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit ?? 50) || 50));
+    const rawLimit = ctx.query.limit;
+    const isAll = rawLimit === 'all' || rawLimit === 'none' || rawLimit === 'unlimited' || rawLimit === '0';
+    let limit: number | null = null;
+    if (!isAll && rawLimit !== undefined && rawLimit !== '') {
+      limit = Math.min(10000, Math.max(1, Number(rawLimit) || 100));
+    }
     const q = (ctx.query.q ?? '').trim().toLowerCase();
+    const filterDate = (ctx.query.date ?? ctx.query.bdate ?? '').trim();
+    const fromDate = (ctx.query.fromDate ?? ctx.query.startDate ?? '').trim();
+    const toDate = (ctx.query.toDate ?? ctx.query.endDate ?? '').trim();
 
     let sql = `
       SELECT i.*,
@@ -54,8 +62,27 @@ export function registerInvoices(r: Router) {
       params.push(`%${q}%`, `%${q}%`, `%${q}%`);
     }
 
-    sql += ' ORDER BY i.created_at DESC LIMIT ?';
-    params.push(limit);
+    if (filterDate) {
+      sql += ' AND i.bdate = ?';
+      params.push(filterDate);
+    }
+
+    if (fromDate) {
+      sql += ' AND i.bdate >= ?';
+      params.push(fromDate);
+    }
+
+    if (toDate) {
+      sql += ' AND i.bdate <= ?';
+      params.push(toDate);
+    }
+
+    sql += ' ORDER BY i.created_at DESC';
+
+    if (limit !== null) {
+      sql += ' LIMIT ?';
+      params.push(limit);
+    }
 
     const rows = await ctx.db.query(sql, params);
     return {
