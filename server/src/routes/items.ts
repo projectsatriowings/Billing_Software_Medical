@@ -1219,9 +1219,7 @@ export function registerItems(r: Router) {
       );
       branchId = fallbackBr?.id || null;
     }
-    if (!branchId) {
-      throw bad('Branch ID is required to create an item.', 'BRANCH_REQUIRED');
-    }
+    branchId = branchId || null;
 
     const name = V.str(b.name, 'Item name', { required: true, max: 120 });
     const priceMinor = V.int(b.priceMinor, 'Price (paise)', { min: 0, required: true });

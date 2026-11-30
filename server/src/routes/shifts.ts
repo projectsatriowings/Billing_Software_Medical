@@ -823,9 +823,7 @@ export function registerShifts(r: Router) {
       );
       branchId = canonical?.id;
     }
-    if (!branchId) {
-      throw bad('Branch is required to select counter', 'BRANCH_REQUIRED');
-    }
+    branchId = branchId || null;
 
     // Resolve branchId if passed as code (e.g. 'MAIN')
     const canonicalBranch: any = await ctx.db.one(
