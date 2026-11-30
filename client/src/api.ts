@@ -4334,8 +4334,9 @@ export const classifyUnverifiedReplacement = (id: string, data: {
   );
 
 export const createSupplierReplacement = (data: {
-  returnId: string;
-  returnLineId: string;
+  returnId?: string;
+  returnLineId?: string;
+  items?: any[];
   replacementItemId?: string;
   deliveredQty?: number;
   deliveredQtyMilli?: number;
@@ -4373,7 +4374,7 @@ export const createSupplierReplacement = (data: {
   idempotencyKey?: string;
   variantId?: string;
 }) =>
-  api<{ success: boolean; supplierReplacement: SupplierReplacement; nextReturnStatus: string }>(
+  api<{ success: boolean; count?: number; supplierReplacement?: SupplierReplacement; supplierReplacements?: SupplierReplacement[]; nextReturnStatus?: string }>(
     `/api/inventory/supplier-replacements`,
     {
       method: 'POST',
