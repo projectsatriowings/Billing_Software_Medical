@@ -1566,12 +1566,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 gap: '0.75rem',
               }}
             >
-              <div>
-                Showing {transfers.length > 0 ? (currentPage - 1) * 10 + 1 : 0} to{' '}
-                {Math.min(currentPage * 10, totalTransfers)} of {totalTransfers} transfers
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                 <button
                   type="button"
                   disabled={currentPage <= 1}

@@ -442,6 +442,12 @@ body.theme-manager .bento-catalog-drawer,
   color: var(--primary) !important;
 }
 
+.theme-manager .bento-bill-text {
+  color: var(--primary) !important;
+  cursor: default !important;
+  user-select: text !important;
+}
+
 .theme-manager .bento-bill-btn:hover {
   color: var(--primary-hover) !important;
 }

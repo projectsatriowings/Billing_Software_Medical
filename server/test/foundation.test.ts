@@ -3,7 +3,8 @@ import http from 'node:http';
 import test, { after, before } from 'node:test';
 import { gstinCheckChar, validateGstin } from '../../shared/tax.ts';
 import { createApp } from '../src/app.ts';
-import { connectWire } from '../src/db/wire.ts';
+// Same driver as production (pg), against the throw-away local test database
+import { connectPg } from '../src/db/index.ts';
 import { migrate, type DB } from '../src/db/index.ts';
 import { MIGRATIONS } from '../src/db/schema.ts';
 import { hashPassword, passwordProblem, passwordStamp, signToken, verifyPassword, verifyToken } from '../src/security.ts';
@@ -51,13 +52,13 @@ let skipReason: string | false = false;
 before(async () => {
   pg = await startTestDb();
   if (!pg) { skipReason = 'PostgreSQL server programs (initdb, pg_ctl) were not found. Install PostgreSQL or set PG_BIN.'; return; }
-  db = await connectWire(pg.url);
+  db = await connectPg(pg.url);
   server = http.createServer(createApp(db, { secret: 'test-secret', log: false }));
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as any).port}`;
 });
 after(async () => {
-  if (server) await new Promise<void>((r) => server.close(() => r()));
+  if (server) await new Promise<void>((r) => (server.closeAllConnections(), server.close(() => r())));
   if (db) await db.close();
   pg?.stop();
 });
@@ -74,7 +75,8 @@ async function api(method: string, path: string, body?: unknown, token?: string)
   return { status: res.status, body: json, code: json?.error?.code as string | undefined };
 }
 
-const g14 = '33AAAAA0000A1Z';
+// Realistic PAN (not the AAAAA0000A demo placeholder, which deliberately skips the checksum)
+const g14 = '33BXPPK7419M1Z';
 const GSTIN = g14 + gstinCheckChar(g14);
 const PW = 'Tamil-Shop-2026';
 const S = { a: {} as any, b: {} as any, cashier: {} as any, accountant: {} as any, owner2: {} as any };

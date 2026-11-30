@@ -58,8 +58,11 @@ export function registerExpenses(r: Router) {
     const tenantId = ctx.user!.tenantId;
     const scope = await resolveBranchScope(ctx);
     const { from, to, category, paymentStatus, gstTreatment, itcEligibility, supplierId, q, location } = ctx.query;
-    const page = Math.max(1, parseInt(ctx.query.page || '1', 10));
-    const limit = Math.min(100, Math.max(10, parseInt(ctx.query.limit || '50', 10)));
+    // Non-numeric ?page= / ?limit= must not reach SQL as "LIMIT NaN" (500 error)
+    const pageRaw = parseInt(ctx.query.page || '1', 10);
+    const limitRaw = parseInt(ctx.query.limit || '7', 10);
+    const page = Math.max(1, Number.isFinite(pageRaw) ? pageRaw : 1);
+    const limit = Math.min(100, Math.max(1, Number.isFinite(limitRaw) ? limitRaw : 7));
     const offset = (page - 1) * limit;
 
     const where: string[] = ['tenant_id = ?'];
@@ -161,10 +164,18 @@ export function registerExpenses(r: Router) {
     const tenantId = ctx.user!.tenantId;
     const b = ctx.body ?? {};
     const scope = await resolveBranchScope(ctx);
-    let branchId = V.optStr(b.branchId ?? b.branch_id, 'branchId') || scope.branchId;
+    const rawBranch = V.optStr(b.branchId ?? b.branch_id, 'branchId') || scope.branchId;
+    let branchId: string | null = null;
+    if (rawBranch && rawBranch.toLowerCase() !== 'all') {
+      const br = await ctx.db.one<{ id: string }>(
+        'SELECT id FROM branches WHERE tenant_id = ? AND (id = ? OR UPPER(code) = UPPER(?)) AND (deleted_at IS NULL OR active = true) LIMIT 1',
+        [tenantId, rawBranch, rawBranch],
+      );
+      branchId = br?.id || null;
+    }
     if (!branchId) {
       const mainBr = await ctx.db.one<{ id: string }>(
-        "SELECT id FROM branches WHERE tenant_id = ? ORDER BY code = 'MAIN' DESC LIMIT 1",
+        "SELECT id FROM branches WHERE tenant_id = ? AND (deleted_at IS NULL OR active = true) ORDER BY (code = 'MAIN') DESC, created_at ASC LIMIT 1",
         [tenantId],
       );
       branchId = mainBr?.id || null;
@@ -289,20 +300,37 @@ export function registerExpenses(r: Router) {
     let savedExpense: any = null;
 
     await ctx.db.tx(async (q) => {
-      // Generate series number EXP-0001
-      await q.exec(
-        `INSERT INTO number_series (tenant_id, series, next_no) VALUES (?, 'EXP', 1)
-         ON CONFLICT (tenant_id, series) DO NOTHING`,
-        [tenantId],
-      );
+      // Generate series number EXP-0001 using tenant_id, branch_id, and series
       const seq = await q.one<{ next_no: number }>(
-        `UPDATE number_series SET next_no = next_no + 1
-         WHERE tenant_id = ? AND series = 'EXP'
-         RETURNING next_no - 1 AS next_no`,
-        [tenantId],
+        `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+         VALUES (?, ?, 'EXP', 2)
+         ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = number_series.next_no + 1
+         RETURNING (next_no - 1) AS next_no`,
+        [tenantId, branchId],
       );
-      const numStr = String(seq?.next_no || 1).padStart(4, '0');
-      const expenseNumber = `EXP-${numStr}`;
+      let assignedNo = Number(seq?.next_no || 1);
+      let expenseNumber = `EXP-${String(assignedNo).padStart(4, '0')}`;
+
+      // Check collision with any existing expense number within tenant
+      const existingExp = await q.one(
+        'SELECT id FROM expenses WHERE tenant_id = ? AND expense_number = ?',
+        [tenantId, expenseNumber],
+      );
+      if (existingExp) {
+        const maxExp = await q.one<{ max_no: number }>(
+          `SELECT COALESCE(MAX(NULLIF(regexp_replace(expense_number, '\\D', '', 'g'), '')::bigint), 0) AS max_no
+           FROM expenses WHERE tenant_id = ?`,
+          [tenantId],
+        );
+        assignedNo = Number(maxExp?.max_no || assignedNo) + 1;
+        expenseNumber = `EXP-${String(assignedNo).padStart(4, '0')}`;
+        await q.exec(
+          `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+           VALUES (?, ?, 'EXP', ?)
+           ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = GREATEST(number_series.next_no, ?)`,
+          [tenantId, branchId, assignedNo + 1, assignedNo + 1],
+        );
+      }
 
       savedExpense = await q.one(
         `INSERT INTO expenses (

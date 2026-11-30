@@ -233,8 +233,8 @@ export function registerSms(r: Router) {
     const tenantId = ctx.user!.tenantId;
     const scope = await resolveBranchScope(ctx);
 
-    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit || 20)));
-    const offset = Math.max(0, Number(ctx.query.offset || 0));
+    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit || 20) || 20));
+    const offset = Math.max(0, Number(ctx.query.offset || 0) || 0);
     const status = (ctx.query.status as string || '').trim().toLowerCase();
     const q = (ctx.query.q as string || '').trim().toLowerCase();
 

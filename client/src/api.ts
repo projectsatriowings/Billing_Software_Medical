@@ -360,6 +360,7 @@ export interface Shop {
   ownerEmail?: string | null;
   invoiceProfiles?: import('../../shared/types.ts').InvoiceProfiles;
   logoUrl?: string | null;
+  publicBaseUrl?: string | null;
 }
 
 export interface DemoBusiness {
@@ -965,6 +966,7 @@ export const fetchInventoryItems = (params: {
 
 export const fetchStockLedger = (params: {
   itemId?: string;
+  variantId?: string;
   kind?: string;
   from?: string;
   to?: string;
@@ -974,6 +976,7 @@ export const fetchStockLedger = (params: {
 } = {}, signal?: AbortSignal) => {
   const sp = new URLSearchParams();
   if (params.itemId) sp.set('itemId', params.itemId);
+  if (params.variantId) sp.set('variantId', params.variantId);
   if (params.kind && params.kind !== 'ALL') sp.set('kind', params.kind);
   if (params.from) sp.set('from', params.from);
   if (params.to) sp.set('to', params.to);
@@ -986,6 +989,7 @@ export const fetchStockLedger = (params: {
 
 export const adjustStock = (data: {
   itemId: string;
+  variantId?: string;
   adjustmentType: 'quantity' | 'physical_count';
   changeQtyMilli?: number;
   newQtyMilli?: number;
@@ -1189,12 +1193,21 @@ export const fetchShiftDetails = (id: string) =>
 
 export const recordCashMovement = (
   id: string,
-  data: { movementType: 'cash_in' | 'cash_out'; amountMinor: number; reason: string; notes?: string },
+  data: {
+    movementType: 'cash_in' | 'cash_out';
+    amountMinor: number;
+    reason: string;
+    notes?: string;
+    isExpense?: boolean;
+    expenseCategory?: string;
+    expenseDetail?: string;
+  },
 ) =>
   api<{
     ok: boolean;
     movement: import('../../shared/types.ts').CashMovement;
     summary?: import('../../shared/types.ts').ShiftSummary;
+    expense?: any;
   }>(`/api/shifts/${id}/cash-moves`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -1563,6 +1576,10 @@ export interface BulkImportRow {
   purchaseDate?: string | null;
   /** Whether this row is an identified restock of an existing product */
   isRestock?: boolean;
+  /** Whether this row is creating a new variant for an existing product */
+  isNewVariant?: boolean;
+  /** Row classification status ('NEW_PRODUCT' | 'NEW_VARIANT' | 'RESTOCK' etc.) */
+  status?: string;
   /** The existing product ID being restocked */
   matchedItemId?: string | null;
   /** Whether to update the existing product price details */
@@ -1598,6 +1615,7 @@ export const bulkImportItems = (
   branchId?: string | null,
   supplierId?: string | null,
   supplierInvoiceNumber?: string | null,
+  gstAmountRupees?: number,
 ) =>
   api<BulkImportResult>('/api/items/bulk-import', {
     method: 'POST',
@@ -1607,6 +1625,8 @@ export const bulkImportItems = (
       branchId: branchId || undefined,
       supplierId: supplierId || undefined,
       supplierInvoiceNumber: supplierInvoiceNumber || undefined,
+      gstAmountMinor: typeof gstAmountRupees === 'number' && !isNaN(gstAmountRupees) ? Math.round(gstAmountRupees * 100) : 0,
+      gstAmountRupees: typeof gstAmountRupees === 'number' && !isNaN(gstAmountRupees) ? gstAmountRupees : 0,
     }),
   });
 
@@ -2872,12 +2892,25 @@ export interface ClosedBusinessDate {
   invoicesCount: number;
   lateSalesCount: number;
   lateSalesTotalMinor: number;
+  cashSalesMinor?: number;
+  upiSalesMinor?: number;
+  cashExpensesMinor?: number;
+  expectedCashMinor?: number;
+  actualCashMinor?: number;
+  revisedSalesTotalMinor?: number;
 }
 
 export const getClosedBusinessDates = (branchId?: string) => {
   const q = new URLSearchParams();
   if (branchId) q.set('branchId', branchId);
   return api<{ closedDates: ClosedBusinessDate[] }>(`/api/day-closing/closed-dates?${q.toString()}`);
+};
+
+export const getClosedDateDetail = (bdate: string, branchId?: string) => {
+  const q = new URLSearchParams();
+  q.set('bdate', bdate);
+  if (branchId) q.set('branchId', branchId);
+  return api<{ detail: ClosedBusinessDate | null }>(`/api/day-closing/closed-date-detail?${q.toString()}`);
 };
 
 export const submitDayClosing = (data: {

@@ -27,6 +27,7 @@ import {
   type Category,
   type Item,
   type Party,
+  type ProductVariant,
 } from '../api';
 import {
   generateShortSku,
@@ -77,6 +78,38 @@ function findCategoryByLabel<T extends { id: string; name: string; parentName?: 
     if (leafOnly) return leafOnly;
   }
   return cats.find((c) => c.name.toLowerCase() === lower);
+}
+
+/**
+ * Parses an imported purchase date to YYYY-MM-DD. Accepts ISO (2026-11-28) and Indian day-first
+ * dates (28-11-2026, 28/11/2026, 28.11.26). Anything else (e.g. a stray stock number "3") → ''.
+ */
+function parseImportDate(raw: string): string {
+  const s = (raw || '').trim();
+  if (!s) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const valid = (y: number, m: number, d: number) => {
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d && y >= 1990 && y <= 2100;
+  };
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/);
+  if (m) {
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    return valid(y, mo, d) ? `${y}-${pad(mo)}-${pad(d)}` : '';
+  }
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);
+  if (m) {
+    const d = Number(m[1]);
+    const mo = Number(m[2]);
+    const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+    return valid(y, mo, d) ? `${y}-${pad(mo)}-${pad(d)}` : '';
+  }
+  // Textual dates such as "28 Nov 2026" / "Nov 28, 2026" (must contain a month name and a 4-digit year)
+  if (/[a-z]{3,}/i.test(s) && /\b\d{4}\b/.test(s)) {
+    const dt = new Date(s);
+    if (!isNaN(dt.getTime())) return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  }
+  return '';
 }
 
 /** Dropdown label that tells duplicate subcategory names apart ("Men's Wear → Shirts"). */
@@ -566,6 +599,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
   const [loadingSuppliers, setLoadingSuppliers] = useState(false);
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>('');
   const [supplierInvoiceNumber, setSupplierInvoiceNumber] = useState<string>('');
+  const [gstAmountRupees, setGstAmountRupees] = useState<string>('0.00');
   const [supplierSearchText, setSupplierSearchText] = useState('');
   const [isSupplierDropdownOpen, setIsSupplierDropdownOpen] = useState(false);
   const [supplierDropDirection, setSupplierDropDirection] = useState<'down' | 'up'>('down');
@@ -782,6 +816,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
   const [rawRows, setRawRows] = useState<Omit<GridRow, 'status' | 'errors'>[]>([]);
   const [filter, setFilter] = useState<RowFilter>('all');
   const [barcodeValidationActive, setBarcodeValidationActive] = useState(false);
+  const [priceValidationActive, setPriceValidationActive] = useState(false);
   const nextId = useRef(1);
 
   // Submission state
@@ -943,11 +978,75 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
     const pool = existingItems && existingItems.length > 0 ? existingItems : branchScopedItems;
     for (const it of pool) {
       if (it.name) {
-        m.set(it.name.trim().toLowerCase(), it);
+        const k = it.name.trim().toLowerCase();
+        const prev = m.get(k);
+        if (!prev) {
+          m.set(k, it);
+        } else {
+          // If multiple records share the same name, prefer the one with variants or higher stock
+          const prevVarCount = (prev.variants || []).length;
+          const newVarCount = (it.variants || []).length;
+          const prevStock = prev.currentStockMilli ?? (prev as any).current_stock_milli ?? 0;
+          const newStock = it.currentStockMilli ?? (it as any).current_stock_milli ?? 0;
+          if (newVarCount > prevVarCount || (newVarCount === prevVarCount && newStock > prevStock)) {
+            m.set(k, it);
+          }
+        }
       }
     }
     return m;
   }, [existingItems, branchScopedItems]);
+
+  const findMatchingVariant = useCallback(
+    (
+      fullItem: Item | MatchCandidate | null | undefined,
+      size?: string | null,
+      colour?: string | null
+    ): ProductVariant | null => {
+      if (!fullItem) return null;
+      const targetSize = (size || 'Free Size').trim().toLowerCase();
+      const targetColour = (colour || '').trim().toLowerCase();
+
+      const variants = (fullItem as any).variants || [];
+      if (variants.length > 0) {
+        if (targetColour) {
+          const matchBoth = variants.find((v: any) => {
+            const vSize = (v.size || 'Free Size').trim().toLowerCase();
+            const vColour = (v.colour || '').trim().toLowerCase();
+            return vSize === targetSize && vColour === targetColour;
+          });
+          if (matchBoth) return matchBoth;
+        }
+        const matchSize = variants.find((v: any) => {
+          const vSize = (v.size || 'Free Size').trim().toLowerCase();
+          return vSize === targetSize;
+        });
+        if (matchSize) return matchSize;
+        return null;
+      }
+
+      // Simple product (no variants array or empty)
+      const pSize = ((fullItem as any).size || 'Free Size').trim().toLowerCase();
+      const pColour = ((fullItem as any).colour || '').trim().toLowerCase();
+      if (pSize === targetSize && (!targetColour || !pColour || pColour === targetColour)) {
+        return {
+          id: fullItem.id,
+          productId: fullItem.id,
+          size: (fullItem as any).size || 'Free Size',
+          colour: (fullItem as any).colour || null,
+          sku: (fullItem as any).sku || null,
+          barcode: (fullItem as any).barcode || null,
+          costMinor: (fullItem as any).costMinor ?? (fullItem as any).cost_minor ?? 0,
+          priceMinor: (fullItem as any).priceMinor ?? (fullItem as any).price_minor ?? 0,
+          stockMilli: (fullItem as any).currentStockMilli ?? (fullItem as any).current_stock_milli ?? 0,
+          active: true,
+        } as ProductVariant;
+      }
+
+      return null;
+    },
+    []
+  );
 
   const existingVariantKeySet = useMemo(() => {
     const s = new Set<string>();
@@ -957,13 +1056,15 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       if (it.variants && it.variants.length > 0) {
         for (const v of it.variants) {
           const sKey = (v.size || 'Free Size').trim().toLowerCase();
+          const cKey = (v.colour || '').trim().toLowerCase();
           s.add(`${pKey}__${sKey}`);
-          s.add(`${pKey}__`);
+          if (cKey) s.add(`${pKey}__${sKey}__${cKey}`);
         }
       } else {
         const sKey = (it.size || 'Free Size').trim().toLowerCase();
+        const cKey = (it.colour || '').trim().toLowerCase();
         s.add(`${pKey}__${sKey}`);
-        s.add(`${pKey}__`);
+        if (cKey) s.add(`${pKey}__${sKey}__${cKey}`);
       }
     }
     return s;
@@ -1013,7 +1114,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       const priceTrim = r.sellingPrice.trim();
       const priceVal = parseImportNumeric(priceTrim);
       if (!priceTrim) {
-        errors.push({ field: 'sellingPrice', message: 'Selling price is required' });
+        if (priceValidationActive) {
+          errors.push({ field: 'sellingPrice', message: 'Selling price is required' });
+        }
       } else if (priceVal === null || priceVal < 0) {
         errors.push({ field: 'sellingPrice', message: 'Selling price must be a valid non-negative number' });
       }
@@ -1058,42 +1161,41 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       // Determine if row is acting as Restock or New Product/Variant
       const targetSize = (r.size || '').trim().toLowerCase();
       const targetColour = (r.colour || '').trim().toLowerCase();
+      const normSizeVal = targetSize || 'free size';
 
       const parentInDb = existingParentByName.get(normName) || (r.matchedItem ? existingParentByName.get(r.matchedItem.name.trim().toLowerCase()) : null);
       const isParentInDb = Boolean(parentInDb);
       const isParentIntroducedEarlier = seenParentProducts.has(normName) && seenParentProducts.get(normName) !== r.rowNum;
       const isParentKnown = isParentInDb || isParentIntroducedEarlier;
 
-      let isDbVariant = existingVariantKeySet.has(variantKey) || existingVariantKeySet.has(`${normName}__`);
-      if (!isDbVariant && parentInDb) {
-        const pVars = parentInDb.variants || [];
-        if (pVars.length > 0) {
-          if (targetColour) {
-            isDbVariant = pVars.some(
-              (v) => (v.size || '').trim().toLowerCase() === targetSize && (v.colour || '').trim().toLowerCase() === targetColour
-            );
-          }
-          if (!isDbVariant && targetSize) {
-            isDbVariant = pVars.some((v) => (v.size || '').trim().toLowerCase() === targetSize);
-          }
-          if (!isDbVariant && (!targetSize || targetSize === 'free size')) {
-            isDbVariant = pVars.length === 1;
-          }
-        } else {
-          isDbVariant = true; // Simple product
-        }
+      let isDbVariant = false;
+      let matchedDbVariant: ProductVariant | null = null;
+      if (parentInDb) {
+        matchedDbVariant = findMatchingVariant(parentInDb, r.size, r.colour);
+        isDbVariant = Boolean(matchedDbVariant);
+      }
+
+      const inCostNumEarly = parseImportNumeric(r.costPrice);
+      const inPriceNumEarly = parseImportNumeric(r.sellingPrice);
+      const inCostMinorEarly = inCostNumEarly !== null ? Math.round(inCostNumEarly * 100) : null;
+      const inPriceMinorEarly = inPriceNumEarly !== null ? Math.round(inPriceNumEarly * 100) : null;
+
+      let hasVariantPriceDiffEarly = false;
+      if (matchedDbVariant) {
+        const vCostMinor = matchedDbVariant.costMinor ?? (matchedDbVariant as any).cost_minor ?? 0;
+        const vPriceMinor = matchedDbVariant.priceMinor ?? (matchedDbVariant as any).price_minor ?? 0;
+        const costDiffers = inCostMinorEarly !== null && inCostMinorEarly !== vCostMinor;
+        const priceDiffers = inPriceMinorEarly !== null && inPriceMinorEarly !== vPriceMinor;
+        hasVariantPriceDiffEarly = costDiffers || priceDiffers;
       }
 
       let isRestockAction = false;
-      if (r.resolution === 'LINK' && r.matchedItem) {
+      if (r.isUserActionManual && r.resolution === 'LINK') {
         isRestockAction = true;
       } else if (r.isUserActionManual && r.resolution === 'NEW') {
         isRestockAction = false;
-      } else if (isDbVariant) {
+      } else if (isDbVariant && !hasVariantPriceDiffEarly) {
         isRestockAction = true;
-      } else if (r.matchedItem) {
-        const pComp = r.priceComparison || compareProductPrices(r.sellingPrice, r.costPrice, r.matchedItem);
-        isRestockAction = pComp?.recommendedAction === 'RESTOCK' || isDbVariant;
       }
 
       // Track parent introduced in this file
@@ -1162,21 +1264,44 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       }
 
       // ── Determine Row Classification ──────────────────────────────────────
+      const inCostNum = parseImportNumeric(r.costPrice);
+      const inPriceNum = parseImportNumeric(r.sellingPrice);
+      const inCostMinor = inCostNum !== null ? Math.round(inCostNum * 100) : null;
+      const inPriceMinor = inPriceNum !== null ? Math.round(inPriceNum * 100) : null;
+
+      let hasVariantPriceDiff = false;
+      if (matchedDbVariant) {
+        const vCostMinor = matchedDbVariant.costMinor ?? (matchedDbVariant as any).cost_minor ?? 0;
+        const vPriceMinor = matchedDbVariant.priceMinor ?? (matchedDbVariant as any).price_minor ?? 0;
+        const costDiffers = inCostMinor !== null && inCostMinor !== vCostMinor;
+        const priceDiffers = inPriceMinor !== null && inPriceMinor !== vPriceMinor;
+        hasVariantPriceDiff = costDiffers || priceDiffers;
+      }
+
       let status: RowStatus = 'NEW_PRODUCT';
       if (errors.some((e) => !e.isDuplicate)) {
         status = 'ERROR';
       } else if (isDuplicateInFile) {
         status = 'DUPLICATE';
-      } else if (isRestockAction || isDbVariant) {
-        status = 'RESTOCK';
       } else if (r.isUserActionManual && r.resolution === 'NEW') {
+        // User explicitly chose to create a new product / new price entry (or new variant)
         status = isParentKnown ? 'NEW_VARIANT' : 'NEW_PRODUCT';
-      } else if (r.candidates && r.candidates.length > 1) {
+      } else if (r.isUserActionManual && r.resolution === 'LINK') {
+        // User explicitly chose to restock
+        status = 'RESTOCK';
+      } else if (r.candidates && r.candidates.length > 1 && !r.resolution && !parentInDb) {
         status = 'AMBIGUOUS';
-      } else if (isParentKnown) {
+      } else if (!isParentKnown) {
+        status = 'NEW_PRODUCT';
+      } else if (!isDbVariant) {
+        // Different size or color than existing variants -> Must create a separate variant!
+        status = 'NEW_VARIANT';
+      } else if (hasVariantPriceDiff) {
+        // Selling price or cost price differs from the existing variant -> Must create a separate variant!
         status = 'NEW_VARIANT';
       } else {
-        status = 'NEW_PRODUCT';
+        // Size, cost price, and selling price all match existing variant -> Restock!
+        status = 'RESTOCK';
       }
 
       return {
@@ -1185,7 +1310,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
         errors,
       };
     });
-  }, [rawRows, existingSkusSet, existingBarcodesSet, activeCategories, barcodeValidationActive, existingParentByName, existingVariantKeySet]);
+  }, [rawRows, existingSkusSet, existingBarcodesSet, activeCategories, barcodeValidationActive, priceValidationActive, existingParentByName, existingVariantKeySet]);
 
   // Counts
   const newRows = useMemo(() => validatedRows.filter((r) => r.status === 'NEW_PRODUCT'), [validatedRows]);
@@ -1357,16 +1482,12 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       const unitRaw = isCompactFormat ? 'pcs' : getVal(parts, iUnit, 11);
       const rawSupplier = isCompactFormat ? '' : getVal(parts, iSupplier, 12);
       const rawStock = iStock >= 0 ? getVal(parts, iStock, -1) : (isSixColFormat ? getVal(parts, -1, 4) : (isFiveColFormat || isFourColFormat ? getVal(parts, -1, 3) : getVal(parts, -1, 13)));
-      const rawPurchaseDate = iPurchaseDate >= 0 ? getVal(parts, iPurchaseDate, -1) : (isSixColFormat ? getVal(parts, -1, 5) : (isFiveColFormat ? getVal(parts, -1, 4) : ''));
-      let parsedPurchaseDate = '';
-      if (rawPurchaseDate) {
-        const pd = new Date(rawPurchaseDate);
-        if (!isNaN(pd.getTime())) {
-          parsedPurchaseDate = pd.toISOString().split('T')[0];
-        } else {
-          parsedPurchaseDate = rawPurchaseDate;
-        }
-      }
+      // Positional purchase date only for header-less files: with a header (e.g. the supplier-invoice
+      // handoff "Product Name | HSN | Size | Cost | Stock") column 5 is Stock, not a date.
+      const rawPurchaseDate = iPurchaseDate >= 0
+        ? getVal(parts, iPurchaseDate, -1)
+        : (!headers && isSixColFormat ? getVal(parts, -1, 5) : (!headers && isFiveColFormat ? getVal(parts, -1, 4) : ''));
+      const parsedPurchaseDate = parseImportDate(rawPurchaseDate);
       const hsn = getVal(parts, iHsn, -1);
       const gst = getVal(parts, iGst, -1);
       const incl = getVal(parts, iInclusive, -1);
@@ -1377,8 +1498,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       const cost = numC !== null ? String(numC) : (rawCost || '0');
 
       const numP = parseImportNumeric(rawPrice);
-      // Selling price must be empty initially when not explicitly provided in the uploaded file
-      const price = numP !== null ? String(numP) : (rawPrice ? rawPrice : '');
+      // Selling price: let it be mutable so Restocks can fetch previous selling price if empty
+      let price = numP !== null ? String(numP) : (rawPrice ? rawPrice : '');
 
       const numS = parseImportNumeric(rawStock);
       const stock = numS !== null ? String(numS) : rawStock;
@@ -1420,11 +1541,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       const unit = unitMatch ? unitMatch.code : (unitRaw || 'pcs');
       const taxInclusive = false;
 
-      // Classify against existing catalog (passing selling and cost prices for comparison)
+      // Classify against existing catalog
       const matchResult = matchProductToCatalog(name, unit, catalogCandidates, {
         barcode: barcodeRaw,
-        sellingPrice: price,
-        costPrice: cost,
       });
 
       let finalSku = '';
@@ -1441,7 +1560,6 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
 
       if (matchResult.classification === 'RESTOCK' && matchResult.matchedItem) {
         matchedItem = matchResult.matchedItem;
-        priceComparison = matchResult.priceComparison || compareProductPrices(price, cost, matchedItem);
         category = (matchedItem.category || '').trim();
         const foundActive = findCategoryByLabel(activeCategories, category);
         if (foundActive) {
@@ -1457,34 +1575,77 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
           }
         }
 
-        // Matched existing catalog item: link to existing product and variant
-        resolution = 'LINK';
-        finalSku = matchedItem.sku || generateUniqueSku(name, existingSkusSet, seenImportSkus);
+        // Check if incoming size/colour matches an existing variant
+        const fullItem = existingParentByName.get(name.trim().toLowerCase()) || (branchScopedItems || []).find((it) => it.id === matchedItem!.id) || (existingItems || []).find((it) => it.id === matchedItem!.id) || matchedItem;
+        const matchedVariant = findMatchingVariant(fullItem, rawSize, rawColour);
 
-        // Determine barcode and its true database type:
-        if (barcodeRaw) {
-          barcode = barcodeRaw;
-          const foundPb = matchedItem.barcodes?.find((b) => b.barcode.trim() === barcodeRaw.trim());
-          if (foundPb) {
-            barcodeType = foundPb.barcodeType;
-          } else if (matchedItem.barcode && matchedItem.barcode.trim() === barcodeRaw.trim()) {
-            barcodeType = matchedItem.barcodeType || 'INTERNAL';
-          } else {
+        let isVariantMatch = Boolean(matchedVariant);
+        let hasPriceChanged = false;
+
+        if (matchedVariant) {
+          const vCostMinor = matchedVariant.costMinor ?? (matchedVariant as any).cost_minor ?? 0;
+          const vPriceMinor = matchedVariant.priceMinor ?? (matchedVariant as any).price_minor ?? 0;
+          const inCostNum = parseImportNumeric(cost);
+          const inPriceNum = parseImportNumeric(price);
+          const inCostMinor = inCostNum !== null ? Math.round(inCostNum * 100) : null;
+          const inPriceMinor = inPriceNum !== null ? Math.round(inPriceNum * 100) : null;
+          const costDiffers = inCostMinor !== null && inCostMinor !== vCostMinor;
+          const priceDiffers = inPriceMinor !== null && inPriceMinor !== vPriceMinor;
+          hasPriceChanged = costDiffers || priceDiffers;
+        }
+
+        if (!matchedVariant || hasPriceChanged) {
+          // Different size or price: MUST create a separate variant!
+          resolution = 'NEW';
+          finalSku = generateUniqueSku(name, existingSkusSet, seenImportSkus);
+          if (barcodeRaw) {
+            barcode = barcodeRaw;
             barcodeType = 'MANUFACTURER';
+          } else {
+            try {
+              barcode = generateUniqueInternalBarcode(existingBarcodesSet, seenImportBarcodes);
+              barcodeType = 'INTERNAL';
+              isBarcodeAutoGenerated = true;
+            } catch {
+              barcode = '';
+            }
           }
+          additionalBarcodes = [];
+          if (barcode) seenImportBarcodes.add(barcode);
         } else {
-          // No barcode in uploaded file: inherit matched product's primary barcode and stored type
-          barcode = matchedItem.barcode || '';
-          barcodeType = matchedItem.barcodeType || (barcode ? 'INTERNAL' : null);
-        }
+          // Same size variant exists AND prices match: Restock!
+          resolution = 'LINK';
+          finalSku = matchedVariant.sku || (fullItem as any).sku || matchedItem.sku || generateUniqueSku(name, existingSkusSet, seenImportSkus);
 
-        // Inherit any additional registered barcodes for this product
-        if (matchedItem.barcodes && matchedItem.barcodes.length > 0) {
-          additionalBarcodes = matchedItem.barcodes
-            .filter((b) => b.barcode && b.barcode.trim() !== barcode.trim())
-            .map((b) => ({ barcode: b.barcode.trim(), barcodeType: b.barcodeType }));
+          // If selling price was not explicitly in the uploaded file, fetch previous selling price:
+          const prevPriceMinor = matchedVariant.priceMinor ?? (fullItem as any)?.priceMinor ?? matchedItem.priceMinor ?? 0;
+          if ((!price || price === '0' || price.trim() === '') && prevPriceMinor > 0) {
+            price = String(Math.round(prevPriceMinor / 100 * 100) / 100);
+          }
+
+          // Determine barcode and its true database type:
+          if (barcodeRaw) {
+            barcode = barcodeRaw;
+            const foundPb = matchedItem.barcodes?.find((b) => b.barcode.trim() === barcodeRaw.trim());
+            if (foundPb) {
+              barcodeType = foundPb.barcodeType;
+            } else if (matchedVariant.barcode && matchedVariant.barcode.trim() === barcodeRaw.trim()) {
+              barcodeType = 'INTERNAL';
+            } else if (matchedItem.barcode && matchedItem.barcode.trim() === barcodeRaw.trim()) {
+              barcodeType = matchedItem.barcodeType || 'INTERNAL';
+            } else {
+              barcodeType = 'MANUFACTURER';
+            }
+          } else {
+            // No barcode in uploaded file: inherit matched variant barcode or product barcode
+            barcode = matchedVariant.barcode || (fullItem as any).barcode || matchedItem.barcode || '';
+            barcodeType = matchedVariant.barcode ? 'INTERNAL' : (matchedItem.barcodeType || (barcode ? 'INTERNAL' : null));
+          }
+
+          // Do NOT inherit other variants' barcodes as additional barcodes
+          additionalBarcodes = [];
+          if (barcode) seenImportBarcodes.add(barcode);
         }
-        if (barcode) seenImportBarcodes.add(barcode);
       } else {
         // New Product or Ambiguous: automatically generate unique SKU
         finalSku = generateUniqueSku(name, existingSkusSet, seenImportSkus);
@@ -1580,6 +1741,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
     setRawRows(parsed);
     setSelectedRowIds(new Set());
     setBarcodeValidationActive(false);
+    setPriceValidationActive(false);
+    setGstAmountRupees('0.00');
     setImportSource(sourceLabel);
     setParseError('');
     setFilter('all');
@@ -1614,7 +1777,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
           const wb = XLSX.read(new Uint8Array(buffer), { type: 'array', raw: false });
           const firstSheet = wb.SheetNames[0];
           const ws = wb.Sheets[firstSheet];
-          const lines = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1, defval: '', raw: false });
+          const lines = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1, defval: '', raw: false, dateNF: 'yyyy-mm-dd' });
           ingestSupplierData(lines, 'Uploaded Excel');
         } catch (err: any) {
           setParseError(`Failed to parse Excel file: ${err.message || 'Corrupted file'}`);
@@ -1703,6 +1866,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
     setRawRows(blanks);
     setSelectedRowIds(new Set());
     setBarcodeValidationActive(false);
+    setPriceValidationActive(false);
+    setGstAmountRupees('0.00');
     setImportSource('Manual entry');
     setFilter('all');
     setStep('review');
@@ -1744,29 +1909,62 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
             updated.barcodeError = undefined;
           }
         }
-        if (field === 'sellingPrice' || field === 'costPrice') {
+        if (field === 'sellingPrice' || field === 'costPrice' || field === 'size' || field === 'colour') {
           const newSp = field === 'sellingPrice' ? val : r.sellingPrice;
           const newCp = field === 'costPrice' ? val : r.costPrice;
-          if (r.matchedItem) {
-            const pComp = compareProductPrices(newSp, newCp, r.matchedItem);
-            updated.priceComparison = pComp;
+          const newSize = field === 'size' ? val : r.size;
+          const newColour = field === 'colour' ? val : r.colour;
+
+          const parent = existingParentByName.get(r.name.trim().toLowerCase()) || r.matchedItem;
+          if (parent) {
+            const matchedVar = findMatchingVariant(parent, newSize, newColour);
             if (!r.isUserActionManual) {
-              if (pComp?.recommendedAction === 'NEW_PRODUCT' && r.resolution !== 'NEW') {
-                updated.resolution = 'NEW';
-                updated.sku = generateUniqueShortSku(r.name, existingSkusSet, new Set());
-                updated.barcode = generateUniqueInternalBarcode(existingBarcodesSet, new Set());
-                updated.barcodeType = 'INTERNAL';
-                updated.isBarcodeAutoGenerated = true;
-                updated.additionalBarcodes = [];
-              } else if (pComp?.recommendedAction === 'RESTOCK' && r.resolution !== 'LINK') {
-                updated.resolution = 'LINK';
-                updated.sku = r.matchedItem.sku || r.sku;
-                updated.barcode = r.matchedItem.barcode || '';
-                updated.barcodeType = r.matchedItem.barcodeType || (updated.barcode ? 'INTERNAL' : null);
-                updated.isBarcodeAutoGenerated = false;
-                updated.additionalBarcodes = (r.matchedItem.barcodes || [])
-                  .filter((b) => b.barcode && b.barcode.trim() !== (updated.barcode || '').trim())
-                  .map((b) => ({ barcode: b.barcode.trim(), barcodeType: b.barcodeType }));
+              if (!matchedVar) {
+                // Size differs from all variants
+                if (r.resolution !== 'NEW') {
+                  updated.resolution = 'NEW';
+                  updated.sku = generateUniqueSku(r.name, existingSkusSet, new Set());
+                  try {
+                    updated.barcode = generateUniqueInternalBarcode(existingBarcodesSet, new Set());
+                    updated.barcodeType = 'INTERNAL';
+                    updated.isBarcodeAutoGenerated = true;
+                  } catch {}
+                  updated.additionalBarcodes = [];
+                }
+              } else {
+                const vCostMinor = matchedVar.costMinor ?? (matchedVar as any).cost_minor ?? 0;
+                const vPriceMinor = matchedVar.priceMinor ?? (matchedVar as any).price_minor ?? 0;
+                const inCostNum = parseImportNumeric(newCp);
+                const inPriceNum = parseImportNumeric(newSp);
+                const inCostMinor = inCostNum !== null ? Math.round(inCostNum * 100) : null;
+                const inPriceMinor = inPriceNum !== null ? Math.round(inPriceNum * 100) : null;
+                const costDiffers = inCostMinor !== null && inCostMinor !== vCostMinor;
+                const priceDiffers = inPriceMinor !== null && inPriceMinor !== vPriceMinor;
+
+                if (costDiffers || priceDiffers) {
+                  // Price differs
+                  if (r.resolution !== 'NEW') {
+                    updated.resolution = 'NEW';
+                    updated.sku = generateUniqueSku(r.name, existingSkusSet, new Set());
+                    try {
+                      updated.barcode = generateUniqueInternalBarcode(existingBarcodesSet, new Set());
+                      updated.barcodeType = 'INTERNAL';
+                      updated.isBarcodeAutoGenerated = true;
+                    } catch {}
+                    updated.additionalBarcodes = [];
+                  }
+                } else {
+                  // Size and prices match -> RESTOCK!
+                  updated.resolution = 'LINK';
+                  updated.sku = matchedVar.sku || (parent as any).sku || r.sku;
+                  updated.barcode = matchedVar.barcode || (parent as any).barcode || '';
+                  updated.barcodeType = matchedVar.barcode ? 'INTERNAL' : ((parent as any).barcodeType || 'INTERNAL');
+                  updated.isBarcodeAutoGenerated = false;
+                  updated.additionalBarcodes = [];
+                  if ((!newSp || newSp === '0' || newSp.trim() === '') && vPriceMinor > 0) {
+                    updated.sellingPrice = String(Math.round(vPriceMinor / 100 * 100) / 100);
+                  }
+                }
               }
             }
           }
@@ -1864,23 +2062,24 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
         const finalBcType = candidate.barcode
           ? (candidate.barcodeType || 'INTERNAL')
           : r.barcodeType;
-        const addBcs = (candidate.barcodes || [])
-          .filter((b) => b.barcode && b.barcode.trim() !== finalBc.trim())
-          .map((b) => ({ barcode: b.barcode.trim(), barcodeType: b.barcodeType }));
-
         const candReorder = candidate.reorderMilli != null
           ? String(Math.round(candidate.reorderMilli / 1000 * 100) / 100)
           : r.reorderLevel;
+
+        const candSellingPrice = (!r.sellingPrice || r.sellingPrice === '0' || r.sellingPrice.trim() === '') && candidate.priceMinor > 0
+          ? String(Math.round(candidate.priceMinor / 100 * 100) / 100)
+          : r.sellingPrice;
 
         return {
           ...r,
           resolution: 'LINK' as const,
           matchedItem: candidate,
+          sellingPrice: candSellingPrice,
           sku: candidate.sku || r.sku,
           barcode: finalBc,
           barcodeType: finalBcType,
           isBarcodeAutoGenerated: false,
-          additionalBarcodes: addBcs,
+          additionalBarcodes: [],
           category: candidateCat ? candidateCat.name : candidateCatName,
           categoryId: candidateCat ? candidateCat.id : r.categoryId,
           unit: candidate.unit || r.unit,
@@ -1943,23 +2142,26 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
     setRawRows((prev) =>
       prev.map((r) => {
         if (r._id !== rowId || !r.matchedItem) return r;
-        const matched = r.matchedItem;
-        const restoredSku = matched.sku || r.sku;
-        const restoredBarcode = matched.barcode || '';
-        const restoredBarcodeType = matched.barcodeType || (restoredBarcode ? 'INTERNAL' : null);
-        const restoredAdditional = (matched.barcodes || [])
-          .filter((b) => b.barcode && b.barcode.trim() !== restoredBarcode.trim())
-          .map((b) => ({ barcode: b.barcode.trim(), barcodeType: b.barcodeType }));
+        const parent = existingParentByName.get(r.name.trim().toLowerCase()) || r.matchedItem;
+        const matchedVar = findMatchingVariant(parent, r.size, r.colour);
+        const restoredSku = matchedVar?.sku || (parent as any).sku || r.matchedItem.sku || r.sku;
+        const restoredBarcode = matchedVar?.barcode || (parent as any).barcode || r.matchedItem.barcode || '';
+        const restoredBarcodeType = matchedVar?.barcode ? 'INTERNAL' : ((parent as any).barcodeType || r.matchedItem.barcodeType || (restoredBarcode ? 'INTERNAL' : null));
+        const prevPriceMinor = matchedVar?.priceMinor ?? (parent as any)?.priceMinor ?? r.matchedItem.priceMinor ?? 0;
+        const restoredSellingPrice = (!r.sellingPrice || r.sellingPrice === '0' || r.sellingPrice.trim() === '') && prevPriceMinor > 0
+          ? String(Math.round(prevPriceMinor / 100 * 100) / 100)
+          : r.sellingPrice;
 
         return {
           ...r,
           resolution: 'LINK' as const,
           isUserActionManual: true,
+          sellingPrice: restoredSellingPrice,
           sku: restoredSku,
           barcode: restoredBarcode,
           barcodeType: restoredBarcodeType,
           isBarcodeAutoGenerated: false,
-          additionalBarcodes: restoredAdditional,
+          additionalBarcodes: [],
           updatePrices: true,
         };
       })
@@ -1990,10 +2192,11 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
 
   const addEmptyRow = () => {
     const maxRowNum = rawRows.reduce((max, r) => Math.max(max, r.rowNum), 0);
+    const newId = nextId.current++;
     setRawRows((prev) => [
       ...prev,
       {
-        _id: nextId.current++,
+        _id: newId,
         rowNum: maxRowNum + 1,
         name: '',
         sku: '',
@@ -2025,6 +2228,13 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
         updatePrices: globalUpdatePrices,
       },
     ]);
+    setTimeout(() => {
+      const el = document.getElementById(`bulk-row-name-${newId}`) as HTMLInputElement | null;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    }, 60);
   };
 
   const handleApplySelectedReorder = () => {
@@ -2302,13 +2512,25 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       setApiError(`${pendingBarcodes.length} new product(s) have pending barcodes. Please return to Review to generate or scan barcodes.`);
       return;
     }
+    const pendingPrices = eligibleRows.filter((r) => {
+      const priceTrim = (r.sellingPrice || '').trim();
+      const priceVal = parseImportNumeric(priceTrim);
+      return !priceTrim || priceVal === null || priceVal < 0;
+    });
+    if (pendingPrices.length > 0) {
+      setPriceValidationActive(true);
+      setStep('review');
+      setApiError(`${pendingPrices.length} product(s) are missing a valid Selling Price. Please fill in Selling Price before importing.`);
+      return;
+    }
     setIsSubmitting(true);
     setApiError('');
 
     try {
       const payloadRows: BulkImportRow[] = eligibleRows.map((r) => {
         const parentMatch = r.matchedItem || existingParentByName.get(r.name.trim().toLowerCase());
-        const isRestock = r.status === 'RESTOCK' || (r.resolution === 'LINK' && Boolean(parentMatch));
+        const isRestock = r.status === 'RESTOCK';
+        const isNewVariant = r.status === 'NEW_VARIANT';
         const parsedPrice = parseImportNumeric(r.sellingPrice);
         const price = parsedPrice !== null ? Math.round(parsedPrice * 100) : 0;
 
@@ -2385,12 +2607,16 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
           supplierId: r.supplierId?.trim() || null,
           supplier: r.supplierName?.trim() || null,
           isRestock,
-          matchedItemId: isRestock && parentMatch ? parentMatch.id : null,
-          updatePrices: r.updatePrices,
+          isNewVariant,
+          status: r.status,
+          parentProductId: parentMatch ? parentMatch.id : null,
+          matchedItemId: parentMatch ? parentMatch.id : null,
+          updatePrices: isRestock ? r.updatePrices : false,
         };
       });
 
-      const res = await bulkImportItems(payloadRows, importBatchId.current, activeBranchId, selectedSupplierId, supplierInvoiceNumber);
+      const gstVal = parseFloat(gstAmountRupees);
+      const res = await bulkImportItems(payloadRows, importBatchId.current, activeBranchId, selectedSupplierId, supplierInvoiceNumber, !isNaN(gstVal) && gstVal >= 0 ? gstVal : 0);
       setImportResult(res);
       setStep('results');
     } catch (err: any) {
@@ -2434,6 +2660,14 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
     return eligibleRows.reduce((sum, r) => sum + (parseImportNumeric(r.openingStock) || 0), 0);
   }, [eligibleRows]);
 
+  const purchaseTaxableTotal = useMemo(() => {
+    return eligibleRows.reduce((sum, r) => {
+      const cost = parseImportNumeric(r.costPrice) || 0;
+      const qty = parseImportNumeric(r.openingStock) || 0;
+      return sum + (cost * qty);
+    }, 0);
+  }, [eligibleRows]);
+
   // ── Confirm Step Linking & Restock Calculations ───────────────────────────
   const totalInputRows = rawRows.length;
   const newProductsCount = newRows.length;
@@ -2448,28 +2682,11 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       const normName = r.name.trim().toLowerCase();
       const parent = existingParentByName.get(normName) || (r.matchedItem ? existingParentByName.get(r.matchedItem.name.trim().toLowerCase()) : null) || r.matchedItem;
 
-      const targetSize = (r.size || '').trim().toLowerCase();
-      const targetColour = (r.colour || '').trim().toLowerCase();
-      let matchedVar: any = null;
-
-      if (parent && 'variants' in parent && Array.isArray((parent as any).variants) && (parent as any).variants.length > 0) {
-        const vars = (parent as any).variants;
-        if (targetColour) {
-          matchedVar = vars.find(
-            (v: any) => (v.size || '').trim().toLowerCase() === targetSize && (v.colour || '').trim().toLowerCase() === targetColour
-          );
-        }
-        if (!matchedVar && targetSize) {
-          matchedVar = vars.find((v: any) => (v.size || '').trim().toLowerCase() === targetSize);
-        }
-        if (!matchedVar && (!targetSize || targetSize === 'free size')) {
-          if (vars.length === 1) matchedVar = vars[0];
-        }
-      }
+      const matchedVar = findMatchingVariant(parent, r.size, r.colour);
 
       let existingStock = 0;
       if (matchedVar) {
-        const stMilli = matchedVar.stockMilli ?? matchedVar.stock_milli;
+        const stMilli = matchedVar.stockMilli ?? (matchedVar as any).stock_milli;
         if (typeof stMilli === 'number') {
           existingStock = Math.round((stMilli / 1000) * 100) / 100;
         }
@@ -2497,7 +2714,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
         importAction: 'Restock Existing Variant',
       };
     });
-  }, [restockRows, existingParentByName]);
+  }, [restockRows, existingParentByName, findMatchingVariant]);
 
   // New products and variants lists for separate summary
   const newProductsList = useMemo(() => {
@@ -3659,49 +3876,167 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     {/* ── Supplier Invoice Number for Reconciliation ── */}
                     <div
                       id="bulk-supplier-inv-container"
+                      className="bulk-toolbar-pill"
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.45rem',
-                        background: '#f8fafc',
-                        padding: '0.22rem 0.55rem',
+                        background: supplierInvoiceNumber.trim() ? '#f0f9ff' : '#f8fafc',
+                        padding: '0.3rem 0.65rem',
+                        minHeight: '32px',
                         borderRadius: '8px',
                         border: supplierInvoiceNumber.trim() ? '1.5px solid #0284c7' : '1.5px solid #cbd5e1',
+                        boxShadow: supplierInvoiceNumber.trim() ? '0 1px 2px rgba(2, 132, 199, 0.1)' : 'none',
+                        transition: 'all 0.15s ease',
+                        boxSizing: 'border-box',
                       }}
                     >
-                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: supplierInvoiceNumber.trim() ? '#0369a1' : '#475569', whiteSpace: 'nowrap' }}>
                         Supplier Inv #:
                       </span>
                       <input
+                        id="bulk-supplier-inv-input"
+                        className="bulk-pill-input"
                         type="text"
                         placeholder="e.g. INV-2026-105"
                         value={supplierInvoiceNumber}
                         onChange={(e) => setSupplierInvoiceNumber(e.target.value.toUpperCase())}
                         style={{
-                          width: '140px',
-                          border: 'none',
+                          width: '130px',
+                          border: 0,
+                          borderStyle: 'none',
+                          outline: 'none',
                           background: 'transparent',
+                          backgroundColor: 'transparent',
+                          boxShadow: 'none',
+                          WebkitAppearance: 'none',
+                          MozAppearance: 'none',
+                          appearance: 'none',
+                          padding: '0 2px',
+                          margin: 0,
                           fontSize: '0.8rem',
                           fontWeight: 700,
-                          fontFamily: 'monospace',
+                          fontFamily: "'JetBrains Mono', monospace",
                           color: '#0f172a',
-                          outline: 'none',
+                          lineHeight: '1.2',
                         }}
                         title="Enter supplier invoice number to automatically reconcile previously billed temporary products"
                       />
+                      {supplierInvoiceNumber.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => setSupplierInvoiceNumber('')}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#0284c7',
+                            cursor: 'pointer',
+                            padding: '0 2px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            fontSize: '0.72rem',
+                            lineHeight: 1,
+                            opacity: 0.75,
+                          }}
+                          title="Clear supplier invoice number"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+
+                    {/* ── GST Amount (₹) for Supplier Purchase Invoice ── */}
+                    <div
+                      id="bulk-gst-amount-container"
+                      className="bulk-toolbar-pill"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        background: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '#f0f9ff' : '#f8fafc',
+                        padding: '0.3rem 0.65rem',
+                        minHeight: '32px',
+                        borderRadius: '8px',
+                        border: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '1.5px solid #0284c7' : '1.5px solid #cbd5e1',
+                        boxShadow: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '0 1px 2px rgba(2, 132, 199, 0.1)' : 'none',
+                        transition: 'all 0.15s ease',
+                        boxSizing: 'border-box',
+                      }}
+                    >
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '#0369a1' : '#475569', whiteSpace: 'nowrap' }}>
+                        GST Amount (₹):
+                      </span>
+                      <input
+                        id="bulk-gst-amount-input"
+                        className="bulk-pill-input"
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        value={gstAmountRupees}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setGstAmountRupees(val);
+                          }
+                        }}
+                        style={{
+                          width: '85px',
+                          border: 0,
+                          borderStyle: 'none',
+                          outline: 'none',
+                          background: 'transparent',
+                          backgroundColor: 'transparent',
+                          boxShadow: 'none',
+                          WebkitAppearance: 'none',
+                          MozAppearance: 'textfield',
+                          appearance: 'none',
+                          padding: '0 2px',
+                          margin: 0,
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          fontFamily: "'JetBrains Mono', monospace",
+                          color: '#0f172a',
+                          lineHeight: '1.2',
+                        }}
+                        title="Enter GST amount mentioned in the supplier invoice"
+                      />
+                      {gstAmountRupees && parseFloat(gstAmountRupees) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setGstAmountRupees('0.00')}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#0284c7',
+                            cursor: 'pointer',
+                            padding: '0 2px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            fontSize: '0.72rem',
+                            lineHeight: 1,
+                            opacity: 0.75,
+                          }}
+                          title="Reset GST amount to 0.00"
+                        >
+                          ✕
+                        </button>
+                      )}
                     </div>
 
                     {/* ── Global Reorder Level Control ── */}
                     <div
                       id="bulk-global-reorder-container"
+                      className="bulk-toolbar-pill"
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.45rem',
                         background: '#f8fafc',
-                        padding: '0.22rem 0.55rem',
+                        padding: '0.3rem 0.65rem',
+                        minHeight: '32px',
                         borderRadius: '8px',
                         border: '1.5px solid #cbd5e1',
+                        boxSizing: 'border-box',
                       }}
                     >
                       <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap' }}>
@@ -4072,7 +4407,17 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         visibleRows.map((row, idx) => {
                           const recon = getRowReplacementReconciliation(row);
                           const incomingStock = parseImportNumeric(row.openingStock) || 0;
-                          const existingStock = row.matchedItem ? row.matchedItem.currentStockMilli / 1000 : 0;
+                          const isRowRestock = row.status === 'RESTOCK';
+
+                          let matchedVariantStock = 0;
+                          if (isRowRestock) {
+                            const parent = existingParentByName.get(row.name.trim().toLowerCase()) || (row.matchedItem ? (branchScopedItems || []).find((it) => it.id === row.matchedItem!.id) || (existingItems || []).find((it) => it.id === row.matchedItem!.id) || row.matchedItem : null);
+                            const foundVar = findMatchingVariant(parent, row.size, row.colour);
+                            const stMilli = foundVar?.stockMilli ?? (foundVar as any)?.stock_milli ?? (parent as any)?.currentStockMilli ?? (parent as any)?.current_stock_milli ?? row.matchedItem?.currentStockMilli ?? 0;
+                            matchedVariantStock = Math.round((stMilli / 1000) * 100) / 100;
+                          }
+
+                          const existingStock = isRowRestock ? matchedVariantStock : (row.matchedItem ? row.matchedItem.currentStockMilli / 1000 : 0);
                           const netIncomingStock = recon ? recon.remainingImportQty : incomingStock;
                           const finalStock = existingStock + netIncomingStock;
 
@@ -4190,6 +4535,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                 {/* PRODUCT NAME */}
                                 <td style={{ padding: '0.45rem 0.35rem' }}>
                                   <input
+                                    id={`bulk-row-name-${row._id}`}
                                     type="text"
                                     value={row.name}
                                     placeholder="Product name"
@@ -4353,30 +4699,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                         </span>
                                       )}
 
-                                      {row.additionalBarcodes && row.additionalBarcodes.map((ab, idx) => {
-                                        const isAbMbc = ab.barcodeType === 'MANUFACTURER';
-                                        return (
-                                          <span
-                                            key={idx}
-                                            style={{
-                                              fontSize: '0.65rem',
-                                              fontWeight: 800,
-                                              padding: '1px 5px',
-                                              borderRadius: '4px',
-                                              background: isAbMbc ? '#ccfbf1' : '#f3e8ff',
-                                              color: isAbMbc ? '#0f766e' : '#7e22ce',
-                                              border: isAbMbc ? '1px solid #99f6e4' : '1px solid #e9d5ff',
-                                              display: 'inline-flex',
-                                              alignItems: 'center',
-                                              gap: '2px',
-                                            }}
-                                            title={`Additional Barcode: ${ab.barcode} (${isAbMbc ? 'Manufacturer Barcode' : 'Internal Barcode'})`}
-                                          >
-                                            {isAbMbc ? <CameraIcon size={10} color="#0f766e" /> : <BarcodeIcon size={10} color="#7e22ce" />}
-                                            <span>+{isAbMbc ? 'MBC' : 'IBC'}</span>
-                                          </span>
-                                        );
-                                      })}
+
                                     </div>
 
                                     <input
@@ -4428,15 +4751,6 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                             <RefreshCwIcon size={12} color="var(--primary)" />
                                           </button>
                                         )}
-                                      </div>
-                                    )}
-                                    {row.additionalBarcodes && row.additionalBarcodes.length > 0 && (
-                                      <div style={{ fontSize: '0.64rem', color: '#64748b', lineHeight: 1.2 }}>
-                                        {row.additionalBarcodes.map((ab, idx) => (
-                                          <span key={idx} style={{ display: 'inline-block', marginRight: '4px' }}>
-                                            also: <code style={{ fontFamily: 'monospace', fontWeight: 600 }}>{ab.barcode}</code> ({ab.barcodeType === 'MANUFACTURER' ? 'MBC' : 'IBC'})
-                                          </span>
-                                        ))}
                                       </div>
                                     )}
                                     {row.barcodeError && (
@@ -4564,7 +4878,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
 
                                 {/* CURRENT STOCK */}
                                 <td style={{ padding: '0.45rem 0.5rem', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                                  {row.matchedItem ? `${existingStock} ${row.unit}` : '0 (New)'}
+                                  {isRowRestock ? `${existingStock} ${row.unit}` : '0 (New)'}
                                 </td>
 
                                 {/* FINAL STOCK */}
@@ -4628,8 +4942,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                   <td colSpan={showHsnColumn ? 20 : 19} style={{ padding: '0.2rem 0.6rem 0.55rem 2.8rem', fontSize: '0.78rem' }}>
                                     {/* Unified Matching & Restocking Decision Card for single-match products */}
                                     {row.matchedItem && (!row.candidates || row.candidates.length <= 1) && (() => {
-                                      const isNewChosen = row.resolution === 'NEW';
-                                      const isRestockChosen = row.resolution === 'LINK';
+                                      const isRestockChosen = row.resolution === 'LINK' || (row.status === 'RESTOCK' && row.resolution !== 'NEW');
+                                      const isNewChosen = !isRestockChosen;
 
                                       return (
                                         <div
@@ -5135,6 +5449,56 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     </div>
                     <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0284c7' }}>{totalInwardUnits}</div>
                     <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>Total Inward Units</div>
+                  </div>
+                </div>
+
+                {/* Purchase Financial Summary */}
+                <div
+                  id="bulk-purchase-financial-summary"
+                  style={{
+                    background: '#ffffff',
+                    border: '1.5px solid #e2e8f0',
+                    borderRadius: '12px',
+                    padding: '1rem 1.25rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '1rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#f5ecf0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <TruckIcon size={16} color="#653B4B" />
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#653B4B' }}>
+                        {selectedSupplier ? selectedSupplier.name : 'Stock Import / Purchase'}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                        {supplierInvoiceNumber ? `Supplier Invoice: ${supplierInvoiceNumber}` : 'Direct Stock Inward'}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
+                    <div>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Taxable Amount</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)', fontFamily: 'monospace' }}>
+                        ₹{purchaseTaxableTotal.toFixed(2)}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#653B4B', textTransform: 'uppercase' }}>GST Amount (ITC)</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#653B4B', fontFamily: 'monospace' }}>
+                        ₹{(parseFloat(gstAmountRupees) || 0).toFixed(2)}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#166534', textTransform: 'uppercase' }}>Total Purchase Amount</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#166534', fontFamily: 'monospace' }}>
+                        ₹{(purchaseTaxableTotal + (parseFloat(gstAmountRupees) || 0)).toFixed(2)}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -5746,7 +6110,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
               <>
                 <button
                   id="bulk-start-over-btn"
-                  onClick={() => { setStep('choose'); setRawRows([]); setBarcodeValidationActive(false); }}
+                  onClick={() => { setStep('choose'); setRawRows([]); setBarcodeValidationActive(false); setPriceValidationActive(false); setGstAmountRupees('0.00'); }}
                   className="btn btn-secondary"
                   style={{ padding: '0.55rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}
                 >
@@ -5819,9 +6183,16 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                   <button
                     id="bulk-review-import-btn"
                     onClick={() => {
+                      const hasMissingPrice = validatedRows.some(
+                        (r) => r.status !== 'DUPLICATE' && (!r.sellingPrice || !r.sellingPrice.trim() || parseImportNumeric(r.sellingPrice) === null || parseImportNumeric(r.sellingPrice)! < 0)
+                      );
                       const hasPendingBarcodes = validatedRows.some(
                         (r) => !r.matchedItem && r.status !== 'RESTOCK' && (!r.barcode || !r.barcode.trim())
                       );
+                      if (!priceValidationActive && hasMissingPrice) {
+                        setPriceValidationActive(true);
+                        return;
+                      }
                       if (hasPendingBarcodes) {
                         setBarcodeValidationActive(true);
                         return;
@@ -5925,7 +6296,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
             {step === 'results' && (
               <>
                 <button
-                  onClick={() => { setStep('choose'); setRawRows([]); setImportResult(null); setBarcodeValidationActive(false); }}
+                  onClick={() => { setStep('choose'); setRawRows([]); setImportResult(null); setBarcodeValidationActive(false); setPriceValidationActive(false); setGstAmountRupees('0.00'); }}
                   className="btn btn-secondary"
                   style={{ padding: '0.55rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600 }}
                 >

@@ -1,14 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import type { Invoice, Party, User, Shop } from '../../api.ts';
 import { downloadInvoicePdf, triggerBlobDownload } from '../../api.ts';
 import type { Branch } from '../../../../shared/types.ts';
+import { Pagination } from '../common/Pagination.tsx';
 import {
   ReceiptIcon,
   PrinterIcon,
   FileTextIcon,
   RotateCcwIcon,
-  EyeIcon,
-  Building2Icon,
   PhoneIcon,
   CalendarIcon,
   SearchIcon,
@@ -24,6 +23,7 @@ import {
   ShoppingCartIcon,
   FilterIcon,
   AlertTriangleIcon,
+  EyeIcon,
 } from '../inventory/InventoryIcons.tsx';
 
 export interface RecentBillsBentoViewProps {
@@ -42,13 +42,14 @@ export interface RecentBillsBentoViewProps {
   setInvoiceBranchFilter: (b: string) => void;
   handleGlobalBranchChange: (scope: string) => void;
   formatRupees: (minor: number) => string;
-  openInvoiceDetail: (id: string) => void;
+  openInvoiceDetail?: (id: string) => void;
   openReturnModal: (id: string) => void;
   handleOpenVoidModal: (params: { id: string; number: string; totalCreditMinor: number; advanceAmountMinor: number }) => void;
   openCollectPayment: (party: Party, invoiceId?: string) => void;
   openWhatsAppResend?: (inv: Invoice) => void;
   handleOpenCreditNoteWhatsApp?: (params: any) => void;
   onNavigateToPos: () => void;
+  openPrintModal?: (id: string) => void;
 }
 
 export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
@@ -74,11 +75,30 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
   openWhatsAppResend,
   handleOpenCreditNoteWhatsApp,
   onNavigateToPos,
+  openPrintModal,
 }) => {
   const isCashier = user?.role === 'cashier';
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | 'cash' | 'upi' | 'card'>('all');
+  const [localPrintModalInvoiceId, setLocalPrintModalInvoiceId] = useState<string | null>(null);
+
+  // Pagination state (default limit 7)
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(7);
+
+  // Reset to page 1 whenever any filter or search changes
+  useEffect(() => {
+    setPage(1);
+  }, [invoiceFilterDate, paymentFilter, searchQuery]);
+
+  const handleViewBill = (invId: string) => {
+    if (openPrintModal) {
+      openPrintModal(invId);
+    } else {
+      setLocalPrintModalInvoiceId(invId);
+    }
+  };
 
   // Dates for quick filter chips
   const todayStr = useMemo(() => {
@@ -100,35 +120,14 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
 
   // Filter invoices
   const filteredInvoices = useMemo(() => {
-    const targetBranchCode = (currentBranchCode || 'MAIN').toUpperCase();
-    const targetBranchId = activeBranch?.id || user?.branchId || '';
-
     return invoices.filter((inv) => {
-      // 1. Branch Scope
-      if (isCashier) {
-        const invBranchCode = ((inv as any).location || '').toUpperCase();
-        const invBranchId = inv.branchId || '';
-        const matchCashier =
-          (invBranchId && invBranchId === targetBranchId) ||
-          (invBranchCode && invBranchCode === targetBranchCode) ||
-          (!invBranchId && !invBranchCode);
-        if (!matchCashier) return false;
-      } else {
-        if (invoiceBranchFilter && invoiceBranchFilter !== 'all') {
-          const matchAdmin =
-            inv.branchId === invoiceBranchFilter ||
-            (inv as any).location === invoiceBranchFilter;
-          if (!matchAdmin) return false;
-        }
-      }
-
-      // 2. Date Filter
+      // 1. Date Filter
       if (invoiceFilterDate) {
         const invDate = inv.bdate || (inv.createdAt ? inv.createdAt.split('T')[0] : '');
         if (invDate !== invoiceFilterDate) return false;
       }
 
-      // 3. Payment Method Filter
+      // 2. Payment Method Filter
       if (paymentFilter !== 'all') {
         const hasMethod = inv.payments?.some((p: any) =>
           (p.method || '').toLowerCase().includes(paymentFilter.toLowerCase())
@@ -136,7 +135,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
         if (!hasMethod) return false;
       }
 
-      // 4. Search Query (Number, Customer Name, Phone)
+      // 3. Search Query (Number, Customer Name, Phone)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const numMatch = (inv.number || '').toLowerCase().includes(q);
@@ -149,15 +148,18 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
     });
   }, [
     invoices,
-    isCashier,
-    currentBranchCode,
-    activeBranch,
-    user,
-    invoiceBranchFilter,
     invoiceFilterDate,
     paymentFilter,
     searchQuery,
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredInvoices.length / pageSize));
+  const safeCurrentPage = Math.min(Math.max(1, page), totalPages);
+
+  const paginatedInvoices = useMemo(() => {
+    const start = (safeCurrentPage - 1) * pageSize;
+    return filteredInvoices.slice(start, start + pageSize);
+  }, [filteredInvoices, safeCurrentPage, pageSize]);
 
   // Compute Bento KPI Metrics
   const metrics = useMemo(() => {
@@ -201,207 +203,47 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
 
   // Helper to render actions cleanly for both desktop table and mobile cards
   const renderActions = (inv: Invoice, isMobileCard = false) => {
+    const isWholesale = inv.invoiceType === 'wholesale' || (inv as any).invoice_type === 'wholesale';
+    const isCreditNote = inv.kind === 'credit_note';
+
+    const thermalPrintUrl = isCreditNote
+      ? `/api/credit-notes/${inv.id}/print?paper=thermal80&autoprint=true`
+      : isWholesale
+        ? `/api/invoices/${inv.id}/print?paper=wholesale_a4&autoprint=true`
+        : `/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`;
+
     return (
       <div className={`bento-act-group ${isMobileCard ? 'm-card-actions' : ''}`}>
-        {/* 1. View / Items */}
-        {inv.kind === 'credit_note' ? (
-          <>
-            <button
-              type="button"
-              className="bento-act-btn view"
-              onClick={() => openInvoiceDetail(inv.id)}
-              title="View credit note lines"
-            >
-              <EyeIcon size={13} />
-              <span>View</span>
-            </button>
-            <a
-              href={`/api/credit-notes/${inv.id}/print?paper=thermal80&autoprint=true`}
-              target="_blank"
-              rel="noreferrer"
-              className="bento-act-btn thermal"
-              title="Print 80mm thermal receipt"
-            >
-              <PrinterIcon size={13} />
-              <span>Thermal</span>
-            </a>
-            <a
-              href={`/api/credit-notes/${inv.id}/print?paper=a4`}
-              target="_blank"
-              rel="noreferrer"
-              className="bento-act-btn a4"
-              title="Print official A4 GST credit note"
-            >
-              <FileTextIcon size={13} />
-              <span>A4 GST</span>
-            </a>
-          </>
-        ) : (inv.invoiceType === 'wholesale' || (inv as any).invoice_type === 'wholesale') ? (
-          <>
-            <a
-              href={`/api/invoices/${inv.id}/print?paper=wholesale_a4&autoprint=true`}
-              target="_blank"
-              rel="noreferrer"
-              className="bento-act-btn a4"
-              title="Print Wholesale A4 Tax Invoice"
-            >
-              <PrinterIcon size={13} />
-              <span>A4 Print</span>
-            </a>
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  const blob = await downloadInvoicePdf(inv.id, 'wholesale_a4');
-                  triggerBlobDownload(blob, `Wholesale_Invoice_${inv.number}.pdf`);
-                } catch (err: any) {
-                  alert(err.message || 'Failed to download wholesale invoice PDF');
-                }
-              }}
-              className="bento-act-btn view"
-              title="Download Wholesale A4 Tax Invoice PDF"
-            >
-              <FileTextIcon size={13} />
-              <span>PDF</span>
-            </button>
-            <button
-              type="button"
-              className="bento-act-btn view"
-              onClick={() => openInvoiceDetail(inv.id)}
-              title="View invoice lines & items"
-            >
-              <EyeIcon size={13} />
-              <span>Items</span>
-            </button>
-          </>
-        ) : (
-          <>
-            <a
-              href={`/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`}
-              target="_blank"
-              rel="noreferrer"
-              className="bento-act-btn thermal"
-              title="Print original 80mm thermal receipt"
-            >
-              <PrinterIcon size={13} />
-              <span>Thermal</span>
-            </a>
-            <a
-              href={`/api/invoices/${inv.id}/print?paper=thermal80`}
-              target="_blank"
-              rel="noreferrer"
-              className="bento-act-btn view"
-              title="Preview thermal receipt"
-            >
-              <FileTextIcon size={13} />
-              <span>Receipt</span>
-            </a>
-            <button
-              type="button"
-              className="bento-act-btn view"
-              onClick={() => openInvoiceDetail(inv.id)}
-              title="View bill lines & items"
-            >
-              <EyeIcon size={13} />
-              <span>Items</span>
-            </button>
-          </>
-        )}
+        {/* Bill View (POS thermal receipt preview) */}
+        <button
+          type="button"
+          onClick={() => handleViewBill(inv.id)}
+          className="bento-act-btn view"
+          title="View POS bill preview"
+        >
+          <EyeIcon size={13} />
+          <span>Bill View</span>
+        </button>
 
-        {/* 4. Return / Credit Note */}
-        {inv.kind !== 'credit_note' && inv.status !== 'cancelled' && (
-          <button
-            type="button"
-            className="bento-act-btn return"
-            disabled={Boolean(inv.fullyReturned)}
-            onClick={() => openReturnModal(inv.id)}
-            title={inv.fullyReturned ? 'Fully returned' : 'Issue sales return or credit note'}
-          >
-            <RotateCcwIcon size={13} />
-            <span>Return / CN</span>
-          </button>
-        )}
-
-        {/* 6. Void (Owner / Manager on Credit Note) */}
-        {inv.kind === 'credit_note' && inv.status !== 'voided' && (user?.role === 'owner' || user?.role === 'manager') && (
-          <button
-            type="button"
-            className="bento-act-btn void"
-            onClick={() =>
-              handleOpenVoidModal({
-                id: inv.id,
-                number: inv.number,
-                totalCreditMinor: inv.totalMinor,
-                advanceAmountMinor: 0,
-              })
-            }
-            title="Void this credit note (Manager only)"
-          >
-            <XCircleIcon size={13} />
-            <span>Void</span>
-          </button>
-        )}
-
-        {/* 7. Collect Payment (if unpaid balance due) */}
-        {inv.balanceMinor > 0 && inv.status === 'posted' && inv.partyId && (
-          <button
-            type="button"
-            className="bento-act-btn collect"
-            onClick={() => {
-              const cust = parties.find((p) => p.id === inv.partyId) || {
-                id: inv.partyId!,
-                name: inv.customerName || 'Customer',
-                phone: inv.customerPhone,
-                type: 'customer',
-                creditLimitMinor: 0,
-              };
-              openCollectPayment(cust, inv.id);
-            }}
-            title="Collect balance payment towards this bill"
-          >
-            <WalletIcon size={13} />
-            <span>Collect</span>
-          </button>
-        )}
+        {/* Print (Thermal bill) */}
+        <a
+          href={thermalPrintUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="bento-act-btn thermal"
+          title={isWholesale ? 'Print wholesale invoice' : 'Print 80mm thermal bill'}
+        >
+          <PrinterIcon size={13} />
+          <span>Print</span>
+        </a>
       </div>
     );
   };
 
   return (
     <div className={`invoices-bento-root ${isCashier ? 'theme-cashier' : ''}`}>
-      {/* 1. Bento Top Context Strip */}
-      <div className="invoices-context-strip">
-        <div className="invoices-context-left">
-          <div className="invoices-branch-pill">
-            <Building2Icon size={14} className="invoices-branch-icon" />
-            <span className="invoices-branch-label">Branch:</span>
-            <span className="invoices-branch-name">{currentBranchName}</span>
-            <span className="invoices-branch-code">({currentBranchCode})</span>
-          </div>
-
-          <div className="invoices-status-pill">
-            <span className="invoices-live-dot" />
-            <span>
-              {isCashier ? 'Cashier Register Terminal' : 'Branch Sales Ledger'}
-            </span>
-          </div>
-        </div>
-
-        <div className="invoices-context-right" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button
-            type="button"
-            className="invoices-quick-pos-btn"
-            onClick={onNavigateToPos}
-            title="Switch back to POS Billing Counter (F1)"
-          >
-            <ShoppingCartIcon size={14} />
-            <span>POS Counter</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Top Bento KPI Summary Cards */}
-      <div className="invoices-kpi-grid">
+      {/* Top Bento KPI Summary Cards */}
+      <div className="invoices-kpi-grid" style={{ marginTop: '1.25rem' }}>
         {/* KPI 1: Total Bills */}
         <div className="invoices-kpi-card">
           <div className="invoices-kpi-top">
@@ -574,31 +416,6 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
             </button>
           </div>
         </div>
-
-        {/* Admin Multi-Branch Filter (Only for Super Admin / Store Manager) */}
-        {!isCashier && branches.length > 0 && (
-          <div className="invoices-controls-right">
-            <div className="invoices-admin-branch-select-wrap">
-              <Building2Icon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#475569' }}>Branch:</span>
-              <select
-                className="invoices-branch-dropdown"
-                value={invoiceBranchFilter}
-                onChange={(e) => {
-                  setInvoiceBranchFilter(e.target.value);
-                  handleGlobalBranchChange(e.target.value);
-                }}
-              >
-                <option value="all">All Branches</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name} ({b.code})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* 4. Bento Invoices Table Card */}
@@ -646,6 +463,15 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                 <span>Table</span>
               </button>
             </div>
+            <button
+              type="button"
+              className="invoices-quick-pos-btn"
+              onClick={onNavigateToPos}
+              title="Switch back to POS Billing Counter (F1)"
+            >
+              <ShoppingCartIcon size={14} />
+              <span>POS Counter</span>
+            </button>
           </div>
         </div>
 
@@ -674,26 +500,16 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
           <>
             {/* 4A. Mobile Responsive Cards View */}
             <div className={`invoices-mobile-cards-wrap ${viewMode === 'cards' ? 'active' : ''}`}>
-              {filteredInvoices.map((inv) => {
-                const branchCode =
-                  branches.find((b) => b.id === inv.branchId || b.code === (inv as any).location)?.code ||
-                  currentBranchCode ||
-                  'MAIN';
-
+              {paginatedInvoices.map((inv) => {
                 return (
                   <div key={inv.id} className="invoices-m-card">
-                    {/* Top Row: Bill Number + Status Tags + Branch + Date & Time */}
+                    {/* Top Row: Bill Number + Status Tags + Date & Time */}
                     <div className="invoices-m-top">
                       <div className="invoices-m-top-left">
-                        <button
-                          type="button"
-                          className="bento-bill-btn"
-                          onClick={() => openInvoiceDetail(inv.id)}
-                          title="Click to view bill items, tax details and credit notes"
-                        >
+                        <span className="bento-bill-text">
                           <ReceiptIcon size={13} />
                           <span>{inv.number}</span>
-                        </button>
+                        </span>
                         {inv.kind === 'credit_note' && (
                           <span className="invoices-tag-credit-note">CN</span>
                         )}
@@ -716,17 +532,13 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                             LATE SALE
                           </span>
                         )}
-                        <span className="invoices-branch-tag">
-                          <Building2Icon size={11} style={{ color: 'var(--primary, #0F766E)' }} />
-                          <span>{branchCode}</span>
-                        </span>
                       </div>
 
                       <div className="invoices-m-datetime">
                         {inv.isLateSale ? (
                           <div style={{ textAlign: 'right' }}>
                             <span className="invoices-date-text" style={{ color: '#b45309', fontWeight: 700 }}>
-                               B-Date: {inv.bdate}
+                              B-Date: {inv.bdate}
                             </span>
                             <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
                               Entry: {new Date(inv.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
@@ -776,7 +588,6 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                       {inv.fullyReturned ? (
                         <span
                           className="invoices-return-status-pill full"
-                          onClick={() => openInvoiceDetail(inv.id)}
                           title="Fully returned"
                         >
                           <RotateCcwIcon size={10} />
@@ -785,7 +596,6 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                       ) : (inv.returnedMinor || 0) > 0 ? (
                         <span
                           className="invoices-return-status-pill partial"
-                          onClick={() => openInvoiceDetail(inv.id)}
                           title="Partially returned"
                         >
                           <RotateCcwIcon size={10} />
@@ -864,7 +674,6 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                 <thead>
                   <tr>
                     <th className="col-sticky-invoice">Invoice No</th>
-                    <th>Branch</th>
                     <th>Date & Time</th>
                     <th>Customer / Contact</th>
                     <th style={{ textAlign: 'right' }}>Total Amount</th>
@@ -873,20 +682,15 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredInvoices.map((inv) => (
+                  {paginatedInvoices.map((inv) => (
                     <tr key={inv.id}>
                       {/* Invoice Number */}
                       <td className="col-sticky-invoice">
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            className="bento-bill-btn"
-                            onClick={() => openInvoiceDetail(inv.id)}
-                            title="Click to view bill items, tax details and credit notes"
-                          >
+                          <span className="bento-bill-text">
                             <ReceiptIcon size={13} />
                             <span>{inv.number}</span>
-                          </button>
+                          </span>
                           {inv.kind === 'credit_note' && (
                             <span className="invoices-tag-credit-note">CN</span>
                           )}
@@ -912,24 +716,12 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                         </div>
                       </td>
 
-                      {/* Branch */}
-                      <td>
-                        <span className="invoices-branch-tag">
-                          <Building2Icon size={12} style={{ color: 'var(--primary, #0F766E)' }} />
-                          <span>
-                            {branches.find((b) => b.id === inv.branchId || b.code === (inv as any).location)?.code ||
-                              currentBranchCode ||
-                              'MAIN'}
-                          </span>
-                        </span>
-                      </td>
-
                       {/* Date & Time */}
                       <td>
                         {inv.isLateSale ? (
                           <div style={{ lineHeight: 1.3 }}>
                             <div style={{ fontWeight: 800, color: '#b45309', fontSize: '0.78rem' }}>
-                               {inv.bdate}
+                              {inv.bdate}
                             </div>
                             <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
                               Entry: {new Date(inv.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
@@ -971,7 +763,6 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                           {inv.fullyReturned ? (
                             <span
                               className="invoices-return-status-pill full"
-                              onClick={() => openInvoiceDetail(inv.id)}
                               title="Fully returned"
                             >
                               <RotateCcwIcon size={10} />
@@ -980,7 +771,6 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                           ) : (inv.returnedMinor || 0) > 0 ? (
                             <span
                               className="invoices-return-status-pill partial"
-                              onClick={() => openInvoiceDetail(inv.id)}
                               title="Partially returned"
                             >
                               <RotateCcwIcon size={10} />
@@ -1042,9 +832,109 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination Controls */}
+            {filteredInvoices.length > 0 && (
+              <Pagination
+                currentPage={safeCurrentPage}
+                totalItems={filteredInvoices.length}
+                pageSize={pageSize}
+                onPageChange={(p) => setPage(p)}
+                onPageSizeChange={(sz) => {
+                  setPageSize(sz);
+                  setPage(1);
+                }}
+                pageSizeOptions={[7, 10, 15, 20, 25, 50, 100]}
+                limitLabel="Limit:"
+                itemLabel="bills"
+              />
+            )}
           </>
         )}
       </div>
+
+      {/* POS-Style Bill Preview Modal */}
+      {localPrintModalInvoiceId && (() => {
+        const targetInv = invoices.find(i => i.id === localPrintModalInvoiceId);
+        const isTargetWholesale = (targetInv?.invoiceType || (targetInv as any)?.invoice_type) === 'wholesale';
+        const isCreditNote = targetInv?.kind === 'credit_note';
+        const modalTitle = isCreditNote
+          ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
+          : isTargetWholesale
+            ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
+            : 'Retail Thermal Receipt Preview';
+        const previewUrl = isCreditNote
+          ? `/api/credit-notes/${localPrintModalInvoiceId}/print?paper=thermal80`
+          : isTargetWholesale
+            ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4`
+            : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80`;
+        const printUrl = isCreditNote
+          ? `/api/credit-notes/${localPrintModalInvoiceId}/print?paper=thermal80&autoprint=true`
+          : isTargetWholesale
+            ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
+            : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+
+        return (
+          <div
+            className="modal-overlay"
+            style={{ zIndex: 1000005 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setLocalPrintModalInvoiceId(null);
+            }}
+          >
+            <div
+              className="modal-content"
+              style={{
+                maxWidth: isTargetWholesale ? '920px' : '440px',
+                width: '95%',
+                background: '#ffffff',
+                color: '#111827',
+                zIndex: 1000006,
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+                position: 'relative',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>
+                  {modalTitle}
+                </h3>
+                <button
+                  style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
+                  onClick={() => setLocalPrintModalInvoiceId(null)}
+                >
+                  ✕
+                </button>
+              </div>
+              <div style={{ padding: '0.5rem', maxHeight: isTargetWholesale ? '75vh' : '520px', overflowY: 'auto' }}>
+                <iframe
+                  src={previewUrl}
+                  style={{ width: '100%', height: isTargetWholesale ? '680px' : '480px', border: 'none' }}
+                  title={modalTitle}
+                />
+              </div>
+              <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', borderTop: '1px solid #e5e7eb' }}>
+                <a
+                  href={printUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-primary"
+                  style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : isTargetWholesale ? 'Print A4 Invoice' : 'Print Thermal Receipt'}
+                  </span>
+                </a>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => setLocalPrintModalInvoiceId(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

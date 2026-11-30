@@ -19,6 +19,7 @@ import {
   EyeIcon,
   ChevronUpIcon,
 } from './InventoryIcons.tsx';
+import { Pagination } from '../common/Pagination.tsx';
 
 interface SupplierReturnsViewProps {
   items: Item[];
@@ -41,6 +42,8 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
   const [search, setSearch] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   const [isReturnModalOpen, setIsReturnModalOpen] = useState<boolean>(false);
   const [replacementTargetReturn, setReplacementTargetReturn] = useState<SupplierReturn | null>(null);
@@ -254,17 +257,21 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
       </div>
 
       {/* Returns List */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        {loading ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', backgroundColor: '#fff', borderRadius: '10px' }}>
-            Loading supplier returns...
-          </div>
-        ) : returns.length === 0 ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', backgroundColor: '#fff', borderRadius: '10px' }}>
-            No supplier returns created yet. Record a damaged item or click "+ Create Supplier Return".
-          </div>
-        ) : (
-          returns.map((ret) => {
+      {(() => {
+        const startIdx = (page - 1) * pageSize;
+        const paginatedReturns = returns.slice(startIdx, startIdx + pageSize);
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {loading ? (
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', backgroundColor: '#fff', borderRadius: '10px' }}>
+                Loading supplier returns...
+              </div>
+            ) : returns.length === 0 ? (
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', backgroundColor: '#fff', borderRadius: '10px' }}>
+                No supplier returns created yet. Record a damaged item or click "+ Create Supplier Return".
+              </div>
+            ) : (
+              paginatedReturns.map((ret) => {
             const isExpanded = expandedId === ret.id;
             const hasPendingLines = ret.lines.some((l) => (l.pendingQtyMilli ?? l.pending_qty_milli ?? 0) > 0);
             const retNum = ret.returnNumber || ret.return_number;
@@ -474,7 +481,25 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
             );
           })
         )}
+        {!loading && returns.length > 0 && (
+          <div style={{ backgroundColor: '#fff', borderRadius: '10px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+            <Pagination
+              currentPage={page}
+              totalItems={returns.length}
+              pageSize={pageSize}
+              onPageChange={(p) => setPage(p)}
+              onPageSizeChange={(sz) => {
+                setPageSize(sz);
+                setPage(1);
+              }}
+              pageSizeOptions={[5, 10, 20, 50]}
+              itemLabel="supplier returns"
+            />
+          </div>
+        )}
       </div>
+    );
+  })()}
 
       {/* New Return Modal */}
       <SupplierReturnModal

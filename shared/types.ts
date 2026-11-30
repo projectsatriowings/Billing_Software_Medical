@@ -434,6 +434,10 @@ export interface StockMove {
   notes?: string | null;
   userId?: string | null;
   userName?: string | null;
+  variantId?: string | null;
+  variantSize?: string | null;
+  variantColour?: string | null;
+  variantResultingBalanceMilli?: number | null;
   createdAt: string;
 }
 
@@ -442,6 +446,8 @@ export interface StockAdjustment {
   tenantId?: string;
   adjustmentNumber: string;
   itemId: string;
+  variantId?: string | null;
+  variantSize?: string | null;
   itemName?: string;
   sku?: string | null;
   barcode?: string | null;
@@ -1012,7 +1018,17 @@ export interface ProductMovementSummary {
   slowMinUnits: number;
 }
 
+export interface ProductMovementSalesPoint {
+  /** First and last shop day (YYYY-MM-DD, India time) covered by this bar */
+  start: string;
+  end: string;
+  /** Net units sold (sales minus returns) in this period */
+  units: number;
+}
+
 export interface ProductMovementAnalysisData {
+  /** Units sold over time: one point per day (≤31 days), per week (≤93 days) or wider. Older servers omit it. */
+  salesSeries?: { bucketDays: number; points: ProductMovementSalesPoint[] };
   summary: ProductMovementSummary;
   topSellers: {
     id: string;

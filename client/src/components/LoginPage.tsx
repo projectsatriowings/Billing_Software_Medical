@@ -17,13 +17,6 @@ const MailIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
   </svg>
 );
 
-const UserIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-    <circle cx="12" cy="7" r="4" />
-  </svg>
-);
-
 const LockIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
@@ -31,86 +24,83 @@ const LockIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
   </svg>
 );
 
-/** Distinct minimalist line-art illustration for each role */
-const RoleIllustration: React.FC<{ role: 'super_admin' | 'store_manager' | 'cashier' }> = ({ role }) => {
-  if (role === 'cashier') {
-    return (
-      <svg className="rl-illustration-svg" viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-        {/* Background POS Terminal & Counter */}
-        <rect x="65" y="128" width="290" height="132" rx="6" fill="#F9DFD1" stroke="#264143" strokeWidth="2.4" />
-        <rect x="85" y="150" width="250" height="110" fill="#FFFFFF" stroke="#264143" strokeWidth="2" />
-        {/* POS Monitor */}
-        <rect x="118" y="48" width="128" height="72" rx="6" fill="#DCEEF2" stroke="#264143" strokeWidth="2.4" />
-        <rect x="130" y="60" width="104" height="44" rx="3" fill="#FFFFFF" stroke="#264143" strokeWidth="1.8" />
-        <line x1="142" y1="74" x2="196" y2="74" stroke="#264143" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="142" y1="86" x2="178" y2="86" stroke="#264143" strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx="216" cy="80" r="9" fill="#D5EBE1" stroke="#264143" strokeWidth="2" />
-        <path d="M172 120v8M192 120v8M158 128h48" stroke="#264143" strokeWidth="2.4" strokeLinecap="round" />
-        {/* Receipt Printer & Paper */}
-        <rect x="272" y="88" width="56" height="40" rx="4" fill="#D5EBE1" stroke="#264143" strokeWidth="2.4" />
-        <path d="M282 88V50l6 4 6-4 6 4 6-4 6 4 6-4v38" fill="#FFFFFF" stroke="#264143" strokeWidth="2" strokeLinejoin="round" />
-        <line x1="288" y1="64" x2="312" y2="64" stroke="#264143" strokeWidth="1.8" strokeLinecap="round" />
-        <line x1="288" y1="73" x2="306" y2="73" stroke="#264143" strokeWidth="1.8" strokeLinecap="round" />
-        {/* Barcode Scanner & Decorative Trees */}
-        <rect x="110" y="176" width="76" height="46" rx="4" fill="#F4E9D2" stroke="#264143" strokeWidth="2" />
-        <line x1="126" y1="188" x2="126" y2="210" stroke="#264143" strokeWidth="2" />
-        <line x1="134" y1="188" x2="134" y2="210" stroke="#264143" strokeWidth="2" />
-        <line x1="144" y1="188" x2="144" y2="210" stroke="#264143" strokeWidth="3" />
-        <line x1="154" y1="188" x2="154" y2="210" stroke="#264143" strokeWidth="2" />
-        <line x1="164" y1="188" x2="164" y2="210" stroke="#264143" strokeWidth="2.5" />
-        <path d="M36 260v-44c-14 0-22-12-22-24 0-12 10-22 22-22 12 0 22 10 22 22 0 12-8 24-22 24z" fill="#D5EBE1" stroke="#264143" strokeWidth="2.2" />
-        <path d="M384 260v-38c-12 0-18-10-18-20 0-10 8-18 18-18 10 0 18 8 18 18 0 10-6 20-18 20z" fill="#D5EBE1" stroke="#264143" strokeWidth="2.2" />
-      </svg>
-    );
-  }
+/** 3D extruded architectural illustration tinted in the Admin Deep Plum palette */
+const StoreIllustration: React.FC = () => (
+  <svg className="rl-illustration-svg" viewBox="0 0 460 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="plumFaceLight" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#FFFFFF" />
+        <stop offset="100%" stopColor="#F5EDF4" />
+      </linearGradient>
+      <linearGradient id="plumFaceMid" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#F3EBF4" />
+        <stop offset="100%" stopColor="#DFD0E2" />
+      </linearGradient>
+      <linearGradient id="plumSide" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#866E88" />
+        <stop offset="100%" stopColor="#49364A" />
+      </linearGradient>
+      <linearGradient id="plumSideSoft" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#C9B7CB" />
+        <stop offset="100%" stopColor="#9B839E" />
+      </linearGradient>
+      <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="rgba(73, 54, 74, 0.22)" />
+        <stop offset="100%" stopColor="rgba(73, 54, 74, 0)" />
+      </radialGradient>
+    </defs>
 
-  if (role === 'store_manager') {
-    return (
-      <svg className="rl-illustration-svg" viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-        {/* Storefront & Inventory Warehouse */}
-        <rect x="78" y="84" width="150" height="176" fill="#FFFFFF" stroke="#264143" strokeWidth="2.4" />
-        <polygon points="66,84 240,84 226,52 80,52" fill="#F9DFD1" stroke="#264143" strokeWidth="2.4" strokeLinejoin="round" />
-        <rect x="228" y="112" width="118" height="148" fill="#DCEEF2" stroke="#264143" strokeWidth="2.4" />
-        {/* Shelves / Stock Boxes */}
-        <rect x="100" y="110" width="44" height="36" fill="#F4E9D2" stroke="#264143" strokeWidth="2" />
-        <rect x="160" y="110" width="44" height="36" fill="#D5EBE1" stroke="#264143" strokeWidth="2" />
-        <rect x="100" y="164" width="44" height="36" fill="#DCEEF2" stroke="#264143" strokeWidth="2" />
-        <rect x="160" y="164" width="44" height="36" fill="#F9DFD1" stroke="#264143" strokeWidth="2" />
-        <rect x="252" y="138" width="70" height="52" fill="#FFFFFF" stroke="#264143" strokeWidth="2" />
-        <line x1="264" y1="154" x2="308" y2="154" stroke="#264143" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="264" y1="168" x2="296" y2="168" stroke="#264143" strokeWidth="2.2" strokeLinecap="round" />
-        <rect x="268" y="206" width="38" height="54" fill="#F4E9D2" stroke="#264143" strokeWidth="2" />
-        <path d="M44 260v-48c-15 0-24-13-24-26 0-13 11-24 24-24 13 0 24 11 24 24 0 13-9 26-24 26z" fill="#D5EBE1" stroke="#264143" strokeWidth="2.2" />
-        <path d="M378 260v-42c-13 0-20-11-20-22 0-11 9-20 20-20 11 0 20 9 20 20 0 11-7 22-20 22z" fill="#D5EBE1" stroke="#264143" strokeWidth="2.2" />
-      </svg>
-    );
-  }
+    {/* 3D Ground Depth Shadow */}
+    <ellipse cx="230" cy="264" rx="205" ry="14" fill="url(#floorShadow)" />
 
-  // Admin: Architectural Storefront & Towers (matching reference line-art style)
-  return (
-    <svg className="rl-illustration-svg" viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="32,260 32,126 108,104 108,260" fill="#DCEEF2" stroke="#264143" strokeWidth="2.4" strokeLinejoin="round" />
-      <polygon points="108,260 108,68 186,44 186,260" fill="#FFFFFF" stroke="#264143" strokeWidth="2.4" strokeLinejoin="round" />
-      <polygon points="186,260 186,102 252,126 252,260" fill="#F9DFD1" stroke="#264143" strokeWidth="2.4" strokeLinejoin="round" />
-      <rect x="252" y="34" width="96" height="226" fill="#FFFFFF" stroke="#264143" strokeWidth="2.4" />
-      <polygon points="348,260 348,74 396,96 396,260" fill="#D5EBE1" stroke="#264143" strokeWidth="2.4" strokeLinejoin="round" />
-      {/* Architectural Window Lines */}
-      <line x1="126" y1="86" x2="126" y2="236" stroke="#264143" strokeWidth="2" strokeLinecap="round" />
-      <line x1="146" y1="80" x2="146" y2="236" stroke="#264143" strokeWidth="2" strokeLinecap="round" />
-      <line x1="166" y1="74" x2="166" y2="236" stroke="#264143" strokeWidth="2" strokeLinecap="round" />
-      {[56, 82, 108, 134, 160].map((y) => (
-        <g key={y}>
-          <line x1="274" y1={y} x2="274" y2={y + 12} stroke="#264143" strokeWidth="2.2" strokeLinecap="round" />
-          <line x1="298" y1={y} x2="298" y2={y + 12} stroke="#264143" strokeWidth="2.2" strokeLinecap="round" />
-          <line x1="322" y1={y} x2="322" y2={y + 12} stroke="#264143" strokeWidth="2.2" strokeLinecap="round" />
-        </g>
-      ))}
-      <path d="M74 260v-36c-12 0-18-10-18-20 0-10 8-18 18-18 10 0 18 8 18 18 0 10-6 20-18 20z" fill="#D5EBE1" stroke="#264143" strokeWidth="2.2" />
-      <path d="M222 260v-42c-14 0-21-11-21-22 0-11 9-21 21-21 12 0 21 10 21 21 0 11-7 22-21 22z" fill="#F4E9D2" stroke="#264143" strokeWidth="2.2" />
-      <path d="M372 260v-32c-11 0-16-9-16-18 0-9 7-16 16-16 9 0 16 7 16 16 0 9-5 18-16 18z" fill="#F9DFD1" stroke="#264143" strokeWidth="2.2" />
-    </svg>
-  );
-};
+    {/* Left 3D Building */}
+    <polygon points="34,262 34,132 100,112 100,262" fill="url(#plumFaceMid)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="100,262 100,112 118,122 118,262" fill="url(#plumSideSoft)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+
+    {/* Tall Center-Left 3D Building */}
+    <polygon points="112,262 112,72 184,48 184,262" fill="url(#plumFaceLight)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="184,262 184,48 206,62 206,262" fill="url(#plumSide)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <line x1="130" y1="88" x2="130" y2="240" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
+    <line x1="148" y1="82" x2="148" y2="240" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
+    <line x1="166" y1="76" x2="166" y2="240" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
+
+    {/* Center 3D Storefront Block */}
+    <polygon points="196,262 196,118 258,136 258,262" fill="url(#plumFaceMid)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="258,262 258,136 276,144 276,262" fill="url(#plumSideSoft)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+
+    {/* Main Tall 3D Tower */}
+    <polygon points="266,262 266,42 352,42 352,262" fill="url(#plumFaceLight)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="352,262 352,42 378,56 378,262" fill="url(#plumSide)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    {[62, 88, 114, 140, 166].map((y) => (
+      <g key={y}>
+        <rect x="282" y={y} width="10" height="14" rx="2" fill="#EADFE8" stroke="#49364A" strokeWidth="1.6" />
+        <rect x="304" y={y} width="10" height="14" rx="2" fill="#EADFE8" stroke="#49364A" strokeWidth="1.6" />
+        <rect x="326" y={y} width="10" height="14" rx="2" fill="#EADFE8" stroke="#49364A" strokeWidth="1.6" />
+      </g>
+    ))}
+
+    {/* Right 3D Wing */}
+    <polygon points="366,262 366,86 414,104 414,262" fill="url(#plumFaceMid)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="414,262 414,104 430,114 430,262" fill="url(#plumSideSoft)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+
+    {/* 3D Shaded Foliage Trees */}
+    <g>
+      <circle cx="80" cy="212" r="19" fill="#EADFE8" stroke="#49364A" strokeWidth="2.2" />
+      <path d="M80 193a19 19 0 0 1 0 38c6 0 12-8 12-19s-6-19-12-19z" fill="#D5C2D6" />
+      <line x1="80" y1="224" x2="80" y2="262" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+    <g>
+      <circle cx="230" cy="202" r="22" fill="#F5EDF4" stroke="#49364A" strokeWidth="2.2" />
+      <path d="M230 180a22 22 0 0 1 0 44c7 0 14-10 14-22s-7-22-14-22z" fill="#DFD0E2" />
+      <line x1="230" y1="216" x2="230" y2="262" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+    <g>
+      <circle cx="392" cy="218" r="16" fill="#EADFE8" stroke="#49364A" strokeWidth="2.2" />
+      <path d="M392 202a16 16 0 0 1 0 32c5 0 10-7 10-16s-5-16-10-16z" fill="#D5C2D6" />
+      <line x1="392" y1="228" x2="392" y2="262" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+  </svg>
+);
 
 interface LoginPageProps {
   initialRole?: 'super_admin' | 'store_manager' | 'cashier';
@@ -125,52 +115,25 @@ interface LoginPageProps {
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({
-  initialRole,
   onSuccess,
-  onBackToHome,
   onRequirePasswordChange,
 }) => {
-  const detectInitialRole = (): 'super_admin' | 'store_manager' | 'cashier' => {
-    const isSmDisabled = typeof window !== 'undefined' && localStorage.getItem('feature_store_manager_enabled') === 'false';
-    if (initialRole) {
-      if (initialRole === 'store_manager' && isSmDisabled) return 'super_admin';
-      return initialRole as any;
-    }
-    try {
-      const hash = (typeof window !== 'undefined' ? window.location.hash : '').toLowerCase();
-      const search = (typeof window !== 'undefined' ? window.location.search : '').toLowerCase();
-      if (hash.includes('cashier') || search.includes('cashier')) return 'cashier';
-      if (!isSmDisabled && (hash.includes('manager') || search.includes('manager'))) return 'store_manager';
-    } catch { }
-    return 'super_admin';
-  };
-
-  const [selectedRole, setSelectedRole] = useState<'super_admin' | 'store_manager' | 'cashier'>(detectInitialRole);
-  const [isStoreManagerEnabled, setIsStoreManagerEnabled] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('feature_store_manager_enabled');
-      if (stored !== null) return stored === 'true';
-    }
-    return true;
-  });
-
+  // Sync store_manager module toggle from server for downstream views without showing role tabs
   useEffect(() => {
     let active = true;
     api<{ success: boolean; storeManagerEnabled: boolean }>('/api/auth/features')
       .then((res) => {
         if (active && res && typeof res.storeManagerEnabled === 'boolean') {
-          setIsStoreManagerEnabled(res.storeManagerEnabled);
-          localStorage.setItem('feature_store_manager_enabled', String(res.storeManagerEnabled));
-          if (!res.storeManagerEnabled && selectedRole === 'store_manager') {
-            setSelectedRole('super_admin');
-          }
+          try {
+            localStorage.setItem('feature_store_manager_enabled', String(res.storeManagerEnabled));
+          } catch {}
         }
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [selectedRole]);
+  }, []);
 
   // No demo logins prefilled
   const [email, setEmail] = useState('');
@@ -179,11 +142,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
-
-  const handleRoleChange = (role: 'super_admin' | 'store_manager' | 'cashier') => {
-    setSelectedRole(role);
-    setError('');
-  };
 
   // Forgot password modal state
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -293,56 +251,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     }
   };
 
-  const roleConfig: Record<'super_admin' | 'store_manager' | 'cashier', {
-    radioLabel: string;
-    inputLabel: string;
-    placeholder: string;
-    btnText: string;
-    quote: string;
-    authorName: string;
-    authorRole: string;
-    avatarChar: string;
-  }> = {
-    super_admin: {
-      radioLabel: 'As Admin',
-      inputLabel: 'Email *',
-      placeholder: 'Enter admin email',
-      btnText: 'Sign in',
-      quote: 'Complete visibility across your textile store, wholesale tax invoices, live inventory valuation, and daily profits—all in one clean workspace.',
-      authorName: 'Admin Portal',
-      authorRole: 'Store Owner & Governance',
-      avatarChar: 'A',
-    },
-    store_manager: {
-      radioLabel: 'As Manager',
-      inputLabel: 'Email or Username *',
-      placeholder: 'Enter manager email or username',
-      btnText: 'Sign in',
-      quote: 'Keep daily store operations running smoothly—monitor active billing counters, review stock levels, and reconcile register shifts effortlessly.',
-      authorName: 'Manager Portal',
-      authorRole: 'Store Operations & Shifts',
-      avatarChar: 'M',
-    },
-    cashier: {
-      radioLabel: 'As Cashier',
-      inputLabel: 'Username or Email *',
-      placeholder: 'Enter cashier username',
-      btnText: 'Sign in',
-      quote: 'High-speed counter billing with instant barcode scanning, quick discounts, and seamless receipt sharing for every customer.',
-      authorName: 'Cashier Counter',
-      authorRole: 'POS Billing Terminal',
-      avatarChar: 'C',
-    },
-  };
-
-  const currentRole = roleConfig[selectedRole];
-
   return (
-    <div className={`rl-page rl-theme-${selectedRole}`}>
+    <div className="rl-page">
       <div className="rl-card">
-        {/* LEFT COLUMN: Warm Cream Sign-In Form */}
+        {/* LEFT COLUMN: Admin Soft Plum Sign-In Form */}
         <div className="rl-left">
-          <div className="rl-brand" onClick={onBackToHome} title="Surya Textiles Billing">
+          <div className="rl-brand" title="A2Z Billing">
             <div className="rl-brand-icon">
               <StoreLogoIcon size={17} />
             </div>
@@ -352,30 +266,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <div className="rl-form-wrap">
             <h1 className="rl-heading">Sign In</h1>
             <p className="rl-subheading">Welcome back! Please enter your details to continue</p>
-
-            {/* Role Radio Selector: Admin | Manager | Cashier */}
-            <div className="rl-role-radios" role="radiogroup" aria-label="Select Login Role">
-              {(['super_admin', 'store_manager', 'cashier'] as const)
-                .filter((r) => r !== 'store_manager' || isStoreManagerEnabled)
-                .map((r) => {
-                  const active = selectedRole === r;
-                  return (
-                    <button
-                      key={r}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      className={`rl-radio-opt ${active ? 'active' : ''}`}
-                      onClick={() => handleRoleChange(r)}
-                    >
-                      <span className="rl-radio-dot">
-                        <span className="rl-radio-dot-inner" />
-                      </span>
-                      <span>{roleConfig[r].radioLabel}</span>
-                    </button>
-                  );
-                })}
-            </div>
 
             {error && (
               <div className="modern-error-banner" role="alert" style={{ marginBottom: '1rem' }}>
@@ -391,22 +281,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <form onSubmit={handleSubmit} className="rl-form">
               <div className="rl-field-group">
                 <label className="rl-label" htmlFor="rl-email">
-                  {currentRole.inputLabel}
+                  Email or Username *
                 </label>
                 <div className="rl-input-wrap">
                   <span className="rl-input-icon">
-                    {selectedRole === 'super_admin' ? <MailIcon size={16} /> : <UserIcon size={16} />}
+                    <MailIcon size={16} />
                   </span>
                   <input
                     id="rl-email"
-                    type={selectedRole === 'super_admin' ? 'email' : 'text'}
+                    type="text"
                     className="rl-input"
                     required
                     autoFocus
-                    placeholder={currentRole.placeholder}
+                    placeholder="Enter email or username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    autoComplete={selectedRole === 'cashier' ? 'username' : 'email'}
+                    autoComplete="username"
                   />
                 </div>
               </div>
@@ -475,7 +365,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </div>
 
               <button type="submit" className="rl-submit-btn" disabled={isLoading}>
-                {isLoading ? 'Signing in...' : currentRole.btnText}
+                {isLoading ? 'Signing in...' : 'Sign in'}
               </button>
             </form>
           </div>
@@ -490,24 +380,26 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Pure White Editorial Quote & Custom Role Illustration */}
+        {/* RIGHT COLUMN: Pure White Editorial Quote & Illustration */}
         <div className="rl-right">
           <div className="rl-quote-block">
             <span className="rl-quote-mark" aria-hidden="true">“</span>
-            <p className="rl-quote-text">{currentRole.quote}</p>
+            <p className="rl-quote-text">
+              Fast barcode POS billing, GST retail &amp; wholesale invoices, live multi-branch stock tracking, and effortless daily register closing—built for A2Z Billing.
+            </p>
             <span className="rl-quote-mark closing" aria-hidden="true">”</span>
 
             <div className="rl-author-row">
-              <div className="rl-author-avatar">{currentRole.avatarChar}</div>
+              <div className="rl-author-avatar">A</div>
               <div>
-                <div className="rl-author-name">{currentRole.authorName}</div>
-                <div className="rl-author-sub">{currentRole.authorRole}</div>
+                <div className="rl-author-name">A2Z Billing Software</div>
+                <div className="rl-author-sub">POS Counter, GST Invoicing &amp; Inventory Hub</div>
               </div>
             </div>
           </div>
 
           <div className="rl-illustration-wrap">
-            <RoleIllustration role={selectedRole} />
+            <StoreIllustration />
           </div>
         </div>
       </div>
@@ -680,14 +572,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     width: '46px',
                     height: '46px',
                     borderRadius: '12px',
-                    boxShadow: '0 4px 12px rgba(31, 81, 53, 0.25)',
+                    boxShadow: '0 4px 12px rgba(73, 54, 74, 0.25)',
                     objectFit: 'contain',
                   }}
                 />
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     A2Z Software Download
-                    <span style={{ fontSize: '0.7rem', background: '#DCFCE7', color: '#1F5135', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.7rem', background: '#F5EDF4', color: '#49364A', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700 }}>
                       v0.1.0
                     </span>
                   </h3>
@@ -728,7 +620,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   gap: '0.65rem',
                   padding: '0.9rem 1.25rem',
                   borderRadius: '14px',
-                  backgroundColor: '#1F5135',
+                  backgroundColor: '#49364A',
                   color: '#FFFFFF',
                   border: 'none',
                   fontSize: '0.95rem',

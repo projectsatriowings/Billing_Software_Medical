@@ -6,6 +6,7 @@ import {
   classifyUnverifiedReplacement,
   fetchPendingSupplierClaims,
 } from '../../api.ts';
+import { Pagination } from '../common/Pagination.tsx';
 
 interface SupplierReplacementsViewProps {
   items?: Item[];
@@ -32,6 +33,8 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   // Details Modal & Stock Movements
   const [selectedReplacement, setSelectedReplacement] = useState<SupplierReplacement | null>(null);
@@ -417,7 +420,10 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                 </td>
               </tr>
             ) : (
-              replacements.map((rep) => {
+              (() => {
+                const startIdx = (page - 1) * pageSize;
+                const paginatedReplacements = replacements.slice(startIdx, startIdx + pageSize);
+                return paginatedReplacements.map((rep) => {
                 const repNum = rep.replacementNumber || rep.replacement_number;
                 const recDate = rep.receivedDate || rep.received_date;
                 const retNum = rep.returnNumber || rep.return_number;
@@ -586,10 +592,23 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                     </td>
                   </tr>
                 );
-              })
+              });
+            })()
             )}
           </tbody>
         </table>
+        <Pagination
+          currentPage={page}
+          totalItems={replacements.length}
+          pageSize={pageSize}
+          onPageChange={(p) => setPage(p)}
+          onPageSizeChange={(sz) => {
+            setPageSize(sz);
+            setPage(1);
+          }}
+          pageSizeOptions={[5, 10, 20, 50]}
+          itemLabel="replacements"
+        />
       </div>
 
       {/* FULL RECEIPT DETAILS & STOCK MOVEMENTS MODAL */}

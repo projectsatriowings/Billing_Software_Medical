@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import test, { after, before } from 'node:test';
 import { createApp } from '../src/app.ts';
-import { connectWire } from '../src/db/wire.ts';
+// Same driver as production (pg), against the throw-away local test database
+import { connectPg } from '../src/db/index.ts';
 import { migrate, type DB } from '../src/db/index.ts';
 import { startTestDb, type TestDb } from './support/testdb.ts';
 
@@ -24,7 +25,7 @@ before(async () => {
   try {
   pg = await startTestDb();
   if (!pg) throw new Error('Local test database could not be started');
-  db = await connectWire(pg.url);
+  db = await connectPg(pg.url);
   await migrate(db);
 
   server = http.createServer(createApp(db, { secret: 'test-secret-dayclosing-reports-2026', log: false }));

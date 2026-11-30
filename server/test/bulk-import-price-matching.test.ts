@@ -109,13 +109,14 @@ before(async () => {
 });
 
 after(async () => {
-  if (server) await new Promise<void>((r) => server.close(() => r()));
+  if (server) await new Promise<void>((r) => (server.closeAllConnections(), server.close(() => r())));
   if (db) {
     try {
       await db.exec(`DELETE FROM purchase_lines WHERE tenant_id = ?`, [TEST_TENANT]);
       await db.exec(`DELETE FROM purchases WHERE tenant_id = ?`, [TEST_TENANT]);
       await db.exec(`DELETE FROM stock_moves WHERE tenant_id = ?`, [TEST_TENANT]);
       await db.exec(`DELETE FROM product_barcodes WHERE tenant_id = ?`, [TEST_TENANT]);
+      await db.exec(`DELETE FROM variants WHERE tenant_id = ?`, [TEST_TENANT]);
       await db.exec(`DELETE FROM items WHERE tenant_id = ?`, [TEST_TENANT]);
       await db.exec(`DELETE FROM imports WHERE tenant_id = ?`, [TEST_TENANT]);
       await db.exec(`DELETE FROM parties WHERE tenant_id = ?`, [TEST_TENANT]);
@@ -123,8 +124,13 @@ after(async () => {
       await db.exec(`DELETE FROM users WHERE tenant_id = ?`, [TEST_TENANT]);
       await db.exec(`DELETE FROM branches WHERE tenant_id = ?`, [TEST_TENANT]);
       await db.exec(`DELETE FROM tenants WHERE id = ?`, [TEST_TENANT]);
-    } catch {}
+    } catch (e) {
+      console.warn('Cleanup warning:', (e as Error)?.message || e);
+    }
+    // Without closing the pool its keep-alive timer holds the test process open forever
+    try { await db.close(); } catch {}
   }
+  process.exit(0);
 });
 
 // ── Test Cases 1 through 9 ───────────────────────────────────────────────────
@@ -356,8 +362,13 @@ test('6. User selects Create New Product -> Separate product created with new SK
     [newProductId]
   );
   assert.equal(newItem?.sku, NEW_PRODUCT_SKU, 'New product created with distinct unique SKU');
-  assert.equal(newItem?.barcode, NEW_PRODUCT_IBC, 'New product created with distinct Internal Barcode (IBC)');
-  assert.equal(newItem?.barcodeType, 'INTERNAL');
+  // Bulk import stores sizes as variants: the barcode lives on the product's variant row
+  // (items.barcode stays empty), and POS scanning resolves it from there (see test 8).
+  const newVariant = await db.one<{ barcode: string | null }>(
+    `SELECT barcode FROM variants WHERE product_id = ? ORDER BY created_at LIMIT 1`,
+    [newProductId]
+  );
+  assert.equal(newVariant?.barcode, NEW_PRODUCT_IBC, 'New product created with distinct Internal Barcode (IBC)');
 });
 
 test('7. Existing product barcode remains unchanged', async () => {

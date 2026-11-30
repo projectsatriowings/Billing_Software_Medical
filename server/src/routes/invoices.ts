@@ -13,14 +13,14 @@ import { resolveBranchScope } from '../branchScope.ts';
 import { invalidateTodayDashboardCache } from './dashboard.ts';
 import { sendInvoiceBillSms } from '../services/smsService.ts';
 import { generateInvoicePdf } from '../services/invoicePdfGenerator.ts';
-import { syncItemStockStatus } from '../services/stockStatus.ts';
+import { assertBranchStockAvailable, syncItemStockStatus } from '../services/stockStatus.ts';
 
 export function registerInvoices(r: Router) {
   // List invoices
   r.get('/api/invoices', requireUser, async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const scope = await resolveBranchScope(ctx);
-    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit ?? 50)));
+    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit ?? 50) || 50));
     const q = (ctx.query.q ?? '').trim().toLowerCase();
 
     let sql = `
@@ -300,7 +300,8 @@ export function registerInvoices(r: Router) {
       "SELECT id, branch_id, counter_id, counter, counter_name_snapshot FROM shifts WHERE tenant_id = ? AND user_id = ? AND status = 'open' FOR SHARE",
       [tenantId, ctx.user!.id],
     );
-    if (!activeShift && !isWholesale && !isLateSale) {
+    const isOwnerOrAdmin = ctx.user!.role === 'owner' || (ctx.user!.role as string) === 'admin' || String(ctx.user!.role).toUpperCase() === 'SUPER_ADMIN';
+    if (!activeShift && !isWholesale && !isLateSale && !isOwnerOrAdmin) {
       throw bad('An open cashier shift is required to create a bill. Please start your shift at POS Counter.', 'SHIFT_REQUIRED');
     }
     let invoiceBranchId = activeShift?.branchId ?? activeShift?.branch_id ?? b.branchId ?? b.branch_id ?? ctx.user!.branchId;
@@ -535,14 +536,46 @@ export function registerInvoices(r: Router) {
         );
       }
 
-      // If client explicitly passed a counter that doesn't exist in this branch:
-      if (!counterRow && (inputCounterId || inputCounter)) {
-        const branchCounters = await ctx.db.query<any>(
-          'SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND branch_id = ?',
+      // Check tenant-wide for dedicated Super Admin counter (ADMIN-POS)
+      if (!counterRow && (inputCounter?.toUpperCase() === 'ADMIN-POS' || inputCounterId?.toUpperCase() === 'ADMIN-POS' || isOwnerOrAdmin)) {
+        counterRow = await ctx.db.one<any>(
+          "SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND upper(code) = 'ADMIN-POS' LIMIT 1",
+          [tenantId],
+        );
+        if (!counterRow) {
+          counterRow = {
+            id: 'cnt_' + tenantId.slice(0, 8) + '_admin',
+            code: 'ADMIN-POS',
+            name: 'Admin Counter',
+            status: 'ACTIVE',
+          };
+        }
+      }
+
+      // Check for dedicated Manager counter (${branch.code}-MGR)
+      if (!counterRow && (inputCounter?.toUpperCase().includes('MGR') || inputCounterId?.toUpperCase().includes('MGR') || ctx.user!.role === 'manager' || (ctx.user!.role as string) === 'store_manager')) {
+        counterRow = await ctx.db.one<any>(
+          "SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND branch_id = ? AND upper(code) LIKE '%-MGR' LIMIT 1",
           [tenantId, invoiceBranchId],
         );
-        if (branchCounters.length > 0) {
-          throw bad(`Billing counter "${inputCounter || inputCounterId}" does not belong to this branch.`, 'INVALID_COUNTER');
+        if (!counterRow) {
+          counterRow = await ctx.db.one<any>(
+            "SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND upper(code) LIKE '%-MGR' LIMIT 1",
+            [tenantId],
+          );
+        }
+      }
+
+      // If client explicitly passed a counter that doesn't exist in this branch:
+      if (!counterRow && (inputCounterId || inputCounter)) {
+        if (!isOwnerOrAdmin) {
+          const branchCounters = await ctx.db.query<any>(
+            'SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND branch_id = ?',
+            [tenantId, invoiceBranchId],
+          );
+          if (branchCounters.length > 0) {
+            throw bad(`Billing counter "${inputCounter || inputCounterId}" does not belong to this branch.`, 'INVALID_COUNTER');
+          }
         }
       }
 
@@ -583,45 +616,12 @@ export function registerInvoices(r: Router) {
           itemQtyRequestedMap.set(line.itemId, (itemQtyRequestedMap.get(line.itemId) || 0) + line.qtyMilli);
         }
       }
-
-      for (const [itemId, requestedMilli] of itemQtyRequestedMap.entries()) {
-        const itemRow = await q.one<any>(
-          'SELECT id, name, track_stock, branch_id FROM items WHERE id = ? AND tenant_id = ? FOR UPDATE',
-          [itemId, tenantId]
-        );
-        const isTracked = itemRow && itemRow.trackStock !== false && itemRow.track_stock !== false;
-        if (isTracked) {
-          // Must match the branch-stock formula used by GET /api/items (Products page / POS catalog):
-          // moves tagged with this branch, plus legacy moves with no branch_id whose location is this branch.
-          const stockRow = await q.one<any>(
-            `SELECT COALESCE(SUM(qty_milli), 0)::bigint AS current_stock_milli
-             FROM stock_moves
-             WHERE tenant_id = ? AND item_id = ? AND (
-               branch_id = ?
-               OR UPPER(branch_id) = UPPER(?)
-               OR (branch_id IS NULL AND (UPPER(location) = UPPER(?) OR UPPER(location) = UPPER(?)))
-             )`,
-            [tenantId, itemId, invoiceBranchId, invoiceBranchCode, invoiceBranchCode, invoiceBranchId]
-          );
-          const currentStockMilli = BigInt(stockRow?.currentStockMilli ?? stockRow?.current_stock_milli ?? 0);
-          const reqMilli = BigInt(requestedMilli);
-          if (currentStockMilli < reqMilli) {
-            const availableUnits = Math.max(0, Math.floor(Number(currentStockMilli) / 1000));
-            throw bad(
-              `Insufficient stock for "${itemRow.name}". Only ${availableUnits} unit${availableUnits === 1 ? '' : 's'} available in this branch.`,
-              'INSUFFICIENT_STOCK',
-              {
-                itemId: itemRow.id,
-                itemName: itemRow.name,
-                availableUnits,
-                requestedUnits: Number(reqMilli) / 1000,
-                availableStockMilli: Number(currentStockMilli),
-                requestedQtyMilli: Number(reqMilli),
-              }
-            );
-          }
-        }
-      }
+      await assertBranchStockAvailable(q, {
+        tenantId,
+        branchId: invoiceBranchId,
+        branchCode: invoiceBranchCode,
+        requestedQtyByItem: itemQtyRequestedMap,
+      });
 
       // 0. Auto-enroll new customer if phone was given at counter and party does not exist yet
       if (!partyId && cleanPhoneDigits && cleanPhoneDigits.length >= 7) {

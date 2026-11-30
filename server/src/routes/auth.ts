@@ -78,6 +78,19 @@ export function registerAuth(r: Router, tokens: { secret: string; ttlSeconds: nu
           [tenantId, shop.name, shop.businessType, shop.gstin, shop.stateCode, shop.address, shop.phone, shop.upiId, shop.invoicePrefix, shop.language, j(shop.locations)],
         );
         await q.exec(`INSERT INTO users (id, tenant_id, name, email, password_hash, role, last_login_at) VALUES (?, ?, ?, ?, ?, 'owner', now())`, [userId, tenantId, ownerName, email, passwordHash]);
+        // Create the shop's branches now (same rows GET /api/branches would lazily create), so a
+        // brand-new shop can add products, open shifts and bill before the branches list is ever loaded.
+        const locs: string[] = Array.isArray(shop.locations) && shop.locations.length ? shop.locations : ['MAIN'];
+        for (const loc of locs) {
+          const code = String(loc).trim().toUpperCase();
+          if (!code) continue;
+          await q.exec(
+            `INSERT INTO branches (id, tenant_id, code, name, address, phone, active, counters)
+             VALUES (?, ?, ?, ?, ?, ?, TRUE, '["COUNTER-1"]')
+             ON CONFLICT (tenant_id, code) DO NOTHING`,
+            [newId('br'), tenantId, code, `${shop.name || 'Main'} (${code})`, shop.address || null, shop.phone || null],
+          );
+        }
         await audit(q, ctx, { action: 'shop.create', entity: 'tenant', entityId: tenantId, tenantId, userId, userName: ownerName, detail: { name: shop.name, businessType: shop.businessType } });
       });
     } catch (e: any) {
@@ -235,7 +248,7 @@ export function registerAuth(r: Router, tokens: { secret: string; ttlSeconds: nu
 
     const valErr = validateNewPassword(next, cur);
     if (valErr) {
-      throw bad(valErr, 'VALIDATION', { field: 'New password' });
+      throw bad(valErr, 'WEAK_PASSWORD', { field: 'New password' });
     }
 
     const passwordHash = hashPassword(next);
@@ -335,7 +348,7 @@ export function registerAuth(r: Router, tokens: { secret: string; ttlSeconds: nu
     const next = V.str(ctx.body?.newPassword, 'New password', { required: true, max: 128 });
 
     const valErr = validateNewPassword(next);
-    if (valErr) throw bad(valErr, 'VALIDATION', { field: 'New password' });
+    if (valErr) throw bad(valErr, 'WEAK_PASSWORD', { field: 'New password' });
 
     const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
     const record = await ctx.db.one<any>(

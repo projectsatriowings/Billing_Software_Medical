@@ -58,6 +58,7 @@ import {
   triggerBlobDownload,
 } from './api';
 import { BranchProvider } from './contexts/BranchContext';
+import { CartQtyInput } from './components/CartQtyInput';
 import { moneyInWords } from '../../shared/money.ts';
 import { qrSvg } from '../../shared/qr.ts';
 import {
@@ -217,6 +218,7 @@ import { LoyaltySchemeModal } from './components/loyalty/LoyaltySchemeModal.tsx'
 import { PosReturnExchangeModal, type ReturnSelectedLine } from './components/pos/PosReturnExchangeModal.tsx';
 import { ConfirmModal } from './components/common/ConfirmModal.tsx';
 import { Tooltip } from './components/common/Tooltip';
+import { Pagination } from './components/common/Pagination.tsx';
 import { DayClosingView } from './components/shifts/DayClosingView.tsx';
 import { ReturnReportsView } from './components/reports/ReturnReportsView.tsx';
 import { NotificationsPageView } from './components/notifications/NotificationsPageView.tsx';
@@ -379,9 +381,11 @@ export const PAGE_TITLES: Record<string, string> = {
   '/receivables': 'Accounts & Finance',
   '/reports': 'Accounts & Finance',
   '/wholesale': 'Wholesale Billing & B2B Tax Invoices',
+  '/settings': 'Business Configuration & Settings',
 };
 
 export const TAB_PAGE_TITLES: Record<string, string> = {
+  'settings': 'Business Configuration & Settings',
   'wholesale': 'Wholesale Billing & B2B Tax Invoices',
   'shifts': 'Cashier Shifts & Day-End Closing',
   'inventory': 'Inventory Hub',
@@ -1754,9 +1758,6 @@ export function App() {
   const [selectedCounter, setSelectedCounter] = useState<string>(() => {
     try {
       const saved = sessionStorage.getItem('pos_selected_counter') || localStorage.getItem('pos_selected_counter') || '';
-      if (saved.toUpperCase().includes('ADMIN') || saved.toUpperCase().includes('MGR')) {
-        return '';
-      }
       return saved;
     } catch {
       return '';
@@ -1765,9 +1766,6 @@ export function App() {
   const [selectedCounterId, setSelectedCounterId] = useState<string>(() => {
     try {
       const saved = sessionStorage.getItem('pos_selected_counter_id') || localStorage.getItem('pos_selected_counter_id') || '';
-      if (saved.toUpperCase().includes('ADMIN') || saved.toUpperCase().includes('MGR')) {
-        return '';
-      }
       return saved;
     } catch {
       return '';
@@ -2001,33 +1999,46 @@ export function App() {
 
   // Synchronize and validate counter station selection strictly scoped by role
   useEffect(() => {
-    if (!activeBranch || !activeBranch.counterDetails || activeBranch.counterDetails.length === 0) return;
-    const activeList = activeBranch.counterDetails.filter((c: any) => c.status !== 'DISABLED');
-    if (activeList.length === 0) return;
-
-    // Super Admin: strictly locked to dedicated Admin Counter (never occupies cashier stations)
-    if (user?.role === 'owner') {
-      const adminMatch = activeList.find((c: any) => c.code.toUpperCase() === 'ADMIN-POS' || c.name.toLowerCase().includes('admin counter'));
+    // Super Admin / Admin: strictly locked to dedicated Admin Counter (never occupies cashier stations)
+    if (isSuperAdminUser || user?.role === 'owner' || user?.role === 'admin') {
+      const adminMatch = activeBranch?.counterDetails?.find((c: any) => c.code.toUpperCase() === 'ADMIN-POS' || c.name.toLowerCase().includes('admin counter'));
       const targetCode = adminMatch?.code || 'ADMIN-POS';
       const targetId = adminMatch?.id || 'ADMIN-POS';
       if (selectedCounter !== targetCode || selectedCounterId !== targetId) {
         setSelectedCounter(targetCode);
         setSelectedCounterId(targetId);
+        try {
+          sessionStorage.setItem('pos_selected_counter', targetCode);
+          sessionStorage.setItem('pos_selected_counter_id', targetId);
+          localStorage.setItem('pos_selected_counter', targetCode);
+          localStorage.setItem('pos_selected_counter_id', targetId);
+        } catch { }
       }
       return;
     }
 
     // Store Manager: strictly locked to dedicated Manager Counter for this branch (never occupies cashier stations)
-    if (user?.role === 'manager') {
-      const mgrMatch = activeList.find((c: any) => c.code.toUpperCase().includes('MGR') || c.name.toLowerCase().includes('manager counter'));
-      const targetCode = mgrMatch?.code || `${currentBranchCode}-MGR`;
-      const targetId = mgrMatch?.id || `${currentBranchCode}-MGR`;
+    if (user?.role === 'manager' || user?.role === 'store_manager') {
+      const mgrCode = `${currentBranchCode}-MGR`;
+      const mgrMatch = activeBranch?.counterDetails?.find((c: any) => c.code.toUpperCase().includes('MGR') || c.name.toLowerCase().includes('manager counter'));
+      const targetCode = mgrMatch?.code || mgrCode;
+      const targetId = mgrMatch?.id || mgrCode;
       if (selectedCounter !== targetCode || selectedCounterId !== targetId) {
         setSelectedCounter(targetCode);
         setSelectedCounterId(targetId);
+        try {
+          sessionStorage.setItem('pos_selected_counter', targetCode);
+          sessionStorage.setItem('pos_selected_counter_id', targetId);
+          localStorage.setItem('pos_selected_counter', targetCode);
+          localStorage.setItem('pos_selected_counter_id', targetId);
+        } catch { }
       }
       return;
     }
+
+    if (!activeBranch || !activeBranch.counterDetails || activeBranch.counterDetails.length === 0) return;
+    const activeList = activeBranch.counterDetails.filter((c: any) => c.status !== 'DISABLED');
+    if (activeList.length === 0) return;
 
     // Cashier role: strictly limited to cashier stations (exclude Admin & Manager counters)
     const cashierCounters = activeList.filter(
@@ -2652,6 +2663,8 @@ export function App() {
   const [customerFilterMaster, setCustomerFilterMaster] = useState('');
   const [supplierFilterMaster, setSupplierFilterMaster] = useState('');
   const [productMobileView, setProductMobileView] = useState<'cards' | 'table'>('cards');
+  const [productPage, setProductPage] = useState(1);
+  const [productPageLimit, setProductPageLimit] = useState(7);
 
   // Purchases & Stock Inward state
   const [purchases, setPurchases] = useState<Purchase[]>([]);
@@ -3550,7 +3563,18 @@ export function App() {
         }
       }
       setCategoriesList(uniqueCats);
-      const activeCats = uniqueCats.filter((c) => c.active).map((c) => c.name);
+      // Name list for filters / pickers: the same subcategory name can exist under several
+      // parents ("Shirts" under Men's Wear and Boys' Wear), so de-duplicate case-insensitively.
+      const seenNames = new Set<string>();
+      const activeCats = uniqueCats
+        .filter((c) => c.active)
+        .map((c) => c.name)
+        .filter((n) => {
+          const k = n.trim().toLowerCase();
+          if (seenNames.has(k)) return false;
+          seenNames.add(k);
+          return true;
+        });
       setCategories(activeCats);
     } catch (err) {
       console.error('Failed to load categories', err);
@@ -4595,6 +4619,21 @@ export function App() {
       if (!target) return prev;
       if (val <= 0) {
         return prev.filter((_, idx) => idx !== cartIdx);
+      }
+      if (target.isReturn && val > target.qty) {
+        showToast('Return item quantity cannot be increased beyond original returned amount.', 'warning');
+        return prev;
+      }
+      if (!target.isReturn && !target.isTemporary && val > target.qty) {
+        const avail = target.variant?.stockMilli != null
+          ? target.variant.stockMilli / 1000
+          : getAvailableStockUnits(target.item.id, target.item);
+        if (val > avail) {
+          playAlertTone();
+          showToast(`Insufficient stock. Only ${avail} unit${avail === 1 ? '' : 's'} available.`, 'warning');
+          const clamped = Math.max(target.qty, Math.floor(avail));
+          return prev.map((c, idx) => (idx === cartIdx ? { ...c, qty: clamped } : c));
+        }
       }
       return prev.map((c, idx) => (idx === cartIdx ? { ...c, qty: val } : c));
     });
@@ -6480,16 +6519,55 @@ export function App() {
   const handleCheckout = async (isKot = false, confirmedLateSale = false) => {
     if (cart.length === 0) return;
 
-    if (!selectedCounter) {
-      setShowCounterModal(true);
-      showToast('Please select a billing counter before proceeding with billing.', 'error');
-      return;
+    const isAdminBilling = Boolean(isSuperAdminUser || user?.role === 'owner' || user?.role === 'admin');
+    const isManagerBilling = Boolean(user?.role === 'manager' || user?.role === 'store_manager');
+
+    let currentCounter = selectedCounter;
+    let checkoutCounterId = selectedCounterId;
+
+    if (isAdminBilling) {
+      if (!currentCounter || currentCounter.toUpperCase().includes('ADMIN')) {
+        currentCounter = 'ADMIN-POS';
+        checkoutCounterId = checkoutCounterId || 'ADMIN-POS';
+        if (selectedCounter !== 'ADMIN-POS') {
+          setSelectedCounter('ADMIN-POS');
+          setSelectedCounterId('ADMIN-POS');
+        }
+      }
+    } else if (isManagerBilling) {
+      const mgrCode = `${currentBranchCode}-MGR`;
+      if (!currentCounter || currentCounter.toUpperCase().includes('MGR')) {
+        currentCounter = mgrCode;
+        checkoutCounterId = checkoutCounterId || mgrCode;
+        if (selectedCounter !== mgrCode) {
+          setSelectedCounter(mgrCode);
+          setSelectedCounterId(mgrCode);
+        }
+      }
     }
 
-    let checkoutCounterId = selectedCounterId;
-    if (activeBranch?.counterDetails && activeBranch.counterDetails.length > 0) {
+    if (!currentCounter) {
+      const firstActive = activeBranch?.counterDetails?.find((c: any) => c.status === 'ACTIVE');
+      if (firstActive) {
+        currentCounter = firstActive.code;
+        checkoutCounterId = firstActive.id;
+        setSelectedCounter(firstActive.code);
+        setSelectedCounterId(firstActive.id);
+      } else if (isAdminBilling) {
+        currentCounter = 'ADMIN-POS';
+        checkoutCounterId = 'ADMIN-POS';
+        setSelectedCounter('ADMIN-POS');
+        setSelectedCounterId('ADMIN-POS');
+      } else {
+        setShowCounterModal(true);
+        showToast('Please select a billing counter before proceeding with billing.', 'error');
+        return;
+      }
+    }
+
+    if (!isAdminBilling && !isManagerBilling && activeBranch?.counterDetails && activeBranch.counterDetails.length > 0) {
       const match = activeBranch.counterDetails.find(
-        (c) => (selectedCounterId ? c.id === selectedCounterId : (c.code === selectedCounter || c.name === selectedCounter)) && c.status === 'ACTIVE'
+        (c) => (checkoutCounterId ? c.id === checkoutCounterId : (c.code === currentCounter || c.name === currentCounter)) && c.status === 'ACTIVE'
       );
       if (!match) {
         setShowCounterModal(true);
@@ -6572,7 +6650,7 @@ export function App() {
         const exchangeRes = await submitExchange({
           origInvoiceId: activeExchangeLines[0].origInvoiceId,
           branchId: activeBranch?.id || user?.branchId || undefined,
-          counter: selectedCounter,
+          counter: currentCounter || selectedCounter || 'ADMIN-POS',
           counterId: checkoutCounterId || selectedCounterId || undefined,
           returnLines: activeExchangeLines.map((l) => ({
             origLineId: l.origLineId,
@@ -6757,7 +6835,7 @@ export function App() {
           businessDate: lateSaleMode?.active ? lateSaleMode.businessDate : undefined,
           lateSaleReason: lateSaleMode?.active ? lateSaleMode.reason : undefined,
           location: user?.assignedLocation || currentBranchCode || undefined,
-          counter: selectedCounter,
+          counter: currentCounter || selectedCounter || 'ADMIN-POS',
           counterId: checkoutCounterId || selectedCounterId || undefined,
           branchId: activeBranch?.id || user?.branchId || undefined,
           billDiscountMinor: cartTotalMinor > 0
@@ -6958,15 +7036,7 @@ export function App() {
         return items.filter((item) => {
           const matchesCat =
             selectedCategory === 'ALL' ||
-            item.category === selectedCategory ||
-            (selectedCategory === 'Groceries' && /grocery|flour|grain|oil|sugar|salt|pulse/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Fresh Produce' && /produce|fruit|veg|fresh/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Beverages' && /beverage|tea|coffee|drink|juice/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Snacks' && /snack|biscuit|bakery|sweet|chip/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Household' && /household|clean|detergent|wash/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Personal Care' && /personal|soap|paste|cream|care/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Dairy' && /dairy|milk|butter|cheese|paneer|ghee/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Others' && !/grocery|flour|grain|oil|sugar|salt|pulse|produce|fruit|veg|fresh|beverage|tea|coffee|snack|biscuit|bakery|household|personal|dairy/i.test(item.category || item.name));
+            item.category === selectedCategory;
 
           const matchesSearch =
             !q ||
@@ -7612,7 +7682,7 @@ export function App() {
         if (res?.results?.[0]?.desc) {
           setSelectedHsnDesc(res.results[0].desc);
         }
-      }).catch(() => {});
+      }).catch(() => { });
     }
     setShowItemModal(true);
   };
@@ -8960,9 +9030,6 @@ export function App() {
         onNavigateRegister={() => {
           navigateTo('register');
         }}
-        onBackToHome={() => {
-          navigateTo('landing');
-        }}
       />
     );
   }
@@ -9118,15 +9185,7 @@ export function App() {
 
     const matchesCat =
       selectedCategory === 'ALL' ||
-      item.category === selectedCategory ||
-      (selectedCategory === 'Groceries' && /grocery|flour|grain|oil|sugar|salt|pulse/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Fresh Produce' && /produce|fruit|veg|fresh/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Beverages' && /beverage|tea|coffee|drink|juice/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Snacks' && /snack|biscuit|bakery|sweet|chip/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Household' && /household|clean|detergent|wash/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Personal Care' && /personal|soap|paste|cream|care/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Dairy' && /dairy|milk|butter|cheese|paneer|ghee/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Others' && !/grocery|flour|grain|oil|sugar|salt|pulse|produce|fruit|veg|fresh|beverage|tea|coffee|snack|biscuit|bakery|household|personal|dairy/i.test(item.category || item.name));
+      item.category === selectedCategory;
 
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
@@ -9417,170 +9476,6 @@ export function App() {
               </button>
             </div>
 
-            {/* Rail Divider visible in collapsed mode */}
-            <div className="sidebar-rail-divider" aria-hidden="true" />
-
-            {/* Interactive Multi-Business Switcher & Store Profile */}
-            <div className="sidebar-store-wrapper">
-              <button
-                type="button"
-                className="sidebar-store-btn"
-                onClick={() => {
-                  setShowBusinessDropdown(!showBusinessDropdown);
-                }}
-                title={shop?.name || 'Store Profile'}
-              >
-                <div className="sidebar-store-icon-tile">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                  </svg>
-                </div>
-                <div className="sidebar-store-info">
-                  <span className="sidebar-store-name">
-                    {shop?.name || 'Shree Krishna Supermarket'}
-                  </span>
-                  <span className="sidebar-store-badge">
-                    {getBusinessLabel(shop?.businessType)}
-                  </span>
-                </div>
-                <span className="sidebar-store-chevron" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </span>
-              </button>
-
-              {showBusinessDropdown && (
-                <>
-                  <div
-                    className="dropdown-backdrop"
-                    onClick={() => setShowBusinessDropdown(false)}
-                  />
-                  <div className="business-dropdown-menu sidebar-dropdown-flyout">
-                    <div className="dropdown-header">
-                      <span>Store Profile</span>
-                      <span className="store-isolation-badge">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '4px', verticalAlign: '-1px' }}>
-                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                        </svg>
-                        Isolated Partition
-                      </span>
-                    </div>
-
-                    <div style={{ padding: '0.65rem' }}>
-                      {/* Active Store Identity Card */}
-                      <div className="store-profile-card">
-                        <div className="store-profile-header">
-                          <span className="store-profile-name">{shop?.name || 'Your Store'}</span>
-                          <span className={`biz-badge biz-${shop?.businessType || 'retail'}`}>
-                            {getBusinessIcon(shop?.businessType)} {getBusinessLabel(shop?.businessType)}
-                          </span>
-                        </div>
-
-                        <div className="store-profile-meta-grid">
-                          <div className="store-meta-item">
-                            <span className="store-meta-label">GSTIN</span>
-                            <span className="store-meta-val">{shop?.gstin || 'Unregistered B2C'}</span>
-                          </div>
-                          <div className="store-meta-item">
-                            <span className="store-meta-label">Phone</span>
-                            <span className="store-meta-val">{shop?.phone || 'Not configured'}</span>
-                          </div>
-                          <div className="store-meta-item">
-                            <span className="store-meta-label">Address</span>
-                            <span className="store-meta-val">{shop?.address || 'Store location not specified'}</span>
-                          </div>
-                        </div>
-
-                        {/* Quick navigation actions */}
-                        <div className="store-quick-actions">
-                          {user?.role !== 'cashier' && (
-                            <button
-                              type="button"
-                              className="store-quick-action-btn"
-                              onClick={() => {
-                                setActiveTab('settings');
-                                setShowBusinessDropdown(false);
-                              }}
-                            >
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '5px', verticalAlign: '-2px' }}>
-                                <circle cx="12" cy="12" r="3" />
-                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                              </svg>
-                              Store Profile &amp; Settings
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="store-quick-action-btn"
-                            onClick={() => {
-                              setActiveTab('pos');
-                              setShowBusinessDropdown(false);
-                            }}
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '5px', verticalAlign: '-2px' }}>
-                              <circle cx="9" cy="21" r="1" />
-                              <circle cx="20" cy="21" r="1" />
-                              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                            </svg>
-                            Open POS Quick Billing
-                          </button>
-                          {user?.role !== 'cashier' && (
-                            <button
-                              type="button"
-                              className="store-quick-action-btn"
-                              onClick={() => {
-                                setActiveTab('reports');
-                                setShowBusinessDropdown(false);
-                              }}
-                            >
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '5px', verticalAlign: '-2px' }}>
-                                <line x1="18" y1="20" x2="18" y2="10" />
-                                <line x1="12" y1="20" x2="12" y2="4" />
-                                <line x1="6" y1="20" x2="6" y2="14" />
-                                <line x1="2" y1="20" x2="22" y2="20" />
-                              </svg>
-                              Sales Reports &amp; Analytics
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="store-single-tenant-note">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                        </svg>
-                        <span>
-                          <strong>Single-Business License Active:</strong> Your store data is strictly private to your account. No cross-store data leaks.
-                        </span>
-                      </div>
-                    </div>
-
-                    {user?.role !== 'cashier' && (
-                      <div className="dropdown-footer">
-                        <button
-                          className="btn btn-secondary"
-                          style={{ width: '100%', padding: '0.45rem', fontSize: '0.8rem', justifyContent: 'center' }}
-                          onClick={() => {
-                            setShowBusinessDropdown(false);
-                            setActiveTab('settings');
-                          }}
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}>
-                            <circle cx="12" cy="12" r="3" />
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                          </svg>
-                          Store Profile &amp; Tax Settings
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-
             {/* Navigation Links - Strictly Tailored per Role */}
             <nav className="sidebar-nav">
               {/* 1. Dashboard Tab - Strictly hidden for Cashier */}
@@ -9735,14 +9630,7 @@ export function App() {
                     </span>
                     <span className="nav-text">Inventory Hub</span>
                     <span className="nav-right-slot">
-                      {totalStockAlerts > 0 && (
-                        <span
-                          className={`nav-count-badge ${outOfStockItems.length > 0 ? 'blinking-badge-red' : 'blinking-badge-amber'}`}
-                          title={`${outOfStockItems.length} out of stock, ${lowStockItems.length} low stock`}
-                        >
-                          {totalStockAlerts}
-                        </span>
-                      )}
+
                       <span className={`sidebar-chevron ${isInventoryOpen ? 'open' : ''}`} aria-hidden="true">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="6 9 12 15 18 9" />
@@ -9913,7 +9801,7 @@ export function App() {
                     <span className="nav-icon">
                       <Briefcase size={20} strokeWidth={2.2} />
                     </span>
-                    <span className="nav-text">Accounts &amp; Finance</span>
+                    <span className="nav-text">Accounts</span>
                     <span className="nav-right-slot">
                       <span className={`sidebar-chevron ${isAccountsOpen ? 'open' : ''}`} aria-hidden="true">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -9959,7 +9847,7 @@ export function App() {
                               <line x1="12" y1="15" x2="12" y2="3" />
                             </svg>
                           </span>
-                          <span className="nav-text">Purchases &amp; Payables</span>
+                          <span className="nav-text">Purchases</span>
                           <span className="nav-count-badge">{purchases.length}</span>
                         </button>
                       )}
@@ -10025,7 +9913,7 @@ export function App() {
                               <polyline points="17 6 23 6 23 12" />
                             </svg>
                           </span>
-                          <span className="nav-text">Returns &amp; Profit Report</span>
+                          <span className="nav-text">Returns</span>
                         </button>
                       )}
 
@@ -10328,6 +10216,15 @@ export function App() {
                 <h1 className="top-wholesale-title" title="Wholesale Billing & B2B Tax Invoices">
                   Wholesale Billing &amp; B2B Tax Invoices
                 </h1>
+              </div>
+            ) : displayTab === 'settings' || activeTab === 'settings' ? (
+              <div className="top-settings-header-left">
+                <h1 className="top-settings-title" title="Business Configuration & Settings">
+                  Business Configuration &amp; Settings
+                </h1>
+                <span className="top-settings-subtitle">
+                  Store profile, GST settings, and tailored trade packs
+                </span>
               </div>
             ) : currentHeaderTitle ? (
               <h1 className="top-header-title" title={currentHeaderTitle}>
@@ -11095,7 +10992,7 @@ export function App() {
           {/* View Transition Stage (SPA Bento Transition) */}
           <div key={displayTab} className={`app-view-stage ${hideBusinessBar ? 'stage-business-bar-hidden' : ''}`}>
             {/* Tab Headers */}
-            {!hideBusinessBar && displayTab !== 'pos' && displayTab !== 'shifts' && displayTab !== 'sales-analysis' && displayTab !== 'dashboard' && displayTab !== 'stock-transfer' && displayTab !== 'wholesale' && activeTab !== 'wholesale' && displayTab !== 'user-management' && activeTab !== 'user-management' && (
+            {!hideBusinessBar && displayTab !== 'pos' && displayTab !== 'shifts' && displayTab !== 'sales-analysis' && displayTab !== 'dashboard' && displayTab !== 'stock-transfer' && displayTab !== 'wholesale' && activeTab !== 'wholesale' && displayTab !== 'user-management' && activeTab !== 'user-management' && displayTab !== 'settings' && activeTab !== 'settings' && (
               <header className="content-top-header">
                 <div className="content-header-left">
                   <h1 className="content-page-title">
@@ -11105,7 +11002,6 @@ export function App() {
                     {displayTab === 'customers' && 'Customer Directory'}
                     {displayTab === 'suppliers' && 'Supplier Directory'}
                     {displayTab === 'reports' && 'Business Analytics & Reports'}
-                    {displayTab === 'settings' && 'Business Configuration & Settings'}
                     {displayTab === 'payments' && 'Supplier Payments & Disbursements'}
                     {displayTab === 'expenses' && 'Business Operational Expenses'}
                     {displayTab === 'receivables' && 'Accounts Receivable & Customer Dues'}
@@ -11126,7 +11022,6 @@ export function App() {
                     {displayTab === 'customers' && 'Manage customer directory, contact numbers, and GSTINs'}
                     {displayTab === 'suppliers' && 'Manage vendors, purchase distributors, GSTIN verification, and credit limits'}
                     {displayTab === 'reports' && 'Real-time sales revenue, tax breakdown, and top selling items'}
-                    {displayTab === 'settings' && 'Store profile, GST settings, and tailored trade packs'}
                     {displayTab === 'payments' && 'Manage supplier payments, vendor disbursements, and payment vouchers'}
                     {displayTab === 'expenses' && 'Record, categorize, track vendor GSTINs, and manage business overhead expenditures'}
                     {displayTab === 'receivables' && 'Outstanding customer credits, ageing analysis, and receivables'}
@@ -11143,35 +11038,6 @@ export function App() {
                 </div>
 
                 <div className="content-header-right" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <div className="header-store-chip" title="Active Branch Scope">
-                    <span className="store-chip-dot"></span>
-                    <span className="store-chip-text">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ marginRight: '5px', verticalAlign: '-1px' }}>
-                        <path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4M9 10h1M14 10h1M9 14h1M14 14h1M9 18h1M14 18h1" />
-                      </svg>
-                      <strong>{currentBranchName}</strong>
-                    </span>
-                  </div>
-                  <div className="header-store-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                    {shop?.logoUrl ? (
-                      <img
-                        src={shop.logoUrl}
-                        alt="Store Logo"
-                        style={{
-                          width: '18px',
-                          height: '18px',
-                          borderRadius: '4px',
-                          objectFit: 'contain',
-                          background: '#ffffff',
-                        }}
-                      />
-                    ) : (
-                      <span className="store-chip-dot"></span>
-                    )}
-                    <span className="store-chip-text">
-                      {shop?.name} • <strong>{shop?.gstin || 'B2C Retail'}</strong>
-                    </span>
-                  </div>
                 </div>
               </header>
             )
@@ -11393,7 +11259,7 @@ export function App() {
                             onClick={() => setShowTemporaryProductModal(true)}
                             title="Add non-inventory product purchased from a supplier before stock import"
                           >
-                            📦 + Non-Inventory Product
+                            + Non-Inventory Product
                           </button>
                           {canAccessLateSale && (
                             <button
@@ -11947,7 +11813,11 @@ export function App() {
                                           >
                                             -
                                           </button>
-                                          <span className="bento-qty-value mono">{qty}</span>
+                                          <CartQtyInput
+                                            qty={qty}
+                                            onCommitQty={(newQty) => handleDirectCartQtyChange(cartIdx, newQty)}
+                                            onStep={(delta) => updateCartQtyByIndex(cartIdx, delta)}
+                                          />
                                           <button
                                             type="button"
                                             className={`bento-qty-btn ${isMaxStock ? 'disabled' : ''}`}
@@ -12053,11 +11923,6 @@ export function App() {
                               <span className="summary-val mono">{formatRupees(cartTotalMrpMinor)}</span>
                             </div>
                           )}
-
-                          <div className="bento-summary-row">
-                            <span className="summary-label">{isExchangeActive ? 'New Items Taxable Subtotal' : 'Total Taxable Value'}</span>
-                            <span className="summary-val mono">{formatRupees(cartTaxableMinor)}</span>
-                          </div>
 
                           {isExchangeActive && totalExchangeCreditMinor > 0 && (
                             <div className="bento-summary-row" style={{ background: '#f0fdf4', padding: '0.35rem 0.65rem', borderRadius: '6px', border: '1px solid #bbf7d0', margin: '3px 0' }}>
@@ -14348,9 +14213,64 @@ export function App() {
                             if (e.key === 'Escape') {
                               e.preventDefault();
                               setShowProductCatalogDrawer(false);
-                            } else if (e.key === 'Enter') {
-                              if (filteredItems.length === 1) {
-                                const itm = filteredItems[0];
+                              return;
+                            }
+                            if (e.key === 'ArrowDown') {
+                              e.preventDefault();
+                              setCatalogSelectedIndex((prev) => (prev < filteredItems.length - 1 ? prev + 1 : 0));
+                              setTimeout(() => {
+                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                              }, 20);
+                              return;
+                            }
+                            if (e.key === 'ArrowUp') {
+                              e.preventDefault();
+                              setCatalogSelectedIndex((prev) => (prev > 0 ? prev - 1 : Math.max(0, filteredItems.length - 1)));
+                              setTimeout(() => {
+                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                              }, 20);
+                              return;
+                            }
+                            if (e.key === 'ArrowRight') {
+                              e.preventDefault();
+                              setCatalogSelectedIndex((prev) => (prev < filteredItems.length - 1 ? prev + 1 : prev));
+                              setTimeout(() => {
+                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                              }, 20);
+                              return;
+                            }
+                            if (e.key === 'ArrowLeft') {
+                              e.preventDefault();
+                              setCatalogSelectedIndex((prev) => (prev > 0 ? prev - 1 : 0));
+                              setTimeout(() => {
+                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                              }, 20);
+                              return;
+                            }
+                            if (e.key === '+' || e.key === '=') {
+                              e.preventDefault();
+                              const curIdx = catalogSelectedIndex >= 0 && catalogSelectedIndex < filteredItems.length ? catalogSelectedIndex : 0;
+                              const itm = filteredItems[curIdx];
+                              if (itm) {
+                                updateCartQty(itm.id, 1);
+                              }
+                              return;
+                            }
+                            if (e.key === '-' || e.key === '_') {
+                              e.preventDefault();
+                              const curIdx = catalogSelectedIndex >= 0 && catalogSelectedIndex < filteredItems.length ? catalogSelectedIndex : 0;
+                              const itm = filteredItems[curIdx];
+                              if (itm) {
+                                updateCartQty(itm.id, -1);
+                              }
+                              return;
+                            }
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (filteredItems.length > 0) {
+                                const targetIdx = catalogSelectedIndex >= 0 && catalogSelectedIndex < filteredItems.length ? catalogSelectedIndex : 0;
+                                const itm = filteredItems[targetIdx];
+                                if (!itm) return;
                                 const itmAvail = getAvailableStockUnits(itm.id, itm);
                                 if (itmAvail <= 0) {
                                   playAlertTone();
@@ -14410,54 +14330,6 @@ export function App() {
                             </svg>
                           </button>
                         )}
-                      </div>
-
-                      {/* Category Pills Bar */}
-                      <div className="bento-drawer-cats">
-                        <button
-                          type="button"
-                          className={`bento-drawer-cat-pill ${selectedCategory === 'ALL' ? 'active' : ''}`}
-                          onClick={() => {
-                            setSelectedCategory('ALL');
-                            setSearchQuery('');
-                          }}
-                        >
-                          All ({items.length})
-                        </button>
-                        {[
-                          { id: 'Groceries', label: 'Groceries' },
-                          { id: 'Fresh Produce', label: 'Produce' },
-                          { id: 'Beverages', label: 'Beverages' },
-                          { id: 'Snacks', label: 'Snacks' },
-                          { id: 'Household', label: 'Household' },
-                          { id: 'Personal Care', label: 'Personal Care' },
-                          { id: 'Dairy', label: 'Dairy' },
-                          { id: 'Others', label: 'Others' },
-                        ].map((cat) => {
-                          const count = items.filter((i) => {
-                            if (cat.id === 'Others') {
-                              return !/grocery|flour|grain|oil|sugar|salt|pulse|produce|fruit|veg|fresh|beverage|tea|coffee|snack|biscuit|bakery|household|personal|dairy/i.test(i.category || i.name);
-                            }
-                            if (cat.id === 'Groceries') return /grocery|flour|grain|oil|sugar|salt|pulse/i.test(i.category || i.name);
-                            if (cat.id === 'Fresh Produce') return /produce|fruit|veg|fresh/i.test(i.category || i.name);
-                            if (cat.id === 'Beverages') return /beverage|tea|coffee|drink|juice/i.test(i.category || i.name);
-                            if (cat.id === 'Snacks') return /snack|biscuit|bakery|sweet|chip/i.test(i.category || i.name);
-                            if (cat.id === 'Household') return /household|clean|detergent|wash/i.test(i.category || i.name);
-                            if (cat.id === 'Personal Care') return /personal|soap|paste|cream|care/i.test(i.category || i.name);
-                            if (cat.id === 'Dairy') return /dairy|milk|butter|cheese|paneer|ghee/i.test(i.category || i.name);
-                            return (i.category || '').toLowerCase() === cat.id.toLowerCase();
-                          }).length;
-                          return (
-                            <button
-                              key={cat.id}
-                              type="button"
-                              className={`bento-drawer-cat-pill ${selectedCategory === cat.id ? 'active' : ''}`}
-                              onClick={() => setSelectedCategory(selectedCategory === cat.id ? 'ALL' : cat.id)}
-                            >
-                              {cat.label} ({count})
-                            </button>
-                          );
-                        })}
                       </div>
 
                       {/* Products Grid in Drawer */}
@@ -14717,6 +14589,13 @@ export function App() {
                 return matchesQ && matchesCat;
               });
 
+              const totalProductCount = filteredMasterItems.length;
+              const totalProductPages = Math.ceil(totalProductCount / productPageLimit) || 1;
+              const safeProductPage = Math.min(Math.max(1, productPage), totalProductPages);
+              const startIdx = (safeProductPage - 1) * productPageLimit;
+              const endIdx = Math.min(startIdx + productPageLimit, totalProductCount);
+              const paginatedMasterItems = filteredMasterItems.slice(startIdx, endIdx);
+
               const handlePrintSingleLabel = (item: Item) => {
                 setPrintBarcodeItem(item);
                 setShowPrintBarcodeModal(true);
@@ -14773,13 +14652,19 @@ export function App() {
                           className="form-input product-catalog-search-input"
                           placeholder="Search items, SKU, HSN, barcode..."
                           value={itemSearchMaster}
-                          onChange={(e) => setItemSearchMaster(e.target.value)}
+                          onChange={(e) => {
+                            setItemSearchMaster(e.target.value);
+                            setProductPage(1);
+                          }}
                         />
                         {itemSearchMaster && (
                           <button
                             type="button"
                             className="product-catalog-search-clear"
-                            onClick={() => setItemSearchMaster('')}
+                            onClick={() => {
+                              setItemSearchMaster('');
+                              setProductPage(1);
+                            }}
                             title="Clear search"
                           >
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -14795,7 +14680,10 @@ export function App() {
                         <select
                           className="form-input product-catalog-cat-select"
                           value={itemCatFilterMaster}
-                          onChange={(e) => setItemCatFilterMaster(e.target.value)}
+                          onChange={(e) => {
+                            setItemCatFilterMaster(e.target.value);
+                            setProductPage(1);
+                          }}
                         >
                           <option value="ALL">All Categories</option>
                           {categoriesList.filter((c) => c.active).map((c) => (
@@ -14888,12 +14776,8 @@ export function App() {
                     </div>
                   </div>
 
-                  {/* Meta Bar: Product counts, Horizontal Scroll Hint, View Toggle */}
+                  {/* Meta Bar: Horizontal Scroll Hint, View Toggle */}
                   <div className="product-catalog-meta-bar">
-                    <div className="product-catalog-count">
-                      Showing {filteredMasterItems.length} of {items.length} products
-                    </div>
-
                     <div className="product-catalog-view-toggle">
                       <button
                         type="button"
@@ -14931,13 +14815,13 @@ export function App() {
                         <polyline points="6 8 2 12 6 16" />
                         <line x1="2" y1="12" x2="22" y2="12" />
                       </svg>
-                      <span>Scroll horizontally to view all columns</span>
+                      <span></span>
                     </div>
                   </div>
 
                   {/* 1. Mobile Cards View (Visible on mobile <= 768px when Cards view is selected) */}
                   <div className={`products-mobile-cards-wrap ${productMobileView === 'cards' ? 'active' : ''}`}>
-                    {filteredMasterItems.map((i) => (
+                    {paginatedMasterItems.map((i) => (
                       <div key={`m-card-${i.id}`} className={`product-mobile-card ${i.active === false ? 'inactive' : ''}`}>
                         {/* Header: Title + Badges (No Image) */}
                         <div className="product-mobile-card-header" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
@@ -15238,7 +15122,7 @@ export function App() {
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredMasterItems.map((i) => (
+                          {paginatedMasterItems.map((i) => (
                             <React.Fragment key={i.id}>
                               <tr style={{ opacity: i.active === false ? 0.75 : 1 }}>
                                 <td className="col-product-name col-sticky-name" style={{ fontWeight: 600 }}>
@@ -15548,30 +15432,26 @@ export function App() {
                       </table>
                     </div>
                   </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '0.75rem 0.25rem 0',
-                      fontSize: '0.8rem',
-                      color: '#64748b',
-                      flexWrap: 'wrap',
-                      gap: '0.5rem',
+                  {/* Modern Unified Pagination */}
+                  <Pagination
+                    currentPage={safeProductPage}
+                    totalItems={totalProductCount}
+                    pageSize={productPageLimit}
+                    onPageChange={(p) => setProductPage(p)}
+                    onPageSizeChange={(sz) => {
+                      setProductPageLimit(sz);
+                      setProductPage(1);
                     }}
-                  >
-                    <div>
-                      Showing {filteredMasterItems.length} of {items.length} products
-                    </div>
-                    <div style={{ color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="18 8 22 12 18 16" />
-                        <polyline points="6 8 2 12 6 16" />
-                        <line x1="2" y1="12" x2="22" y2="12" />
-                      </svg>
-                      <span>Scroll horizontally to view all columns</span>
-                    </div>
-                  </div>
+                    pageSizeOptions={[7, 10, 15, 20, 50]}
+                    limitLabel=""
+                    itemLabel="products"
+                    style={{
+                      borderTop: '1px solid #f1f5f9',
+                      marginTop: '0.5rem',
+                      padding: '0.75rem 0.5rem',
+                      background: 'transparent',
+                    }}
+                  />
                 </div>
               );
             })()}
@@ -16412,6 +16292,7 @@ export function App() {
                 openWhatsAppResend={openWhatsAppResend}
                 handleOpenCreditNoteWhatsApp={handleOpenCreditNoteWhatsApp}
                 onNavigateToPos={() => setActiveTab('pos')}
+                openPrintModal={setPrintModalInvoiceId}
               />
             )}
 
@@ -16549,6 +16430,15 @@ export function App() {
                   onNewPurchase={(sId) => openNewPurchaseModalForSupplier(sId)}
                   onRepeatPurchase={(pur) => handleRepeatPreviousPurchase(pur)}
                   onToggleActive={(s) => handleTogglePartyActive(s)}
+                  onDeleteSupplier={async (s) => {
+                    try {
+                      await api(`/api/parties/${s.id}`, { method: 'DELETE' });
+                      showToast(`Supplier "${s.name}" deleted from database.`);
+                      loadParties();
+                    } catch (err: any) {
+                      alert(err.message || 'Failed to delete supplier');
+                    }
+                  }}
                   onRefresh={() => {
                     loadParties();
                     loadPurchases();
@@ -16560,86 +16450,24 @@ export function App() {
             {/* TAB: PURCHASES & STOCK INWARD */}
             {user?.role !== 'cashier' && displayTab === 'purchases' && (() => {
               const filteredPurchases = purchases.filter((p) => {
-                if (purchaseStatusFilter === 'voided') {
-                  if (p.status !== 'voided') return false;
-                } else if (purchaseStatusFilter === 'unpaid') {
-                  if (p.status === 'voided' || (p.paidMinor || 0) > 0) return false;
-                } else if (purchaseStatusFilter === 'partial') {
-                  if (p.status === 'voided' || (p.paidMinor || 0) === 0 || (p.balanceMinor || 0) === 0) return false;
-                } else if (purchaseStatusFilter === 'paid') {
-                  if (p.status === 'voided' || (p.balanceMinor || 0) > 0) return false;
-                }
                 if (!purchaseSearch.trim()) return true;
                 const q = purchaseSearch.trim().toLowerCase();
+                const supName = (p.supplierName || 'Direct Inward').toLowerCase();
                 return (
                   (p.purchaseNumber && p.purchaseNumber.toLowerCase().includes(q)) ||
                   (p.supplierInvoiceNumber && p.supplierInvoiceNumber.toLowerCase().includes(q)) ||
                   (p.billNo && p.billNo.toLowerCase().includes(q)) ||
-                  (p.supplierName && p.supplierName.toLowerCase().includes(q)) ||
+                  supName.includes(q) ||
+                  (!p.supplierId && 'direct stock inward no supplier'.includes(q)) ||
                   (p.supplierGstin && p.supplierGstin.toLowerCase().includes(q)) ||
                   (p.supplierPhone && p.supplierPhone.includes(q))
                 );
               });
 
-              const nonVoidedPurchases = purchases.filter((p) => p.status !== 'voided');
-              const totalPurchasesVolume = nonVoidedPurchases.reduce((sum, p) => sum + (p.totalMinor || 0), 0);
-              const totalItcRecorded = nonVoidedPurchases.reduce((sum, p) => sum + (p.itcMinor || 0), 0);
-              const totalBalancePayable = nonVoidedPurchases.reduce((sum, p) => sum + (p.balanceMinor || 0), 0);
-              const openBillsCount = nonVoidedPurchases.filter((p) => (p.balanceMinor || 0) > 0).length;
-
               return (
                 <div>
-                  {/* Purchases Metric Cards - Store Manager Deep Burgundy Theme */}
-                  <div className="kpi-grid" style={{ marginBottom: '1.25rem' }}>
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <TruckIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#2D1822' }}>
-                          {formatRupees(totalPurchasesVolume)}
-                        </div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Total Inward Stock Volume</div>
-                      </div>
-                    </div>
-
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <LandmarkIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#2D1822' }}>
-                          {formatRupees(totalItcRecorded)}
-                        </div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Input Tax Credit (ITC) Recorded</div>
-                      </div>
-                    </div>
-
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#522E3C', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <CreditCardIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#522E3C' }}>
-                          {formatRupees(totalBalancePayable)}
-                        </div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Supplier Payable Balance</div>
-                      </div>
-                    </div>
-
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <FileTextIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#2D1822' }}>{openBillsCount}</div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Open Supplier Bills</div>
-                      </div>
-                    </div>
-                  </div>
-
                   {/* Main Purchases Table Card */}
-                  <div className="card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '18px', background: '#ffffff', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
+                  <div className="card" style={{ border: '1.5px solid #D9C8D0', marginTop: '20px', borderRadius: '18px', background: '#ffffff', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
                     <div className="card-title" style={{ flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
                       <div>
                         <div style={{ fontSize: '0.8rem', color: '#64555E', fontWeight: 500, margin: 0 }}>
@@ -16648,37 +16476,6 @@ export function App() {
                       </div>
 
                       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                        {/* Status Filter Tabs */}
-                        <div style={{ display: 'flex', background: '#F5ECF0', borderRadius: '10px', padding: '3px', border: '1px solid #D9C8D0' }}>
-                          {([
-                            { id: 'ALL', label: 'All Bills' },
-                            { id: 'unpaid', label: 'Unpaid' },
-                            { id: 'partial', label: 'Part-Paid' },
-                            { id: 'paid', label: 'Paid' },
-                            { id: 'voided', label: 'Voided' },
-                          ] as const).map((st) => (
-                            <button
-                              key={st.id}
-                              type="button"
-                              style={{
-                                padding: '0.35rem 0.75rem',
-                                fontSize: '0.8rem',
-                                border: 'none',
-                                borderRadius: '7px',
-                                cursor: 'pointer',
-                                fontWeight: 700,
-                                background: purchaseStatusFilter === st.id ? '#653B4B' : 'transparent',
-                                color: purchaseStatusFilter === st.id ? '#ffffff' : '#64555E',
-                                boxShadow: purchaseStatusFilter === st.id ? '0 1px 4px rgba(101, 59, 75, 0.3)' : 'none',
-                                transition: 'all 0.18s ease',
-                              }}
-                              onClick={() => setPurchaseStatusFilter(st.id)}
-                            >
-                              {st.label}
-                            </button>
-                          ))}
-                        </div>
-
                         <input
                           type="text"
                           className="form-input"
@@ -16704,11 +16501,9 @@ export function App() {
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Purchase # & Date</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier Invoice # & Date</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier / Vendor</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Status</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Taxable Amount</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>GST (ITC)</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Total Amount</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Paid / Balance</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Actions</th>
                         </tr>
                       </thead>
@@ -16736,50 +16531,20 @@ export function App() {
                                 </div>
                               </td>
                               <td>
-                                <div style={{ fontWeight: 600 }}>{p.supplierName || 'Unknown Supplier'}</div>
+                                <div style={{ fontWeight: 600 }}>{p.supplierName || 'Direct Inward'}</div>
                                 {p.supplierGstin ? (
                                   <div className="mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
                                     GSTIN: {p.supplierGstin}
                                   </div>
                                 ) : (
-                                  <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Unregistered Supplier</div>
+                                  <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                                    {p.supplierId ? 'Unregistered Supplier' : 'Direct Stock Inward (No Supplier)'}
+                                  </div>
                                 )}
                                 {p.supplierPhone && (
                                   <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PhoneIcon size={12} /> {p.supplierPhone}</span>
                                   </div>
-                                )}
-                              </td>
-                              <td>
-                                {isVoided ? (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#f8fafc', color: '#64748b', border: '1px solid #e2e8f0', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                    title={p.voidReason ? `Voided: ${p.voidReason}` : 'Voided'}
-                                  >
-                                    <XCircleIcon size={12} /> Voided
-                                  </span>
-                                ) : isPaid ? (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#FAF6F8', color: '#522E3C', border: '1px solid #D9C8D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                  >
-                                    <CheckCircleIcon size={12} /> Paid
-                                  </span>
-                                ) : isPartPaid ? (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#F5ECF0', color: '#7A475B', border: '1px solid #D9C8D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                  >
-                                    <ClockIcon size={12} /> Part-Paid
-                                  </span>
-                                ) : (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                  >
-                                    <AlertTriangleIcon size={12} /> UNPAID
-                                  </span>
                                 )}
                               </td>
                               <td className="mono" style={{ color: '#2D1822' }}>{formatRupees(p.taxableMinor)}</td>
@@ -16788,16 +16553,6 @@ export function App() {
                               </td>
                               <td className="mono" style={{ fontWeight: 800, color: '#2D1822' }}>
                                 {formatRupees(p.totalMinor)}
-                              </td>
-                              <td>
-                                <div className="mono" style={{ color: '#653B4B', fontSize: '0.85rem', fontWeight: 600 }}>
-                                  Paid: {formatRupees(p.paidMinor)}
-                                </div>
-                                {(p.balanceMinor || 0) > 0 && !isVoided && (
-                                  <div className="mono" style={{ color: '#522E3C', fontSize: '0.8rem', fontWeight: 700 }}>
-                                    Bal: {formatRupees(p.balanceMinor)}
-                                  </div>
-                                )}
                               </td>
                               <td>
                                 <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -16809,52 +16564,6 @@ export function App() {
                                   >
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><EyeIcon size={13} /> View</span>
                                   </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-secondary"
-                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', borderColor: '#D9C8D0', color: '#653B4B', background: '#FAF6F8' }}
-                                    onClick={() => window.open(`/api/purchases/${p.id}/print?format=a4`, '_blank')}
-                                    title="Print A4 Purchase Document"
-                                  >
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={13} /> Print</span>
-                                  </button>
-                                  {!isVoided && (p.balanceMinor || 0) > 0 && can(user?.role as any, 'purchases.pay') && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-primary"
-                                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', background: '#653B4B', borderColor: '#653B4B', color: '#ffffff', borderRadius: '6px', fontWeight: 600 }}
-                                      onClick={() => {
-                                        const sup = parties.find((part) => part.id === p.supplierId);
-                                        if (sup) {
-                                          handleOpenPaySupplier(sup);
-                                        } else {
-                                          handleOpenPaySupplier({
-                                            id: p.supplierId,
-                                            name: p.supplierName || 'Supplier',
-                                            phone: p.supplierPhone,
-                                            payableMinor: p.balanceMinor,
-                                            openPurchasesCount: 1,
-                                            type: 'supplier',
-                                            creditLimitMinor: 0,
-                                          });
-                                        }
-                                      }}
-                                      title="Pay supplier balance"
-                                    >
-                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><CreditCardIcon size={13} /> Pay</span>
-                                    </button>
-                                  )}
-                                  {!isVoided && can(user?.role as any, 'purchases.void') && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-secondary"
-                                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', color: '#ef4444' }}
-                                      onClick={() => handleOpenVoidPurchase(p)}
-                                      title="Void this purchase and reverse stock inward"
-                                    >
-                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Trash2Icon size={13} /> Void</span>
-                                    </button>
-                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -16862,7 +16571,7 @@ export function App() {
                         })}
                         {filteredPurchases.length === 0 && (
                           <tr>
-                            <td colSpan={9} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
+                            <td colSpan={7} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
                                 <div
                                   style={{
@@ -17417,31 +17126,6 @@ export function App() {
                         <KeyRound size={12} strokeWidth={2.4} />
                       </span>
                       Module Management
-                    </button>
-                  )}
-                  {isSuperAdminUser && !isDeveloperMode && (
-                    <button
-                      type="button"
-                      title="Developer Access (Ctrl+Shift+D)"
-                      onClick={() => setShowDevModeModal(true)}
-                      style={{
-                        marginLeft: 'auto',
-                        background: 'transparent',
-                        border: 'none',
-                        cursor: 'pointer',
-                        color: '#94a3b8',
-                        padding: '6px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '0.75rem',
-                        transition: 'color 0.2s',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = '#d97706')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
-                    >
-                      <Lock size={13} />
-                      <span style={{ fontSize: '0.72rem', fontWeight: 600 }}>Developer Access</span>
                     </button>
                   )}
                 </div>
@@ -19749,6 +19433,23 @@ export function App() {
         {printModalInvoiceId && (() => {
           const targetInv = invoices.find(i => i.id === printModalInvoiceId);
           const isTargetWholesale = (targetInv?.invoiceType || (targetInv as any)?.invoice_type) === 'wholesale';
+          const isCreditNote = targetInv?.kind === 'credit_note';
+          const modalTitle = isCreditNote
+            ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
+            : isTargetWholesale
+              ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
+              : 'Retail Thermal Receipt Preview';
+          const previewUrl = isCreditNote
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
+            : isTargetWholesale
+              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
+          const printUrl = isCreditNote
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
+            : isTargetWholesale
+              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+
           return (
             <div
               className="modal-overlay"
@@ -19771,9 +19472,7 @@ export function App() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>
-                    {isTargetWholesale
-                      ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-                      : 'Retail Thermal Receipt Preview'}
+                    {modalTitle}
                   </h3>
                   <button
                     style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
@@ -19784,20 +19483,16 @@ export function App() {
                 </div>
                 <div style={{ padding: '0.5rem', maxHeight: isTargetWholesale ? '75vh' : '520px', overflowY: 'auto' }}>
                   <iframe
-                    src={
-                      isTargetWholesale
-                        ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
-                        : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`
-                    }
+                    src={previewUrl}
                     style={{ width: '100%', height: isTargetWholesale ? '680px' : '480px', border: 'none' }}
-                    title={isTargetWholesale ? 'Wholesale A4 Tax Invoice' : 'Thermal Receipt'}
+                    title={modalTitle}
                   />
                 </div>
                 <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', borderTop: '1px solid #e5e7eb' }}>
                   {isTargetWholesale ? (
                     <>
                       <a
-                        href={`/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`}
+                        href={printUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="btn btn-primary"
@@ -19826,13 +19521,13 @@ export function App() {
                   ) : (
                     <>
                       <a
-                        href={`/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`}
+                        href={printUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="btn btn-primary"
                         style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
                       >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> Print Thermal Receipt</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Thermal Receipt'}</span>
                       </a>
                     </>
                   )}
@@ -20271,6 +19966,7 @@ export function App() {
               loadItems();
               loadCategories();
               loadParties();
+              loadPurchases();
               showToast('Bulk import completed! Products updated.');
             }}
           />

@@ -1,3 +1,5 @@
+import { bad } from '../http.ts';
+
 export type DeactivationReason = 'out_of_stock' | 'manual' | null;
 
 export interface StockSyncResult {
@@ -180,4 +182,100 @@ export async function syncItemStockStatus(
   }
 
   return results;
+}
+
+/**
+ * Normalizes a branch id or code to its canonical `{ branchId, branchCode }`.
+ */
+export async function resolveCanonicalBranch(
+  db: DbClientOrTx,
+  tenantId: string,
+  branchIdOrCode: string,
+): Promise<{ branchId: string; branchCode: string }> {
+  const rows = await db.query<{ id: string; code: string }>(
+    'SELECT id, code FROM branches WHERE tenant_id = ? AND (id = ? OR UPPER(code) = UPPER(?)) AND deleted_at IS NULL LIMIT 1',
+    [tenantId, branchIdOrCode, branchIdOrCode],
+  );
+  const row = rows[0];
+  return {
+    branchId: row?.id || branchIdOrCode,
+    branchCode: row?.code || String(branchIdOrCode),
+  };
+}
+
+/**
+ * Returns live sellable stock (in milli-units) for an item in a specific branch,
+ * matching legacy moves with `branch_id IS NULL` whose `location` matches the branch.
+ */
+export async function getItemBranchStockMilli(
+  db: DbClientOrTx,
+  tenantId: string,
+  itemId: string,
+  branchId: string,
+  branchCode: string,
+): Promise<bigint> {
+  const rows = await db.query<any>(
+    `SELECT COALESCE(SUM(qty_milli), 0)::bigint AS current_stock_milli
+     FROM stock_moves
+     WHERE tenant_id = ? AND item_id = ? AND (
+       branch_id = ?
+       OR UPPER(branch_id) = UPPER(?)
+       OR (branch_id IS NULL AND (UPPER(location) = UPPER(?) OR UPPER(location) = UPPER(?)))
+     )
+     AND (location IS NULL OR UPPER(location) NOT IN ('DAMAGED', 'DEFECTIVE'))`,
+    [tenantId, itemId, branchId, branchCode, branchCode, branchId],
+  );
+  const stockRow = rows[0];
+  return BigInt(stockRow?.currentStockMilli ?? stockRow?.current_stock_milli ?? 0);
+}
+
+/**
+ * Locks requested tracked items and throws `INSUFFICIENT_STOCK` if branch stock
+ * (plus any atomic same-transaction restock credit) would drop below zero.
+ */
+export async function assertBranchStockAvailable(
+  db: DbClientOrTx,
+  opts: {
+    tenantId: string;
+    branchId: string;
+    branchCode: string;
+    requestedQtyByItem: Map<string, number>;
+    restockCreditByItem?: Map<string, number>;
+    errorMessagePrefix?: string;
+  },
+): Promise<void> {
+  const { tenantId, branchId, branchCode, requestedQtyByItem, restockCreditByItem, errorMessagePrefix } = opts;
+
+  for (const [itemId, requestedMilli] of requestedQtyByItem.entries()) {
+    if (requestedMilli <= 0) continue;
+    const itemRows = await db.query<any>(
+      'SELECT id, name, track_stock, branch_id FROM items WHERE id = ? AND tenant_id = ? FOR UPDATE',
+      [itemId, tenantId],
+    );
+    const itemRow = itemRows[0];
+    const isTracked = itemRow && itemRow.trackStock !== false && itemRow.track_stock !== false;
+    if (!isTracked) continue;
+
+    const currentStockMilli = await getItemBranchStockMilli(db, tenantId, itemId, branchId, branchCode);
+    const creditMilli = BigInt(restockCreditByItem?.get(itemId) || 0);
+    const effectiveStockMilli = currentStockMilli + creditMilli;
+    const reqMilli = BigInt(requestedMilli);
+
+    if (effectiveStockMilli < reqMilli) {
+      const availableUnits = Math.max(0, Math.floor(Number(effectiveStockMilli) / 1000));
+      const baseMsg = `Insufficient stock for "${itemRow.name}". Only ${availableUnits} unit${availableUnits === 1 ? '' : 's'} available in this branch.`;
+      throw bad(
+        errorMessagePrefix ? `${errorMessagePrefix} ${baseMsg}` : baseMsg,
+        'INSUFFICIENT_STOCK',
+        {
+          itemId: itemRow.id,
+          itemName: itemRow.name,
+          availableUnits,
+          requestedUnits: Number(reqMilli) / 1000,
+          availableStockMilli: Number(effectiveStockMilli),
+          requestedQtyMilli: Number(reqMilli),
+        },
+      );
+    }
+  }
 }

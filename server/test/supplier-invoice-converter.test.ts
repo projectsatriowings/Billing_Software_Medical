@@ -199,7 +199,7 @@ test('4. Cross-referencing catalog retrieves Selling Price for existing items, l
   assert.ok(enriched[1].flags?.includes('Selling Price required'));
 });
 
-test('5. ExcelJS generates exact 8-column format compatible with XLSX and BulkImportModal', async () => {
+test('5. ExcelJS generates the 4-column Product Name / Size / Cost / Stock format read by BulkImportModal', async () => {
   const products: ExtractedProductItem[] = [
     {
       id: 'p1',
@@ -211,6 +211,7 @@ test('5. ExcelJS generates exact 8-column format compatible with XLSX and BulkIm
       gstRate: '5%',
       priceInclusive: 'Yes',
       openingStock: '50',
+      size: '5 kg',
     },
     {
       id: 'p2',
@@ -228,31 +229,16 @@ test('5. ExcelJS generates exact 8-column format compatible with XLSX and BulkIm
   const buffer = await generateTemplateExcel(products);
   assert.ok(buffer.byteLength > 1000);
 
-  // Read back with XLSX to verify exact 8 columns and data rows
+  // Read back with XLSX to verify the exact 4 columns and data rows
   const wb = XLSX.read(buffer, { type: 'buffer' });
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1 });
 
-  const EXPECTED_COLUMNS = [
-    'Product Name',
-    'UOM',
-    'Selling Price',
-    'Cost Price',
-    'HSN',
-    'GST Rate',
-    'Price Inclusive of GST',
-    'Opening Stock',
-  ];
-
-  assert.deepEqual(rows[0], EXPECTED_COLUMNS);
+  assert.deepEqual(rows[0], ['Product Name', 'Size', 'Cost', 'Stock']);
   assert.equal(rows[1][0], 'Aashirvaad Atta 5kg');
-  assert.equal(rows[1][1], 'kg');
-  assert.equal(rows[1][2], 270);
-  assert.equal(rows[1][3], 235);
-  assert.equal(rows[1][4], '1006');
-  assert.equal(rows[1][5], '5%');
-  assert.equal(rows[1][6], 'Yes');
-  assert.equal(rows[1][7], 50);
+  assert.equal(rows[1][1], '5 kg');
+  assert.equal(rows[1][2], 235);
+  assert.equal(rows[1][3], 50);
 
   assert.equal(rows[2][0], 'Amul Butter 100g');
 });

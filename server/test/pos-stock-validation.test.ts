@@ -105,7 +105,7 @@ before(async () => {
 });
 
 after(async () => {
-  await new Promise<void>((r) => server.close(() => r()));
+  await new Promise<void>((r) => (server.closeAllConnections(), server.close(() => r())));
   try {
     await db.exec(`DELETE FROM stock_moves WHERE tenant_id = ?`, [TEST_TENANT]);
     await db.exec(`DELETE FROM invoice_lines WHERE tenant_id = ?`, [TEST_TENANT]);
@@ -117,6 +117,8 @@ after(async () => {
     await db.exec(`DELETE FROM branches WHERE tenant_id = ?`, [TEST_TENANT]);
     await db.exec(`DELETE FROM tenants WHERE id = ?`, [TEST_TENANT]);
   } catch {}
+  // Close the pool, otherwise its keep-alive timer keeps the test process alive forever
+  await db.close();
 });
 
 test('POS Stock Validation: selling 5 units when available stock is 4 units is blocked with INSUFFICIENT_STOCK error', async () => {

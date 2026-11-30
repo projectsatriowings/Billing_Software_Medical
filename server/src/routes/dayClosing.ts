@@ -1423,7 +1423,7 @@ export function registerDayClosing(r: Router) {
   });
 
   // --------------------------------------------------------------------------
-  // 1a. Closed Business Dates for Late Sale Entry (Post-Day-Close Sale)
+  // 1a. Closed Business Dates list for Late Sale Entry (Compact for Calendar)
   // --------------------------------------------------------------------------
   r.get('/api/day-closing/closed-dates', requireUser, async (ctx) => {
     const tenantId = ctx.user!.tenantId;
@@ -1460,7 +1460,7 @@ export function registerDayClosing(r: Router) {
        WHERE dc.tenant_id = ? AND (dc.branch_id = ? OR dc.branch_id = ? OR dc.branch_id = ?)
          AND dc.status IN ('closed', 'approved', 'submitted')
        ORDER BY dc.bdate DESC, dc.created_at DESC
-       LIMIT 30`,
+       LIMIT 365`,
       [branchId, branchCode, branchId, branchCode, tenantId, branchId, branchCode, rawBranch],
     );
 
@@ -1486,6 +1486,105 @@ export function registerDayClosing(r: Router) {
     return {
       closedDates: Array.from(dateMap.values()),
     };
+  });
+
+  // --------------------------------------------------------------------------
+  // 1b. Detailed Day Close information for a single selected business date
+  // --------------------------------------------------------------------------
+  r.get('/api/day-closing/closed-date-detail', requireUser, async (ctx) => {
+    const tenantId = ctx.user!.tenantId;
+    const scope = await resolveBranchScope(ctx);
+    const rawBranch = String(ctx.query.branchId || ctx.query.branch || (scope.branchId ?? 'MAIN')).trim();
+    const bdate = String(ctx.query.bdate || '').trim();
+
+    if (!bdate) {
+      throw bad('bdate query parameter is required');
+    }
+
+    const branchRecord = await ctx.db.one<any>(
+      `SELECT id, code FROM branches
+       WHERE tenant_id = ? AND (id = ? OR UPPER(code) = UPPER(?)) AND (deleted_at IS NULL OR active = true)
+       LIMIT 1`,
+      [tenantId, rawBranch, rawBranch],
+    );
+    const branchId = branchRecord?.id || scope.branchId || rawBranch;
+    const branchCode = branchRecord?.code || rawBranch;
+
+    const dc = await ctx.db.one<any>(
+      `SELECT dc.*, u.name AS closed_by_name
+       FROM day_closings dc
+       LEFT JOIN users u ON u.id = dc.closed_by
+       WHERE dc.tenant_id = ? AND dc.bdate = ? AND (dc.branch_id = ? OR dc.branch_id = ? OR dc.branch_id = ?)
+         AND dc.status IN ('closed', 'approved', 'submitted')
+       ORDER BY dc.created_at DESC
+       LIMIT 1`,
+      [tenantId, bdate, branchId, branchCode, rawBranch],
+    );
+
+    if (!dc) {
+      return { detail: null };
+    }
+
+    // Query late sales count & total
+    const lateRow = await ctx.db.one<any>(
+      `SELECT COUNT(*)::int AS count, COALESCE(SUM(total_minor), 0)::bigint AS total_minor
+       FROM invoices
+       WHERE tenant_id = ? AND (branch_id = ? OR branch_id = ?)
+         AND bdate = ? AND status = 'posted' AND kind = 'sale'
+         AND (is_late_sale = TRUE OR created_at > ?)`,
+      [tenantId, branchId, branchCode, bdate, dc.created_at],
+    );
+
+    // Calculate UPI sales from collections_summary or payments
+    let upiSalesMinor = 0;
+    try {
+      const summary = typeof dc.collections_summary === 'string'
+        ? JSON.parse(dc.collections_summary)
+        : (dc.collections_summary || {});
+      if (typeof summary.upi === 'number') {
+        upiSalesMinor = summary.upi;
+      } else if (typeof summary.UPI === 'number') {
+        upiSalesMinor = summary.UPI;
+      }
+    } catch { }
+
+    if (upiSalesMinor === 0) {
+      const upiRow = await ctx.db.one<any>(
+        `SELECT COALESCE(SUM(p.amount_minor), 0)::bigint AS upi_total
+         FROM payments p
+         JOIN invoices i ON i.id = p.invoice_id
+         WHERE i.tenant_id = ? AND i.bdate = ? AND (i.branch_id = ? OR i.branch_id = ?)
+           AND LOWER(p.method) = 'upi' AND (i.is_late_sale IS NOT TRUE AND i.created_at <= ?)`,
+        [tenantId, bdate, branchId, branchCode, dc.created_at],
+      );
+      upiSalesMinor = Number(upiRow?.upi_total || 0);
+    }
+
+    const grossSalesMinor = Number(dc.gross_sales_minor ?? dc.grossSalesMinor ?? 0);
+    const lateSalesCount = Number(lateRow?.count || 0);
+    const lateSalesTotalMinor = Number(lateRow?.total_minor || 0);
+
+    const detail = {
+      bdate: dc.bdate,
+      dayClosingId: dc.id,
+      status: dc.status,
+      closedAt: dc.closed_at || dc.closedAt || dc.created_at,
+      closedByName: dc.closed_by_name || dc.closedByName || 'Staff',
+      originalSalesTotalMinor: grossSalesMinor,
+      originalNetSalesMinor: Number(dc.net_sales_minor ?? dc.netSalesMinor ?? 0),
+      originalCashMinor: Number(dc.actual_cash_minor ?? dc.actualCashMinor ?? 0),
+      invoicesCount: Number(dc.invoices_count ?? dc.invoicesCount ?? 0),
+      cashSalesMinor: Number(dc.cash_sales_minor ?? dc.cashSalesMinor ?? 0),
+      upiSalesMinor,
+      cashExpensesMinor: Number(dc.cash_expenses_minor ?? dc.cashExpensesMinor ?? 0),
+      expectedCashMinor: Number(dc.expected_cash_minor ?? dc.expectedCashMinor ?? 0),
+      actualCashMinor: Number(dc.actual_cash_minor ?? dc.actualCashMinor ?? 0),
+      lateSalesCount,
+      lateSalesTotalMinor,
+      revisedSalesTotalMinor: grossSalesMinor + lateSalesTotalMinor,
+    };
+
+    return { detail };
   });
 
   // --------------------------------------------------------------------------
@@ -3867,8 +3966,8 @@ export function registerDayClosing(r: Router) {
             ash.user_id,
             bdate,
             'shift_open',
-            `Shift #${shiftNum} Started · ${bName}`,
-            `Cashier ${cName} checked and verified drawer cash float of ₹${openFormatted} and started shift on ${counterDisp} (${bName}).`,
+            `Shift #${shiftNum} Started`,
+            `Cashier ${cName} checked and verified drawer cash float of ₹${openFormatted} and started shift on ${counterDisp}.`,
             'info',
             createdAt,
             JSON.stringify({
@@ -3877,8 +3976,8 @@ export function registerDayClosing(r: Router) {
               cashierId: ash.user_id,
               cashierName: cName,
               branchId: shiftBranchId,
-              branchName: bName,
-              branchCode: ash.branch_code || 'MAIN',
+              branchName: null,
+              branchCode: null,
               counter: counterDisp,
               counterId: ash.counter_id || null,
               openingCashMinor: openMinor,
@@ -3938,7 +4037,7 @@ export function registerDayClosing(r: Router) {
         const bdate = (csh.closed_at ? new Date(csh.closed_at).toISOString() : new Date().toISOString()).slice(0, 10);
         const createdAt = csh.closed_at ? new Date(csh.closed_at).toISOString() : new Date().toISOString();
         const severity = varianceMinor !== 0 ? 'warning' : 'success';
-        const closeMsg = `Cashier ${cName} closed Shift #${shiftNum} at ${bName}. Today's Sales: ₹${totalSalesFormatted} (${billsCount} bills) · Returns: ${returnsCount} (₹${refundsFormatted}) · Drawer Cash: ₹${countedFormatted} (${varianceText}).`;
+        const closeMsg = `Cashier ${cName} closed Shift #${shiftNum}. Today's Sales: ₹${totalSalesFormatted} (${billsCount} bills) · Returns: ${returnsCount} (₹${refundsFormatted}) · Drawer Cash: ₹${countedFormatted} (${varianceText}).`;
         const shiftBranchId = csh.branch_id || csh.branch_code || 'MAIN';
 
         await ctx.db.exec(
@@ -3955,7 +4054,7 @@ export function registerDayClosing(r: Router) {
             csh.user_id,
             bdate,
             'shift_close',
-            `Shift #${shiftNum} Closed · ${bName}`,
+            `Shift #${shiftNum} Closed`,
             closeMsg,
             severity,
             createdAt,
@@ -3965,8 +4064,8 @@ export function registerDayClosing(r: Router) {
               cashierId: csh.user_id,
               cashierName: cName,
               branchId: shiftBranchId,
-              branchName: bName,
-              branchCode: csh.branch_code || 'MAIN',
+              branchName: null,
+              branchCode: null,
               counter: counterDisp,
               counterId: csh.counter_id || null,
               totalSalesMinor,
@@ -4028,21 +4127,42 @@ export function registerDayClosing(r: Router) {
         try { meta = JSON.parse(meta); } catch {}
       }
       meta = meta || {};
+      delete meta.branchName;
+      delete meta.branch_name;
+      delete meta.branchCode;
+      delete meta.branch_code;
 
       const createdAt = n.createdAt || n.created_at || new Date().toISOString();
-      const branchName = n.branchName || n.branch_name || meta.branchName || 'Main Branch';
-      const branchCode = n.branchCode || n.branch_code || meta.branchCode || 'MAIN';
       const cashierName = n.cashierName || n.cashier_name || meta.cashierName || 'Cashier';
       const isRead = Boolean(n.isRead ?? n.is_read);
 
+      const cleanTitle = String(n.title || '')
+        .replace(/\s*·\s*.*$/, '')
+        .replace(/supermarket/gi, 'store')
+        .trim();
+      const cleanMsg = String(n.message || '')
+        .replace(/\s+at\s+.*?\./gi, '.')
+        .replace(/\s*\([^)]*Branch[^)]*\)/gi, '')
+        .replace(/\s*\([^)]*Nagar[^)]*\)/gi, '')
+        .replace(/\s*\([^)]*Surat[^)]*\)/gi, '')
+        .replace(/\s*\([^)]*Store[^)]*\)/gi, '')
+        .replace(/\s*\([^)]*Supermarket[^)]*\)/gi, '')
+        .replace(/supermarket/gi, 'textile store')
+        .replace(/\s*\(\s*\)/g, '')
+        .replace(/\.\s*\./g, '.')
+        .replace(/\s+/g, ' ')
+        .trim();
+
       return {
         ...n,
+        title: cleanTitle,
+        message: cleanMsg,
         createdAt,
         created_at: createdAt,
-        branchName,
-        branch_name: branchName,
-        branchCode,
-        branch_code: branchCode,
+        branchName: null,
+        branch_name: null,
+        branchCode: null,
+        branch_code: null,
         cashierName,
         cashier_name: cashierName,
         isRead,
@@ -4126,7 +4246,7 @@ export function registerDayClosing(r: Router) {
     const rawBranchId = (!scope.isSuperAdminAll && scope.branchId) ? scope.branchId : (ctx.query.branchId as string);
     const branchIds = await getBranchIds(ctx.db, tenantId, rawBranchId);
     const cashierId = ctx.query.cashierId as string;
-    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit || 50)));
+    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit || 50) || 50));
 
     let sql = `
       SELECT dc.*, u.name AS closed_by_name, vu.name AS verified_by_name,

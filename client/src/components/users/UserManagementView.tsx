@@ -1655,7 +1655,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
             </div>
 
             <div className="um-footer-strip">
-              <span>Showing {filteredManagers.length} of {managers.length} store managers</span>
+              <span>{managers.length} store managers</span>
             </div>
           </div>
         )}
@@ -1850,7 +1850,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
             </div>
 
             <div className="um-footer-strip">
-              <span>Showing {filteredCashiers.length} of {cashiers.length} cashiers</span>
+              <span>{cashiers.length} cashiers</span>
             </div>
           </div>
         )}
@@ -2041,7 +2041,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
             </div>
 
             <div className="um-footer-strip">
-              <span>Showing {filteredCounters.length} of {counters.length} counters</span>
+              <span>{counters.length} counters</span>
             </div>
           </div>
         )}

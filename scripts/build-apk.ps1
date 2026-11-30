@@ -6,10 +6,14 @@ $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 
 # Configure JDK 21
-$defaultJdk = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
-if (Test-Path $defaultJdk) {
-    $env:JAVA_HOME = $defaultJdk
-    $env:PATH = "$defaultJdk\bin;$env:PATH"
+$jdkCandidates = @(
+    "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot",
+    "C:\Program Files\Android\openjdk\jdk-21.0.8"
+)
+$foundJdk = $jdkCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($foundJdk) {
+    $env:JAVA_HOME = $foundJdk
+    $env:PATH = "$foundJdk\bin;$env:PATH"
     Write-Host "[build-apk] Using JDK 21 at: $env:JAVA_HOME" -ForegroundColor Cyan
 } elseif ($env:JAVA_HOME) {
     Write-Host "[build-apk] Using existing JAVA_HOME: $env:JAVA_HOME" -ForegroundColor Cyan
@@ -35,7 +39,12 @@ if (-not (Test-Path $androidDir)) {
 Write-Host "[build-apk] Building signed Android Release APK via Gradle..." -ForegroundColor Green
 Push-Location $androidDir
 try {
-    .\gradlew.bat assembleRelease
+    $gradleArgs = @("assembleRelease")
+    if ($env:JAVA_HOME) {
+        $gradleJavaHome = $env:JAVA_HOME -replace '\\', '/'
+        $gradleArgs += "-Dorg.gradle.java.home=$gradleJavaHome"
+    }
+    & .\gradlew.bat @gradleArgs
     if ($LASTEXITCODE -ne 0) {
         Write-Error "[build-apk] Gradle build failed with exit code $LASTEXITCODE"
         exit $LASTEXITCODE
