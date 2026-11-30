@@ -601,7 +601,6 @@ export function registerParties(r: Router) {
       await q.exec('UPDATE supplier_invoice_mappings SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
       await q.exec('UPDATE supplier_invoice_jobs SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
       await q.exec('UPDATE supplier_invoice_corrections SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
-      await q.exec('UPDATE temporary_product_sales SET party_id = NULL WHERE party_id = ? AND tenant_id = ?', [party.id, tenantId]);
       await q.exec('UPDATE payments SET party_id = NULL WHERE party_id = ? AND tenant_id = ?', [party.id, tenantId]);
       await q.exec('DELETE FROM parties WHERE id = ? AND tenant_id = ?', [party.id, tenantId]);
       await audit(q, ctx, { action: 'party.delete', entity: 'party', entityId: party.id, detail: { name: party.name, type: party.type } });
