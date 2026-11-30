@@ -11226,7 +11226,8 @@ export function App() {
                             onClick={() => setShowTemporaryProductModal(true)}
                             title="Add non-inventory product purchased from a supplier before stock import"
                           >
-                            📦 + Non-Inventory Product
+                            <PackageIcon size={13} style={{ flexShrink: 0 }} />
+                            <span>+ Non-Inventory Product</span>
                           </button>
                           {canAccessLateSale && (
                             <button
