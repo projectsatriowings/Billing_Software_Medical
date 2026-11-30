@@ -16498,14 +16498,6 @@ export function App() {
                             setPurchasePage(1);
                           }}
                         />
-
-                        <button
-                          className="btn btn-primary"
-                          style={{ background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)', borderColor: '#653B4B', color: '#ffffff', borderRadius: '10px', fontWeight: 700 }}
-                          onClick={() => openNewPurchaseModal()}
-                        >
-                          + Inward Goods / New Bill
-                        </button>
                       </div>
                     </div>
 
