@@ -1,6 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import type { Item, SupplierReturn, Role, ProductVariant } from '../../api.ts';
 import { createSupplierReplacement, fetchPendingSupplierClaims } from '../../api.ts';
+import {
+  PackageIcon,
+  XIcon,
+  PlusIcon,
+  Trash2Icon,
+  ZapIcon,
+  ClockIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  FileTextIcon,
+  CheckCircleIcon,
+} from './InventoryIcons.tsx';
 
 interface SupplierReplacementModalProps {
   isOpen: boolean;
@@ -451,8 +463,8 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span style={{ fontSize: '1.25rem' }}>📦</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <PackageIcon size={22} color="#0284c7" />
               <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
                 Receive Products from Supplier
               </h3>
@@ -471,7 +483,6 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
               borderRadius: '8px',
               width: '32px',
               height: '32px',
-              fontSize: '1.25rem',
               cursor: 'pointer',
               color: '#64748b',
               display: 'flex',
@@ -479,7 +490,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
               justifyContent: 'center',
             }}
           >
-            ×
+            <XIcon size={18} color="#64748b" />
           </button>
         </div>
 
@@ -579,10 +590,10 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '4px',
+                  gap: '6px',
                 }}
               >
-                + Add Another Product
+                <PlusIcon size={14} color="#15803d" /> Add Another Product
               </button>
             </div>
 
@@ -731,16 +742,19 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                             type="button"
                             onClick={() => handleRemoveRow(row.rowId)}
                             style={{
-                              background: 'none',
-                              border: 'none',
+                              background: '#f8fafc',
+                              border: '1px solid #e2e8f0',
+                              borderRadius: '6px',
                               color: '#94a3b8',
                               cursor: 'pointer',
-                              fontSize: '1.1rem',
-                              padding: '4px',
+                              padding: '5px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
                             }}
                             title="Remove row"
                           >
-                            ×
+                            <Trash2Icon size={14} color="#ef4444" />
                           </button>
                         )}
                       </div>
@@ -800,7 +814,8 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#92400e' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#92400e', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <ZapIcon size={15} color="#d97706" />
                             Supplier brought {extra} extra pieces. Please select why:
                           </span>
 
@@ -898,8 +913,9 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
 
                         {/* Option 4: Confirmation Pending */}
                         {row.extraClassification === 'UNVERIFIED' && (
-                          <div style={{ marginTop: '0.35rem', fontSize: '0.74rem', color: '#b45309' }}>
-                            ⏳ This extra quantity will be kept in quarantine / unverified stock and will not enter saleable inventory until confirmed.
+                          <div style={{ marginTop: '0.35rem', fontSize: '0.74rem', color: '#b45309', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <ClockIcon size={14} color="#b45309" />
+                            <span>This extra quantity will be kept in quarantine / unverified stock and will not enter saleable inventory until confirmed.</span>
                           </div>
                         )}
                       </div>
@@ -929,7 +945,10 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                   justifyContent: 'space-between',
                 }}
               >
-                <span>{isAdditionalOpen ? '▼' : '▶'} Additional Details (Optional)</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {isAdditionalOpen ? <ChevronDownIcon size={15} color="#475569" /> : <ChevronRightIcon size={15} color="#475569" />}
+                  Additional Details (Optional)
+                </span>
                 <span style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 500 }}>
                   Challan, Supplier Invoice, Batch & Roll tracking
                 </span>
@@ -991,8 +1010,11 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                 border: '1.5px solid #cbd5e1',
               }}
             >
-              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between' }}>
-                <span>📋 Receiving Summary</span>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <FileTextIcon size={16} color="#0284c7" />
+                  Receiving Summary
+                </span>
                 <span>Supplier: <strong style={{ color: '#1e293b' }}>{supplierReturn.supplier_name || 'Vendor'}</strong></span>
               </div>
 
@@ -1048,9 +1070,12 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
               fontWeight: 600,
               color: '#475569',
               cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
             }}
           >
-            Cancel
+            <XIcon size={15} color="#64748b" /> Cancel
           </button>
 
           <button
@@ -1073,6 +1098,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
               opacity: submitting ? 0.7 : 1,
             }}
           >
+            <CheckCircleIcon size={16} color="#ffffff" />
             {submitting ? 'Adding Stock...' : 'Confirm & Add Stock'}
           </button>
         </div>
