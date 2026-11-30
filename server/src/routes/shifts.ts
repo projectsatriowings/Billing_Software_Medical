@@ -274,7 +274,14 @@ export function registerShifts(r: Router) {
     const tenantId = ctx.user!.tenantId;
     const userId = ctx.user!.id;
     const scope = await resolveBranchScope(ctx);
-    const branchId = V.optStr(b.branchId ?? b.branch_id, 'branchId') || scope.branchId;
+    let branchId = V.optStr(b.branchId ?? b.branch_id, 'branchId') || scope.branchId;
+    if (!branchId) {
+      const fallbackBr = await ctx.db.one<{ id: string }>(
+        "SELECT id FROM branches WHERE tenant_id = ? AND (deleted_at IS NULL OR active = true) ORDER BY (code = 'MAIN') DESC, created_at ASC LIMIT 1",
+        [tenantId],
+      );
+      branchId = fallbackBr?.id || null;
+    }
     if (!branchId) throw bad('Branch is required to open shift', 'BRANCH_REQUIRED');
 
     const openingCashMinor = V.int(b.openingCashMinor ?? 0, 'Opening cash float (paise)', { min: 0 });
@@ -1282,15 +1289,23 @@ export function registerShifts(r: Router) {
              FROM expenses WHERE tenant_id = ?`,
             [tenantId],
           );
-          assignedNo = Number(maxExp?.maxNo ?? maxExp?.max_no ?? assignedNo) + 1;
+          const maxNo = Number(maxExp?.maxNo ?? maxExp?.max_no ?? 0);
+          assignedNo = Math.max(assignedNo, maxNo) + 1;
           expenseNumber = `EXP-${String(assignedNo).padStart(4, '0')}`;
-          await q.exec(
-            `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
-             VALUES (?, ?, 'EXP', ?)
-             ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = GREATEST(number_series.next_no, ?)`,
-            [tenantId, branchId, assignedNo + 1, assignedNo + 1],
-          );
         }
+
+        // Guarantee tenant-wide uniqueness: while loop safeguard
+        while (await q.one('SELECT id FROM expenses WHERE tenant_id = ? AND expense_number = ?', [tenantId, expenseNumber])) {
+          assignedNo++;
+          expenseNumber = `EXP-${String(assignedNo).padStart(4, '0')}`;
+        }
+
+        await q.exec(
+          `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+           VALUES (?, ?, 'EXP', ?)
+           ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = GREATEST(number_series.next_no, ?)`,
+          [tenantId, branchId, assignedNo + 1, assignedNo + 1],
+        );
 
         const expenseId = newId('exp');
         const expenseDate = now.slice(0, 10);

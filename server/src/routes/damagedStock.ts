@@ -910,6 +910,10 @@ export function registerDamagedStock(r: Router): void {
           const receivedDate = V.optStr(item.receivedDate || globalReceivedDate, 'Received Date', 20) || new Date().toISOString().slice(0, 10);
           const safeSupplierInvoiceNo = (supplierInvoiceNo || challanNo || '').toString().trim() || null;
           const safeSupplierInvoiceDate = (supplierInvoiceDate || receivedDate || new Date().toISOString().slice(0, 10)).toString().trim() || null;
+
+          if (!safeSupplierInvoiceNo) {
+            throw bad('Supplier Invoice / Bill Number is mandatory.');
+          }
           const batchNo = V.optStr(item.batchNo, 'Batch Number', 100);
           const rollNo = V.optStr(item.rollNo, 'Roll Number', 100);
           const size = V.optStr(item.size, 'Size', 50);
@@ -1129,7 +1133,7 @@ export function registerDamagedStock(r: Router): void {
             newRateGoodQtyMilli = 0;
           }
 
-          let targetNewRateItemId: string | null = null;
+          let targetNewRateItemId: string = replacementItemId;
           let targetNewRateVariantId: string | null = null;
 
           if (newRateGoodQtyMilli > 0) {
@@ -1154,113 +1158,78 @@ export function registerDamagedStock(r: Router): void {
             const seenSkus = new Set<string>();
             const seenBarcodes = new Set<string>();
 
-            // Check if an existing product with same name and new rate already exists
-            const existingMatch = await q.one<any>(
-              `SELECT id, name, sku, barcode FROM items 
-             WHERE tenant_id = ? 
-               AND (branch_id = ? OR branch_id IS NULL)
-               AND lower(trim(name)) = lower(trim(?))
-               AND price_minor = ?
-             LIMIT 1`,
-              [tenantId, branchId, repItem.name, targetNewSellingPriceMinor],
+            // Attach as a new variant under existing parent product (NO new parent item created)
+            const parentProductId = repItem.parent_product_id || replacementItemId;
+            targetNewRateItemId = parentProductId;
+
+            await q.exec(
+              "UPDATE items SET item_type = 'variant', updated_at = now() WHERE id = ? AND tenant_id = ?",
+              [targetNewRateItemId, tenantId],
             );
 
-            if (existingMatch) {
-              targetNewRateItemId = existingMatch.id;
-              const itemVariants = await q.query<any>(
-                'SELECT id, sku, barcode, size, colour FROM variants WHERE product_id = ? AND tenant_id = ?',
-                [targetNewRateItemId, tenantId],
-              );
-              const itemSize = size || repItem.size;
-              const itemColour = colour || repItem.colour;
-              const matched = itemVariants.find((v: any) =>
-                (itemSize && itemColour && v.size === itemSize && v.colour === itemColour) ||
-                (itemSize && v.size === itemSize) ||
-                (itemColour && v.colour === itemColour)
-              ) || itemVariants[0];
+            // Fetch existing variants for this parent product
+            const existingProductVariants = await q.query<any>(
+              'SELECT id, sku, barcode, size, colour, price_minor, cost_minor, mrp_minor FROM variants WHERE product_id = ? AND tenant_id = ?',
+              [targetNewRateItemId, tenantId],
+            );
 
-              if (matched) {
-                targetNewRateVariantId = matched.id;
-                await q.exec(
-                  'UPDATE variants SET price_minor = ?, cost_minor = ?, mrp_minor = ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
-                  [targetNewSellingPriceMinor, targetNewCostMinor, targetNewMrpMinor, targetNewRateVariantId, tenantId],
-                );
-              } else {
-                const existingVar = await q.one<any>(
-                  `SELECT id FROM variants 
-                   WHERE tenant_id = ? AND product_id = ?
-                     AND lower(trim(coalesce(size, ''))) = lower(trim(coalesce(?, '')))
-                     AND lower(trim(coalesce(colour, ''))) = lower(trim(coalesce(?, '')))
-                   LIMIT 1`,
-                  [tenantId, targetNewRateItemId, itemSize || '', itemColour || ''],
-                );
-                if (existingVar) {
-                  targetNewRateVariantId = existingVar.id;
-                  await q.exec(
-                    'UPDATE variants SET price_minor = ?, cost_minor = ?, mrp_minor = ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
-                    [targetNewSellingPriceMinor, targetNewCostMinor, targetNewMrpMinor, targetNewRateVariantId, tenantId],
-                  );
-                } else {
-                  targetNewRateVariantId = newId('var');
-                  const varSku = generateUniqueShortSku(repItem.name, existingSkus, seenSkus);
-                  const varBarcode = generateUniqueInternalBarcode(existingBarcodes, seenBarcodes);
-                  await q.exec(
-                    `INSERT INTO variants (
-                      id, tenant_id, product_id, size, colour, pattern, sku, barcode,
-                      price_minor, mrp_minor, cost_minor, stock_milli, reorder_level_milli, active
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)`,
-                    [
-                      targetNewRateVariantId, tenantId, targetNewRateItemId,
-                      itemSize || null, itemColour || null,
-                      design || null, varSku, varBarcode,
-                      targetNewSellingPriceMinor, targetNewMrpMinor, targetNewCostMinor,
-                    ],
-                  );
-                }
-              }
-            } else {
-              // Create separate new product entry for new rate
-              const newSku = generateUniqueShortSku(repItem.name, existingSkus, seenSkus);
-              const newBarcode = generateUniqueInternalBarcode(existingBarcodes, seenBarcodes);
-              targetNewRateItemId = newId('itm');
+            const itemSize = size || repItem.size || null;
+            const itemColour = colour || repItem.colour || null;
 
+            // If no variants exist yet on this parent product, migrate base product to first variant
+            if (existingProductVariants.length === 0) {
+              const baseVarId = newId('var');
+              const baseSku = repItem.sku || generateUniqueShortSku(repItem.name, existingSkus, seenSkus);
+              const baseBarcode = repItem.barcode || generateUniqueInternalBarcode(existingBarcodes, seenBarcodes);
+              seenSkus.add(baseSku.toLowerCase());
+              seenBarcodes.add(baseBarcode);
               await q.exec(
-                `INSERT INTO items (
-                  id, tenant_id, branch_id, name, sku, barcode, barcode_type, hsn, unit, category, category_id, subcategory_id,
-                  product_type, item_type, size, material, design_pattern, description, mrp_minor, offer_percentage,
-                  price_minor, wholesale_price_minor, min_wholesale_qty_milli, cost_minor, tax_rate_bp, tax_inclusive, track_stock,
-                  reorder_milli, preferred_supplier_id, favorite, custom, active, deactivation_reason, image_url,
-                  imported_date, restocked_date, parent_product_id, purchase_date
-                ) VALUES (?, ?, ?, ?, ?, ?, 'INTERNAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 0, 0, ?, ?, ?, true, 0, ?, false, '{}'::jsonb, true, null, null, now(), now(), ?, ?)`,
+                `INSERT INTO variants (
+                  id, tenant_id, product_id, size, colour, pattern, sku, barcode,
+                  price_minor, mrp_minor, cost_minor, stock_milli, reorder_level_milli, active
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)`,
                 [
-                  targetNewRateItemId, tenantId, branchId, repItem.name, newSku, newBarcode,
-                  repItem.hsn || null, repItem.unit || 'pcs', repItem.category || null, repItem.category_id || null, repItem.subcategory_id || null,
-                  repItem.product_type || 'standard', repItem.item_type || 'regular', size || repItem.size || null, repItem.material || null,
-                  repItem.design_pattern || null, repItem.description || null, targetNewMrpMinor, targetNewSellingPriceMinor,
-                  targetNewCostMinor, repItem.tax_rate_bp || 500, repItem.tax_inclusive ?? true,
-                  lineSupplierId || null, repItem.parent_product_id || repItem.id, receivedDate,
+                  baseVarId, tenantId, targetNewRateItemId,
+                  repItem.size || null, repItem.colour || null,
+                  repItem.design_pattern || null, baseSku, baseBarcode,
+                  oldSellingPriceMinor, oldMrpMinor, oldCostPriceMinor,
                 ],
               );
+              existingProductVariants.push({
+                id: baseVarId,
+                sku: baseSku,
+                barcode: baseBarcode,
+                size: repItem.size || null,
+                colour: repItem.colour || null,
+                price_minor: oldSellingPriceMinor,
+                cost_minor: oldCostPriceMinor,
+                mrp_minor: oldMrpMinor,
+              });
+            }
 
-              const existingPb = await q.one<{ id: string }>(
-                'SELECT id FROM product_barcodes WHERE tenant_id = ? AND barcode = ?',
-                [tenantId, newBarcode],
+            // Check if a variant with the exact same new selling price and matching size/colour already exists
+            const matchedVar = existingProductVariants.find((v: any) =>
+              Number(v.price_minor) === targetNewSellingPriceMinor &&
+              (
+                (itemSize && itemColour && String(v.size || '').trim().toLowerCase() === String(itemSize).trim().toLowerCase() && String(v.colour || '').trim().toLowerCase() === String(itemColour).trim().toLowerCase()) ||
+                (itemSize && !itemColour && String(v.size || '').trim().toLowerCase() === String(itemSize).trim().toLowerCase()) ||
+                (!itemSize && !itemColour)
+              )
+            );
+
+            if (matchedVar) {
+              targetNewRateVariantId = matchedVar.id;
+              await q.exec(
+                'UPDATE variants SET cost_minor = ?, mrp_minor = ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+                [targetNewCostMinor, targetNewMrpMinor, targetNewRateVariantId, tenantId],
               );
-              if (existingPb) {
-                await q.exec(
-                  'UPDATE product_barcodes SET product_id = ?, branch_id = ?, barcode_type = ? WHERE id = ?',
-                  [targetNewRateItemId, branchId, 'INTERNAL', existingPb.id],
-                );
-              } else {
-                await q.exec(
-                  `INSERT INTO product_barcodes (id, tenant_id, branch_id, product_id, barcode, barcode_type)
-                   VALUES (?, ?, ?, ?, ?, 'INTERNAL')
-                   ON CONFLICT DO NOTHING`,
-                  [newId('bc'), tenantId, branchId, targetNewRateItemId, newBarcode],
-                );
-              }
-
+            } else {
               targetNewRateVariantId = newId('var');
+              const varSku = generateUniqueShortSku(repItem.name, existingSkus, seenSkus);
+              const varBarcode = generateUniqueInternalBarcode(existingBarcodes, seenBarcodes);
+              seenSkus.add(varSku.toLowerCase());
+              seenBarcodes.add(varBarcode);
+
               await q.exec(
                 `INSERT INTO variants (
                   id, tenant_id, product_id, size, colour, pattern, sku, barcode,
@@ -1268,10 +1237,18 @@ export function registerDamagedStock(r: Router): void {
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)`,
                 [
                   targetNewRateVariantId, tenantId, targetNewRateItemId,
-                  size || repItem.size || null, colour || repItem.colour || null,
-                  design || null, newSku, newBarcode,
+                  itemSize, itemColour,
+                  design || null, varSku, varBarcode,
                   targetNewSellingPriceMinor, targetNewMrpMinor, targetNewCostMinor,
                 ],
+              );
+
+              // Register barcode in product_barcodes table
+              await q.exec(
+                `INSERT INTO product_barcodes (id, tenant_id, branch_id, product_id, barcode, barcode_type)
+                 VALUES (?, ?, ?, ?, ?, 'INTERNAL')
+                 ON CONFLICT DO NOTHING`,
+                [newId('bc'), tenantId, branchId, targetNewRateItemId, varBarcode],
               );
             }
           }

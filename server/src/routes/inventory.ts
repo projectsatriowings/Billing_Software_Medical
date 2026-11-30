@@ -941,9 +941,11 @@ export function registerInventory(r: Router) {
     const scope = await resolveBranchScope(ctx);
     let branchId = V.optStr(b.branchId ?? b.branch_id, 'branchId') || scope.branchId;
     if (!branchId) {
-      // Owner viewing 'All branches': a single-branch shop has only one possible branch
-      const only = await ctx.db.query<{ id: string }>("SELECT id FROM branches WHERE tenant_id = ? AND deleted_at IS NULL AND active = true LIMIT 2", [tenantId]);
-      if (only.length === 1) branchId = only[0].id;
+      const fallbackBr = await ctx.db.one<{ id: string }>(
+        "SELECT id FROM branches WHERE tenant_id = ? AND (deleted_at IS NULL OR active = true) ORDER BY (code = 'MAIN') DESC, created_at ASC LIMIT 1",
+        [tenantId],
+      );
+      branchId = fallbackBr?.id || null;
     }
     if (!branchId) throw bad('Please choose a branch for the stock count session', 'BRANCH_REQUIRED');
 

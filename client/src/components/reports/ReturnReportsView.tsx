@@ -21,6 +21,7 @@ import {
   PackageIcon,
 } from '../inventory/InventoryIcons.tsx';
 import './returnReports.css';
+import { Pagination } from '../common/Pagination.tsx';
 
 interface ReturnReportsViewProps {
   user: User;
@@ -57,6 +58,8 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
   const [reportRows, setReportRows] = useState<any[]>([]);
   const [reportSummary, setReportSummary] = useState<any | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(7);
 
   const activeBranchId = (selectedBranch && selectedBranch.toLowerCase() !== 'all') ? selectedBranch : '';
 
@@ -92,6 +95,40 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
   useEffect(() => {
     loadReport();
   }, [activeBranchId, activeTab, period, customStart, customEnd]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeBranchId, activeTab, period, customStart, customEnd]);
+
+  const totalRows = reportRows.length;
+  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const pagedRows = reportRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const renderPagination = (itemLabel = 'records') => {
+    if (totalRows === 0) return null;
+    return (
+      <Pagination
+        currentPage={safePage}
+        totalItems={totalRows}
+        pageSize={pageSize}
+        onPageChange={(p) => setPage(p)}
+        onPageSizeChange={(sz) => {
+          setPageSize(sz);
+          setPage(1);
+        }}
+        pageSizeOptions={[7, 10, 15, 20, 25, 50, 100]}
+        limitLabel="Limit:"
+        itemLabel={itemLabel}
+        style={{
+          borderTop: '1px solid #e2e8f0',
+          marginTop: '0.75rem',
+          padding: '0.85rem 0.5rem 0.25rem 0.5rem',
+          background: 'transparent',
+        }}
+      />
+    );
+  };
 
   const fmt = (minor: number = 0) =>
     `₹${((minor || 0) / 100).toLocaleString('en-IN', {
@@ -380,7 +417,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {reportRows.map((row: any, idx: number) => {
+                        {pagedRows.map((row: any, idx: number) => {
                           const gross = Number(row.grossSalesMinor ?? row.gross_sales_minor ?? 0);
                           const ret = Number(row.returnsMinor ?? row.returns_minor ?? row.sales_returns_minor ?? 0);
                           const net = Number(row.netSalesMinor ?? row.net_sales_minor ?? (gross - ret));
@@ -445,6 +482,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                       </tfoot>
                     </table>
                   </div>
+                  {renderPagination('days')}
                 </>
               )}
             </div>
@@ -499,7 +537,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {reportRows.map((row: any, idx: number) => {
+                        {pagedRows.map((row: any, idx: number) => {
                           const cnNum = row.credit_note_number || row.creditNoteNumber || row.return_number || row.returnNumber || '—';
                           const origInv = row.orig_invoice_number || row.origInvoiceNumber || row.original_invoice_number || '—';
                           const origDate = row.orig_sale_date || row.origSaleDate || row.original_sale_date || '—';
@@ -538,6 +576,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                       </tbody>
                     </table>
                   </div>
+                  {renderPagination('returns')}
                 </>
               )}
             </div>
@@ -588,7 +627,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {reportRows.map((row: any, idx: number) => {
+                        {pagedRows.map((row: any, idx: number) => {
                           const exId = row.exchange_id || row.exchangeId;
                           const newInv = row.new_invoice_number || row.newInvoiceNumber || row.number;
                           const newPurch = Number(row.new_purchase_minor ?? row.newPurchaseMinor ?? row.total_minor ?? row.totalMinor ?? 0);
@@ -612,6 +651,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                       </tbody>
                     </table>
                   </div>
+                  {renderPagination('exchanges')}
                 </>
               )}
             </div>
@@ -662,7 +702,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {reportRows.map((row: any, idx: number) => {
+                        {pagedRows.map((row: any, idx: number) => {
                           const refId = row.id || row.refund_id || row.refundId;
                           const bdate = row.bdate || row.refund_date || row.refundDate;
                           const method = row.method || row.refund_method || row.refundMethod || 'cash';
@@ -689,6 +729,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                       </tbody>
                     </table>
                   </div>
+                  {renderPagination('refunds')}
                 </>
               )}
             </div>
@@ -796,7 +837,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {reportRows.map((row: any, idx: number) => {
+                        {pagedRows.map((row: any, idx: number) => {
                           const netSales = Number(row.net_sales_minor ?? row.netSalesMinor ?? 0);
                           const cogs = Number(row.net_cogs_minor ?? row.netCogsMinor ?? 0);
                           const profit = Number(row.gross_profit_minor ?? row.grossProfitMinor ?? (netSales - cogs));
@@ -835,6 +876,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                       </tfoot>
                     </table>
                   </div>
+                  {renderPagination('days')}
                 </>
               )}
             </div>
@@ -883,7 +925,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {reportRows.map((row: any, idx: number) => {
+                        {pagedRows.map((row: any, idx: number) => {
                           const cond = String(row.item_condition || row.itemCondition || row.condition || 'resellable').toLowerCase();
                           const loc = row.location || (cond === 'resellable' ? 'MAIN STORE (Sellable POS Shelf)' : cond === 'damaged' ? 'DAMAGED WAREHOUSE' : 'DEFECTIVE BIN');
                           const qty = Number(row.total_qty ?? row.totalQty ?? (Number(row.return_qty_milli ?? row.returnQtyMilli ?? row.qty_milli ?? 0) / 1000));
@@ -915,6 +957,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                       </tbody>
                     </table>
                   </div>
+                  {renderPagination('conditions')}
                 </>
               )}
             </div>
@@ -964,7 +1007,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {reportRows.map((row: any, idx: number) => {
+                        {pagedRows.map((row: any, idx: number) => {
                           const cust = row.customer_name || row.customerName || 'Walk-in';
                           const phone = row.customer_phone || row.customerPhone || row.phone || '—';
                           const issued = Number(row.amount_minor ?? row.amountMinor ?? row.issued_amount_minor ?? row.issuedAmountMinor ?? 0);
@@ -989,6 +1032,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                       </tbody>
                     </table>
                   </div>
+                  {renderPagination('accounts')}
                 </>
               )}
             </div>
@@ -1038,7 +1082,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {reportRows.map((row: any, idx: number) => {
+                        {pagedRows.map((row: any, idx: number) => {
                           const cashier = row.cashier_name || row.cashierName || 'Cashier';
                           const invCount = Number(row.sales_count ?? row.salesCount ?? row.invoices_count ?? row.invoicesCount ?? row.invoice_count ?? 0);
                           const gross = Number(row.gross_sales_minor ?? row.grossSalesMinor ?? 0);
@@ -1104,6 +1148,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                     </tfoot>
                   </table>
                 </div>
+                {renderPagination('cashiers')}
               </>
             )}
           </div>

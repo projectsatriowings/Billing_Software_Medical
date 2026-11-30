@@ -244,23 +244,35 @@ export function registerExpenses(r: Router) {
       }
     }
 
-    // 4. Duplicate Check
-    if (supplierInvoiceNumber && (supplierGstin || supplierName)) {
-      const existingDuplicate = await ctx.db.one(
-        `SELECT id, expense_number FROM expenses
-         WHERE tenant_id = ? AND status = 'posted'
-           AND supplier_invoice_number = ?
-           AND (
-             (supplier_gstin IS NOT NULL AND supplier_gstin = ?) OR
-             (supplier_name IS NOT NULL AND lower(supplier_name) = lower(?))
-           )`,
-        [tenantId, supplierInvoiceNumber, supplierGstin || '', supplierName || ''],
-      );
-      if (existingDuplicate) {
-        throw conflict(
-          `An expense with invoice/receipt number "${supplierInvoiceNumber}" already exists (${existingDuplicate.expense_number}). Please verify before entering.`,
-          'DUPLICATE_EXPENSE',
+    // 4. Duplicate Check (skip generic placeholders like N/A, -, none)
+    const isGenericInvoice = !supplierInvoiceNumber || /^(na|n\/a|none|nil|-|0)$/i.test(supplierInvoiceNumber.trim());
+    if (!isGenericInvoice && (supplierGstin || supplierName)) {
+      const dupConditions: string[] = [];
+      const dupParams: unknown[] = [tenantId, supplierInvoiceNumber.trim()];
+      if (supplierGstin) {
+        dupConditions.push('supplier_gstin = ?');
+        dupParams.push(supplierGstin);
+      }
+      if (supplierName) {
+        dupConditions.push('lower(supplier_name) = lower(?)');
+        dupParams.push(supplierName.trim());
+      }
+      if (dupConditions.length > 0) {
+        const existingDuplicate = await ctx.db.one<{ id: string; expense_number?: string; expenseNumber?: string }>(
+          `SELECT id, expense_number FROM expenses
+           WHERE tenant_id = ? AND status = 'posted'
+             AND lower(trim(supplier_invoice_number)) = lower(?)
+             AND (${dupConditions.join(' OR ')})
+           LIMIT 1`,
+          dupParams,
         );
+        if (existingDuplicate) {
+          const dupNum = existingDuplicate.expenseNumber || existingDuplicate.expense_number || '';
+          throw conflict(
+            `An expense with invoice/receipt number "${supplierInvoiceNumber}" already exists${dupNum ? ` (${dupNum})` : ''}. Please verify before entering.`,
+            'DUPLICATE_EXPENSE',
+          );
+        }
       }
     }
 
@@ -301,14 +313,14 @@ export function registerExpenses(r: Router) {
 
     await ctx.db.tx(async (q) => {
       // Generate series number EXP-0001 using tenant_id, branch_id, and series
-      const seq = await q.one<{ next_no: number }>(
+      const seq = await q.one<any>(
         `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
          VALUES (?, ?, 'EXP', 2)
          ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = number_series.next_no + 1
          RETURNING (next_no - 1) AS next_no`,
         [tenantId, branchId],
       );
-      let assignedNo = Number(seq?.next_no || 1);
+      let assignedNo = Number(seq?.nextNo ?? seq?.next_no ?? 1);
       let expenseNumber = `EXP-${String(assignedNo).padStart(4, '0')}`;
 
       // Check collision with any existing expense number within tenant
@@ -317,20 +329,29 @@ export function registerExpenses(r: Router) {
         [tenantId, expenseNumber],
       );
       if (existingExp) {
-        const maxExp = await q.one<{ max_no: number }>(
+        const maxExp = await q.one<any>(
           `SELECT COALESCE(MAX(NULLIF(regexp_replace(expense_number, '\\D', '', 'g'), '')::bigint), 0) AS max_no
            FROM expenses WHERE tenant_id = ?`,
           [tenantId],
         );
-        assignedNo = Number(maxExp?.max_no || assignedNo) + 1;
+        const maxNo = Number(maxExp?.maxNo ?? maxExp?.max_no ?? 0);
+        assignedNo = Math.max(assignedNo, maxNo) + 1;
         expenseNumber = `EXP-${String(assignedNo).padStart(4, '0')}`;
-        await q.exec(
-          `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
-           VALUES (?, ?, 'EXP', ?)
-           ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = GREATEST(number_series.next_no, ?)`,
-          [tenantId, branchId, assignedNo + 1, assignedNo + 1],
-        );
       }
+
+      // Guarantee tenant-wide uniqueness: while loop safeguard
+      while (await q.one('SELECT id FROM expenses WHERE tenant_id = ? AND expense_number = ?', [tenantId, expenseNumber])) {
+        assignedNo++;
+        expenseNumber = `EXP-${String(assignedNo).padStart(4, '0')}`;
+      }
+
+      // Keep number_series ahead of any existing numbers
+      await q.exec(
+        `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+         VALUES (?, ?, 'EXP', ?)
+         ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = GREATEST(number_series.next_no, ?)`,
+        [tenantId, branchId, assignedNo + 1, assignedNo + 1],
+      );
 
       savedExpense = await q.one(
         `INSERT INTO expenses (

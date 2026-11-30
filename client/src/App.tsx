@@ -2688,6 +2688,8 @@ export function App() {
   const [selectedPurchaseDetails, setSelectedPurchaseDetails] = useState<Purchase | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [isSubmittingPurchase, setIsSubmittingPurchase] = useState(false);
+  const [purchasePage, setPurchasePage] = useState(1);
+  const [purchasePageLimit, setPurchasePageLimit] = useState(7);
 
   // New Purchase Form state
   const [purSupplierId, setPurSupplierId] = useState('');
@@ -8930,6 +8932,7 @@ export function App() {
           name: newCatName.trim(),
           description: newCatDesc.trim() || undefined,
           parentId: newCatParentId.trim() || undefined,
+          branchId: activeBranch?.id || branches[0]?.id || undefined,
         }),
       });
       setNewCatName('');
@@ -9098,7 +9101,11 @@ export function App() {
       try {
         const preview = await api<any>('/api/categories/import', {
           method: 'POST',
-          body: JSON.stringify({ csvContent: text, dryRun: true }),
+          body: JSON.stringify({
+            csvContent: text,
+            dryRun: true,
+            branchId: activeBranch?.id || branches[0]?.id || undefined,
+          }),
         });
         setCatImportPreview(preview);
       } catch (err: any) {
@@ -9132,6 +9139,7 @@ export function App() {
           csvContent: catImportCsv,
           dryRun: false,
           updateExisting: catImportUpdateExisting,
+          branchId: activeBranch?.id || branches[0]?.id || undefined,
         }),
       });
       setCatImportResult(res);
@@ -10651,13 +10659,7 @@ export function App() {
                                     </div>
 
                                     <div className="bento-notif-branch-row">
-                                      {Boolean(branchName) && (
-                                        <span className="bento-notif-branch-badge">
-                                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                                          {branchName}
-                                        </span>
-                                      )}
-                                      <span className="bento-notif-time-ago" style={{ marginLeft: branchName ? 'auto' : '0' }}>
+                                      <span className="bento-notif-time-ago" style={{ marginLeft: 'auto' }}>
                                         {formatNotifTimeAgo(createdAt)}
                                       </span>
                                     </div>
@@ -10890,13 +10892,7 @@ export function App() {
 
                                     {/* Branch Badge (always visible if branchName exists) & Time Ago */}
                                     <div className="bento-notif-branch-row">
-                                      {Boolean(branchName) && (
-                                        <span className="bento-notif-branch-badge">
-                                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                                          {branchName}
-                                        </span>
-                                      )}
-                                      <span className="bento-notif-time-ago" style={{ marginLeft: branchName ? 'auto' : '0' }}>
+                                      <span className="bento-notif-time-ago" style={{ marginLeft: 'auto' }}>
                                         {formatNotifTimeAgo(createdAt)}
                                       </span>
                                     </div>
@@ -11109,7 +11105,7 @@ export function App() {
                           </span>
                         ) : (
                           <span className="bento-notif-footer-text">
-                            {isSuperAdminUser ? 'Super Admin Workspace · Multi-branch Controls Active' : 'Store Manager Workspace · Branch Activity Active'}
+                            {isSuperAdminUser ? 'Store Administration & Operations' : 'Store Operations Active'}
                           </span>
                         )}
                       </div>
@@ -15839,7 +15835,7 @@ export function App() {
                               type="text"
                               className="cat-form-input"
                               required
-                              placeholder="e.g. Beverages, Dairy, Pulses..."
+                              placeholder="e.g. Shirts, Sarees, Kurtis, Trousers..."
                               value={newCatName}
                               onChange={(e) => setNewCatName(e.target.value)}
                             />
@@ -16485,6 +16481,14 @@ export function App() {
                 );
               });
 
+              const totalPurchases = filteredPurchases.length;
+              const totalPurchasePages = Math.max(1, Math.ceil(totalPurchases / purchasePageLimit));
+              const safePurchasePage = Math.min(Math.max(1, purchasePage), totalPurchasePages);
+              const pagedPurchases = filteredPurchases.slice(
+                (safePurchasePage - 1) * purchasePageLimit,
+                safePurchasePage * purchasePageLimit
+              );
+
               return (
                 <div>
                   {/* Main Purchases Table Card */}
@@ -16503,7 +16507,10 @@ export function App() {
                           style={{ width: '230px', padding: '0.45rem 0.75rem', fontSize: '0.85rem', border: '1.5px solid #D9C8D0', borderRadius: '10px', background: '#FAF6F8', color: '#2D1822' }}
                           placeholder="Search bill #, supplier, invoice #..."
                           value={purchaseSearch}
-                          onChange={(e) => setPurchaseSearch(e.target.value)}
+                          onChange={(e) => {
+                            setPurchaseSearch(e.target.value);
+                            setPurchasePage(1);
+                          }}
                         />
 
                         <button
@@ -16516,20 +16523,21 @@ export function App() {
                       </div>
                     </div>
 
-                    <table className="data-table">
-                      <thead style={{ background: '#FAF6F8' }}>
-                        <tr>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Purchase # & Date</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier Invoice # & Date</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier / Vendor</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Taxable Amount</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>GST (ITC)</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Total Amount</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredPurchases.map((p) => {
+                    <div style={{ overflowX: 'auto', width: '100%' }}>
+                      <table className="data-table">
+                        <thead style={{ background: '#FAF6F8' }}>
+                          <tr>
+                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Purchase # & Date</th>
+                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier Invoice # & Date</th>
+                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier / Vendor</th>
+                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Taxable Amount</th>
+                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>GST (ITC)</th>
+                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Total Amount</th>
+                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pagedPurchases.map((p) => {
                           const isVoided = p.status === 'voided';
                           const isPaid = !isVoided && (p.balanceMinor || 0) === 0;
                           const isPartPaid = !isVoided && (p.paidMinor || 0) > 0 && (p.balanceMinor || 0) > 0;
@@ -16632,8 +16640,32 @@ export function App() {
                       </tbody>
                     </table>
                   </div>
+
+                  {totalPurchases > 0 && (
+                    <Pagination
+                      currentPage={safePurchasePage}
+                      totalItems={totalPurchases}
+                      pageSize={purchasePageLimit}
+                      onPageChange={(p) => setPurchasePage(p)}
+                      onPageSizeChange={(sz) => {
+                        setPurchasePageLimit(sz);
+                        setPurchasePage(1);
+                      }}
+                      pageSizeOptions={[7, 10, 15, 20, 25, 50, 100]}
+                      limitLabel="Limit:"
+                      itemLabel="purchases"
+                      style={{
+                        borderTop: '1.5px solid #F0E6EC',
+                        padding: '0.85rem 1.25rem',
+                        background: '#ffffff',
+                        borderBottomLeftRadius: '18px',
+                        borderBottomRightRadius: '18px',
+                      }}
+                    />
+                  )}
                 </div>
-              );
+              </div>
+            );
             })()}
 
             {/* TAB 5: REPORTS & ANALYTICS */}
@@ -16662,7 +16694,7 @@ export function App() {
 
               return (
                 <div>
-                  {/* Branch Scope Header & Drilldown Navigator */}
+                  {/* Store Financial Performance Header */}
                   <div
                     style={{
                       display: 'flex',
@@ -16671,8 +16703,8 @@ export function App() {
                       flexWrap: 'wrap',
                       gap: '0.75rem',
                       padding: '0.85rem 1.15rem',
-                      background: isOverall ? 'linear-gradient(90deg, #f0fdf4 0%, #ffffff 100%)' : 'linear-gradient(90deg, #eff6ff 0%, #ffffff 100%)',
-                      border: isOverall ? '1.5px solid #bbf7d0' : '1.5px solid #bfdbfe',
+                      background: 'linear-gradient(90deg, #f0fdf4 0%, #ffffff 100%)',
+                      border: '1.5px solid #bbf7d0',
                       borderRadius: '12px',
                       marginBottom: '1.25rem',
                     }}
@@ -16683,7 +16715,7 @@ export function App() {
                           width: '36px',
                           height: '36px',
                           borderRadius: '10px',
-                          background: isOverall ? '#10b981' : '#3b82f6',
+                          background: '#10b981',
                           color: '#fff',
                           display: 'flex',
                           alignItems: 'center',
@@ -16694,80 +16726,13 @@ export function App() {
                       </div>
                       <div>
                         <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#1e293b' }}>
-                          Financial Reports — {isOverall ? 'All Branches (Overall)' : (currentBranchTitle + ' (' + (activeBranchObj?.code || 'BRANCH') + ')')}
+                          Financial Reports — Store Performance Overview
                         </div>
                         <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '1px' }}>
-                          {isOverall
-                            ? 'Showing consolidated aggregate financials across all branches'
-                            : ('Showing isolated financial performance for ' + currentBranchTitle + ' only')}
+                          Showing comprehensive store financial and operational performance metrics
                         </div>
                       </div>
                     </div>
-
-                    {isSuperAdmin ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569' }}>Select Scope:</span>
-                        <button
-                          type="button"
-                          onClick={() => handleGlobalBranchChange('all')}
-                          style={{
-                            fontSize: '0.76rem',
-                            fontWeight: isOverall ? 700 : 500,
-                            background: isOverall ? '#10b981' : '#ffffff',
-                            color: isOverall ? '#ffffff' : '#334155',
-                            border: isOverall ? '1px solid #059669' : '1px solid #cbd5e1',
-                            padding: '0.3rem 0.75rem',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          🌐 All Branches (Overall)
-                        </button>
-                        {branches.map((b) => {
-                          const isThisActive = !isOverall && (selectedBranchScope === b.id || selectedBranchScope === b.code);
-                          return (
-                            <button
-                              key={b.id}
-                              type="button"
-                              onClick={() => handleGlobalBranchChange(b.code || b.id)}
-                              style={{
-                                fontSize: '0.76rem',
-                                fontWeight: isThisActive ? 700 : 500,
-                                background: isThisActive ? '#3b82f6' : '#ffffff',
-                                color: isThisActive ? '#ffffff' : '#334155',
-                                border: isThisActive ? '1.5px solid #2563eb' : '1px solid #cbd5e1',
-                                padding: '0.3rem 0.75rem',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ marginRight: '5px', verticalAlign: '-1px' }}>
-                                <path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4M9 10h1M14 10h1M9 14h1M14 14h1M9 18h1M14 18h1" />
-                              </svg>
-                              {b.name} ({b.code})
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          background: '#f1f5f9',
-                          padding: '0.35rem 0.75rem',
-                          borderRadius: '8px',
-                          border: '1px solid #cbd5e1',
-                          fontSize: '0.78rem',
-                          fontWeight: 700,
-                          color: '#334155',
-                        }}
-                      >
-                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981' }} />
-                        Assigned Branch: {currentBranchTitle} ({activeBranchObj?.code || user.assignedLocation})
-                      </div>
-                    )}
                   </div>
 
                   {/* KPI Cards */}
@@ -16780,7 +16745,7 @@ export function App() {
                         <div className="kpi-val mono" style={{ color: '#10b981' }}>
                           {formatRupees(report.today.totalMinor)}
                         </div>
-                        <div className="kpi-label">Today's Revenue ({isOverall ? 'All Branches' : currentBranchTitle})</div>
+                        <div className="kpi-label">Today's Revenue</div>
                         {report.overall.totalMinor > 0 && (
                           <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
                             Cumulative Sales: <strong style={{ color: '#1e293b' }}>{formatRupees(report.overall.totalMinor)}</strong>
@@ -16856,7 +16821,7 @@ export function App() {
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
                     <div className="card">
                       <div className="card-title">
-                        Top Selling Products {isOverall ? '— All Branches (Overall)' : ('in ' + currentBranchTitle)}
+                        Top Selling Products
                       </div>
                       {report.topItems && report.topItems.length > 0 ? (
                         <table className="data-table">
@@ -16882,14 +16847,14 @@ export function App() {
                       ) : (
                         <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94a3b8' }}>
                           <PackageIcon size={32} style={{ margin: '0 auto 0.5rem', opacity: 0.5 }} />
-                          <div style={{ fontSize: '0.85rem' }}>No sales recorded for this branch yet</div>
+                          <div style={{ fontSize: '0.85rem' }}>No sales recorded yet</div>
                         </div>
                       )}
                     </div>
 
                     <div className="card">
                       <div className="card-title">
-                        Payment Method Breakdown {isOverall ? '— All Branches (Overall)' : ('— ' + currentBranchTitle)}
+                        Payment Method Breakdown
                       </div>
                       {report.paymentBreakdown && report.paymentBreakdown.length > 0 ? (
                         <table className="data-table">
@@ -16913,122 +16878,11 @@ export function App() {
                       ) : (
                         <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94a3b8' }}>
                           <WalletIcon size={32} style={{ margin: '0 auto 0.5rem', opacity: 0.5 }} />
-                          <div style={{ fontSize: '0.85rem' }}>No payments collected for this branch yet</div>
+                          <div style={{ fontSize: '0.85rem' }}>No payments collected yet</div>
                         </div>
                       )}
                     </div>
                   </div>
-
-                  {/* Branch-Wise Sales & Collections Performance */}
-                  {branches.length > 0 && (
-                    <div className="card" style={{ marginTop: '1.25rem' }}>
-                      <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <Building2Icon size={18} style={{ color: '#6d4aff' }} />
-                          <span>
-                            {isOverall
-                              ? 'Branch-Wise Sales & Operations Performance (All Branches)'
-                              : ('Branch Sales & Operations Performance — ' + currentBranchTitle)}
-                          </span>
-                        </div>
-                        {isSuperAdmin && !isOverall && (
-                          <button
-                            type="button"
-                            onClick={() => handleGlobalBranchChange('all')}
-                            style={{
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              background: '#f1f5f9',
-                              border: '1px solid #cbd5e1',
-                              borderRadius: '6px',
-                              padding: '0.25rem 0.6rem',
-                              cursor: 'pointer',
-                              color: '#334155',
-                            }}
-                          >
-                            ← Switch to Overall (All Branches)
-                          </button>
-                        )}
-                      </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginTop: '0.75rem' }}>
-                        {displayBranches.map((b) => {
-                          const compData = report.branchComparison?.find((c) => c.id === b.id || c.code === b.code);
-                          const bInvs = invoices.filter((i) => i.branchId === b.id || (i as any).location === b.code);
-                          const bSales = bInvs.filter((i) => i.kind === 'sale' && i.status === 'posted');
-                          const invSalesTotal = bSales.reduce((sum, i) => sum + (i.totalMinor || 0), 0);
-                          const invGst = bSales.reduce((sum, i) => sum + ((i.cgstMinor || 0) + (i.sgstMinor || 0) + (i.igstMinor || 0)), 0);
-                          const bReturns = bInvs.filter((i) => i.kind === 'credit_note' && i.status === 'posted');
-                          const invReturnsTotal = bReturns.reduce((sum, i) => sum + (i.totalMinor || 0), 0);
-
-                          const bSalesTotal = compData?.allTimeSalesTotalMinor ?? (invSalesTotal || compData?.todaySalesTotalMinor || 0);
-                          const bBillsCount = compData?.allTimeSalesCount ?? (bSales.length || compData?.todaySalesCount || 0);
-                          const bGst = compData?.allTimeGstMinor ?? invGst;
-                          const bReturnsTotal = compData?.allTimeReturnsTotalMinor ?? invReturnsTotal;
-                          const bReturnsCount = compData?.allTimeReturnsCount ?? bReturns.length;
-
-                          const isSelectedBranch = !isOverall && (selectedBranchScope === b.id || selectedBranchScope === b.code);
-
-                          return (
-                            <div
-                              key={b.id}
-                              style={{
-                                background: isSelectedBranch ? '#f0fdf4' : '#f8fafc',
-                                borderRadius: '12px',
-                                border: isSelectedBranch ? '2px solid #10b981' : '1.5px solid #e2e8f0',
-                                padding: '1.1rem',
-                              }}
-                            >
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
-                                <span style={{ fontWeight: 800, fontSize: '0.98rem', color: '#1e293b' }}>{b.name}</span>
-                                <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                                  {isSelectedBranch && (
-                                    <span className="badge" style={{ background: '#dcfce7', color: '#166534', fontSize: '0.68rem', fontWeight: 700 }}>
-                                      Active Filter
-                                    </span>
-                                  )}
-                                  <span className="badge" style={{ background: '#e0e7ff', color: '#4338ca', fontSize: '0.72rem', fontWeight: 700 }}>
-                                    {b.code}
-                                  </span>
-                                </div>
-                              </div>
-                              <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#10b981', fontFamily: 'monospace' }}>
-                                {formatRupees(bSalesTotal)}
-                              </div>
-                              <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.45rem', display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Total Bills: <strong style={{ color: '#1e293b' }}>{bBillsCount}</strong></span>
-                                <span>GST: <strong style={{ color: '#1e293b' }}>{formatRupees(bGst)}</strong></span>
-                              </div>
-                              {bReturnsTotal > 0 && (
-                                <div style={{ fontSize: '0.75rem', color: '#dc2626', marginTop: '0.3rem' }}>
-                                  Returns: {formatRupees(bReturnsTotal)} ({bReturnsCount} credit notes)
-                                </div>
-                              )}
-                              {isSuperAdmin && isOverall && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleGlobalBranchChange(b.code || b.id)}
-                                  style={{
-                                    marginTop: '0.75rem',
-                                    width: '100%',
-                                    padding: '0.35rem 0.5rem',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 600,
-                                    color: '#4338ca',
-                                    background: '#eef2ff',
-                                    border: '1px solid #c7d2fe',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  View {b.name} Report →
-                                </button>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
 
                   {/* Customer Dues Summary & Top Outstanding Accounts (Section 13) */}
                   <div className="card" style={{ marginTop: '1.25rem' }}>
@@ -21119,7 +20973,7 @@ export function App() {
                   }}
                 >
                   <div style={{ fontSize: '0.8rem', color: user?.role === 'cashier' ? 'var(--text-muted)' : '#64748b' }}>
-                    {editingItem ? 'Changes will be immediately synchronized across POS and branch catalogs.' : 'New product will be saved to your store master catalog.'}
+                    {editingItem ? 'Changes will be immediately synchronized across POS and store catalogs.' : 'New product will be saved to your store master catalog.'}
                   </div>
                   <div style={{ display: 'flex', gap: '0.65rem' }}>
                     <button type="button" className="btn btn-secondary" onClick={() => setShowItemModal(false)} style={{ padding: '0.5rem 1.1rem', fontSize: '0.85rem' }}>
@@ -21982,14 +21836,14 @@ export function App() {
           });
 
           const quickPresets = [
-            'Grains & Staples',
-            'Dairy Products',
-            'Snacks & Bakery',
-            'Beverages',
-            'Household Essentials',
-            'Personal Care',
-            'Spices & Masalas',
-            'Edible Oils',
+            'Men\'s Wear',
+            'Women\'s Wear',
+            'Kids Wear',
+            'Sarees & Dhotis',
+            'Kurtis & Tops',
+            'Shirts & Trousers',
+            'Innerwear & Lingerie',
+            'Fabrics & Materials',
           ];
 
           return (
@@ -22116,7 +21970,7 @@ export function App() {
                             type="text"
                             className="cat-bento-input"
                             required
-                            placeholder="e.g. Beverages, Dairy..."
+                            placeholder="e.g. Shirts, Sarees, Kurtis, Trousers..."
                             value={newCatName}
                             onChange={(e) => setNewCatName(e.target.value)}
                           />
