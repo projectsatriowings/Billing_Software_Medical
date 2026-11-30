@@ -23177,12 +23177,6 @@ export function App() {
                       <div style={{ fontWeight: 600 }}>{pur.supplierInvoiceNumber || pur.billNo || '—'}</div>
                       <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Date: {pur.supplierInvoiceDate || pur.bdate || '—'}</div>
                     </div>
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Payment Method</div>
-                      <div style={{ textTransform: 'uppercase', fontWeight: 600, fontSize: '0.85rem' }}>
-                        {pur.paymentMethod || '—'}
-                      </div>
-                    </div>
                   </div>
 
                   {/* Attached Supplier Bill Document */}
@@ -23368,81 +23362,14 @@ export function App() {
                   )}
                 </div>
 
-                <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem 1rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      style={{ background: '#e0e7ff', color: '#4338ca', borderColor: '#c7d2fe', fontWeight: 600 }}
-                      onClick={() => {
-                        const prev = pur;
-                        setSelectedPurchaseDetails(null);
-                        handleRepeatPreviousPurchase(prev);
-                        setShowPurchaseModal(true);
-                      }}
-                      title="Load all items from this bill into a new purchase"
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><RotateCcwIcon size={14} /> Reorder Bill</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => window.open(`/api/purchases/${pur.id}/print?format=a4`, '_blank')}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><PrinterIcon size={14} /> Print A4</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => window.open(`/api/purchases/${pur.id}/print?format=thermal`, '_blank')}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><PrinterIcon size={14} /> Print Thermal</span>
-                    </button>
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    {!isVoided && (pur.balanceMinor || 0) > 0 && can(user?.role as any, 'purchases.pay') && (
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        style={{ background: '#10b981', borderColor: '#10b981' }}
-                        onClick={() => {
-                          const sup = parties.find((part) => part.id === pur.supplierId);
-                          if (sup) {
-                            handleOpenPaySupplier(sup);
-                          } else {
-                            handleOpenPaySupplier({
-                              id: pur.supplierId,
-                              name: pur.supplierName || 'Supplier',
-                              phone: pur.supplierPhone,
-                              payableMinor: pur.balanceMinor,
-                              openPurchasesCount: 1,
-                              type: 'supplier',
-                              creditLimitMinor: 0,
-                            });
-                          }
-                        }}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><CreditCardIcon size={14} /> Pay Supplier</span>
-                      </button>
-                    )}
-                    {!isVoided && can(user?.role as any, 'purchases.void') && (
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        style={{ color: '#ef4444' }}
-                        onClick={() => handleOpenVoidPurchase(pur)}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Trash2Icon size={14} /> Void Purchase</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => setSelectedPurchaseDetails(null)}
-                    >
-                      Close
-                    </button>
-                  </div>
+                <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '0.85rem 1rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setSelectedPurchaseDetails(null)}
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
             </div>
