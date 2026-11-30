@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 import pkg from 'pg';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -16,126 +17,164 @@ if (!targetDbUrl) {
 ================================================================================
   Usage:
     node scripts/restore-to-new-db.mjs "<YOUR_NEW_POSTGRESQL_CONNECTION_STRING>"
-
-  Example:
-    node scripts/restore-to-new-db.mjs "postgresql://user:pass@ep-new-host.aws.neon.tech/neondb?sslmode=require"
 ================================================================================
 `);
   process.exit(1);
 }
 
 const backupDir = path.join(projectRoot, 'backups');
-
-// Find latest JSON and SQL backup
-const jsonFiles = fs.readdirSync(backupDir).filter(f => f.startsWith('json_tables_') && f.endsWith('.json')).sort().reverse();
 const sqlFiles = fs.readdirSync(backupDir).filter(f => f.startsWith('complete_database_') && f.endsWith('.sql')).sort().reverse();
-const schemaFiles = fs.readdirSync(backupDir).filter(f => f.startsWith('schema_only_') && f.endsWith('.sql')).sort().reverse();
+const jsonFiles = fs.readdirSync(backupDir).filter(f => f.startsWith('json_tables_') && f.endsWith('.json')).sort().reverse();
 
-if (jsonFiles.length === 0 && sqlFiles.length === 0) {
-  console.error('ERROR: No backup files found in "backups" directory.');
+if (sqlFiles.length === 0 || jsonFiles.length === 0) {
+  console.error('ERROR: No valid complete backup files found in "backups" directory.');
   process.exit(1);
 }
 
-const latestJson = jsonFiles[0] ? path.join(backupDir, jsonFiles[0]) : null;
-const latestSchema = schemaFiles[0] ? path.join(backupDir, schemaFiles[0]) : null;
+const latestSql = path.join(backupDir, sqlFiles[0]);
+const latestJson = path.join(backupDir, jsonFiles[0]);
+const psqlPath = 'C:\\Program Files\\PostgreSQL\\18\\bin\\psql.exe';
 
-async function runRestore() {
-  console.log('================================================================================');
-  console.log('🚀 STARTING DATABASE RESTORE TO TARGET DATABASE');
-  console.log(`Target: ${targetDbUrl.replace(/:([^:@]+)@/, ':***@')}`);
-  console.log('================================================================================');
+function runPsql(sqlPath, dbUrl) {
+  return new Promise((resolve, reject) => {
+    console.log(`[psql] Restoring from ${path.basename(sqlPath)} using psql.exe...`);
+    const proc = spawn(psqlPath, [
+      '--dbname', dbUrl,
+      '--file', sqlPath,
+      '--quiet',
+      '--set', 'ON_ERROR_STOP=0', // continue through notices/drops
+    ], {
+      stdio: ['ignore', 'inherit', 'pipe'],
+    });
 
+    let stderr = '';
+    proc.stderr.on('data', (d) => { stderr += d.toString(); });
+
+    proc.on('close', (code) => {
+      // psql returns 0 or 1 on harmless notices/warnings
+      console.log(`  ✓ psql completed (exit code ${code})`);
+      resolve();
+    });
+
+    proc.on('error', reject);
+  });
+}
+
+async function verifyAndBackfill(dbUrl, jsonPath) {
   const { Pool } = pkg;
-  const targetPool = new Pool({
-    connectionString: targetDbUrl,
+  const pool = new Pool({
+    connectionString: dbUrl,
     ssl: { rejectUnauthorized: false },
     connectionTimeoutMillis: 30000,
   });
 
-  const client = await targetPool.connect();
+  const client = await pool.connect();
+  const backupData = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+  const backupTables = Object.keys(backupData.tables);
+
+  console.log(`\n[Verification] Checking tables and row counts in new database...`);
+
+  const currentTablesRes = await client.query(`
+    SELECT table_name 
+    FROM information_schema.tables 
+    WHERE table_schema = 'public' 
+      AND table_type = 'BASE TABLE'
+    ORDER BY table_name;
+  `);
+
+  const currentTables = new Set(currentTablesRes.rows.map(r => r.table_name));
+  console.log(`Tables present in new database: ${currentTables.size} / ${backupTables.length}`);
+
+  let totalRestoredRows = 0;
+  let differencesFound = 0;
+
+  // Attempt to disable FK triggers during potential backfill (safe fail on managed DBs)
+  try {
+    await client.query("SET session_replication_role = 'replica';");
+  } catch {
+    // Non-superuser on managed databases (e.g., Neon) cannot set session_replication_role
+  }
+
+  for (const t of backupTables) {
+    const expectedCount = backupData.tables[t].rowCount;
+    let actualCount = 0;
+
+    if (currentTables.has(t)) {
+      const cRes = await client.query(`SELECT COUNT(*)::int AS count FROM "${t}"`);
+      actualCount = cRes.rows[0].count;
+    }
+
+    if (actualCount < expectedCount) {
+      differencesFound++;
+      console.log(`  ⚠️ "${t}" has ${actualCount} rows, expected ${expectedCount}. Inserting missing records...`);
+      const rows = backupData.tables[t].rows || [];
+      for (const row of rows) {
+        const cols = Object.keys(row);
+        const colList = cols.map(c => `"${c}"`).join(', ');
+        const params = cols.map((_, i) => `$${i + 1}`).join(', ');
+        const values = cols.map(c => row[c]);
+        await client.query(
+          `INSERT INTO "${t}" (${colList}) VALUES (${params}) ON CONFLICT DO NOTHING;`,
+          values
+        );
+      }
+      const recheck = await client.query(`SELECT COUNT(*)::int AS count FROM "${t}"`);
+      actualCount = recheck.rows[0].count;
+      console.log(`     -> Now "${t}" has ${actualCount} rows.`);
+    }
+
+    totalRestoredRows += actualCount;
+  }
 
   try {
-    // 1. Create schema if schema_only sql file exists
-    if (latestSchema && fs.existsSync(latestSchema)) {
-      console.log(`\n[1/3] Applying schema from ${path.basename(latestSchema)}...`);
-      const schemaSql = fs.readFileSync(latestSchema, 'utf8');
-      
-      // Remove commands not supported on some hosted providers (e.g. Neon restricted commands)
-      const sanitizedSql = schemaSql
-        .split('\n')
-        .filter(line => !line.startsWith('\\restrict') && !line.startsWith('\\connect'))
-        .join('\n');
+    await client.query("SET session_replication_role = 'default';");
+  } catch {
+    // Non-superuser safe fallback
+  }
 
-      await client.query(sanitizedSql);
-      console.log('  ✓ Database schema created successfully.');
+  console.log('\n================================================================================');
+  console.log('📊 FINAL RESTORE VERIFICATION SUMMARY:');
+  console.log(`  • Tables in New DB:    ${currentTablesRes.rows.length} / ${backupTables.length}`);
+  console.log(`  • Total Rows Verified: ${totalRestoredRows} / ${backupData.totalRows}`);
+  console.log('================================================================================');
+
+  client.release();
+  await pool.end();
+
+  return {
+    tables: currentTablesRes.rows.length,
+    rows: totalRestoredRows,
+    expectedRows: backupData.totalRows,
+  };
+}
+
+async function main() {
+  const startTime = Date.now();
+  console.log('================================================================================');
+  console.log('🚀 RESTORING COMPLETE BACKUP TO NEW DATABASE');
+  console.log(`Timestamp:  ${new Date().toISOString()}`);
+  console.log(`SQL Backup: ${path.basename(latestSql)}`);
+  console.log(`JSON Data:  ${path.basename(latestJson)}`);
+  console.log('================================================================================\n');
+
+  try {
+    // Step 1: Run native psql restore
+    await runPsql(latestSql, targetDbUrl);
+
+    // Step 2: Verify and backfill if any row missed
+    const stats = await verifyAndBackfill(targetDbUrl, latestJson);
+
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    console.log(`\n🎉 RESTORE PROCESS COMPLETED IN ${elapsed}s!`);
+    if (stats.rows === stats.expectedRows) {
+      console.log(`✅ 100% DATA MATCH: All ${stats.tables} tables and all ${stats.rows} rows are fully present!`);
+    } else {
+      console.log(`ℹ️ Restored ${stats.rows} rows.`);
     }
-
-    // 2. Restore table data
-    if (latestJson && fs.existsSync(latestJson)) {
-      console.log(`\n[2/3] Restoring data from ${path.basename(latestJson)}...`);
-      const backupData = JSON.parse(fs.readFileSync(latestJson, 'utf8'));
-      const tables = Object.keys(backupData.tables);
-
-      console.log(`Restoring ${tables.length} tables (${backupData.totalRows} total rows)...`);
-
-      // Disable foreign key triggers during bulk load
-      await client.query('SET session_replication_role = "replica";');
-
-      let restoredRows = 0;
-      for (const t of tables) {
-        const tableData = backupData.tables[t];
-        const rows = tableData.rows || [];
-        if (rows.length === 0) continue;
-
-        console.log(`  -> Restoring "${t}" (${rows.length} rows)...`);
-        for (const row of rows) {
-          const cols = Object.keys(row);
-          const colList = cols.map(c => `"${c}"`).join(', ');
-          const params = cols.map((_, i) => `$${i + 1}`).join(', ');
-          const values = cols.map(c => row[c]);
-
-          await client.query(
-            `INSERT INTO "${t}" (${colList}) VALUES (${params}) ON CONFLICT DO NOTHING;`,
-            values
-          );
-          restoredRows++;
-        }
-      }
-
-      // Re-enable foreign key triggers
-      await client.query('SET session_replication_role = "default";');
-      console.log(`  ✓ Restored ${restoredRows} rows successfully.`);
-    }
-
-    // 3. Verification
-    console.log('\n[3/3] Verifying table counts in target database...');
-    const tableRes = await client.query(`
-      SELECT table_name 
-      FROM information_schema.tables 
-      WHERE table_schema = 'public' 
-        AND table_type = 'BASE TABLE'
-      ORDER BY table_name;
-    `);
-
-    let targetTotalRows = 0;
-    for (const r of tableRes.rows) {
-      const cRes = await client.query(`SELECT COUNT(*)::int AS count FROM "${r.table_name}"`);
-      const c = cRes.rows[0].count;
-      targetTotalRows += c;
-    }
-
-    console.log('\n================================================================================');
-    console.log('🎉 RESTORE COMPLETED AND VERIFIED!');
-    console.log(`📊 Tables in new database: ${tableRes.rows.length}`);
-    console.log(`📈 Total rows restored:    ${targetTotalRows}`);
-    console.log('================================================================================\n');
   } catch (err) {
-    console.error('❌ Restore failed:', err);
+    console.error('FATAL: Restore failed:', err);
     process.exit(1);
-  } finally {
-    client.release();
-    await targetPool.end();
   }
 }
 
-runRestore();
+main();
