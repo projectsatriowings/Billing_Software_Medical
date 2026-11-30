@@ -5,6 +5,7 @@ import { newId } from '../security.ts';
 import type { Queryable } from '../db/index.ts';
 import { syncItemStockStatus } from '../services/stockStatus.ts';
 import { resolveBranchScope } from '../branchScope.ts';
+import { generateUniqueShortSku, generateUniqueInternalBarcode } from '../../../shared/bulkImport.ts';
 
 // Sequential number generator using existing number_series table
 async function getNextSeriesNumber(
@@ -975,7 +976,7 @@ export function registerDamagedStock(r: Router): void {
         const originalItemId = line.itemId || line.item_id || replacementItemId;
 
         const repItem = await q.one<any>(
-          'SELECT id, name, sku, barcode, cost_minor, unit FROM items WHERE id = ? AND tenant_id = ?',
+          'SELECT * FROM items WHERE id = ? AND tenant_id = ?',
           [replacementItemId, tenantId],
         );
         if (!repItem) throw notFound('Replacement item');
@@ -984,7 +985,7 @@ export function registerDamagedStock(r: Router): void {
         let resolvedVariantId = V.optStr(item.variantId || item.variant_id, 'Variant ID') || null;
         if (!resolvedVariantId) {
           const itemVariants = await q.query<any>(
-            'SELECT id, sku, barcode, size, colour FROM variants WHERE product_id = ? AND tenant_id = ?',
+            'SELECT id, sku, barcode, size, colour, price_minor, cost_minor, mrp_minor FROM variants WHERE product_id = ? AND tenant_id = ?',
             [replacementItemId, tenantId],
           );
           if (itemVariants.length > 0) {
@@ -1003,6 +1004,14 @@ export function registerDamagedStock(r: Router): void {
             resolvedVariantId = matched?.id || null;
           }
         }
+
+        const repVariant = resolvedVariantId
+          ? await q.one<any>('SELECT * FROM variants WHERE id = ? AND tenant_id = ?', [resolvedVariantId, tenantId])
+          : null;
+
+        const oldSellingPriceMinor = Number(repVariant?.price_minor ?? repItem.price_minor ?? 0);
+        const oldCostPriceMinor = Number(repVariant?.cost_minor ?? repItem.cost_minor ?? 0);
+        const oldMrpMinor = Number(repVariant?.mrp_minor ?? repItem.mrp_minor ?? oldSellingPriceMinor);
 
         // Quantity calculations
         let deliveredQtyMilli: number;
@@ -1079,6 +1088,126 @@ export function registerDamagedStock(r: Router): void {
         const totalSaleableQtyMilli = originalGoodQtyMilli + extraGoodQtyMilli;
         const totalDamagedQtyMilli = originalDamagedQtyMilli + extraDamagedQtyMilli;
 
+        // Rate separation: Same rate vs New rate
+        const rateMode = (item.rateMode || item.rate_mode || 'SAME_RATE').toUpperCase();
+        let sameRateGoodQtyMilli = 0;
+        let newRateGoodQtyMilli = 0;
+
+        if (extraGoodQtyMilli > 0) {
+          if (rateMode === 'NEW_RATE') {
+            sameRateGoodQtyMilli = 0;
+            newRateGoodQtyMilli = extraGoodQtyMilli;
+          } else if (rateMode === 'SPLIT_RATE') {
+            const splitSameMilli = item.sameRateExtraQty !== undefined
+              ? Math.round(Number(item.sameRateExtraQty) * 1000)
+              : Math.round(extraGoodQtyMilli / 2);
+            sameRateGoodQtyMilli = Math.max(0, Math.min(extraGoodQtyMilli, splitSameMilli));
+            newRateGoodQtyMilli = Math.max(0, extraGoodQtyMilli - sameRateGoodQtyMilli);
+          } else {
+            // SAME_RATE
+            sameRateGoodQtyMilli = extraGoodQtyMilli;
+            newRateGoodQtyMilli = 0;
+          }
+        }
+
+        let targetNewSellingPriceMinor = (item.newSellingPrice !== undefined && !isNaN(Number(item.newSellingPrice)))
+          ? Math.round(Number(item.newSellingPrice) * 100)
+          : oldSellingPriceMinor;
+        let targetNewCostMinor = (item.newCostPrice !== undefined && !isNaN(Number(item.newCostPrice)))
+          ? Math.round(Number(item.newCostPrice) * 100)
+          : oldCostPriceMinor;
+        let targetNewMrpMinor = (item.newMrp !== undefined && !isNaN(Number(item.newMrp)))
+          ? Math.round(Number(item.newMrp) * 100)
+          : targetNewSellingPriceMinor;
+
+        // If new selling price equals old price and cost matches, fold into same rate
+        if (newRateGoodQtyMilli > 0 && targetNewSellingPriceMinor === oldSellingPriceMinor && targetNewCostMinor === oldCostPriceMinor) {
+          sameRateGoodQtyMilli += newRateGoodQtyMilli;
+          newRateGoodQtyMilli = 0;
+        }
+
+        let targetNewRateItemId: string | null = null;
+        let targetNewRateVariantId: string | null = null;
+
+        if (newRateGoodQtyMilli > 0) {
+          // Check if an existing product with same name and new rate already exists (prevents duplicate products)
+          const existingMatch = await q.one<any>(
+            `SELECT id, name, sku, barcode FROM items 
+             WHERE tenant_id = ? 
+               AND (branch_id = ? OR branch_id IS NULL)
+               AND lower(name) = lower(?)
+               AND price_minor = ?
+             LIMIT 1`,
+            [tenantId, branchId, repItem.name, targetNewSellingPriceMinor],
+          );
+
+          if (existingMatch) {
+            targetNewRateItemId = existingMatch.id;
+            const itemVariants = await q.query<any>(
+              'SELECT id, sku, barcode, size, colour FROM variants WHERE product_id = ? AND tenant_id = ?',
+              [targetNewRateItemId, tenantId],
+            );
+            const itemSize = size || repItem.size;
+            const itemColour = colour || repItem.colour;
+            const matched = itemVariants.find((v: any) =>
+              (itemSize && itemColour && v.size === itemSize && v.colour === itemColour) ||
+              (itemSize && v.size === itemSize) ||
+              (itemColour && v.colour === itemColour)
+            ) || itemVariants[0];
+            targetNewRateVariantId = matched?.id || null;
+          } else {
+            // Create separate new product entry according to existing product creation logic
+            const allDbSkus = await q.query<any>('SELECT lower(sku) as s FROM items WHERE tenant_id = ?', [tenantId]);
+            const allDbBarcodes = await q.query<any>('SELECT barcode as b FROM items WHERE tenant_id = ? AND barcode IS NOT NULL', [tenantId]);
+            const existingSkus = new Set<string>(allDbSkus.map((r: any) => r.s).filter(Boolean));
+            const existingBarcodes = new Set<string>(allDbBarcodes.map((r: any) => r.b).filter(Boolean));
+            const seenSkus = new Set<string>();
+            const seenBarcodes = new Set<string>();
+
+            const newSku = generateUniqueShortSku(repItem.name, existingSkus, seenSkus);
+            const newBarcode = generateUniqueInternalBarcode(existingBarcodes, seenBarcodes);
+            targetNewRateItemId = newId('itm');
+
+            await q.exec(
+              `INSERT INTO items (
+                id, tenant_id, branch_id, name, sku, barcode, barcode_type, hsn, unit, category, category_id, subcategory_id,
+                product_type, item_type, size, material, design_pattern, description, mrp_minor, offer_percentage,
+                price_minor, wholesale_price_minor, min_wholesale_qty_milli, cost_minor, tax_rate_bp, tax_inclusive, track_stock,
+                reorder_milli, preferred_supplier_id, favorite, custom, active, deactivation_reason, image_url,
+                imported_date, restocked_date, parent_product_id, purchase_date
+              ) VALUES (?, ?, ?, ?, ?, ?, 'INTERNAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 0, 0, ?, ?, ?, true, 0, ?, false, '{}'::jsonb, true, null, null, now(), now(), ?, ?)`,
+              [
+                targetNewRateItemId, tenantId, branchId, repItem.name, newSku, newBarcode,
+                repItem.hsn || null, repItem.unit || 'pcs', repItem.category || null, repItem.category_id || null, repItem.subcategory_id || null,
+                repItem.product_type || 'standard', repItem.item_type || 'regular', size || repItem.size || null, repItem.material || null,
+                repItem.design_pattern || null, repItem.description || null, targetNewMrpMinor, targetNewSellingPriceMinor,
+                targetNewCostMinor, repItem.tax_rate_bp || 500, repItem.tax_inclusive ?? true,
+                lineSupplierId || null, repItem.parent_product_id || repItem.id, receivedDate,
+              ],
+            );
+
+            await q.exec(
+              `INSERT INTO product_barcodes (id, tenant_id, branch_id, product_id, barcode, barcode_type)
+               VALUES (?, ?, ?, ?, ?, 'INTERNAL')`,
+              [newId('bc'), tenantId, branchId, targetNewRateItemId, newBarcode],
+            );
+
+            targetNewRateVariantId = newId('var');
+            await q.exec(
+              `INSERT INTO variants (
+                id, tenant_id, product_id, size, colour, pattern, sku, barcode,
+                price_minor, mrp_minor, cost_minor, stock_milli, reorder_level_milli, active
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)`,
+              [
+                targetNewRateVariantId, tenantId, targetNewRateItemId,
+                size || repItem.size || null, colour || repItem.colour || null,
+                design || null, newSku, newBarcode,
+                targetNewSellingPriceMinor, targetNewMrpMinor, targetNewCostMinor,
+              ],
+            );
+          }
+        }
+
         // Specific classifications (Claim adjustment, Paid purchase)
         let adjustedReturnId: string | null = null;
         let adjustedReturnLineId: string | null = null;
@@ -1124,15 +1253,22 @@ export function registerDamagedStock(r: Router): void {
         let extraTaxRateBp = 0;
 
         if (extraClassification === 'PAID_PURCHASE' && extraQtyMilli > 0) {
-          extraCostMinor = Number(item.extraCostMinor ?? item.extra_cost_minor ?? repItem.costMinor ?? repItem.cost_minor ?? 0);
+          extraCostMinor = Number(item.extraCostMinor ?? item.extra_cost_minor ?? oldCostPriceMinor);
           extraTaxRateBp = Number(item.extraTaxRateBp ?? item.extra_tax_rate_bp ?? 500);
           if (!supplierInvoiceNo) supplierInvoiceNo = V.optStr(challanNo, 'Supplier Invoice Number', 100);
           if (!supplierInvoiceDate) supplierInvoiceDate = receivedDate;
 
           const purNumber = await getNextSeriesNumber(q, tenantId, branchId, 'PUR', 'PUR', 1000);
           createdPurchaseId = newId('pur');
-          const extraUnits = extraQtyMilli / 1000;
-          const taxableMinor = Math.round(extraUnits * extraCostMinor);
+
+          const sameRateUnits = sameRateGoodQtyMilli / 1000;
+          const sameTaxableMinor = Math.round(sameRateUnits * extraCostMinor);
+
+          const newRateUnits = newRateGoodQtyMilli / 1000;
+          const newRateLineCostMinor = targetNewCostMinor > 0 ? targetNewCostMinor : extraCostMinor;
+          const newTaxableMinor = Math.round(newRateUnits * newRateLineCostMinor);
+
+          const taxableMinor = sameTaxableMinor + newTaxableMinor;
           const taxMinor = Math.round((taxableMinor * extraTaxRateBp) / 10000);
           const cgstMinor = Math.round(taxMinor / 2);
           const sgstMinor = taxMinor - cgstMinor;
@@ -1158,22 +1294,51 @@ export function registerDamagedStock(r: Router): void {
             ],
           );
 
-          await q.exec(
-            `INSERT INTO purchase_lines (
-              id, tenant_id, branch_id, purchase_id, item_id, name, unit,
-              qty_milli, billed_qty_milli, received_qty_milli,
-              cost_minor, discount_minor, tax_rate_bp,
-              taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, total_minor,
-              batch_no, variant_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
-            [
-              newId('prl'), tenantId, branchId, createdPurchaseId, replacementItemId, repItem.name, item.unit || repItem.unit || 'pcs',
-              extraQtyMilli, extraQtyMilli, extraGoodQtyMilli,
-              extraCostMinor, extraTaxRateBp,
-              taxableMinor, taxMinor, cgstMinor, sgstMinor, totalMinor,
-              batchNo || null, resolvedVariantId || null,
-            ],
-          );
+          if (sameRateGoodQtyMilli > 0) {
+            const lineTaxMinor = Math.round((sameTaxableMinor * extraTaxRateBp) / 10000);
+            const lineCgstMinor = Math.round(lineTaxMinor / 2);
+            const lineSgstMinor = lineTaxMinor - lineCgstMinor;
+            const lineTotalMinor = sameTaxableMinor + lineTaxMinor;
+            await q.exec(
+              `INSERT INTO purchase_lines (
+                id, tenant_id, branch_id, purchase_id, item_id, name, unit,
+                qty_milli, billed_qty_milli, received_qty_milli,
+                cost_minor, discount_minor, tax_rate_bp,
+                taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, total_minor,
+                batch_no, variant_id
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+              [
+                newId('prl'), tenantId, branchId, createdPurchaseId, replacementItemId, repItem.name, item.unit || repItem.unit || 'pcs',
+                sameRateGoodQtyMilli, sameRateGoodQtyMilli, sameRateGoodQtyMilli,
+                extraCostMinor, extraTaxRateBp,
+                sameTaxableMinor, lineTaxMinor, lineCgstMinor, lineSgstMinor, lineTotalMinor,
+                batchNo || null, resolvedVariantId || null,
+              ],
+            );
+          }
+
+          if (newRateGoodQtyMilli > 0 && targetNewRateItemId) {
+            const lineTaxMinor = Math.round((newTaxableMinor * extraTaxRateBp) / 10000);
+            const lineCgstMinor = Math.round(lineTaxMinor / 2);
+            const lineSgstMinor = lineTaxMinor - lineCgstMinor;
+            const lineTotalMinor = newTaxableMinor + lineTaxMinor;
+            await q.exec(
+              `INSERT INTO purchase_lines (
+                id, tenant_id, branch_id, purchase_id, item_id, name, unit,
+                qty_milli, billed_qty_milli, received_qty_milli,
+                cost_minor, discount_minor, tax_rate_bp,
+                taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, total_minor,
+                batch_no, variant_id
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+              [
+                newId('prl'), tenantId, branchId, createdPurchaseId, targetNewRateItemId, repItem.name, item.unit || repItem.unit || 'pcs',
+                newRateGoodQtyMilli, newRateGoodQtyMilli, newRateGoodQtyMilli,
+                newRateLineCostMinor, extraTaxRateBp,
+                newTaxableMinor, lineTaxMinor, lineCgstMinor, lineSgstMinor, lineTotalMinor,
+                batchNo || null, targetNewRateVariantId || null,
+              ],
+            );
+          }
         }
 
         // Insert replacement record
@@ -1234,34 +1399,60 @@ export function registerDamagedStock(r: Router): void {
           );
         }
 
-        // Stock movements
+        // 1. Stock movements for original replacement piece(s) (always old rate on existing product)
         if (originalGoodQtyMilli > 0) {
           await q.exec(
             `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
              VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, 'SUPPLIER_REPLACEMENT_RECEIVED', ?, ?, ?, ?, ?)`,
-            [newId('sm'), tenantId, branchId, replacementItemId, originalGoodQtyMilli, replacementId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0), `Replacement accepted (Challan: ${challanNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
+            [newId('sm'), tenantId, branchId, replacementItemId, originalGoodQtyMilli, replacementId, oldCostPriceMinor, `Original replacement accepted at old rate (Challan: ${challanNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
           );
         }
-        if (extraClassification === 'FREE_REPLACEMENT' && extraGoodQtyMilli > 0) {
-          await q.exec(
-            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
-             VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS', ?, ?, ?, ?, ?)`,
-            [newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli, replacementId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0), `Free extra goods from supplier (Challan: ${challanNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
-          );
+
+        // 2. Stock movements for same-rate extra pieces (on existing product)
+        if (sameRateGoodQtyMilli > 0) {
+          if (extraClassification === 'FREE_REPLACEMENT') {
+            await q.exec(
+              `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
+               VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS', ?, ?, ?, ?, ?)`,
+              [newId('sm'), tenantId, branchId, replacementItemId, sameRateGoodQtyMilli, replacementId, oldCostPriceMinor, `Free extra goods from supplier (Same rate ₹${(oldSellingPriceMinor / 100).toFixed(2)})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
+            );
+          } else if (extraClassification === 'CLAIM_ADJUSTMENT') {
+            await q.exec(
+              `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
+               VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED', ?, ?, ?, ?, ?)`,
+              [newId('sm'), tenantId, branchId, replacementItemId, sameRateGoodQtyMilli, replacementId, adjustedReturnLineId, oldCostPriceMinor, `Claim adjustment settled (Same rate ₹${(oldSellingPriceMinor / 100).toFixed(2)})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
+            );
+          } else if (extraClassification === 'PAID_PURCHASE' && createdPurchaseId) {
+            await q.exec(
+              `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
+               VALUES (?, ?, ?, ?, 'MAIN', ?, 'purchase', 'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?, ?)`,
+              [newId('sm'), tenantId, branchId, replacementItemId, sameRateGoodQtyMilli, createdPurchaseId, extraCostMinor, `Paid additional purchase inward (Invoice: ${supplierInvoiceNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
+            );
+          }
         }
-        if (extraClassification === 'CLAIM_ADJUSTMENT' && extraGoodQtyMilli > 0) {
-          await q.exec(
-            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
-             VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED', ?, ?, ?, ?, ?)`,
-            [newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli, replacementId, adjustedReturnLineId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0), `Claim adjustment settled (Challan: ${challanNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
-          );
-        }
-        if (extraClassification === 'PAID_PURCHASE' && extraGoodQtyMilli > 0 && createdPurchaseId) {
-          await q.exec(
-            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
-             VALUES (?, ?, ?, ?, 'MAIN', ?, 'purchase', 'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?, ?)`,
-            [newId('sm'), tenantId, branchId, replacementItemId, extraGoodQtyMilli, createdPurchaseId, extraCostMinor, `Paid additional purchase inward (Invoice: ${supplierInvoiceNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
-          );
+
+        // 3. Stock movements for new-rate extra pieces (on separate product entry)
+        if (newRateGoodQtyMilli > 0 && targetNewRateItemId) {
+          const newRateLineCost = targetNewCostMinor > 0 ? targetNewCostMinor : extraCostMinor;
+          if (extraClassification === 'FREE_REPLACEMENT') {
+            await q.exec(
+              `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
+               VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS_NEW_RATE', ?, ?, ?, ?, ?)`,
+              [newId('sm'), tenantId, branchId, targetNewRateItemId, newRateGoodQtyMilli, replacementId, newRateLineCost, `Free extra goods at new rate ₹${(targetNewSellingPriceMinor / 100).toFixed(2)}`, ctx.user!.id, receivedDate, now, targetNewRateVariantId || null],
+            );
+          } else if (extraClassification === 'CLAIM_ADJUSTMENT') {
+            await q.exec(
+              `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
+               VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED_NEW_RATE', ?, ?, ?, ?, ?)`,
+              [newId('sm'), tenantId, branchId, targetNewRateItemId, newRateGoodQtyMilli, replacementId, adjustedReturnLineId, newRateLineCost, `Claim adjustment at new rate ₹${(targetNewSellingPriceMinor / 100).toFixed(2)}`, ctx.user!.id, receivedDate, now, targetNewRateVariantId || null],
+            );
+          } else if (extraClassification === 'PAID_PURCHASE' && createdPurchaseId) {
+            await q.exec(
+              `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
+               VALUES (?, ?, ?, ?, 'MAIN', ?, 'purchase', 'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED_NEW_RATE', ?, ?, ?, ?, ?)`,
+              [newId('sm'), tenantId, branchId, targetNewRateItemId, newRateGoodQtyMilli, createdPurchaseId, newRateLineCost, `Paid purchase at new rate ₹${(targetNewSellingPriceMinor / 100).toFixed(2)}`, ctx.user!.id, receivedDate, now, targetNewRateVariantId || null],
+            );
+          }
         }
 
         // Damaged stock quarantine
@@ -1288,16 +1479,27 @@ export function registerDamagedStock(r: Router): void {
           );
         }
 
-        // Variant stock synchronization
-        if (resolvedVariantId && totalSaleableQtyMilli > 0) {
+        // Variant stock synchronization for existing product
+        const totalOldRateSaleableMilli = originalGoodQtyMilli + sameRateGoodQtyMilli;
+        if (resolvedVariantId && totalOldRateSaleableMilli > 0) {
           await q.exec(
             'UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
-            [totalSaleableQtyMilli, resolvedVariantId, tenantId],
+            [totalOldRateSaleableMilli, resolvedVariantId, tenantId],
           );
         }
-
-        if (totalSaleableQtyMilli > 0) {
+        if (totalOldRateSaleableMilli > 0) {
           await syncItemStockStatus(q, tenantId, [replacementItemId], branchId);
+        }
+
+        // Variant stock synchronization for separate new-rate product
+        if (targetNewRateVariantId && newRateGoodQtyMilli > 0) {
+          await q.exec(
+            'UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+            [newRateGoodQtyMilli, targetNewRateVariantId, tenantId],
+          );
+        }
+        if (targetNewRateItemId && newRateGoodQtyMilli > 0) {
+          await syncItemStockStatus(q, tenantId, [targetNewRateItemId], branchId);
         }
 
         createdReplacements.push({ id: replacementId, replacementNumber });

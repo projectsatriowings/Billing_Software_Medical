@@ -12,6 +12,8 @@ import {
   ChevronRightIcon,
   FileTextIcon,
   CheckCircleIcon,
+  TagIcon,
+  LayersIcon,
 } from './InventoryIcons.tsx';
 
 interface SupplierReplacementModalProps {
@@ -34,6 +36,16 @@ interface ReceivedProductRow {
   unit: string;
   expectedQty: number;
   deliveredQty: number;
+  // Rate handling fields
+  originalSellingPrice: number;
+  originalCostPrice: number;
+  rateMode: 'SAME_RATE' | 'NEW_RATE' | 'SPLIT_RATE';
+  newSellingPrice: string;
+  newCostPrice: string;
+  newMrp: string;
+  sameRateExtraQty: number;
+  newRateExtraQty: number;
+  // Condition & Extras
   condition: 'GOOD' | 'DAMAGED' | 'PENDING_INSPECTION';
   isSplitCondition: boolean;
   goodQty: number;
@@ -97,6 +109,9 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           ((line.colour || initialItem?.colour) && v.colour === (line.colour || initialItem?.colour))
         ) || itemVariants[0];
 
+        const origSp = (matchingVariant?.priceMinor ?? initialItem?.priceMinor ?? 0) / 100;
+        const origCp = (matchingVariant?.costMinor ?? initialItem?.costMinor ?? 0) / 100;
+
         return {
           rowId: `row-${line.id || idx}-${Date.now()}`,
           returnLineId: line.id,
@@ -107,6 +122,14 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           unit: line.unit || initialItem?.unit || 'pcs',
           expectedQty: pQty > 0 ? pQty : 1,
           deliveredQty: pQty > 0 ? pQty : 1,
+          originalSellingPrice: origSp,
+          originalCostPrice: origCp,
+          rateMode: 'SAME_RATE',
+          newSellingPrice: origSp > 0 ? origSp.toFixed(2) : '',
+          newCostPrice: origCp > 0 ? origCp.toFixed(2) : '',
+          newMrp: origSp > 0 ? origSp.toFixed(2) : '',
+          sameRateExtraQty: 0,
+          newRateExtraQty: 0,
           condition: 'GOOD',
           isSplitCondition: false,
           goodQty: pQty > 0 ? pQty : 1,
@@ -115,7 +138,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           extraClassification: 'FREE_REPLACEMENT',
           extraNotes: '',
           adjustedReturnLineId: '',
-          extraCost: initialItem?.cost_minor ? (initialItem.cost_minor / 100).toFixed(2) : '0',
+          extraCost: origCp > 0 ? origCp.toFixed(2) : (initialItem?.cost_minor ? (initialItem.cost_minor / 100).toFixed(2) : '0'),
           extraTaxRateBp: 500,
           size: matchingVariant?.size || line.size || initialItem?.size || '',
           colour: matchingVariant?.colour || line.colour || initialItem?.colour || '',
@@ -131,6 +154,8 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
       // Empty fallback row
       const firstItem = items[0];
       const firstVariant = firstItem?.variants?.[0];
+      const origSp = (firstVariant?.priceMinor ?? firstItem?.priceMinor ?? 0) / 100;
+      const origCp = (firstVariant?.costMinor ?? firstItem?.costMinor ?? 0) / 100;
       setProductRows([
         {
           rowId: `row-new-${Date.now()}`,
@@ -141,6 +166,14 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           unit: firstItem?.unit || 'pcs',
           expectedQty: 0,
           deliveredQty: 1,
+          originalSellingPrice: origSp,
+          originalCostPrice: origCp,
+          rateMode: 'SAME_RATE',
+          newSellingPrice: origSp > 0 ? origSp.toFixed(2) : '',
+          newCostPrice: origCp > 0 ? origCp.toFixed(2) : '',
+          newMrp: origSp > 0 ? origSp.toFixed(2) : '',
+          sameRateExtraQty: 0,
+          newRateExtraQty: 0,
           condition: 'GOOD',
           isSplitCondition: false,
           goodQty: 1,
@@ -149,7 +182,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           extraClassification: 'FREE_REPLACEMENT',
           extraNotes: '',
           adjustedReturnLineId: '',
-          extraCost: firstItem?.cost_minor ? (firstItem.cost_minor / 100).toFixed(2) : '0',
+          extraCost: origCp > 0 ? origCp.toFixed(2) : (firstItem?.cost_minor ? (firstItem.cost_minor / 100).toFixed(2) : '0'),
           extraTaxRateBp: 500,
           size: firstVariant?.size || firstItem?.size || '',
           colour: firstVariant?.colour || firstItem?.colour || '',
@@ -223,15 +256,27 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
   // Add a new product row to the delivery
   const handleAddProductRow = () => {
     const firstItem = items[0];
+    const firstVar = firstItem?.variants?.[0];
+    const origSp = (firstVar?.priceMinor ?? firstItem?.priceMinor ?? 0) / 100;
+    const origCp = (firstVar?.costMinor ?? firstItem?.costMinor ?? 0) / 100;
+
     const newRow: ReceivedProductRow = {
       rowId: `row-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       itemId: firstItem?.id || '',
       itemName: firstItem?.name || '',
-      sku: firstItem?.sku || '',
-      barcode: firstItem?.barcode || '',
+      sku: firstVar?.sku || firstItem?.sku || '',
+      barcode: firstVar?.barcode || firstItem?.barcode || '',
       unit: firstItem?.unit || 'pcs',
       expectedQty: 0,
       deliveredQty: 1,
+      originalSellingPrice: origSp,
+      originalCostPrice: origCp,
+      rateMode: 'SAME_RATE',
+      newSellingPrice: origSp > 0 ? origSp.toFixed(2) : '',
+      newCostPrice: origCp > 0 ? origCp.toFixed(2) : '',
+      newMrp: origSp > 0 ? origSp.toFixed(2) : '',
+      sameRateExtraQty: 0,
+      newRateExtraQty: 0,
       condition: 'GOOD',
       isSplitCondition: false,
       goodQty: 1,
@@ -240,15 +285,15 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
       extraClassification: 'FREE_REPLACEMENT',
       extraNotes: '',
       adjustedReturnLineId: '',
-      extraCost: firstItem?.cost_minor ? (firstItem.cost_minor / 100).toFixed(2) : '0',
+      extraCost: origCp > 0 ? origCp.toFixed(2) : (firstItem?.cost_minor ? (firstItem.cost_minor / 100).toFixed(2) : '0'),
       extraTaxRateBp: 500,
-      size: firstItem?.size || '',
-      colour: firstItem?.colour || '',
-      design: firstItem?.designPattern || '',
+      size: firstVar?.size || firstItem?.size || '',
+      colour: firstVar?.colour || firstItem?.colour || '',
+      design: firstVar?.pattern || firstItem?.designPattern || '',
       fabricType: firstItem?.material || '',
       batchNo: '',
       rollNo: '',
-      selectedVariantId: '',
+      selectedVariantId: firstVar?.id || '',
     };
     setProductRows((prev) => [...prev, newRow]);
   };
@@ -265,6 +310,8 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
 
     const variants = selectedItem.variants || [];
     const firstVar: ProductVariant | undefined = variants[0];
+    const origSp = (firstVar?.priceMinor ?? selectedItem.priceMinor ?? 0) / 100;
+    const origCp = (firstVar?.costMinor ?? selectedItem.costMinor ?? 0) / 100;
 
     updateRow(rowId, {
       itemId: selectedItem.id,
@@ -272,11 +319,16 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
       sku: firstVar?.sku || selectedItem.sku || '',
       barcode: firstVar?.barcode || selectedItem.barcode || '',
       unit: selectedItem.unit || 'pcs',
+      originalSellingPrice: origSp,
+      originalCostPrice: origCp,
+      newSellingPrice: origSp > 0 ? origSp.toFixed(2) : '',
+      newCostPrice: origCp > 0 ? origCp.toFixed(2) : '',
+      newMrp: origSp > 0 ? origSp.toFixed(2) : '',
       size: firstVar?.size || selectedItem.size || '',
       colour: firstVar?.colour || selectedItem.colour || '',
       design: firstVar?.pattern || selectedItem.designPattern || '',
       fabricType: selectedItem.material || '',
-      extraCost: selectedItem.cost_minor ? (selectedItem.cost_minor / 100).toFixed(2) : '0',
+      extraCost: origCp > 0 ? origCp.toFixed(2) : (selectedItem.cost_minor ? (selectedItem.cost_minor / 100).toFixed(2) : '0'),
       selectedVariantId: firstVar?.id || '',
     });
   };
@@ -286,8 +338,13 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
     const variant = variants.find((v) => v.id === variantId);
     if (!variant) return;
 
+    const vSp = (variant.priceMinor ?? 0) / 100;
+    const vCp = (variant.costMinor ?? 0) / 100;
+
     updateRow(rowId, {
       selectedVariantId: variant.id,
+      originalSellingPrice: vSp > 0 ? vSp : rowId ? (productRows.find(r => r.rowId === rowId)?.originalSellingPrice ?? 0) : 0,
+      originalCostPrice: vCp > 0 ? vCp : rowId ? (productRows.find(r => r.rowId === rowId)?.originalCostPrice ?? 0) : 0,
       size: variant.size || '',
       colour: variant.colour || '',
       design: variant.pattern || '',
@@ -302,9 +359,28 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
     let totalGood = 0;
     let totalDamaged = 0;
     let totalPending = 0;
+    let replacementCount = 0;
+    let sameRateExtraCount = 0;
+    let newRateExtraCount = 0;
 
     productRows.forEach((r) => {
       totalPhysical += r.deliveredQty;
+      const claimed = Math.min(r.deliveredQty, r.expectedQty);
+      const extra = Math.max(0, r.deliveredQty - r.expectedQty);
+      replacementCount += claimed;
+
+      if (extra > 0) {
+        if (r.rateMode === 'SAME_RATE') {
+          sameRateExtraCount += extra;
+        } else if (r.rateMode === 'NEW_RATE') {
+          newRateExtraCount += extra;
+        } else if (r.rateMode === 'SPLIT_RATE') {
+          const sQty = r.sameRateExtraQty || 0;
+          sameRateExtraCount += sQty;
+          newRateExtraCount += (r.newRateExtraQty || Math.max(0, extra - sQty));
+        }
+      }
+
       if (r.isSplitCondition) {
         totalGood += r.goodQty;
         totalDamaged += r.damagedQty;
@@ -327,6 +403,9 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
       saleableAddition: totalGood,
       damagedAddition: totalDamaged,
       pendingStock: totalPending,
+      replacementCount,
+      sameRateExtraCount,
+      newRateExtraCount,
     };
   }, [productRows]);
 
@@ -339,61 +418,96 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
       return;
     }
 
-    for (let i = 0; i < productRows.length; i++) {
-      const r = productRows[i];
-      if (r.deliveredQty <= 0) {
-        showToast(`Row ${i + 1} (${r.itemName}): Delivered quantity must be greater than zero.`);
-        return;
-      }
-      const extra = Math.max(0, r.deliveredQty - r.expectedQty);
-      if (extra > 0 && r.extraClassification === 'NONE') {
-        showToast(`Row ${i + 1} (${r.itemName}): Please select why the supplier brought ${extra} extra pieces.`);
-        return;
-      }
-      if (extra > 0 && r.extraClassification === 'CLAIM_ADJUSTMENT' && !r.adjustedReturnLineId) {
-        showToast(`Row ${i + 1} (${r.itemName}): Please select another pending claim to adjust.`);
-        return;
-      }
-      if (extra > 0 && r.extraClassification === 'PAID_PURCHASE' && (!r.extraCost || parseFloat(r.extraCost) <= 0)) {
-        showToast(`Row ${i + 1} (${r.itemName}): Please enter an agreed cost for paid additional purchase.`);
-        return;
-      }
-    }
-
-    try {
-      setSubmitting(true);
-
-      const itemsPayload = productRows.map((r) => {
-        const claimed = Math.min(r.deliveredQty, r.expectedQty);
+      for (let i = 0; i < productRows.length; i++) {
+        const r = productRows[i];
+        if (r.deliveredQty <= 0) {
+          showToast(`Row ${i + 1} (${r.itemName}): Delivered quantity must be greater than zero.`);
+          return;
+        }
         const extra = Math.max(0, r.deliveredQty - r.expectedQty);
-
-        let goodQty = r.goodQty;
-        let damagedQty = r.damagedQty;
-        if (!r.isSplitCondition) {
-          if (r.condition === 'GOOD') {
-            goodQty = r.deliveredQty;
-            damagedQty = 0;
-          } else if (r.condition === 'DAMAGED') {
-            goodQty = 0;
-            damagedQty = r.deliveredQty;
-          } else {
-            goodQty = 0;
-            damagedQty = 0;
+        if (extra > 0 && r.extraClassification === 'NONE') {
+          showToast(`Row ${i + 1} (${r.itemName}): Please select why the supplier brought ${extra} extra pieces.`);
+          return;
+        }
+        if (extra > 0 && r.extraClassification === 'CLAIM_ADJUSTMENT' && !r.adjustedReturnLineId) {
+          showToast(`Row ${i + 1} (${r.itemName}): Please select another pending claim to adjust.`);
+          return;
+        }
+        if (extra > 0 && r.extraClassification === 'PAID_PURCHASE' && (!r.extraCost || parseFloat(r.extraCost) <= 0)) {
+          showToast(`Row ${i + 1} (${r.itemName}): Please enter an agreed cost for paid additional purchase.`);
+          return;
+        }
+        if (extra > 0 && (r.rateMode === 'NEW_RATE' || r.rateMode === 'SPLIT_RATE')) {
+          if (!r.newSellingPrice || parseFloat(r.newSellingPrice) <= 0) {
+            showToast(`Row ${i + 1} (${r.itemName}): Please enter the new selling price / rate for additional items.`);
+            return;
           }
         }
+      }
 
-        return {
-          returnId: supplierReturn.id,
-          returnLineId: r.returnLineId || undefined,
-          replacementItemId: r.itemId,
-          variantId: r.selectedVariantId || undefined,
-          deliveredQty: r.deliveredQty,
-          claimedQty: claimed,
-          extraQty: extra,
-          extraClassification: extra > 0 ? r.extraClassification : 'NONE',
-          condition: r.condition,
-          goodQty,
-          damagedQty,
+      try {
+        setSubmitting(true);
+
+        const itemsPayload = productRows.map((r) => {
+          const claimed = Math.min(r.deliveredQty, r.expectedQty);
+          const extra = Math.max(0, r.deliveredQty - r.expectedQty);
+
+          let goodQty = r.goodQty;
+          let damagedQty = r.damagedQty;
+          if (!r.isSplitCondition) {
+            if (r.condition === 'GOOD') {
+              goodQty = r.deliveredQty;
+              damagedQty = 0;
+            } else if (r.condition === 'DAMAGED') {
+              goodQty = 0;
+              damagedQty = r.deliveredQty;
+            } else {
+              goodQty = 0;
+              damagedQty = 0;
+            }
+          }
+
+          const sameExtra = r.rateMode === 'SPLIT_RATE' ? (r.sameRateExtraQty || 0) : (r.rateMode === 'SAME_RATE' ? extra : 0);
+          const newExtra = r.rateMode === 'SPLIT_RATE' ? (r.newRateExtraQty || Math.max(0, extra - sameExtra)) : (r.rateMode === 'NEW_RATE' ? extra : 0);
+
+          return {
+            returnId: supplierReturn.id,
+            returnLineId: r.returnLineId || undefined,
+            replacementItemId: r.itemId,
+            variantId: r.selectedVariantId || undefined,
+            deliveredQty: r.deliveredQty,
+            claimedQty: claimed,
+            extraQty: extra,
+            extraClassification: extra > 0 ? r.extraClassification : 'NONE',
+            // Rate handling
+            rateMode: r.rateMode,
+            originalSellingPrice: r.originalSellingPrice,
+            originalCostPrice: r.originalCostPrice,
+            newSellingPrice: (r.rateMode !== 'SAME_RATE' && r.newSellingPrice) ? parseFloat(r.newSellingPrice) : undefined,
+            newCostPrice: (r.rateMode !== 'SAME_RATE' && r.newCostPrice) ? parseFloat(r.newCostPrice) : undefined,
+            newMrp: (r.rateMode !== 'SAME_RATE' && r.newMrp) ? parseFloat(r.newMrp) : undefined,
+            sameRateExtraQty: sameExtra,
+            newRateExtraQty: newExtra,
+            condition: r.condition,
+            goodQty,
+            damagedQty,
+            pendingInspectionQty: r.pendingInspectionQty,
+            challanNo: challanNo.trim() || undefined,
+            supplierInvoiceNo: supplierInvoiceNo.trim() || undefined,
+            supplierInvoiceDate: supplierInvoiceDate || receivedDate,
+            receivedDate,
+            batchNo: r.batchNo.trim() || undefined,
+            rollNo: r.rollNo.trim() || undefined,
+            size: r.size.trim() || undefined,
+            colour: r.colour.trim() || undefined,
+            design: r.design.trim() || undefined,
+            fabricType: r.fabricType.trim() || undefined,
+            extraCostMinor: r.extraCost ? Math.round(parseFloat(r.extraCost) * 100) : undefined,
+            extraTaxRateBp: r.extraTaxRateBp,
+            adjustedReturnLineId: r.adjustedReturnLineId || undefined,
+            supplierConfirmationNotes: r.extraNotes.trim() || undefined,
+          };
+        });
           pendingInspectionQty: r.pendingInspectionQty,
           challanNo: challanNo.trim() || undefined,
           supplierInvoiceNo: supplierInvoiceNo.trim() || undefined,
@@ -642,6 +756,16 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                               {row.colour && <span>Color: <strong>{row.colour}</strong></span>}
                               {row.fabricType && <span>Fabric: {row.fabricType}</span>}
                             </div>
+                            <div style={{ marginTop: '3px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ fontSize: '0.74rem', color: '#047857', fontWeight: 700, background: '#f0fdf4', padding: '1px 6px', borderRadius: '4px', border: '1px solid #bbf7d0' }}>
+                                Rate: ₹{row.originalSellingPrice.toFixed(2)}
+                              </span>
+                              {row.originalCostPrice > 0 && (
+                                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                  (Cost: ₹{row.originalCostPrice.toFixed(2)})
+                                </span>
+                              )}
+                            </div>
                             {itemVariants.length > 1 && (
                               <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                 <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Variant:</span>
@@ -705,6 +829,19 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                                     </option>
                                   ))}
                                 </select>
+                              </div>
+                            )}
+
+                            {row.originalSellingPrice > 0 && (
+                              <div style={{ marginTop: '3px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span style={{ fontSize: '0.74rem', color: '#047857', fontWeight: 700, background: '#f0fdf4', padding: '1px 6px', borderRadius: '4px', border: '1px solid #bbf7d0' }}>
+                                  Rate: ₹{row.originalSellingPrice.toFixed(2)}
+                                </span>
+                                {row.originalCostPrice > 0 && (
+                                  <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                    (Cost: ₹{row.originalCostPrice.toFixed(2)})
+                                  </span>
+                                )}
                               </div>
                             )}
                           </div>
@@ -840,12 +977,213 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                       <div
                         style={{
                           marginTop: '0.65rem',
-                          padding: '0.55rem 0.85rem',
+                          padding: '0.65rem 0.85rem',
                           borderRadius: '8px',
                           background: '#fffbeb',
-                          border: '1px solid #fde68a',
+                          border: '1.5px solid #fde68a',
                         }}
                       >
+                        {/* Rate Comparison & Handling */}
+                        <div style={{ marginBottom: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px dashed #fde68a' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#92400e', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                              <TagIcon size={14} color="#d97706" />
+                              <span>Additional Quantity Rate Handling ({extra} {row.unit}):</span>
+                            </div>
+                            <span style={{ fontSize: '0.72rem', color: '#78350f' }}>
+                              Existing Rate: <strong>₹{row.originalSellingPrice.toFixed(2)}</strong>
+                            </span>
+                          </div>
+
+                          <div style={{ fontSize: '0.74rem', color: '#b45309', marginBottom: '0.5rem' }}>
+                            Check whether additional quantity has the same rate or a new rate:
+                          </div>
+
+                          {/* Rate Mode Radio Group */}
+                          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: row.rateMode === 'SAME_RATE' ? 700 : 500, color: '#1e293b', cursor: 'pointer' }}>
+                              <input
+                                type="radio"
+                                name={`rateMode-${row.rowId}`}
+                                value="SAME_RATE"
+                                checked={row.rateMode === 'SAME_RATE'}
+                                onChange={() => updateRow(row.rowId, { rateMode: 'SAME_RATE', sameRateExtraQty: extra, newRateExtraQty: 0 })}
+                              />
+                              Same Rate (₹{row.originalSellingPrice.toFixed(2)})
+                            </label>
+
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: row.rateMode === 'NEW_RATE' ? 700 : 500, color: '#1e293b', cursor: 'pointer' }}>
+                              <input
+                                type="radio"
+                                name={`rateMode-${row.rowId}`}
+                                value="NEW_RATE"
+                                checked={row.rateMode === 'NEW_RATE'}
+                                onChange={() => updateRow(row.rowId, { rateMode: 'NEW_RATE', sameRateExtraQty: 0, newRateExtraQty: extra })}
+                              />
+                              New Rate (Different Price)
+                            </label>
+
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: row.rateMode === 'SPLIT_RATE' ? 700 : 500, color: '#1e293b', cursor: 'pointer' }}>
+                              <input
+                                type="radio"
+                                name={`rateMode-${row.rowId}`}
+                                value="SPLIT_RATE"
+                                checked={row.rateMode === 'SPLIT_RATE'}
+                                onChange={() => {
+                                  const half = Math.floor(extra / 2);
+                                  updateRow(row.rowId, { rateMode: 'SPLIT_RATE', sameRateExtraQty: half, newRateExtraQty: extra - half });
+                                }}
+                              />
+                              Split (Some Same, Some New)
+                            </label>
+                          </div>
+
+                          {/* Inputs for New Rate */}
+                          {row.rateMode === 'NEW_RATE' && (
+                            <div style={{ background: '#ffffff', padding: '0.5rem 0.75rem', borderRadius: '6px', border: '1px solid #fde68a', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#78350f' }}>New Selling Rate ₹: *</span>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  placeholder="e.g. 130"
+                                  value={row.newSellingPrice}
+                                  onChange={(e) => updateRow(row.rowId, { newSellingPrice: e.target.value })}
+                                  style={{ width: '85px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem', fontWeight: 700, color: '#0f172a' }}
+                                />
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span style={{ fontSize: '0.74rem', color: '#64748b' }}>New Cost ₹:</span>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  placeholder="Cost"
+                                  value={row.newCostPrice}
+                                  onChange={(e) => updateRow(row.rowId, { newCostPrice: e.target.value })}
+                                  style={{ width: '75px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                                />
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span style={{ fontSize: '0.74rem', color: '#64748b' }}>New MRP ₹:</span>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  placeholder="MRP"
+                                  value={row.newMrp}
+                                  onChange={(e) => updateRow(row.rowId, { newMrp: e.target.value })}
+                                  style={{ width: '75px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Inputs for Split Rate */}
+                          {row.rateMode === 'SPLIT_RATE' && (
+                            <div style={{ background: '#ffffff', padding: '0.5rem 0.75rem', borderRadius: '6px', border: '1px solid #fde68a', marginBottom: '0.5rem' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#047857' }}>Same Rate Qty (₹{row.originalSellingPrice.toFixed(2)}):</span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max={extra}
+                                    value={row.sameRateExtraQty}
+                                    onChange={(e) => {
+                                      const sQty = Math.max(0, Math.min(extra, Number(e.target.value) || 0));
+                                      updateRow(row.rowId, { sameRateExtraQty: sQty, newRateExtraQty: Math.max(0, extra - sQty) });
+                                    }}
+                                    style={{ width: '65px', padding: '0.25rem 0.4rem', borderRadius: '4px', border: '1px solid #bbf7d0', fontSize: '0.76rem', fontWeight: 700, color: '#047857' }}
+                                  />
+                                </div>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#b45309' }}>New Rate Qty:</span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max={extra}
+                                    value={row.newRateExtraQty}
+                                    onChange={(e) => {
+                                      const nQty = Math.max(0, Math.min(extra, Number(e.target.value) || 0));
+                                      updateRow(row.rowId, { newRateExtraQty: nQty, sameRateExtraQty: Math.max(0, extra - nQty) });
+                                    }}
+                                    style={{ width: '65px', padding: '0.25rem 0.4rem', borderRadius: '4px', border: '1px solid #fed7aa', fontSize: '0.76rem', fontWeight: 700, color: '#b45309' }}
+                                  />
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', paddingTop: '0.35rem', borderTop: '1px dashed #e2e8f0' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#78350f' }}>New Selling Rate ₹: *</span>
+                                  <input
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    placeholder="e.g. 130"
+                                    value={row.newSellingPrice}
+                                    onChange={(e) => updateRow(row.rowId, { newSellingPrice: e.target.value })}
+                                    style={{ width: '85px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem', fontWeight: 700 }}
+                                  />
+                                </div>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <span style={{ fontSize: '0.74rem', color: '#64748b' }}>New Cost ₹:</span>
+                                  <input
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    value={row.newCostPrice}
+                                    onChange={(e) => updateRow(row.rowId, { newCostPrice: e.target.value })}
+                                    style={{ width: '75px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                                  />
+                                </div>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <span style={{ fontSize: '0.74rem', color: '#64748b' }}>New MRP ₹:</span>
+                                  <input
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    value={row.newMrp}
+                                    onChange={(e) => updateRow(row.rowId, { newMrp: e.target.value })}
+                                    style={{ width: '75px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Dynamic Destination Preview Badge */}
+                          <div style={{ marginTop: '0.35rem', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                            {row.rateMode === 'SAME_RATE' && (
+                              <div style={{ fontSize: '0.74rem', color: '#15803d', display: 'flex', alignItems: 'center', gap: '5px', background: '#f0fdf4', padding: '4px 8px', borderRadius: '4px', border: '1px solid #bbf7d0' }}>
+                                <CheckCircleIcon size={13} color="#16a34a" />
+                                <span><strong>Same Rate → Add to Existing Product:</strong> All {extra} additional pieces will be added directly to existing <em>{row.itemName}</em> stock at rate ₹{row.originalSellingPrice.toFixed(2)}.</span>
+                              </div>
+                            )}
+
+                            {row.rateMode === 'NEW_RATE' && (
+                              <div style={{ fontSize: '0.74rem', color: '#0369a1', display: 'flex', alignItems: 'center', gap: '5px', background: '#f0f9ff', padding: '4px 8px', borderRadius: '4px', border: '1px solid #bae6fd' }}>
+                                <LayersIcon size={13} color="#0284c7" />
+                                <span><strong>New Rate → Separate Product Entry:</strong> All {extra} pieces will be added under a separate product entry at rate <strong>₹{row.newSellingPrice || '...'}</strong> without altering the old rate (₹{row.originalSellingPrice.toFixed(2)}).</span>
+                              </div>
+                            )}
+
+                            {row.rateMode === 'SPLIT_RATE' && (
+                              <div style={{ fontSize: '0.74rem', color: '#475569', display: 'flex', flexDirection: 'column', gap: '2px', background: '#f8fafc', padding: '4px 8px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                                <span style={{ color: '#15803d' }}>• <strong>{row.sameRateExtraQty || 0} pcs</strong> → Add to Existing Product (Old Rate ₹{row.originalSellingPrice.toFixed(2)})</span>
+                                <span style={{ color: '#0369a1' }}>• <strong>{row.newRateExtraQty || 0} pcs</strong> → Add to Separate Product Entry (New Rate ₹{row.newSellingPrice || '...'})</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Extra Quantity Reason */}
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                           <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#92400e', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <ZapIcon size={15} color="#d97706" />
@@ -1065,6 +1403,13 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                 <div style={{ background: '#f0fdf4', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
                   <span style={{ color: '#15803d', display: 'block' }}>Saleable Stock Addition:</span>
                   <strong style={{ fontSize: '0.95rem', color: '#16a34a' }}>+{summary.saleableAddition} pieces</strong>
+                  {(summary.sameRateExtraCount > 0 || summary.newRateExtraCount > 0) && (
+                    <div style={{ marginTop: '4px', fontSize: '0.68rem', display: 'flex', flexDirection: 'column', gap: '1px', borderTop: '1px dashed #bbf7d0', paddingTop: '3px' }}>
+                      <span style={{ color: '#166534' }}>• Replacement: {summary.replacementCount} pcs (Old Rate)</span>
+                      {summary.sameRateExtraCount > 0 && <span style={{ color: '#166534' }}>• Same-Rate: +{summary.sameRateExtraCount} pcs (Existing)</span>}
+                      {summary.newRateExtraCount > 0 && <span style={{ color: '#0369a1', fontWeight: 600 }}>• New-Rate: +{summary.newRateExtraCount} pcs (Separate Entry)</span>}
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ background: summary.damagedAddition > 0 ? '#fef2f2' : '#ffffff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid ' + (summary.damagedAddition > 0 ? '#fecaca' : '#e2e8f0') }}>
