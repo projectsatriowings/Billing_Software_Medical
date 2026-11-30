@@ -53,7 +53,8 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL ?? '',
   jwtSecret,
   jwtTtlSeconds: Number(process.env.JWT_TTL_SECONDS ?? 60 * 60 * 24 * 7),
-  developerPasscode: process.env.DEVELOPER_PASSCODE || 'dev@superadmin',
+  // Developer Mode is disabled unless DEVELOPER_PASSCODE is set (no built-in default passcode)
+  developerPasscode: (process.env.DEVELOPER_PASSCODE || '').trim(),
   /** Public base URL used in WhatsApp links. Falls back to the request host or official live domain. */
   publicUrl: (process.env.PUBLIC_URL ?? 'https://textilebilling.atriowings.in').replace(/\/$/, ''),
   staticDir: process.env.STATIC_DIR ?? 'client/dist',

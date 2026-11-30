@@ -47900,3 +47900,31 @@ tbody tr:hover td.col-sticky-invoice {
   display: none !important;
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+   KEYBOARD NAVIGATION FOCUS STYLES (SIDEBAR, POS, COUNTER CARDS)
+   ══════════════════════════════════════════════════════════════════════ */
+.sidebar-nav-item:focus-visible,
+.sidebar-action-row-btn:focus-visible {
+  outline: 2.5px solid #a855f7 !important;
+  outline-offset: 2px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+.select-counter-card:focus-visible {
+  outline: 2.5px solid var(--primary, #0F766E) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.2) !important;
+}
+
+.bento-product-tile:focus-visible,
+.bento-product-tile.keyboard-selected {
+  outline: 2.5px solid #7c3aed !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25) !important;
+  transform: translateY(-2px);
+}
+
+.bento-drawer-cat-pill:focus-visible {
+  outline: 2px solid var(--primary, #4338ca) !important;
+  outline-offset: 2px !important;
+}

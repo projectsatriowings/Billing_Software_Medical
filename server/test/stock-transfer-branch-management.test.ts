@@ -127,7 +127,7 @@ before(async () => {
 
 after(async () => {
   try {
-    if (server) await new Promise<void>((r) => server.close(() => r()));
+    if (server) await new Promise<void>((r) => (server.closeAllConnections(), server.close(() => r())));
     if (db) {
       await db.exec('DELETE FROM stock_moves WHERE tenant_id = ?', [TEST_TENANT]);
       await db.exec('DELETE FROM product_barcodes WHERE tenant_id = ?', [TEST_TENANT]);

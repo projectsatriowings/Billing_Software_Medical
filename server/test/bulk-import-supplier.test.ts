@@ -82,7 +82,7 @@ before(async () => {
 });
 
 after(async () => {
-  if (server) await new Promise<void>((r) => server.close(() => r()));
+  if (server) await new Promise<void>((r) => (server.closeAllConnections(), server.close(() => r())));
   if (db) {
     try {
       await db.exec(`DELETE FROM purchase_lines WHERE tenant_id = ?`, [TEST_TENANT]);
@@ -113,7 +113,7 @@ test('1. Allows bulk import without supplierId (optional direct stock import)', 
     ],
   }, ownerToken);
 
-  assert.equal(res.status, 200);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
   assert.equal(res.body.created, 1);
   assert.equal(res.body.supplierId, null);
 });

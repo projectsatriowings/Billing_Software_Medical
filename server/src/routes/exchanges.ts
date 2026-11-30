@@ -6,7 +6,7 @@ import { audit } from '../audit.ts';
 import { calcReturn, type ReturnLineInput } from '../../../shared/returns.ts';
 import { calcBill } from '../../../shared/tax.ts';
 import { fmtMoney } from '../../../shared/money.ts';
-import { syncItemStockStatus } from '../services/stockStatus.ts';
+import { assertBranchStockAvailable, resolveCanonicalBranch, syncItemStockStatus } from '../services/stockStatus.ts';
 
 export function registerExchanges(r: Router) {
   // 1. Process an Exchange Transaction atomically
@@ -39,12 +39,13 @@ export function registerExchanges(r: Router) {
     const note = V.optStr(b.note ?? newInvoiceInput.note, 'Note', 250);
 
     const todayStr = new Date().toISOString().slice(0, 10);
-    const branchId = b.branchId || newInvoiceInput.branchId || ctx.user!.assignedLocation || 'MAIN';
+    const rawBranchRef = b.branchId || newInvoiceInput.branchId || ctx.user!.branchId || ctx.user!.assignedLocation || 'MAIN';
+    const { branchId, branchCode } = await resolveCanonicalBranch(ctx.db, tenantId, rawBranchRef);
 
     // Verify day closing status
     const closedDay = await ctx.db.one<any>(
-      "SELECT id FROM day_closings WHERE tenant_id = ? AND branch_id = ? AND bdate = ? AND status = 'closed'",
-      [tenantId, branchId, todayStr],
+      "SELECT id FROM day_closings WHERE tenant_id = ? AND (branch_id = ? OR UPPER(branch_id) = UPPER(?)) AND bdate = ? AND status = 'closed'",
+      [tenantId, branchId, branchCode, todayStr],
     );
     if (closedDay) {
       throw bad(`Day ${todayStr} has already undergone Day Closing for this branch. Cannot process exchanges on closed days.`, 'DAY_CLOSED');
@@ -174,9 +175,31 @@ export function registerExchanges(r: Router) {
         const taxRateBp = V.int(l.taxRateBp ?? 0, `New Item ${i + 1} tax rate`, { min: 0, max: 10000 });
         const inclusive = false;
         const itemId = V.optStr(l.itemId, 'Item ID', 50);
+        const variantId = V.optStr(l.variantId, 'Variant ID', 50);
         const unit = V.optStr(l.unit, 'Unit', 20);
         const hsn = V.optStr(l.hsn, 'HSN', 20);
-        return { name, qtyMilli, priceMinor, discountMinor, taxRateBp, inclusive, itemId, unit, hsn };
+        return { name, qtyMilli, priceMinor, discountMinor, taxRateBp, inclusive, itemId, variantId, unit, hsn };
+      });
+
+      // 2a. Validate branch stock availability for replacement items before committing exchange
+      const exchangeQtyRequestedMap = new Map<string, number>();
+      for (const nl of formattedNewLines) {
+        if (nl.itemId) {
+          exchangeQtyRequestedMap.set(nl.itemId, (exchangeQtyRequestedMap.get(nl.itemId) || 0) + nl.qtyMilli);
+        }
+      }
+      const exchangeRestockCreditMap = new Map<string, number>();
+      for (const rl of preparedReturnLines) {
+        if (rl.itemId && rl.restock && rl.condition === 'resellable') {
+          exchangeRestockCreditMap.set(rl.itemId, (exchangeRestockCreditMap.get(rl.itemId) || 0) + rl.returnQtyMilli);
+        }
+      }
+      await assertBranchStockAvailable(q, {
+        tenantId,
+        branchId,
+        branchCode,
+        requestedQtyByItem: exchangeQtyRequestedMap,
+        restockCreditByItem: exchangeRestockCreditMap,
       });
 
       const calcSaleResult = calcBill(
@@ -368,12 +391,13 @@ export function registerExchanges(r: Router) {
             await q.exec(
               `INSERT INTO stock_moves (
                 id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, user_id, reason, created_at
-              ) VALUES (?, ?, ?, ?, 'MAIN', ?, 'return', 'exchange', ?, ?, ?, NOW())`,
+              ) VALUES (?, ?, ?, ?, ?, ?, 'return', 'exchange', ?, ?, ?, NOW())`,
               [
                 newId('sm'),
                 tenantId,
                 branchId,
                 cl.itemId,
+                branchCode,
                 cl.returnQtyMilli,
                 savedCnId,
                 ctx.user!.id,
@@ -522,8 +546,8 @@ export function registerExchanges(r: Router) {
             id, tenant_id, branch_id, invoice_id, pos, item_id, name, hsn, unit,
             qty_milli, price_minor, discount_minor, tax_rate_bp, inclusive,
             taxable_minor, cgst_minor, sgst_minor, igst_minor, total_minor,
-            item_condition, cost_minor
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'resellable', ?)`,
+            variant_id, item_condition, cost_minor
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'resellable', ?)`,
           [
             lineId,
             tenantId,
@@ -544,25 +568,34 @@ export function registerExchanges(r: Router) {
             sl.sgstMinor,
             sl.igstMinor,
             sl.totalMinor,
+            origReqLine.variantId || null,
             costMinor,
           ],
         );
 
+        if (origReqLine.variantId) {
+          await q.exec(
+            `UPDATE variants SET stock_milli = stock_milli - ?, updated_at = now() WHERE id = ? AND tenant_id = ?`,
+            [origReqLine.qtyMilli, origReqLine.variantId, tenantId],
+          );
+        }
+
         if (origReqLine.itemId) {
           await q.exec(
             `INSERT INTO stock_moves (
-              id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, user_id, reason, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, 'sale', 'invoice', ?, ?, ?, NOW())`,
+              id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, user_id, reason, created_at, variant_id
+            ) VALUES (?, ?, ?, ?, ?, ?, 'sale', 'invoice', ?, ?, ?, NOW(), ?)`,
             [
               newId('sm'),
               tenantId,
               branchId,
               origReqLine.itemId,
-              branchId,
+              branchCode,
               -origReqLine.qtyMilli, // deduct sold quantity
               savedSaleId,
               ctx.user!.id,
               `Exchange Sale - Ref: ${exchangeId}`,
+              origReqLine.variantId || null,
             ],
           );
         }

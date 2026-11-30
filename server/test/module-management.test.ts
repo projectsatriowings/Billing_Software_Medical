@@ -85,8 +85,11 @@ before(async () => {
 
 after(async () => {
   if (server) {
+    server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
+  // Close the pool, otherwise its keep-alive timer keeps the test process alive forever
+  if (db) await db.close();
 });
 
 test('1. GET /api/module-access returns complete role access mapping', async () => {

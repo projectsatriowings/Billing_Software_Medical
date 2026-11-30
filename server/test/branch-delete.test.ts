@@ -159,7 +159,7 @@ before(async () => {
 
 after(async () => {
   try { await removeTestShop(); } finally {
-    await new Promise<void>((r) => server.close(() => r()));
+    await new Promise<void>((r) => (server.closeAllConnections(), server.close(() => r())));
     await db.close();
   }
 });

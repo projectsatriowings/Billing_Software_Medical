@@ -296,6 +296,18 @@ export function registerShifts(r: Router) {
     const userRole = ctx.user!.role;
     let counterRow: any = null;
 
+    // Cashiers (and other non-owner/manager staff) may only open shifts in their own branch.
+    // The branch may arrive as an id or a code ("MAIN"), so resolve it before comparing.
+    if (userRole !== 'owner' && userRole !== 'manager' && ctx.user?.branchId) {
+      const requested = await ctx.db.one<{ id: string }>(
+        'SELECT id FROM branches WHERE tenant_id = ? AND (id = ? OR UPPER(code) = UPPER(?)) LIMIT 1',
+        [tenantId, branchId, branchId],
+      );
+      if (requested && requested.id !== ctx.user.branchId) {
+        throw bad('You can only open a shift in your own branch.', 'INVALID_BRANCH');
+      }
+    }
+
     if (userRole === 'owner' || (userRole as string) === 'admin' || String(userRole).toUpperCase() === 'SUPER_ADMIN') {
       // Super Admin: always open shift on dedicated Admin Counter
       counterRow = await ctx.db.one<any>(
@@ -820,6 +832,11 @@ export function registerShifts(r: Router) {
     const userRole = ctx.user!.role;
     let counterRow: any = null;
 
+    // Cashiers (and other non-owner/manager staff) may only select counters in their own branch
+    if (userRole !== 'owner' && userRole !== 'manager' && ctx.user?.branchId && branchId !== ctx.user.branchId) {
+      throw bad('You can only select billing counters in your own branch.', 'INVALID_COUNTER');
+    }
+
     if (userRole === 'owner' || userRole === 'admin' || String(userRole).toUpperCase() === 'SUPER_ADMIN') {
       // Super Admin: always assign to dedicated Admin Counter
       counterRow = (await ctx.db.one(
@@ -857,7 +874,14 @@ export function registerShifts(r: Router) {
           [tenantId, inputCounterId || inputCounter, inputCounter || inputCounterId, inputCounter || inputCounterId],
         );
         if (counterRow) {
-          branchId = counterRow.branchId ?? counterRow.branch_id;
+          // Only tolerate a mismatched branch id when the counter is in the cashier's OWN branch.
+          // Otherwise a cashier could open another branch's counter and bill against its stock/cash.
+          const counterBranch = counterRow.branchId ?? counterRow.branch_id;
+          const ownBranch = ctx.user?.branchId ?? null;
+          if (ownBranch && counterBranch !== ownBranch) {
+            throw bad('This billing counter belongs to another branch.', 'INVALID_COUNTER');
+          }
+          branchId = counterBranch;
         }
       }
 
@@ -966,8 +990,11 @@ export function registerShifts(r: Router) {
     const userRole = ctx.user!.role;
     const isManagerOrOwner = ['owner', 'manager', 'accountant'].includes(userRole);
 
-    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit ?? 50)));
-    const offset = Math.max(0, Number(ctx.query.offset ?? 0));
+    // Non-numeric ?limit= / ?offset= must not reach SQL as "LIMIT NaN" (500 error)
+    const limitNum = Number(ctx.query.limit ?? 50);
+    const offsetNum = Number(ctx.query.offset ?? 0);
+    const limit = Math.min(100, Math.max(1, Number.isFinite(limitNum) ? Math.floor(limitNum) : 50));
+    const offset = Math.max(0, Number.isFinite(offsetNum) ? Math.floor(offsetNum) : 0);
     const status = (ctx.query.status as string || 'all').trim().toLowerCase();
     const filterUserId = (ctx.query.userId as string || '').trim();
     const filterLocation = (ctx.query.location as string || '').trim();

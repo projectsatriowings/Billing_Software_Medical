@@ -58,6 +58,8 @@ export interface BulkImportRow {
 
 interface ValidatedRow extends Omit<BulkImportRow, 'additionalBarcodes'> {
   _rowIndex: number;            // 1-based
+  /** User explicitly chose "Create New Product" (isRestock === false sent by the client). */
+  userChoseNew?: boolean;
   additionalBarcodes?: { barcode: string; barcodeType: 'INTERNAL' | 'MANUFACTURER' }[];
   imageUrl?: string | null;
   reorderMilli?: number | null;
@@ -247,6 +249,9 @@ function validateRow(raw: Record<string, unknown>, rowIndex: number): { errors: 
       isNewVariant,
       status: toStr(raw.status) ?? (isNewVariant ? 'NEW_VARIANT' : (isRestock ? 'RESTOCK' : 'NEW_PRODUCT')),
       matchedItemId,
+      // The client sends isRestock:false explicitly when the user chose "Create New Product" for a
+      // row that matched an existing product (or for any brand-new row). Undefined = legacy caller.
+      userChoseNew: raw.isRestock === false && !matchedItemId,
       updatePrices: isRestock ? Boolean(raw.updatePrices) : false,
       imageUrl: imageUrl || null,
     },

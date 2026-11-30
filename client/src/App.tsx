@@ -3562,7 +3562,18 @@ export function App() {
         }
       }
       setCategoriesList(uniqueCats);
-      const activeCats = uniqueCats.filter((c) => c.active).map((c) => c.name);
+      // Name list for filters / pickers: the same subcategory name can exist under several
+      // parents ("Shirts" under Men's Wear and Boys' Wear), so de-duplicate case-insensitively.
+      const seenNames = new Set<string>();
+      const activeCats = uniqueCats
+        .filter((c) => c.active)
+        .map((c) => c.name)
+        .filter((n) => {
+          const k = n.trim().toLowerCase();
+          if (seenNames.has(k)) return false;
+          seenNames.add(k);
+          return true;
+        });
       setCategories(activeCats);
     } catch (err) {
       console.error('Failed to load categories', err);
@@ -14217,9 +14228,64 @@ export function App() {
                             if (e.key === 'Escape') {
                               e.preventDefault();
                               setShowProductCatalogDrawer(false);
-                            } else if (e.key === 'Enter') {
-                              if (filteredItems.length === 1) {
-                                const itm = filteredItems[0];
+                              return;
+                            }
+                            if (e.key === 'ArrowDown') {
+                              e.preventDefault();
+                              setCatalogSelectedIndex((prev) => (prev < filteredItems.length - 1 ? prev + 1 : 0));
+                              setTimeout(() => {
+                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                              }, 20);
+                              return;
+                            }
+                            if (e.key === 'ArrowUp') {
+                              e.preventDefault();
+                              setCatalogSelectedIndex((prev) => (prev > 0 ? prev - 1 : Math.max(0, filteredItems.length - 1)));
+                              setTimeout(() => {
+                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                              }, 20);
+                              return;
+                            }
+                            if (e.key === 'ArrowRight') {
+                              e.preventDefault();
+                              setCatalogSelectedIndex((prev) => (prev < filteredItems.length - 1 ? prev + 1 : prev));
+                              setTimeout(() => {
+                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                              }, 20);
+                              return;
+                            }
+                            if (e.key === 'ArrowLeft') {
+                              e.preventDefault();
+                              setCatalogSelectedIndex((prev) => (prev > 0 ? prev - 1 : 0));
+                              setTimeout(() => {
+                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                              }, 20);
+                              return;
+                            }
+                            if (e.key === '+' || e.key === '=') {
+                              e.preventDefault();
+                              const curIdx = catalogSelectedIndex >= 0 && catalogSelectedIndex < filteredItems.length ? catalogSelectedIndex : 0;
+                              const itm = filteredItems[curIdx];
+                              if (itm) {
+                                updateCartQty(itm.id, 1);
+                              }
+                              return;
+                            }
+                            if (e.key === '-' || e.key === '_') {
+                              e.preventDefault();
+                              const curIdx = catalogSelectedIndex >= 0 && catalogSelectedIndex < filteredItems.length ? catalogSelectedIndex : 0;
+                              const itm = filteredItems[curIdx];
+                              if (itm) {
+                                updateCartQty(itm.id, -1);
+                              }
+                              return;
+                            }
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (filteredItems.length > 0) {
+                                const targetIdx = catalogSelectedIndex >= 0 && catalogSelectedIndex < filteredItems.length ? catalogSelectedIndex : 0;
+                                const itm = filteredItems[targetIdx];
+                                if (!itm) return;
                                 const itmAvail = getAvailableStockUnits(itm.id, itm);
                                 if (itmAvail <= 0) {
                                   playAlertTone();
