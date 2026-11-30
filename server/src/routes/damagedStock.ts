@@ -1567,21 +1567,6 @@ export function registerDamagedStock(r: Router): void {
       );
       if (!repItem) throw notFound('Item');
 
-      // Resolve variant if item has variants
-      let repVariantId: string | null = null;
-      const unverifiedVars = await q.query<any>(
-        'SELECT id, sku, barcode, size, colour FROM variants WHERE product_id = ? AND tenant_id = ?',
-        [itemId, tenantId],
-      );
-      if (unverifiedVars.length > 0) {
-        const matched = unverifiedVars.find((v: any) =>
-          (rep.size && rep.colour && v.size === rep.size && v.colour === rep.colour) ||
-          (rep.size && v.size === rep.size) ||
-          (rep.colour && v.colour === rep.colour)
-        ) || unverifiedVars[0];
-        repVariantId = matched?.id || null;
-      }
-
       let createdPurchaseId = rep.purchaseId || rep.purchase_id;
 
       if (targetClassification === 'FREE_REPLACEMENT') {
@@ -1589,25 +1574,18 @@ export function registerDamagedStock(r: Router): void {
         await q.exec(
           `INSERT INTO stock_moves (
             id, tenant_id, branch_id, item_id, location, qty_milli, kind,
-            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id
+            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
           ) VALUES (
             ?, ?, ?, ?, 'MAIN', ?, 'adjust',
-            'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS', ?, ?, ?, ?, ?
+            'supplier_replacement', ?, ?, 'SUPPLIER_ADDITIONAL_FREE_GOODS', ?, ?, ?, ?
           )`,
           [
             newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
             id, Number(repItem.costMinor ?? repItem.cost_minor ?? 0),
             `Confirmed unverified stock resolved as Free Replacement: ${reason}`,
-            ctx.user!.id, repReceivedDate, now, repVariantId || null,
+            ctx.user!.id, repReceivedDate, now,
           ],
         );
-
-        if (repVariantId && unverifiedMilli > 0) {
-          await q.exec(
-            'UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
-            [unverifiedMilli, repVariantId, tenantId],
-          );
-        }
 
         await syncItemStockStatus(q, tenantId, [itemId], branchId);
       } else if (targetClassification === 'CLAIM_ADJUSTMENT') {
@@ -1638,25 +1616,18 @@ export function registerDamagedStock(r: Router): void {
         await q.exec(
           `INSERT INTO stock_moves (
             id, tenant_id, branch_id, item_id, location, qty_milli, kind,
-            ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id
+            ref_type, ref_id, ref_line_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
           ) VALUES (
             ?, ?, ?, ?, 'MAIN', ?, 'adjust',
-            'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED', ?, ?, ?, ?, ?
+            'supplier_replacement', ?, ?, ?, 'SUPPLIER_CLAIM_ADJUSTMENT_RECEIVED', ?, ?, ?, ?
           )`,
           [
             newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
             id, adjustedReturnLineId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0),
             `Confirmed unverified stock resolved as Claim Adjustment for Return ${secLine.return_number || secLine.returnNumber}`,
-            ctx.user!.id, repReceivedDate, now, repVariantId || null,
+            ctx.user!.id, repReceivedDate, now,
           ],
         );
-
-        if (repVariantId && unverifiedMilli > 0) {
-          await q.exec(
-            'UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
-            [unverifiedMilli, repVariantId, tenantId],
-          );
-        }
 
         await syncItemStockStatus(q, tenantId, [itemId], branchId);
       } else if (targetClassification === 'PAID_PURCHASE') {
@@ -1701,44 +1672,20 @@ export function registerDamagedStock(r: Router): void {
         );
 
         await q.exec(
-          `INSERT INTO purchase_lines (
-            id, tenant_id, branch_id, purchase_id, item_id, name, unit,
-            qty_milli, billed_qty_milli, received_qty_milli,
-            cost_minor, discount_minor, tax_rate_bp,
-            taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, total_minor,
-            batch_no, variant_id
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
-          [
-            newId('prl'), tenantId, branchId, createdPurchaseId, itemId, repItem.name, repItem.unit || 'pcs',
-            unverifiedMilli, unverifiedMilli, unverifiedMilli,
-            costMinor, taxRateBp,
-            taxableMinor, taxMinor, Math.round(taxMinor / 2), taxMinor - Math.round(taxMinor / 2), totalMinor,
-            rep.batchNo || rep.batch_no || null, repVariantId || null,
-          ],
-        );
-
-        await q.exec(
           `INSERT INTO stock_moves (
             id, tenant_id, branch_id, item_id, location, qty_milli, kind,
-            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id
+            ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at
           ) VALUES (
             ?, ?, ?, ?, 'MAIN', ?, 'purchase',
-            'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?, ?
+            'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?
           )`,
           [
             newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
             createdPurchaseId, costMinor,
             `Resolved unverified stock into paid purchase (Invoice: ${invNo || 'N/A'})`,
-            ctx.user!.id, repReceivedDate, now, repVariantId || null,
+            ctx.user!.id, repReceivedDate, now,
           ],
         );
-
-        if (repVariantId && unverifiedMilli > 0) {
-          await q.exec(
-            'UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
-            [unverifiedMilli, repVariantId, tenantId],
-          );
-        }
 
         await syncItemStockStatus(q, tenantId, [itemId], branchId);
       } else if (targetClassification === 'SCRAP_OR_DEFECTIVE') {
