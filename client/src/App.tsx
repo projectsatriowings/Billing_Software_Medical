@@ -7036,15 +7036,7 @@ export function App() {
         return items.filter((item) => {
           const matchesCat =
             selectedCategory === 'ALL' ||
-            item.category === selectedCategory ||
-            (selectedCategory === 'Groceries' && /grocery|flour|grain|oil|sugar|salt|pulse/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Fresh Produce' && /produce|fruit|veg|fresh/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Beverages' && /beverage|tea|coffee|drink|juice/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Snacks' && /snack|biscuit|bakery|sweet|chip/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Household' && /household|clean|detergent|wash/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Personal Care' && /personal|soap|paste|cream|care/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Dairy' && /dairy|milk|butter|cheese|paneer|ghee/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Others' && !/grocery|flour|grain|oil|sugar|salt|pulse|produce|fruit|veg|fresh|beverage|tea|coffee|snack|biscuit|bakery|household|personal|dairy/i.test(item.category || item.name));
+            item.category === selectedCategory;
 
           const matchesSearch =
             !q ||
@@ -9193,15 +9185,7 @@ export function App() {
 
     const matchesCat =
       selectedCategory === 'ALL' ||
-      item.category === selectedCategory ||
-      (selectedCategory === 'Groceries' && /grocery|flour|grain|oil|sugar|salt|pulse/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Fresh Produce' && /produce|fruit|veg|fresh/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Beverages' && /beverage|tea|coffee|drink|juice/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Snacks' && /snack|biscuit|bakery|sweet|chip/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Household' && /household|clean|detergent|wash/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Personal Care' && /personal|soap|paste|cream|care/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Dairy' && /dairy|milk|butter|cheese|paneer|ghee/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Others' && !/grocery|flour|grain|oil|sugar|salt|pulse|produce|fruit|veg|fresh|beverage|tea|coffee|snack|biscuit|bakery|household|personal|dairy/i.test(item.category || item.name));
+      item.category === selectedCategory;
 
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
@@ -14346,54 +14330,6 @@ export function App() {
                             </svg>
                           </button>
                         )}
-                      </div>
-
-                      {/* Category Pills Bar */}
-                      <div className="bento-drawer-cats">
-                        <button
-                          type="button"
-                          className={`bento-drawer-cat-pill ${selectedCategory === 'ALL' ? 'active' : ''}`}
-                          onClick={() => {
-                            setSelectedCategory('ALL');
-                            setSearchQuery('');
-                          }}
-                        >
-                          All ({items.length})
-                        </button>
-                        {[
-                          { id: 'Groceries', label: 'Groceries' },
-                          { id: 'Fresh Produce', label: 'Produce' },
-                          { id: 'Beverages', label: 'Beverages' },
-                          { id: 'Snacks', label: 'Snacks' },
-                          { id: 'Household', label: 'Household' },
-                          { id: 'Personal Care', label: 'Personal Care' },
-                          { id: 'Dairy', label: 'Dairy' },
-                          { id: 'Others', label: 'Others' },
-                        ].map((cat) => {
-                          const count = items.filter((i) => {
-                            if (cat.id === 'Others') {
-                              return !/grocery|flour|grain|oil|sugar|salt|pulse|produce|fruit|veg|fresh|beverage|tea|coffee|snack|biscuit|bakery|household|personal|dairy/i.test(i.category || i.name);
-                            }
-                            if (cat.id === 'Groceries') return /grocery|flour|grain|oil|sugar|salt|pulse/i.test(i.category || i.name);
-                            if (cat.id === 'Fresh Produce') return /produce|fruit|veg|fresh/i.test(i.category || i.name);
-                            if (cat.id === 'Beverages') return /beverage|tea|coffee|drink|juice/i.test(i.category || i.name);
-                            if (cat.id === 'Snacks') return /snack|biscuit|bakery|sweet|chip/i.test(i.category || i.name);
-                            if (cat.id === 'Household') return /household|clean|detergent|wash/i.test(i.category || i.name);
-                            if (cat.id === 'Personal Care') return /personal|soap|paste|cream|care/i.test(i.category || i.name);
-                            if (cat.id === 'Dairy') return /dairy|milk|butter|cheese|paneer|ghee/i.test(i.category || i.name);
-                            return (i.category || '').toLowerCase() === cat.id.toLowerCase();
-                          }).length;
-                          return (
-                            <button
-                              key={cat.id}
-                              type="button"
-                              className={`bento-drawer-cat-pill ${selectedCategory === cat.id ? 'active' : ''}`}
-                              onClick={() => setSelectedCategory(selectedCategory === cat.id ? 'ALL' : cat.id)}
-                            >
-                              {cat.label} ({count})
-                            </button>
-                          );
-                        })}
                       </div>
 
                       {/* Products Grid in Drawer */}

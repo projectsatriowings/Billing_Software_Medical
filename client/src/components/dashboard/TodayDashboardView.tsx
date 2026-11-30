@@ -1595,11 +1595,10 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         </div>
       </section>
 
-      {/* 4. BOTTOM SECTION (Top Sellers, Stock Alerts, Cash Drawer) */}
-      <section className={`today-bottom-grid ${isSuperAdmin ? 'has-single-card' : ''}`}>
-        {/* CARD: PRODUCTS SOLD WITHOUT INVENTORY IMPORT (Replaces Stock Needing Attention, Top Sellers removed per user request) */}
-        {!isSuperAdmin && (
-          <div className="today-section-card bento-card-3d bento-card-temporary-sales">
+      {/* 4. BOTTOM SECTION (Products Sold Without Inventory Import & Counters Today) */}
+      <section className="today-bottom-grid">
+        {/* CARD: PRODUCTS SOLD WITHOUT INVENTORY IMPORT */}
+        <div className="today-section-card bento-card-3d bento-card-temporary-sales">
             <div className="section-card-header">
               <div className="section-title-group">
                 <div className="section-title-icon-box" style={{ background: '#fef3c7', color: '#d97706' }}>
@@ -1700,7 +1699,6 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
               )}
             </div>
           </div>
-        )}
 
         {/* CARD 3: COUNTERS TODAY */}
         <div className="today-section-card bento-card-3d bento-card-counters counters-today-card">
