@@ -27,7 +27,17 @@ export async function resolveBranchScope(ctx: Ctx): Promise<BranchScope> {
   if (!isSuperAdmin) {
     const rawBranch = user.branchId || user.assignedLocation;
     if (!rawBranch) {
-      throw bad("Your account isn't linked to a branch. Contact your admin.", 'NO_BRANCH');
+      const defBranch = await ctx.db.one<{ id: string }>(
+        "SELECT id FROM branches WHERE tenant_id = ? AND (deleted_at IS NULL OR active = true) ORDER BY (code = 'MAIN') DESC, created_at ASC LIMIT 1",
+        [user.tenantId],
+      );
+      if (defBranch?.id) {
+        return {
+          branchId: defBranch.id,
+          isSuperAdminAll: false,
+        };
+      }
+      throw bad("Your account isn't linked to a store location. Contact your admin.", 'NO_BRANCH');
     }
     const br = await ctx.db.one<{ id: string }>(
       'SELECT id FROM branches WHERE tenant_id = ? AND (id = ? OR UPPER(code) = UPPER(?)) AND (deleted_at IS NULL OR active = true) LIMIT 1',

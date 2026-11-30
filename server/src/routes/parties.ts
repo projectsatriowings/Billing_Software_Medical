@@ -336,7 +336,14 @@ export function registerParties(r: Router) {
     const tenantId = ctx.user!.tenantId;
     const scope = await resolveBranchScope(ctx);
 
-    const branchId = V.optStr(b.branchId ?? b.branch_id, 'branchId') || scope.branchId;
+    let branchId = V.optStr(b.branchId ?? b.branch_id, 'branchId') || scope.branchId;
+    if (!branchId) {
+      const fallbackBr = await ctx.db.one<{ id: string }>(
+        "SELECT id FROM branches WHERE tenant_id = ? AND (deleted_at IS NULL OR active = true) ORDER BY (code = 'MAIN') DESC, created_at ASC LIMIT 1",
+        [tenantId],
+      );
+      branchId = fallbackBr?.id || null;
+    }
     if (!branchId) {
       throw bad('Branch is required for party creation', 'BRANCH_REQUIRED');
     }

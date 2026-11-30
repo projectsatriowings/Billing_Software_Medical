@@ -546,7 +546,7 @@ export function StoreSettingsView({
                   onChange={(e) => setOwnerEmail(e.target.value)}
                 />
                 <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', display: 'block' }}>
-                  Critical notification email where permanent deletion alerts for branches, managers, counters, and cashiers are sent.
+                  Critical notification email where permanent deletion alerts for managers, counters, and cashiers are sent.
                 </span>
               </div>
 
@@ -594,7 +594,7 @@ export function StoreSettingsView({
               }}
             >
               <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#1e293b', marginBottom: '0.4rem' }}>
-                📍 Active Store Locations & Branches
+                📍 Store Location
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 {(shop?.locations || ['MAIN']).map((loc) => (
