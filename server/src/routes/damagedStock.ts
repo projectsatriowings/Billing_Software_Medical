@@ -844,6 +844,46 @@ export function registerDamagedStock(r: Router): void {
     return { supplierReplacements: replacements };
   });
 
+  // GET /api/inventory/supplier-replacements/by-invoice
+  // Matches replacement receipts recorded under a specific supplier invoice number
+  r.get('/api/inventory/supplier-replacements/by-invoice', requirePerm('stock.view'), async (ctx) => {
+    const tenantId = ctx.user!.tenantId;
+    const invoiceNo = (ctx.query.invoiceNo || ctx.query.invoiceNumber || '').toString().trim();
+    if (!invoiceNo) {
+      return { invoiceNo: '', replacements: [], totalAlreadyReceivedMilli: 0 };
+    }
+
+    const rows = await ctx.db.query<any>(
+      `SELECT srep.id, srep.replacement_number, srep.supplier_invoice_no, srep.supplier_invoice_date,
+              srep.original_item_id, srep.replacement_item_id,
+              i.name AS item_name, i.sku, i.barcode,
+              srep.size, srep.colour, srep.design, srep.fabric_type,
+              srep.delivered_qty_milli, srep.claimed_qty_milli, srep.extra_qty_milli,
+              srep.total_saleable_qty_milli, srep.total_damaged_qty_milli,
+              srep.extra_classification, srep.extra_condition,
+              COALESCE(srep.reconciled_qty_milli, 0) AS reconciled_qty_milli,
+              GREATEST(0, srep.total_saleable_qty_milli - COALESCE(srep.reconciled_qty_milli, 0)) AS remaining_reconcilable_qty_milli,
+              srep.created_at
+       FROM supplier_replacements srep
+       JOIN items i ON i.id = srep.replacement_item_id AND i.tenant_id = srep.tenant_id
+       WHERE srep.tenant_id = ?
+         AND UPPER(TRIM(srep.supplier_invoice_no)) = UPPER(TRIM(?))
+       ORDER BY srep.created_at ASC`,
+      [tenantId, invoiceNo],
+    );
+
+    const totalAlreadyReceivedMilli = rows.reduce(
+      (sum, r) => sum + Number(r.remaining_reconcilable_qty_milli || 0),
+      0,
+    );
+
+    return {
+      invoiceNo,
+      replacements: rows,
+      totalAlreadyReceivedMilli,
+    };
+  });
+
   // POST /api/inventory/supplier-replacements (Enhanced Receiving with Extra Handling)
   r.post('/api/inventory/supplier-replacements', requirePerm('stock.adjust'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
@@ -852,6 +892,8 @@ export function registerDamagedStock(r: Router): void {
     const returnId = V.str(b.returnId, 'Return ID');
     const returnLineId = V.str(b.returnLineId, 'Return Line ID');
     const challanNo = V.optStr(b.challanNo, 'Challan Number', 100);
+    const supplierInvoiceNo = V.optStr(b.supplierInvoiceNo || b.supplier_invoice_no, 'Supplier Invoice Number', 100);
+    const supplierInvoiceDate = V.optStr(b.supplierInvoiceDate || b.supplier_invoice_date, 'Supplier Invoice Date', 20);
     const receivedDate = V.optStr(b.receivedDate, 'Received Date', 20) || new Date().toISOString().slice(0, 10);
     const batchNo = V.optStr(b.batchNo, 'Batch Number', 100);
     const rollNo = V.optStr(b.rollNo, 'Roll Number', 100);
@@ -1070,14 +1112,16 @@ export function registerDamagedStock(r: Router): void {
       let createdPurchaseId: string | null = null;
       let extraCostMinor = 0;
       let extraTaxRateBp = 0;
-      let supplierInvoiceNo: string | null = null;
-      let supplierInvoiceDate: string | null = null;
 
       if (extraClassification === 'PAID_PURCHASE' && extraQtyMilli > 0) {
         extraCostMinor = Number(b.extraCostMinor ?? b.extra_cost_minor ?? repItem.costMinor ?? repItem.cost_minor ?? 0);
         extraTaxRateBp = Number(b.extraTaxRateBp ?? b.extra_tax_rate_bp ?? 500); // Default 5% GST if not provided
-        supplierInvoiceNo = V.optStr(b.supplierInvoiceNo || b.supplier_invoice_no || challanNo, 'Supplier Invoice Number', 100);
-        supplierInvoiceDate = V.optStr(b.supplierInvoiceDate || b.supplier_invoice_date || receivedDate, 'Supplier Invoice Date', 20);
+        if (!supplierInvoiceNo) {
+          supplierInvoiceNo = V.optStr(challanNo, 'Supplier Invoice Number', 100);
+        }
+        if (!supplierInvoiceDate) {
+          supplierInvoiceDate = receivedDate;
+        }
 
         // Follow existing Purchase / Stock Inward workflow:
         const purNumber = await getNextSeriesNumber(q, tenantId, branchId, 'PUR', 'PUR', 1000);

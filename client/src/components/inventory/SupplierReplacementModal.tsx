@@ -257,8 +257,8 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
         adjustedReturnLineId: selectedAdjustedLineId || undefined,
         extraCostMinor: extraClassification === 'PAID_PURCHASE' ? extraCostMinor : undefined,
         extraTaxRateBp: extraClassification === 'PAID_PURCHASE' ? extraTaxRateBp : undefined,
-        supplierInvoiceNo: extraClassification === 'PAID_PURCHASE' ? (supplierInvoiceNo || challanNo) : undefined,
-        supplierInvoiceDate: extraClassification === 'PAID_PURCHASE' ? supplierInvoiceDate : undefined,
+        supplierInvoiceNo: supplierInvoiceNo.trim() || undefined,
+        supplierInvoiceDate: supplierInvoiceDate || receivedDate,
         supplierConfirmationNotes: supplierConfirmationNotes || undefined,
         challanNo: challanNo.trim(),
         receivedDate,
@@ -926,7 +926,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
 
             {/* 5. DELIVERY REFERENCE & TEXTILE ATTRIBUTES */}
             <div style={{ marginBottom: '1.5rem', padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.2fr 1fr 1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#374151', marginBottom: '0.25rem' }}>
                     Supplier Challan / LR # *
@@ -938,6 +938,20 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                     value={challanNo}
                     onChange={(e) => setChallanNo(e.target.value)}
                     style={{ width: '100%', padding: '0.45rem 0.6rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#0369a1', marginBottom: '0.25rem' }}>
+                    Supplier Invoice # (Import Key)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. INV-2026-205"
+                    value={supplierInvoiceNo}
+                    onChange={(e) => setSupplierInvoiceNo(e.target.value.toUpperCase())}
+                    style={{ width: '100%', padding: '0.45rem 0.6rem', borderRadius: '6px', border: '1.5px solid #38bdf8', fontSize: '0.85rem', background: '#f0f9ff', fontWeight: 600, color: '#0369a1' }}
+                    title="Invoice number used later in Excel Product Import to automatically prevent duplicate stock"
                   />
                 </div>
 

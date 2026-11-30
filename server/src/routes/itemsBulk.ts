@@ -517,6 +517,21 @@ export function registerItemsBulk(r: Router) {
         );
       }
 
+      // Fetch active supplier replacement receipts for this supplier invoice number to reconcile & prevent duplicate stock
+      let pendingReplacements: any[] = [];
+      if (supplierInvoiceNumber) {
+        pendingReplacements = await q.query<any>(
+          `SELECT srep.*, i.name AS item_name
+           FROM supplier_replacements srep
+           JOIN items i ON i.id = srep.replacement_item_id AND i.tenant_id = srep.tenant_id
+           WHERE srep.tenant_id = ?
+             AND UPPER(TRIM(srep.supplier_invoice_no)) = ?
+             AND (srep.total_saleable_qty_milli - COALESCE(srep.reconciled_qty_milli, 0)) > 0
+           ORDER BY srep.created_at ASC`,
+          [tenantId, supplierInvoiceNumber],
+        );
+      }
+
       // In-memory cache for Parent Products within this transaction:
       // key: normalized parent product name -> { id, sku, isNew }
       const resolvedParents = new Map<string, { id: string; name: string; sku: string; isNew: boolean }>();
@@ -672,6 +687,53 @@ export function registerItemsBulk(r: Router) {
             effectiveStockMilli = Math.round(netQty * 1000);
           }
 
+          // Check for matching supplier replacement receipt linked to this supplier invoice
+          let replacementToReconcile: any = null;
+          let replacementReconciledMilli = 0;
+          if (pendingReplacements.length > 0) {
+            const matchIdx = pendingReplacements.findIndex((rep: any) => {
+              const repItemName = (rep.itemName || rep.item_name || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+              const rowNorm = normParentName.replace(/[^a-z0-9]/g, '');
+              const idMatches = (rep.replacement_item_id && rep.replacement_item_id === parentId);
+              const nameMatches = (repItemName === rowNorm);
+              if (!idMatches && !nameMatches) return false;
+
+              // If size is provided in replacement, check match
+              if (rep.size && rep.size.trim()) {
+                const repSize = rep.size.trim().toLowerCase();
+                const rowSize = normSize.toLowerCase();
+                if (repSize !== rowSize && repSize !== 'free size' && rowSize !== 'free size') {
+                  return false;
+                }
+              }
+
+              const remaining = Number(
+                rep.remaining_reconcilable_qty_milli ??
+                (Number(rep.total_saleable_qty_milli || 0) - Number(rep.reconciled_qty_milli || 0))
+              );
+              return remaining > 0;
+            });
+
+            if (matchIdx !== -1) {
+              replacementToReconcile = pendingReplacements[matchIdx];
+              const remaining = Number(
+                replacementToReconcile.remaining_reconcilable_qty_milli ??
+                (Number(replacementToReconcile.total_saleable_qty_milli || 0) - Number(replacementToReconcile.reconciled_qty_milli || 0))
+              );
+              // Calculate portion of row's incoming quantity that was already received
+              replacementReconciledMilli = Math.min(effectiveStockMilli, remaining);
+
+              // Update in-memory so subsequent rows don't double count
+              replacementToReconcile.remaining_reconcilable_qty_milli = remaining - replacementReconciledMilli;
+              replacementToReconcile.reconciled_qty_milli = Number(replacementToReconcile.reconciled_qty_milli || 0) + replacementReconciledMilli;
+            }
+          }
+
+          // Automatically exclude already-received replacement quantities from inventory stock addition!
+          if (replacementReconciledMilli > 0) {
+            effectiveStockMilli = Math.max(0, effectiveStockMilli - replacementReconciledMilli);
+          }
+
           if (existingVariant) {
             // ── Case A: Restock existing variant ──────────────────────────────
             const variantId = existingVariant.id;
@@ -793,6 +855,18 @@ export function registerItemsBulk(r: Router) {
                   [parentId, variantId, tempSaleToReconcile.invoiceLineId ?? tempSaleToReconcile.invoice_line_id, tenantId],
                 );
               }
+            }
+
+            // Reconcile supplier replacement receipt if matched (prevents double stock addition)
+            if (replacementToReconcile && replacementReconciledMilli > 0) {
+              await q.exec(
+                `UPDATE supplier_replacements
+                 SET reconciled_qty_milli = COALESCE(reconciled_qty_milli, 0) + ?,
+                     import_batch_id = COALESCE(import_batch_id, ?),
+                     reconciled_at = now()
+                 WHERE id = ? AND tenant_id = ?`,
+                [replacementReconciledMilli, importId, replacementToReconcile.id, tenantId],
+              );
             }
 
             await q.exec('RELEASE SAVEPOINT sp_bulk_variant_row');
@@ -934,6 +1008,18 @@ export function registerItemsBulk(r: Router) {
                   [parentId, variantId, tempSaleToReconcile.invoiceLineId ?? tempSaleToReconcile.invoice_line_id, tenantId],
                 );
               }
+            }
+
+            // Reconcile supplier replacement receipt if matched (prevents double stock addition)
+            if (replacementToReconcile && replacementReconciledMilli > 0) {
+              await q.exec(
+                `UPDATE supplier_replacements
+                 SET reconciled_qty_milli = COALESCE(reconciled_qty_milli, 0) + ?,
+                     import_batch_id = COALESCE(import_batch_id, ?),
+                     reconciled_at = now()
+                 WHERE id = ? AND tenant_id = ?`,
+                [replacementReconciledMilli, importId, replacementToReconcile.id, tenantId],
+              );
             }
 
             await q.exec('RELEASE SAVEPOINT sp_bulk_variant_row');
