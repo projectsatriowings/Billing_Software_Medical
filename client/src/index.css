@@ -19103,14 +19103,14 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
   width: 46px;
   height: 46px;
   border-radius: 13px;
-  background: linear-gradient(135deg, #ede9fe 0%, #e0e7ff 100%);
-  color: #6366f1;
+  background: linear-gradient(135deg, #F3EDF3 0%, #E9DFE9 100%);
+  color: #49364A;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   box-shadow:
-    0 4px 12px rgba(99, 102, 241, 0.2),
+    0 4px 12px rgba(73, 54, 74, 0.2),
     inset 0 1px 1px rgba(255, 255, 255, 0.95),
     inset 0 -1px 1px rgba(0, 0, 0, 0.06);
   border: 1px solid rgba(99, 102, 241, 0.22);
@@ -19227,29 +19227,29 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
   padding: 0.52rem 1.15rem;
   border-radius: 10px;
   border: none;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #604B61 0%, #49364A 100%);
   color: #ffffff;
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow:
-    0 3px 10px rgba(79, 70, 229, 0.32),
+    0 3px 10px rgba(73, 54, 74, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     inset 0 -1px 0 rgba(0, 0, 0, 0.15);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .cat-btn-primary:hover {
-  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  background: linear-gradient(135deg, #49364A 0%, #352638 100%);
   transform: translateY(-2px);
   box-shadow:
-    0 6px 18px rgba(79, 70, 229, 0.45),
+    0 6px 18px rgba(73, 54, 74, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .cat-btn-primary:active {
   transform: translateY(1px);
-  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 2px 6px rgba(73, 54, 74, 0.3);
 }
 
 .cat-btn-danger {
@@ -19981,7 +19981,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
   font-weight: 700;
   white-space: nowrap;
   border-radius: 10px;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #604B61 0%, #49364A 100%);
   color: #ffffff;
   border: none;
   cursor: pointer;
@@ -19990,16 +19990,16 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
   justify-content: center;
   gap: 0.5rem;
   box-shadow:
-    0 3px 10px rgba(79, 70, 229, 0.35),
+    0 3px 10px rgba(73, 54, 74, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
 }
 
 .cat-submit-btn:hover {
-  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  background: linear-gradient(135deg, #49364A 0%, #352638 100%);
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.45);
+  box-shadow: 0 6px 16px rgba(73, 54, 74, 0.45);
 }
 
 .cat-submit-btn:active {
@@ -37743,7 +37743,7 @@ select.expense-input-control {
 }
 
 .invoices-quick-pos-btn {
-  display: inline-flex;
+  display: none !important;
   align-items: center;
   gap: 0.4rem;
   background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
@@ -37758,6 +37758,12 @@ select.expense-input-control {
   transition: all 0.15s ease;
 }
 
+@media (max-width: 1024px) {
+  .invoices-quick-pos-btn {
+    display: inline-flex !important;
+  }
+}
+
 .invoices-quick-pos-btn:hover {
   background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
   transform: translateY(-1px);
@@ -37768,6 +37774,7 @@ select.expense-input-control {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 0.95rem;
+  margin-top: 1.25rem;
 }
 
 .invoices-kpi-card {

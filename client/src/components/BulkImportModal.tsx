@@ -2382,6 +2382,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       const payloadRows: BulkImportRow[] = eligibleRows.map((r) => {
         const parentMatch = r.matchedItem || existingParentByName.get(r.name.trim().toLowerCase());
         const isRestock = r.status === 'RESTOCK';
+        const isNewVariant = r.status === 'NEW_VARIANT';
         const parsedPrice = parseImportNumeric(r.sellingPrice);
         const price = parsedPrice !== null ? Math.round(parsedPrice * 100) : 0;
 
@@ -2458,8 +2459,11 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
           supplierId: r.supplierId?.trim() || null,
           supplier: r.supplierName?.trim() || null,
           isRestock,
+          isNewVariant,
+          status: r.status,
+          parentProductId: parentMatch ? parentMatch.id : null,
           matchedItemId: parentMatch ? parentMatch.id : null,
-          updatePrices: r.updatePrices,
+          updatePrices: isRestock ? r.updatePrices : false,
         };
       });
 

@@ -40,6 +40,8 @@ import {
 
 type DatePreset = 'all' | 'today' | 'this_month' | 'last_month' | 'this_quarter' | 'this_fy' | 'custom';
 
+const EXPENSES_PER_PAGE = 7;
+
 function getPresetDateRange(preset: DatePreset): { from: string; to: string } {
   const now = new Date();
   const year = now.getFullYear();
@@ -114,14 +116,14 @@ export function ExpensesView({
     (userRole && (userRole.toLowerCase() === 'manager' || userRole.toLowerCase() === 'store_manager')) ||
     (typeof document !== 'undefined' && document.body?.classList?.contains('theme-manager'))
   );
-  const primaryColor = isStoreManager ? '#653B4B' : '#6d4aff';
-  const primaryHover = isStoreManager ? '#522E3C' : '#4f46e5';
-  const primarySoft = isStoreManager ? '#F5ECF0' : '#f3f0ff';
-  const primaryBorder = isStoreManager ? '#D9C8D0' : '#ede9fe';
-  const primaryShadow = isStoreManager ? 'rgba(101, 59, 75, 0.35)' : 'rgba(109, 74, 255, 0.35)';
+  const primaryColor = isStoreManager ? '#653B4B' : '#49364A';
+  const primaryHover = isStoreManager ? '#522E3C' : '#382939';
+  const primarySoft = isStoreManager ? '#F5ECF0' : '#F5EFF5';
+  const primaryBorder = isStoreManager ? '#D9C8D0' : '#E8E2E6';
+  const primaryShadow = isStoreManager ? 'rgba(101, 59, 75, 0.35)' : 'rgba(73, 54, 74, 0.35)';
   const primaryGradient = isStoreManager
     ? 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)'
-    : 'linear-gradient(135deg, #6d4aff 0%, #4f46e5 100%)';
+    : 'linear-gradient(135deg, #5C455D 0%, #49364A 100%)';
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(false);
@@ -158,6 +160,11 @@ export function ExpensesView({
   const [voidingExpense, setVoidingExpense] = useState<Expense | null>(null);
   const [voidReason, setVoidReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorDialog, setErrorDialog] = useState<{ title: string; message: string } | null>(null);
+
+  const showErrorDialog = (message: string, title = 'Unable to Save Expense') => {
+    setErrorDialog({ title, message });
+  };
 
   // Form State
   const [formDate, setFormDate] = useState(new Date().toISOString().slice(0, 10));
@@ -192,7 +199,7 @@ export function ExpensesView({
     setLoading(true);
     setError(null);
     try {
-      const params: Record<string, string> = { page: String(page), limit: '25' };
+      const params: Record<string, string> = { page: String(page), limit: String(EXPENSES_PER_PAGE) };
       if (from) params.from = from;
       if (to) params.to = to;
       if (categoryFilter !== 'ALL') params.category = categoryFilter;
@@ -200,9 +207,6 @@ export function ExpensesView({
       if (treatmentFilter !== 'ALL') params.gstTreatment = treatmentFilter;
       if (itcFilter !== 'ALL') params.itcEligibility = itcFilter;
       if (searchQuery.trim()) params.q = searchQuery.trim();
-      if (branchFilter && branchFilter.toLowerCase() !== 'all') {
-        params.branch = branchFilter;
-      }
 
       const res = await fetchExpenses(params);
       setExpenses(res.expenses);
@@ -217,7 +221,19 @@ export function ExpensesView({
 
   useEffect(() => {
     loadExpenses();
-  }, [from, to, categoryFilter, statusFilter, treatmentFilter, itcFilter, branchFilter, page]);
+  }, [from, to, categoryFilter, statusFilter, treatmentFilter, itcFilter, page]);
+
+  useEffect(() => {
+    const handleExpenseRefresh = () => {
+      loadExpenses();
+    };
+    window.addEventListener('expenses_updated', handleExpenseRefresh);
+    window.addEventListener('cash_movement_recorded', handleExpenseRefresh);
+    return () => {
+      window.removeEventListener('expenses_updated', handleExpenseRefresh);
+      window.removeEventListener('cash_movement_recorded', handleExpenseRefresh);
+    };
+  }, []);
 
   // Live Tax Calculation in Form
   const parsedAmountMinor = Math.round((parseFloat(formAmountRupees) || 0) * 100);
@@ -262,9 +278,7 @@ export function ExpensesView({
     setFormPaidRupees('');
     setFormGstTreatment('exempt');
     setFormItcEligibility('ineligible');
-    const initialBr = (branchFilter && branchFilter.toLowerCase() !== 'all')
-      ? (branches.find(b => b.id === branchFilter || b.code?.toUpperCase() === branchFilter.toUpperCase())?.id || branches[0]?.id || '')
-      : (branches[0]?.id || '');
+    const initialBr = branches[0]?.id || '';
     setFormBranchId(initialBr);
     setShowFormModal(true);
   };
@@ -318,14 +332,14 @@ export function ExpensesView({
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (parsedAmountMinor <= 0) {
-      alert('Please enter a valid expense amount greater than zero.');
+      showErrorDialog('Please enter a valid expense amount greater than zero.', 'Invalid Expense Amount');
       return;
     }
 
     if (formSupplierGstin && formSupplierGstin.trim()) {
       const gstinVal = validateGstin(formSupplierGstin.trim());
       if (!gstinVal.ok) {
-        alert(`Supplier GSTIN error: ${gstinVal.reason}`);
+        showErrorDialog(`Supplier GSTIN error: ${gstinVal.reason}`, 'Invalid Supplier GSTIN');
         return;
       }
     }
@@ -341,7 +355,7 @@ export function ExpensesView({
             : Math.round((parseFloat(formPaidRupees) || 0) * 100);
 
       const activeBranch = localStorage.getItem('sa_selected_branch');
-      const branchIdParam = formBranchId || ((activeBranch && activeBranch.toLowerCase() !== 'all') ? activeBranch : undefined);
+      const branchIdParam = formBranchId || branches[0]?.id || ((activeBranch && activeBranch.toLowerCase() !== 'all') ? activeBranch : undefined);
 
       const payload = {
         branchId: branchIdParam,
@@ -375,7 +389,7 @@ export function ExpensesView({
       setShowFormModal(false);
       loadExpenses();
     } catch (err: any) {
-      alert(err?.message || 'Failed to save expense');
+      showErrorDialog(err?.message || 'Failed to save expense. Please check your inputs and try again.', 'Expense Save Failed');
     } finally {
       setIsSubmitting(false);
     }
@@ -384,7 +398,7 @@ export function ExpensesView({
   const handleConfirmVoid = async () => {
     if (!voidingExpense) return;
     if (!voidReason.trim()) {
-      alert('Please enter a reason for voiding this expense.');
+      showErrorDialog('Please enter a reason for voiding this expense.', 'Void Reason Required');
       return;
     }
     setIsSubmitting(true);
@@ -395,7 +409,7 @@ export function ExpensesView({
       setVoidReason('');
       loadExpenses();
     } catch (err: any) {
-      alert(err?.message || 'Failed to void expense');
+      showErrorDialog(err?.message || 'Failed to void expense.', 'Void Operation Failed');
     } finally {
       setIsSubmitting(false);
     }
@@ -442,7 +456,7 @@ export function ExpensesView({
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (err: any) {
-      alert(err?.message || 'Failed to download Expense CSV');
+      showErrorDialog(err?.message || 'Failed to download Expense CSV.', 'Export Failed');
     } finally {
       setIsExporting(false);
     }
@@ -517,7 +531,7 @@ export function ExpensesView({
     return count;
   }, [from, to, categoryFilter, statusFilter, treatmentFilter, itcFilter, searchQuery]);
 
-  const totalPages = Math.ceil(totalCount / 25) || 1;
+  const totalPages = Math.ceil(totalCount / EXPENSES_PER_PAGE) || 1;
 
   return (
     <div className="expense-view-root">
@@ -631,18 +645,18 @@ export function ExpensesView({
       {/* Summary KPI Cards Grid (Fully Responsive) */}
       <div className="expense-kpi-grid">
         {/* Card 1: Total Expenses */}
-        <div className="expense-kpi-card" style={{ border: isStoreManager ? `1.5px solid ${primaryBorder}` : '1.5px solid #e0e7ff' }}>
-          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: isStoreManager ? 'linear-gradient(90deg, #7A475B, #8E586C)' : 'linear-gradient(90deg, #6d4aff, #818cf8)' }} />
+        <div className="expense-kpi-card" style={{ border: `1.5px solid ${primaryBorder}` }}>
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: isStoreManager ? 'linear-gradient(90deg, #7A475B, #8E586C)' : 'linear-gradient(90deg, #5C455D, #49364A)' }} />
           <div className="expense-kpi-top">
-            <span className="expense-kpi-label" style={{ color: isStoreManager ? primaryColor : '#4338ca' }}>
+            <span className="expense-kpi-label" style={{ color: primaryColor }}>
               Total Expenses
             </span>
-            <BriefcaseIcon size={18} style={{ color: isStoreManager ? primaryColor : '#4338ca' }} />
+            <BriefcaseIcon size={18} style={{ color: primaryColor }} />
           </div>
-          <div className="expense-kpi-value" style={{ color: isStoreManager ? '#2D1822' : '#1e1b4b' }}>
+          <div className="expense-kpi-value" style={{ color: isStoreManager ? '#2D1822' : '#2D1F2E' }}>
             {fmtMoney(summary.totalMinor)}
           </div>
-          <div className="expense-kpi-sub" style={{ color: isStoreManager ? primaryColor : '#6366f1' }}>
+          <div className="expense-kpi-sub" style={{ color: primaryColor }}>
             {totalCount} voucher{totalCount === 1 ? '' : 's'} recorded
           </div>
         </div>
@@ -716,55 +730,6 @@ export function ExpensesView({
         </div>
       </div>
 
-      {/* Branch-Wise Breakdown Pills for Super Admin */}
-      {branches.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '1rem', background: '#ffffff', padding: '0.75rem 1rem', borderRadius: '12px', border: isStoreManager ? `1.5px solid ${primaryBorder}` : '1.5px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-          <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <Building2Icon size={14} style={{ color: primaryColor }} /> Branch Breakdown:
-          </span>
-          <button
-            type="button"
-            onClick={() => { setBranchFilter('ALL'); if (onBranchChange) onBranchChange('all'); }}
-            style={{
-              padding: '0.35rem 0.75rem',
-              borderRadius: '8px',
-              border: branchFilter.toUpperCase() === 'ALL' ? (isStoreManager ? `1.5px solid ${primaryColor}` : '1.5px solid #6d4aff') : '1px solid #cbd5e1',
-              background: branchFilter.toUpperCase() === 'ALL' ? primarySoft : '#ffffff',
-              color: branchFilter.toUpperCase() === 'ALL' ? primaryColor : '#475569',
-              fontWeight: branchFilter.toUpperCase() === 'ALL' ? 700 : 500,
-              fontSize: '0.78rem',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            All Branches ({fmtMoney(summary.totalMinor)})
-          </button>
-          {branches.map(b => {
-            const isSelected = branchFilter === b.id || branchFilter === b.code || (b.code && branchFilter.toUpperCase() === b.code.toUpperCase());
-            return (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => { setBranchFilter(b.code || b.id); if (onBranchChange) onBranchChange(b.code || b.id); }}
-                style={{
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: '8px',
-                  border: isSelected ? (isStoreManager ? `1.5px solid ${primaryColor}` : '1.5px solid #6d4aff') : '1px solid #cbd5e1',
-                  background: isSelected ? primarySoft : '#ffffff',
-                  color: isSelected ? primaryColor : '#475569',
-                  fontWeight: isSelected ? 700 : 500,
-                  fontSize: '0.78rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {b.name} ({b.code})
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {/* Datebar & Filters Container Card */}
       <div className="expense-filter-card">
         {/* Tier 1: Period Presets & Interactive Custom Date Trigger */}
@@ -788,10 +753,10 @@ export function ExpensesView({
                   key={p.id}
                   type="button"
                   onClick={() => handleSelectPreset(p.id)}
-                  className="expense-preset-btn"
+                  className={`expense-preset-btn ${active ? 'active' : ''}`}
                   style={{
-                    border: active ? (isStoreManager ? `1.5px solid ${primaryColor}` : '1.5px solid #6d4aff') : '1.5px solid #e2e8f0',
-                    background: active ? primaryColor : (isStoreManager ? '#F9F5F7' : '#f8f7ff'),
+                    border: active ? `1.5px solid ${primaryColor}` : '1.5px solid #e2e8f0',
+                    background: active ? primaryColor : (isStoreManager ? '#F9F5F7' : '#FAF6F9'),
                     color: active ? '#ffffff' : '#475569',
                     boxShadow: active ? `0 2px 6px ${primaryShadow}` : 'none',
                   }}
@@ -813,7 +778,7 @@ export function ExpensesView({
                 alignItems: 'center',
                 gap: '0.45rem',
                 background: datePreset === 'custom' || from || to ? primarySoft : '#ffffff',
-                border: datePreset === 'custom' || from || to ? (isStoreManager ? `1.5px solid ${primaryColor}` : '1.5px solid #6d4aff') : '1.5px solid #cbd5e1',
+                border: datePreset === 'custom' || from || to ? `1.5px solid ${primaryColor}` : '1.5px solid #cbd5e1',
                 borderRadius: '8px',
                 padding: '0.45rem 0.85rem',
                 fontSize: '0.82rem',
@@ -864,43 +829,8 @@ export function ExpensesView({
         {/* Divider */}
         <div style={{ height: '1px', background: '#f1f5f9' }} />
 
-        {/* Tier 2: Branch, Category, Payment, ITC & Search Filter (Fully Responsive Grid) */}
+        {/* Tier 2: Category, Payment, ITC & Search Filter (Fully Responsive Grid) */}
         <div className="expense-filter-grid">
-          {branches.length > 0 && (
-            <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                <Building2Icon size={12} style={{ color: primaryColor }} /> Branch
-              </label>
-              <select
-                value={branchFilter}
-                onChange={(e) => {
-                  setBranchFilter(e.target.value);
-                  setPage(1);
-                  if (onBranchChange) onBranchChange(e.target.value);
-                }}
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  padding: '0.5rem 0.65rem',
-                  fontSize: '0.84rem',
-                  borderRadius: '8px',
-                  border: '1.5px solid #cbd5e1',
-                  background: '#f8fafc',
-                  color: '#1e293b',
-                  fontWeight: 600,
-                  outline: 'none',
-                }}
-              >
-                <option value="ALL">All Branches (Overall)</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.code || b.id}>
-                    {b.name} ({b.code})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
           <div>
             <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Category
@@ -1063,11 +993,11 @@ export function ExpensesView({
               height: '56px',
               margin: '0 auto 1rem',
               borderRadius: '16px',
-              background: isStoreManager ? primarySoft : '#f1f5f9',
+              background: primarySoft,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: isStoreManager ? primaryColor : '#6366f1',
+              color: primaryColor,
               border: `1px solid ${primaryBorder}`,
             }}>
               <FileSpreadsheetIcon size={26} />
@@ -1129,9 +1059,6 @@ export function ExpensesView({
               const catObj = STANDARD_EXPENSE_CATEGORIES.find((c) => c.id === exp.category);
               const catLabel = catObj?.label || exp.category;
               const gstTotal = exp.cgstMinor + exp.sgstMinor + exp.igstMinor;
-              const branchCode = branches.length > 0
-                ? (branches.find(b => b.id === (exp as any).branchId || b.code === (exp as any).branchId)?.code || 'MAIN')
-                : null;
 
               return (
                 <div
@@ -1143,7 +1070,6 @@ export function ExpensesView({
                     <div className="expense-m-title-wrap">
                       <span className="expense-m-number">{exp.expenseNumber}</span>
                       {isVoided && <span className="expense-m-voided-pill">Voided</span>}
-                      {branchCode && <span className="expense-m-branch-pill">{branchCode}</span>}
                     </div>
                     <span className="expense-m-date">{exp.expenseDate}</span>
                   </div>
@@ -1245,7 +1171,6 @@ export function ExpensesView({
               <thead>
                 <tr style={{ background: '#f8fafc', borderBottom: '1.5px solid #e2e8f0', color: '#475569', fontWeight: '700', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   <th style={{ padding: '0.85rem 1rem' }}>Expense #</th>
-                  {branches.length > 0 && <th style={{ padding: '0.85rem 1rem' }}>Branch</th>}
                   <th style={{ padding: '0.85rem 1rem' }}>Date</th>
                   <th style={{ padding: '0.85rem 1rem' }}>Category</th>
                   <th style={{ padding: '0.85rem 1rem' }}>Vendor / Supplier</th>
@@ -1273,46 +1198,45 @@ export function ExpensesView({
                         background: isVoided ? '#fafafa' : '#ffffff',
                       }}
                     >
-                      <td style={{ padding: '0.85rem 1rem', fontWeight: '700', color: '#1e1b4b' }}>
-                        {exp.expenseNumber}
+                      <td style={{ padding: '0.85rem 1rem', fontWeight: '700', color: isStoreManager ? '#2D1822' : '#2D1F2E' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <span>{exp.expenseNumber}</span>
+                          {(exp.supplierName === 'Drawer Cash-Out' || exp.notes?.includes('drawer cash-out')) && (
+                            <span style={{ fontSize: '0.65rem', background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a', padding: '0.1rem 0.35rem', borderRadius: '4px', textTransform: 'uppercase', fontWeight: 700 }}>
+                              Cash-Out
+                            </span>
+                          )}
+                        </div>
                         {isVoided && (
-                          <span style={{ marginLeft: '0.4rem', background: '#fee2e2', color: '#991b1b', fontSize: '0.65rem', padding: '0.15rem 0.4rem', borderRadius: '4px', textTransform: 'uppercase', fontWeight: 700 }}>
+                          <span style={{ display: 'inline-block', marginTop: '2px', background: '#fee2e2', color: '#991b1b', fontSize: '0.65rem', padding: '0.15rem 0.4rem', borderRadius: '4px', textTransform: 'uppercase', fontWeight: 700 }}>
                             Voided
                           </span>
                         )}
                       </td>
-                      {branches.length > 0 && (
-                        <td style={{ padding: '0.85rem 1rem' }}>
-                          <span style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            background: '#f1f5f9',
-                            color: '#475569',
-                            padding: '0.2rem 0.45rem',
-                            borderRadius: '6px',
-                            border: '1px solid #e2e8f0',
-                            whiteSpace: 'nowrap',
-                          }}>
-                            {branches.find(b => b.id === (exp as any).branchId || b.code === (exp as any).branchId)?.code || 'MAIN'}
-                          </span>
-                        </td>
-                      )}
                       <td style={{ padding: '0.85rem 1rem', color: '#475569', whiteSpace: 'nowrap' }}>{exp.expenseDate}</td>
                       <td style={{ padding: '0.85rem 1rem' }}>
-                        <span style={{ background: primarySoft, color: primaryColor, border: `1px solid ${primaryBorder}`, padding: '0.2rem 0.55rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: '600' }}>
-                          {catLabel}
-                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
+                          <span style={{ background: primarySoft, color: primaryColor, border: `1px solid ${primaryBorder}`, padding: '0.2rem 0.55rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: '600' }}>
+                            {catLabel}
+                          </span>
+                          {exp.description && (
+                            <span style={{ fontSize: '0.78rem', color: '#1e293b', fontWeight: 600 }}>
+                              {exp.description}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td style={{ padding: '0.85rem 1rem' }}>
-                        <div style={{ fontWeight: '600', color: '#1e293b' }}>{exp.supplierName || '—'}</div>
-                        {exp.supplierGstin && (
+                        <div style={{ fontWeight: '600', color: '#1e293b' }}>
+                          {exp.supplierName || (exp.notes?.includes('drawer cash-out') ? 'Drawer Cash-Out' : '—')}
+                        </div>
+                        {exp.supplierGstin ? (
                           <div style={{ fontSize: '0.72rem', color: '#64748b', fontFamily: 'monospace' }}>
                             {exp.supplierGstin}
                           </div>
-                        )}
+                        ) : exp.notes?.includes('Shift #') ? (
+                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Shift Drawer Payout</div>
+                        ) : null}
                       </td>
                       <td style={{ padding: '0.85rem 1rem', color: '#475569' }}>
                         {exp.supplierInvoiceNumber ? (
@@ -1322,6 +1246,10 @@ export function ExpensesView({
                               <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{exp.supplierInvoiceDate}</div>
                             )}
                           </>
+                        ) : exp.notes?.includes('Shift #') ? (
+                          <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                            {exp.notes.split(' · ')[0] || 'Drawer Shift'}
+                          </div>
                         ) : (
                           <span style={{ color: '#cbd5e1' }}>—</span>
                         )}
@@ -1455,12 +1383,27 @@ export function ExpensesView({
         )}
 
         {/* Pagination Strip */}
-        {totalPages > 1 && (
-          <div className="expense-pagination-strip">
-            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
-              Showing Page {page} of {totalPages} ({totalCount} total vouchers)
-            </span>
-            <div className="expense-pagination-btns">
+        {totalCount > 0 && (
+          <div className="expense-pagination-strip" style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0.85rem 1.25rem',
+            background: '#ffffff',
+            borderTop: '1px solid #e2e8f0',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+              <span style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>
+                Showing <strong style={{ color: '#0f172a' }}>{Math.min((page - 1) * EXPENSES_PER_PAGE + 1, totalCount)}</strong>–<strong style={{ color: '#0f172a' }}>{Math.min(page * EXPENSES_PER_PAGE, totalCount)}</strong> of <strong style={{ color: '#0f172a' }}>{totalCount}</strong> vouchers
+              </span>
+              <span style={{ fontSize: '0.72rem', background: '#f5f3ff', color: primaryColor, border: '1px solid #e9d5ff', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 700 }}>
+                {EXPENSES_PER_PAGE} per page
+              </span>
+            </div>
+
+            <div className="expense-pagination-btns" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <button
                 type="button"
                 disabled={page <= 1}
@@ -1471,13 +1414,51 @@ export function ExpensesView({
                   fontWeight: 600,
                   borderRadius: '6px',
                   border: '1px solid #cbd5e1',
-                  background: page <= 1 ? '#f1f5f9' : '#ffffff',
+                  background: page <= 1 ? '#f8fafc' : '#ffffff',
                   color: page <= 1 ? '#94a3b8' : '#334155',
                   cursor: page <= 1 ? 'not-allowed' : 'pointer',
+                  transition: 'all 0.15s ease',
                 }}
               >
                 ← Previous
               </button>
+
+              {/* Numbered page pills */}
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
+                .reduce<(number | string)[]>((acc, p, idx, arr) => {
+                  if (idx > 0 && p - (arr[idx - 1] as number) > 1) {
+                    acc.push('...');
+                  }
+                  acc.push(p);
+                  return acc;
+                }, [])
+                .map((p, idx) => (
+                  typeof p === 'number' ? (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPage(p)}
+                      style={{
+                        minWidth: '32px',
+                        height: '32px',
+                        padding: '0 0.5rem',
+                        fontSize: '0.8rem',
+                        fontWeight: p === page ? 700 : 500,
+                        borderRadius: '6px',
+                        border: p === page ? `1.5px solid ${primaryColor}` : '1px solid #cbd5e1',
+                        background: p === page ? primaryColor : '#ffffff',
+                        color: p === page ? '#ffffff' : '#334155',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {p}
+                    </button>
+                  ) : (
+                    <span key={`ellipsis-${idx}`} style={{ color: '#94a3b8', padding: '0 0.25rem', fontSize: '0.8rem' }}>…</span>
+                  )
+                ))}
+
               <button
                 type="button"
                 disabled={page >= totalPages}
@@ -1488,9 +1469,10 @@ export function ExpensesView({
                   fontWeight: 600,
                   borderRadius: '6px',
                   border: '1px solid #cbd5e1',
-                  background: page >= totalPages ? '#f1f5f9' : '#ffffff',
+                  background: page >= totalPages ? '#f8fafc' : '#ffffff',
                   color: page >= totalPages ? '#94a3b8' : '#334155',
                   cursor: page >= totalPages ? 'not-allowed' : 'pointer',
+                  transition: 'all 0.15s ease',
                 }}
               >
                 Next →
@@ -1543,26 +1525,6 @@ export function ExpensesView({
             <form onSubmit={handleSubmitForm} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {/* Primary Expense Info */}
               <div className="expense-form-row-2">
-                {branches.length > 0 && (
-                  <div className="expense-form-group">
-                    <label className="expense-form-label">
-                      Branch <span className="required">*</span>
-                    </label>
-                    <select
-                      value={formBranchId}
-                      onChange={(e) => setFormBranchId(e.target.value)}
-                      className="expense-input-control"
-                      required
-                    >
-                      {branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} ({b.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
                 <div className="expense-form-group">
                   <label className="expense-form-label">
                     Expense Date <span className="required">*</span>
@@ -2111,9 +2073,9 @@ export function ExpensesView({
             </div>
 
             {/* Quick 1-Click Month Grid with Year Stepper */}
-            <div style={{ background: isStoreManager ? primarySoft : '#f8f7ff', border: isStoreManager ? `1px solid ${primaryBorder}` : '1px solid #ede9fe', borderRadius: '10px', padding: '0.85rem' }}>
+            <div style={{ background: primarySoft, border: `1px solid ${primaryBorder}`, borderRadius: '10px', padding: '0.85rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: isStoreManager ? primaryColor : '#4338ca', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: primaryColor, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Single Month View
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -2134,7 +2096,7 @@ export function ExpensesView({
                   >
                     ◀
                   </button>
-                  <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#1e1b4b', minWidth: '45px', textAlign: 'center' }}>
+                  <span style={{ fontWeight: 800, fontSize: '0.95rem', color: isStoreManager ? '#2D1822' : '#2D1F2E', minWidth: '45px', textAlign: 'center' }}>
                     {modalYear}
                   </span>
                   <button
@@ -2173,7 +2135,7 @@ export function ExpensesView({
                         fontSize: '0.8rem',
                         fontWeight: isCurrentSelection ? 700 : 500,
                         borderRadius: '7px',
-                        border: isCurrentSelection ? (isStoreManager ? `1.5px solid ${primaryColor}` : '1.5px solid #6d4aff') : '1px solid #e2e8f0',
+                        border: isCurrentSelection ? `1.5px solid ${primaryColor}` : '1px solid #e2e8f0',
                         background: isCurrentSelection ? primaryColor : '#ffffff',
                         color: isCurrentSelection ? '#ffffff' : '#334155',
                         cursor: 'pointer',
@@ -2293,6 +2255,99 @@ export function ExpensesView({
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Failure / Error Dialog Box */}
+      {errorDialog && (
+        <div
+          className="expense-popover-overlay"
+          onClick={() => setErrorDialog(null)}
+          style={{
+            zIndex: 99999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(3px)',
+            padding: '1rem',
+          }}
+        >
+          <div
+            className="expense-popover-box"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '440px',
+              width: '100%',
+              borderRadius: '16px',
+              background: '#ffffff',
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.18)',
+              padding: '1.75rem',
+              textAlign: 'center',
+            }}
+          >
+            <div
+              style={{
+                width: '54px',
+                height: '54px',
+                borderRadius: '50%',
+                background: '#FEE2E2',
+                color: '#DC2626',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 1.15rem',
+                boxShadow: '0 4px 14px rgba(220, 38, 38, 0.18)',
+              }}
+            >
+              <AlertTriangleIcon size={28} />
+            </div>
+
+            <h3
+              style={{
+                margin: '0 0 0.5rem',
+                fontSize: '1.2rem',
+                fontWeight: 800,
+                color: '#0F172A',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              {errorDialog.title}
+            </h3>
+
+            <p
+              style={{
+                margin: '0 0 1.5rem',
+                fontSize: '0.88rem',
+                color: '#64748B',
+                lineHeight: 1.55,
+                wordBreak: 'break-word',
+              }}
+            >
+              {errorDialog.message}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setErrorDialog(null)}
+              style={{
+                background: primaryGradient,
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '10px',
+                padding: '0.65rem 2rem',
+                fontSize: '0.88rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: `0 4px 14px ${primaryShadow}`,
+                transition: 'all 0.15s ease',
+                width: '100%',
+                maxWidth: '180px',
+              }}
+            >
+              Dismiss
+            </button>
           </div>
         </div>
       )}

@@ -77,6 +77,7 @@ export const ShiftsDashboard: React.FC<ShiftsDashboardProps> = ({
   // Modals state
   const [isOpenShiftModalOpen, setIsOpenShiftModalOpen] = useState<boolean>(false);
   const [isCashMovementModalOpen, setIsCashMovementModalOpen] = useState<boolean>(false);
+  const [cashMovementType, setCashMovementType] = useState<'cash_in' | 'cash_out'>('cash_in');
   const [isCloseShiftModalOpen, setIsCloseShiftModalOpen] = useState<boolean>(false);
   const [reportModalShiftId, setReportModalShiftId] = useState<string | null>(null);
 
@@ -256,7 +257,10 @@ export const ShiftsDashboard: React.FC<ShiftsDashboardProps> = ({
                 <button
                   type="button"
                   className="cat-btn-primary"
-                  onClick={() => setIsCashMovementModalOpen(true)}
+                  onClick={() => {
+                    setCashMovementType('cash_in');
+                    setIsCashMovementModalOpen(true);
+                  }}
                 >
                   <ArrowDownLeftIcon size={15} />
                   <span>Cash In / Out</span>
@@ -593,7 +597,10 @@ export const ShiftsDashboard: React.FC<ShiftsDashboardProps> = ({
                   <button
                     type="button"
                     className="bento-action-card emerald"
-                    onClick={() => setIsCashMovementModalOpen(true)}
+                    onClick={() => {
+                      setCashMovementType('cash_in');
+                      setIsCashMovementModalOpen(true);
+                    }}
                   >
                     <div className="action-card-icon-box emerald">
                       <ArrowDownLeftIcon size={18} />
@@ -608,7 +615,10 @@ export const ShiftsDashboard: React.FC<ShiftsDashboardProps> = ({
                   <button
                     type="button"
                     className="bento-action-card amber"
-                    onClick={() => setIsCashMovementModalOpen(true)}
+                    onClick={() => {
+                      setCashMovementType('cash_out');
+                      setIsCashMovementModalOpen(true);
+                    }}
                   >
                     <div className="action-card-icon-box amber">
                       <ArrowUpRightIcon size={18} />
@@ -990,6 +1000,7 @@ export const ShiftsDashboard: React.FC<ShiftsDashboardProps> = ({
           onClose={() => setIsCashMovementModalOpen(false)}
           onSuccess={handleMovementSuccess}
           activeShift={activeShift}
+          initialType={cashMovementType}
         />
       )}
 

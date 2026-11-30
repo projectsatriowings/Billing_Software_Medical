@@ -1193,12 +1193,21 @@ export const fetchShiftDetails = (id: string) =>
 
 export const recordCashMovement = (
   id: string,
-  data: { movementType: 'cash_in' | 'cash_out'; amountMinor: number; reason: string; notes?: string },
+  data: {
+    movementType: 'cash_in' | 'cash_out';
+    amountMinor: number;
+    reason: string;
+    notes?: string;
+    isExpense?: boolean;
+    expenseCategory?: string;
+    expenseDetail?: string;
+  },
 ) =>
   api<{
     ok: boolean;
     movement: import('../../shared/types.ts').CashMovement;
     summary?: import('../../shared/types.ts').ShiftSummary;
+    expense?: any;
   }>(`/api/shifts/${id}/cash-moves`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -1567,6 +1576,10 @@ export interface BulkImportRow {
   purchaseDate?: string | null;
   /** Whether this row is an identified restock of an existing product */
   isRestock?: boolean;
+  /** Whether this row is creating a new variant for an existing product */
+  isNewVariant?: boolean;
+  /** Row classification status ('NEW_PRODUCT' | 'NEW_VARIANT' | 'RESTOCK' etc.) */
+  status?: string;
   /** The existing product ID being restocked */
   matchedItemId?: string | null;
   /** Whether to update the existing product price details */

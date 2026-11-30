@@ -4,7 +4,7 @@ set -e
 echo "🚀 [Deploy] Pulling latest changes from main..."
 git pull origin main
 
-echo "📦 [Deploy] Installing dependencies..."
+echo " [Deploy] Installing dependencies..."
 npm install
 
 echo "🔨 [Deploy] Building client bundle..."

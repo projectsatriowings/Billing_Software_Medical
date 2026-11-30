@@ -300,7 +300,8 @@ export function registerInvoices(r: Router) {
       "SELECT id, branch_id, counter_id, counter, counter_name_snapshot FROM shifts WHERE tenant_id = ? AND user_id = ? AND status = 'open' FOR SHARE",
       [tenantId, ctx.user!.id],
     );
-    if (!activeShift && !isWholesale && !isLateSale) {
+    const isOwnerOrAdmin = ctx.user!.role === 'owner' || (ctx.user!.role as string) === 'admin' || String(ctx.user!.role).toUpperCase() === 'SUPER_ADMIN';
+    if (!activeShift && !isWholesale && !isLateSale && !isOwnerOrAdmin) {
       throw bad('An open cashier shift is required to create a bill. Please start your shift at POS Counter.', 'SHIFT_REQUIRED');
     }
     let invoiceBranchId = activeShift?.branchId ?? activeShift?.branch_id ?? b.branchId ?? b.branch_id ?? ctx.user!.branchId;
@@ -535,14 +536,46 @@ export function registerInvoices(r: Router) {
         );
       }
 
-      // If client explicitly passed a counter that doesn't exist in this branch:
-      if (!counterRow && (inputCounterId || inputCounter)) {
-        const branchCounters = await ctx.db.query<any>(
-          'SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND branch_id = ?',
+      // Check tenant-wide for dedicated Super Admin counter (ADMIN-POS)
+      if (!counterRow && (inputCounter?.toUpperCase() === 'ADMIN-POS' || inputCounterId?.toUpperCase() === 'ADMIN-POS' || isOwnerOrAdmin)) {
+        counterRow = await ctx.db.one<any>(
+          "SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND upper(code) = 'ADMIN-POS' LIMIT 1",
+          [tenantId],
+        );
+        if (!counterRow) {
+          counterRow = {
+            id: 'cnt_' + tenantId.slice(0, 8) + '_admin',
+            code: 'ADMIN-POS',
+            name: 'Admin Counter',
+            status: 'ACTIVE',
+          };
+        }
+      }
+
+      // Check for dedicated Manager counter (${branch.code}-MGR)
+      if (!counterRow && (inputCounter?.toUpperCase().includes('MGR') || inputCounterId?.toUpperCase().includes('MGR') || ctx.user!.role === 'manager' || (ctx.user!.role as string) === 'store_manager')) {
+        counterRow = await ctx.db.one<any>(
+          "SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND branch_id = ? AND upper(code) LIKE '%-MGR' LIMIT 1",
           [tenantId, invoiceBranchId],
         );
-        if (branchCounters.length > 0) {
-          throw bad(`Billing counter "${inputCounter || inputCounterId}" does not belong to this branch.`, 'INVALID_COUNTER');
+        if (!counterRow) {
+          counterRow = await ctx.db.one<any>(
+            "SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND upper(code) LIKE '%-MGR' LIMIT 1",
+            [tenantId],
+          );
+        }
+      }
+
+      // If client explicitly passed a counter that doesn't exist in this branch:
+      if (!counterRow && (inputCounterId || inputCounter)) {
+        if (!isOwnerOrAdmin) {
+          const branchCounters = await ctx.db.query<any>(
+            'SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND branch_id = ?',
+            [tenantId, invoiceBranchId],
+          );
+          if (branchCounters.length > 0) {
+            throw bad(`Billing counter "${inputCounter || inputCounterId}" does not belong to this branch.`, 'INVALID_COUNTER');
+          }
         }
       }
 

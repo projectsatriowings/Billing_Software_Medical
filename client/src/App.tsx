@@ -1757,9 +1757,6 @@ export function App() {
   const [selectedCounter, setSelectedCounter] = useState<string>(() => {
     try {
       const saved = sessionStorage.getItem('pos_selected_counter') || localStorage.getItem('pos_selected_counter') || '';
-      if (saved.toUpperCase().includes('ADMIN') || saved.toUpperCase().includes('MGR')) {
-        return '';
-      }
       return saved;
     } catch {
       return '';
@@ -1768,9 +1765,6 @@ export function App() {
   const [selectedCounterId, setSelectedCounterId] = useState<string>(() => {
     try {
       const saved = sessionStorage.getItem('pos_selected_counter_id') || localStorage.getItem('pos_selected_counter_id') || '';
-      if (saved.toUpperCase().includes('ADMIN') || saved.toUpperCase().includes('MGR')) {
-        return '';
-      }
       return saved;
     } catch {
       return '';
@@ -2004,33 +1998,46 @@ export function App() {
 
   // Synchronize and validate counter station selection strictly scoped by role
   useEffect(() => {
-    if (!activeBranch || !activeBranch.counterDetails || activeBranch.counterDetails.length === 0) return;
-    const activeList = activeBranch.counterDetails.filter((c: any) => c.status !== 'DISABLED');
-    if (activeList.length === 0) return;
-
-    // Super Admin: strictly locked to dedicated Admin Counter (never occupies cashier stations)
-    if (user?.role === 'owner') {
-      const adminMatch = activeList.find((c: any) => c.code.toUpperCase() === 'ADMIN-POS' || c.name.toLowerCase().includes('admin counter'));
+    // Super Admin / Admin: strictly locked to dedicated Admin Counter (never occupies cashier stations)
+    if (isSuperAdminUser || user?.role === 'owner' || user?.role === 'admin') {
+      const adminMatch = activeBranch?.counterDetails?.find((c: any) => c.code.toUpperCase() === 'ADMIN-POS' || c.name.toLowerCase().includes('admin counter'));
       const targetCode = adminMatch?.code || 'ADMIN-POS';
       const targetId = adminMatch?.id || 'ADMIN-POS';
       if (selectedCounter !== targetCode || selectedCounterId !== targetId) {
         setSelectedCounter(targetCode);
         setSelectedCounterId(targetId);
+        try {
+          sessionStorage.setItem('pos_selected_counter', targetCode);
+          sessionStorage.setItem('pos_selected_counter_id', targetId);
+          localStorage.setItem('pos_selected_counter', targetCode);
+          localStorage.setItem('pos_selected_counter_id', targetId);
+        } catch { }
       }
       return;
     }
 
     // Store Manager: strictly locked to dedicated Manager Counter for this branch (never occupies cashier stations)
-    if (user?.role === 'manager') {
-      const mgrMatch = activeList.find((c: any) => c.code.toUpperCase().includes('MGR') || c.name.toLowerCase().includes('manager counter'));
-      const targetCode = mgrMatch?.code || `${currentBranchCode}-MGR`;
-      const targetId = mgrMatch?.id || `${currentBranchCode}-MGR`;
+    if (user?.role === 'manager' || user?.role === 'store_manager') {
+      const mgrCode = `${currentBranchCode}-MGR`;
+      const mgrMatch = activeBranch?.counterDetails?.find((c: any) => c.code.toUpperCase().includes('MGR') || c.name.toLowerCase().includes('manager counter'));
+      const targetCode = mgrMatch?.code || mgrCode;
+      const targetId = mgrMatch?.id || mgrCode;
       if (selectedCounter !== targetCode || selectedCounterId !== targetId) {
         setSelectedCounter(targetCode);
         setSelectedCounterId(targetId);
+        try {
+          sessionStorage.setItem('pos_selected_counter', targetCode);
+          sessionStorage.setItem('pos_selected_counter_id', targetId);
+          localStorage.setItem('pos_selected_counter', targetCode);
+          localStorage.setItem('pos_selected_counter_id', targetId);
+        } catch { }
       }
       return;
     }
+
+    if (!activeBranch || !activeBranch.counterDetails || activeBranch.counterDetails.length === 0) return;
+    const activeList = activeBranch.counterDetails.filter((c: any) => c.status !== 'DISABLED');
+    if (activeList.length === 0) return;
 
     // Cashier role: strictly limited to cashier stations (exclude Admin & Manager counters)
     const cashierCounters = activeList.filter(
@@ -6498,16 +6505,55 @@ export function App() {
   const handleCheckout = async (isKot = false, confirmedLateSale = false) => {
     if (cart.length === 0) return;
 
-    if (!selectedCounter) {
-      setShowCounterModal(true);
-      showToast('Please select a billing counter before proceeding with billing.', 'error');
-      return;
+    const isAdminBilling = Boolean(isSuperAdminUser || user?.role === 'owner' || user?.role === 'admin');
+    const isManagerBilling = Boolean(user?.role === 'manager' || user?.role === 'store_manager');
+
+    let currentCounter = selectedCounter;
+    let checkoutCounterId = selectedCounterId;
+
+    if (isAdminBilling) {
+      if (!currentCounter || currentCounter.toUpperCase().includes('ADMIN')) {
+        currentCounter = 'ADMIN-POS';
+        checkoutCounterId = checkoutCounterId || 'ADMIN-POS';
+        if (selectedCounter !== 'ADMIN-POS') {
+          setSelectedCounter('ADMIN-POS');
+          setSelectedCounterId('ADMIN-POS');
+        }
+      }
+    } else if (isManagerBilling) {
+      const mgrCode = `${currentBranchCode}-MGR`;
+      if (!currentCounter || currentCounter.toUpperCase().includes('MGR')) {
+        currentCounter = mgrCode;
+        checkoutCounterId = checkoutCounterId || mgrCode;
+        if (selectedCounter !== mgrCode) {
+          setSelectedCounter(mgrCode);
+          setSelectedCounterId(mgrCode);
+        }
+      }
     }
 
-    let checkoutCounterId = selectedCounterId;
-    if (activeBranch?.counterDetails && activeBranch.counterDetails.length > 0) {
+    if (!currentCounter) {
+      const firstActive = activeBranch?.counterDetails?.find((c: any) => c.status === 'ACTIVE');
+      if (firstActive) {
+        currentCounter = firstActive.code;
+        checkoutCounterId = firstActive.id;
+        setSelectedCounter(firstActive.code);
+        setSelectedCounterId(firstActive.id);
+      } else if (isAdminBilling) {
+        currentCounter = 'ADMIN-POS';
+        checkoutCounterId = 'ADMIN-POS';
+        setSelectedCounter('ADMIN-POS');
+        setSelectedCounterId('ADMIN-POS');
+      } else {
+        setShowCounterModal(true);
+        showToast('Please select a billing counter before proceeding with billing.', 'error');
+        return;
+      }
+    }
+
+    if (!isAdminBilling && !isManagerBilling && activeBranch?.counterDetails && activeBranch.counterDetails.length > 0) {
       const match = activeBranch.counterDetails.find(
-        (c) => (selectedCounterId ? c.id === selectedCounterId : (c.code === selectedCounter || c.name === selectedCounter)) && c.status === 'ACTIVE'
+        (c) => (checkoutCounterId ? c.id === checkoutCounterId : (c.code === currentCounter || c.name === currentCounter)) && c.status === 'ACTIVE'
       );
       if (!match) {
         setShowCounterModal(true);
@@ -6590,7 +6636,7 @@ export function App() {
         const exchangeRes = await submitExchange({
           origInvoiceId: activeExchangeLines[0].origInvoiceId,
           branchId: activeBranch?.id || user?.branchId || undefined,
-          counter: selectedCounter,
+          counter: currentCounter || selectedCounter || 'ADMIN-POS',
           counterId: checkoutCounterId || selectedCounterId || undefined,
           returnLines: activeExchangeLines.map((l) => ({
             origLineId: l.origLineId,
@@ -6775,7 +6821,7 @@ export function App() {
           businessDate: lateSaleMode?.active ? lateSaleMode.businessDate : undefined,
           lateSaleReason: lateSaleMode?.active ? lateSaleMode.reason : undefined,
           location: user?.assignedLocation || currentBranchCode || undefined,
-          counter: selectedCounter,
+          counter: currentCounter || selectedCounter || 'ADMIN-POS',
           counterId: checkoutCounterId || selectedCounterId || undefined,
           branchId: activeBranch?.id || user?.branchId || undefined,
           billDiscountMinor: cartTotalMinor > 0
@@ -9586,7 +9632,7 @@ export function App() {
                     </span>
                     <span className="nav-text">Inventory Hub</span>
                     <span className="nav-right-slot">
-                      
+
                       <span className={`sidebar-chevron ${isInventoryOpen ? 'open' : ''}`} aria-hidden="true">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="6 9 12 15 18 9" />
@@ -11215,7 +11261,7 @@ export function App() {
                             onClick={() => setShowTemporaryProductModal(true)}
                             title="Add non-inventory product purchased from a supplier before stock import"
                           >
-                            📦 + Non-Inventory Product
+                            + Non-Inventory Product
                           </button>
                           {canAccessLateSale && (
                             <button
@@ -19301,18 +19347,18 @@ export function App() {
           const modalTitle = isCreditNote
             ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
             : isTargetWholesale
-            ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-            : 'Retail Thermal Receipt Preview';
+              ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
+              : 'Retail Thermal Receipt Preview';
           const previewUrl = isCreditNote
             ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
             : isTargetWholesale
-            ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
-            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
+              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
           const printUrl = isCreditNote
             ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
             : isTargetWholesale
-            ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
-            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
 
           return (
             <div

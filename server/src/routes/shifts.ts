@@ -296,13 +296,13 @@ export function registerShifts(r: Router) {
     const userRole = ctx.user!.role;
     let counterRow: any = null;
 
-    if (userRole === 'owner') {
+    if (userRole === 'owner' || (userRole as string) === 'admin' || String(userRole).toUpperCase() === 'SUPER_ADMIN') {
       // Super Admin: always open shift on dedicated Admin Counter
       counterRow = await ctx.db.one<any>(
         "SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND upper(code) = 'ADMIN-POS' LIMIT 1",
         [tenantId],
       );
-    } else if (userRole === 'manager') {
+    } else if (userRole === 'manager' || (userRole as string) === 'store_manager') {
       // Store Manager: always open shift on dedicated branch Manager Counter
       counterRow = await ctx.db.one<any>(
         "SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND branch_id = ? AND upper(code) LIKE '%-MGR' LIMIT 1",
@@ -820,7 +820,7 @@ export function registerShifts(r: Router) {
     const userRole = ctx.user!.role;
     let counterRow: any = null;
 
-    if (userRole === 'owner') {
+    if (userRole === 'owner' || userRole === 'admin' || String(userRole).toUpperCase() === 'SUPER_ADMIN') {
       // Super Admin: always assign to dedicated Admin Counter
       counterRow = (await ctx.db.one(
         "SELECT id, name, code, status, branch_id FROM counters WHERE tenant_id = ? AND upper(code) = 'ADMIN-POS' LIMIT 1",
@@ -829,7 +829,7 @@ export function registerShifts(r: Router) {
       if (counterRow) {
         branchId = counterRow.branchId ?? counterRow.branch_id;
       }
-    } else if (userRole === 'manager') {
+    } else if (userRole === 'manager' || userRole === 'store_manager') {
       // Store Manager: always assign to dedicated branch Manager Counter
       counterRow = (await ctx.db.one(
         "SELECT id, name, code, status, branch_id FROM counters WHERE tenant_id = ? AND branch_id = ? AND upper(code) LIKE '%-MGR' LIMIT 1",
@@ -1152,6 +1152,9 @@ export function registerShifts(r: Router) {
     const amountMinor = V.int(b.amountMinor, 'Movement amount (paise)', { min: 1 });
     const reason = V.str(b.reason, 'Movement reason', { required: true, min: 2, max: 100 });
     const notes = V.optStr(b.notes, 'Notes', 500);
+    const isExpense = Boolean(b.isExpense || reason.toLowerCase().includes('expense'));
+    const expenseCategory = V.optStr(b.expenseCategory, 'Expense category', 50) || 'other';
+    const expenseDetail = V.optStr(b.expenseDetail, 'Expense detail', 255) || '';
 
     return ctx.db.tx(async (q) => {
       // 1. Lock shift row to check status
@@ -1204,6 +1207,109 @@ export function registerShifts(r: Router) {
         },
       });
 
+      let savedExpense: any = null;
+      if (movementType === 'cash_out' && isExpense) {
+        // Resolve branch ID for number series and scoping
+        let branchId = String(shift.branch_id || shift.branchId || ctx.user?.branchId || '').trim();
+        if (branchId) {
+          const branchRow = await q.one('SELECT id FROM branches WHERE tenant_id = ? AND id = ?', [tenantId, branchId]);
+          if (!branchRow) branchId = '';
+        }
+        if (!branchId) {
+          const defaultBranch = await q.one<{ id: string }>(
+            'SELECT id FROM branches WHERE tenant_id = ? ORDER BY active DESC, created_at ASC LIMIT 1',
+            [tenantId],
+          );
+          if (defaultBranch?.id) {
+            branchId = defaultBranch.id;
+          } else {
+            branchId = newId('br');
+            await q.exec(
+              `INSERT INTO branches (id, tenant_id, code, name, active, created_at, updated_at)
+               VALUES (?, ?, 'MAIN', 'Main Store', true, now(), now())
+               ON CONFLICT DO NOTHING`,
+              [branchId, tenantId],
+            );
+          }
+        }
+
+        // Generate series number EXP-0001 using tenant_id, branch_id, and series
+        const seq = await q.one<any>(
+          `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+           VALUES (?, ?, 'EXP', 2)
+           ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = number_series.next_no + 1
+           RETURNING (next_no - 1) AS next_no`,
+          [tenantId, branchId],
+        );
+        let assignedNo = Number(seq?.nextNo ?? seq?.next_no ?? 1);
+        let expenseNumber = `EXP-${String(assignedNo).padStart(4, '0')}`;
+
+        // Check collision with any existing expense number within tenant
+        const existingExp = await q.one(
+          'SELECT id FROM expenses WHERE tenant_id = ? AND expense_number = ?',
+          [tenantId, expenseNumber],
+        );
+        if (existingExp) {
+          const maxExp = await q.one<any>(
+            `SELECT COALESCE(MAX(NULLIF(regexp_replace(expense_number, '\\D', '', 'g'), '')::bigint), 0) AS max_no
+             FROM expenses WHERE tenant_id = ?`,
+            [tenantId],
+          );
+          assignedNo = Number(maxExp?.maxNo ?? maxExp?.max_no ?? assignedNo) + 1;
+          expenseNumber = `EXP-${String(assignedNo).padStart(4, '0')}`;
+          await q.exec(
+            `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+             VALUES (?, ?, 'EXP', ?)
+             ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = GREATEST(number_series.next_no, ?)`,
+            [tenantId, branchId, assignedNo + 1, assignedNo + 1],
+          );
+        }
+
+        const expenseId = newId('exp');
+        const expenseDate = now.slice(0, 10);
+        const description = expenseDetail || (reason.startsWith('Expense:') ? reason.replace(/^Expense:\s*/, '') : reason) || 'Cash Out Expense';
+        const shiftNum = shift.shift_number ?? shift.shiftNumber ?? '';
+        const shiftNote = `Shift #${shiftNum} drawer cash-out`;
+        const combinedNotes = notes ? `${notes} · ${shiftNote}` : shiftNote;
+        const location = shift.location || 'MAIN';
+
+        savedExpense = await q.one(
+          `INSERT INTO expenses (
+            id, tenant_id, branch_id, expense_number, expense_date, category, description, notes,
+            supplier_id, supplier_name, supplier_gstin, supplier_invoice_number, supplier_invoice_date,
+            tax_inclusive, tax_rate_bp, taxable_minor, cgst_minor, sgst_minor, igst_minor, total_minor,
+            payment_method, payment_status, paid_minor, balance_minor, gst_treatment, itc_eligibility,
+            itc_minor, location, status, idempotency_key, created_by, created_at, updated_at
+          ) VALUES (
+            ?, ?, ?, ?, ?, ?, ?, ?,
+            NULL, ?, NULL, ?, NULL,
+            true, 0, ?, 0, 0, 0, ?,
+            'cash', 'paid', ?, 0, 'exempt', 'ineligible',
+            0, ?, 'posted', NULL, ?, now(), now()
+          ) RETURNING *`,
+          [
+            expenseId, tenantId, branchId, expenseNumber, expenseDate, expenseCategory, description, combinedNotes,
+            'Drawer Cash-Out', shiftNum ? `SHIFT-${shiftNum}` : 'DRAWER',
+            amountMinor, amountMinor,
+            amountMinor, location, ctx.user!.id,
+          ],
+        );
+
+        await audit(q, ctx, {
+          action: 'expense.create',
+          entity: 'expense',
+          entityId: expenseId,
+          detail: {
+            expenseNumber,
+            category: expenseCategory,
+            totalMinor: amountMinor,
+            source: 'shift_cash_out',
+            shiftId,
+            movementId: moveId,
+          },
+        });
+      }
+
       // Compute authoritative updated summary immediately inside transaction
       const { summary } = await computeShiftFinancials(q, shift, tenantId);
 
@@ -1221,6 +1327,7 @@ export function registerShifts(r: Router) {
           createdAt: now,
         },
         summary,
+        expense: savedExpense,
       };
     });
   });
