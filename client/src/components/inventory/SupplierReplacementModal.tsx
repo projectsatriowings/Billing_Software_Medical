@@ -414,6 +414,11 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
       return;
     }
 
+    if (!supplierInvoiceNo.trim()) {
+      showToast('Supplier Invoice / Bill Number is mandatory.', 'warning');
+      return;
+    }
+
       for (let i = 0; i < productRows.length; i++) {
         const r = productRows[i];
         if (r.deliveredQty <= 0) {
@@ -654,6 +659,27 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span style={{ fontSize: '0.8rem', color: '#b91c1c', fontWeight: 700 }}>Supplier Bill / Inv # *:</span>
+              <input
+                type="text"
+                required
+                placeholder="e.g. INV-2026-099"
+                value={supplierInvoiceNo}
+                onChange={(e) => setSupplierInvoiceNo(e.target.value.toUpperCase())}
+                style={{
+                  width: '140px',
+                  padding: '0.3rem 0.55rem',
+                  borderRadius: '6px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  color: '#0f172a',
+                  outline: 'none',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Ref / Challan #:</span>
               <input
                 type="text"
@@ -661,7 +687,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                 value={challanNo}
                 onChange={(e) => setChallanNo(e.target.value)}
                 style={{
-                  width: '130px',
+                  width: '120px',
                   padding: '0.3rem 0.55rem',
                   borderRadius: '6px',
                   border: '1px solid #cbd5e1',
