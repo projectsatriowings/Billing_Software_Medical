@@ -196,6 +196,7 @@ import { OpenShiftModal } from './components/shifts/OpenShiftModal.tsx';
 import { SelectCounterModal } from './components/shifts/SelectCounterModal.tsx';
 import { LogoutShiftModal } from './components/shifts/LogoutShiftModal.tsx';
 import { RecentBillsBentoView } from './components/invoices/RecentBillsBentoView.tsx';
+import { BillReceiptPreviewModal } from './components/invoices/BillReceiptPreviewModal.tsx';
 import { TodayDashboardView, AnimatedCounter } from './components/dashboard/TodayDashboardView.tsx';
 import { PaymentsView } from './components/finance/PaymentsView.tsx';
 import { ExpensesView } from './components/finance/ExpensesView.tsx';
@@ -16452,8 +16453,10 @@ export function App() {
                       await api(`/api/parties/${s.id}`, { method: 'DELETE' });
                       showToast(`Supplier "${s.name}" deleted from database.`);
                       loadParties();
+                      loadPurchases();
                     } catch (err: any) {
-                      alert(err.message || 'Failed to delete supplier');
+                      showToast(err.message || 'Failed to delete supplier', 'error');
+                      throw err;
                     }
                   }}
                   onRefresh={() => {
@@ -19304,119 +19307,13 @@ export function App() {
           </div>
         </main>
 
-        {/* PRINT RECEIPT MODAL */}
-        {printModalInvoiceId && (() => {
-          const targetInv = invoices.find(i => i.id === printModalInvoiceId);
-          const isTargetWholesale = (targetInv?.invoiceType || (targetInv as any)?.invoice_type) === 'wholesale';
-          const isCreditNote = targetInv?.kind === 'credit_note';
-          const modalTitle = isCreditNote
-            ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
-            : isTargetWholesale
-              ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-              : 'Retail Thermal Receipt Preview';
-          const previewUrl = isCreditNote
-            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
-            : isTargetWholesale
-              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
-              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
-          const printUrl = isCreditNote
-            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
-            : isTargetWholesale
-              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
-              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
-
-          return (
-            <div
-              className="modal-overlay"
-              style={{ zIndex: 1000005 }}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) setPrintModalInvoiceId(null);
-              }}
-            >
-              <div
-                className="modal-content"
-                style={{
-                  maxWidth: isTargetWholesale ? '920px' : '440px',
-                  width: '95%',
-                  background: '#ffffff',
-                  color: '#111827',
-                  zIndex: 1000006,
-                  boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
-                  position: 'relative',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>
-                    {modalTitle}
-                  </h3>
-                  <button
-                    style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
-                    onClick={() => setPrintModalInvoiceId(null)}
-                  >
-                    ✕
-                  </button>
-                </div>
-                <div style={{ padding: '0.5rem', maxHeight: isTargetWholesale ? '75vh' : '520px', overflowY: 'auto' }}>
-                  <iframe
-                    src={previewUrl}
-                    style={{ width: '100%', height: isTargetWholesale ? '680px' : '480px', border: 'none' }}
-                    title={modalTitle}
-                  />
-                </div>
-                <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', borderTop: '1px solid #e5e7eb' }}>
-                  {isTargetWholesale ? (
-                    <>
-                      <a
-                        href={printUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-primary"
-                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> Print A4 Invoice</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            const blob = await downloadInvoicePdf(printModalInvoiceId, 'wholesale_a4');
-                            triggerBlobDownload(blob, `Wholesale_Invoice_${printModalInvoiceId}.pdf`);
-                            showToast('Wholesale invoice PDF downloaded successfully', 'success');
-                          } catch (err: any) {
-                            showToast(err.message || 'Failed to download wholesale invoice PDF', 'error');
-                          }
-                        }}
-                        className="btn btn-secondary"
-                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
-                      >
-                        <FileTextIcon size={12} />
-                        <span>Download Invoice</span>
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <a
-                        href={printUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-primary"
-                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Thermal Receipt'}</span>
-                      </a>
-                    </>
-                  )}
-                  <button
-                    className="btn btn-secondary"
-                    onClick={() => setPrintModalInvoiceId(null)}
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
+        {/* PRINT RECEIPT PREVIEW MODAL */}
+        <BillReceiptPreviewModal
+          invoiceId={printModalInvoiceId}
+          onClose={() => setPrintModalInvoiceId(null)}
+          invoices={invoices}
+          onToast={showToast}
+        />
 
         {/* CASHIER KEYBOARD SHORTCUTS CHEATSHEET MODAL */}
         {showShortcutsModal && (
