@@ -53,6 +53,29 @@
   gap: 0.55rem;
 }
 
+.btn-export-excel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.95rem;
+  background: #FAF6F8;
+  border: 1.5px solid #D9C8D0;
+  color: #653B4B;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  height: 38px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-export-excel:hover:not(:disabled) {
+  background: #F5ECF0;
+  border-color: #BFA7B3;
+  color: #49364A;
+}
+
 .inv-selects-grid {
   display: inline-flex;
   align-items: center;
@@ -371,6 +394,7 @@
   .inv-actions-grid .cat-btn-primary,
   .inv-actions-grid .cat-btn-secondary,
   .inv-actions-grid .btn-stock-adjustment,
+  .inv-actions-grid .btn-export-excel,
   .inv-actions-grid .btn-convert-invoice {
     width: 100% !important;
     max-width: 100% !important;

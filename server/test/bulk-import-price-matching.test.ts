@@ -124,7 +124,9 @@ after(async () => {
       await db.exec(`DELETE FROM branches WHERE tenant_id = ?`, [TEST_TENANT]);
       await db.exec(`DELETE FROM tenants WHERE id = ?`, [TEST_TENANT]);
     } catch {}
+    try { await db.close(); } catch {}
   }
+  process.exit(0);
 });
 
 // ── Test Cases 1 through 9 ───────────────────────────────────────────────────

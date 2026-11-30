@@ -69,6 +69,15 @@ function formatItem(r: any) {
     ? variants.reduce((sum: number, v: any) => sum + v.stockMilli, 0)
     : currentStockMilli;
 
+  const allBarcodesList = (typeof (r.allBarcodes ?? r.all_barcodes) === 'string'
+    ? JSON.parse(r.allBarcodes ?? r.all_barcodes)
+    : (r.allBarcodes ?? r.all_barcodes ?? r.barcodes ?? []));
+  const branchMatchedBc = Array.isArray(allBarcodesList) && (r.branchId ?? r.branch_id)
+    ? allBarcodesList.find((b: any) => (b.branchId ?? b.branch_id) === (r.branchId ?? r.branch_id))
+    : null;
+  const effectiveBarcode = branchMatchedBc?.barcode || r.barcode || null;
+  const effectiveBarcodeType = branchMatchedBc?.barcodeType || branchMatchedBc?.barcode_type || r.barcodeType || r.barcode_type || null;
+
   return {
     id: r.id,
     tenantId: r.tenantId ?? r.tenant_id,
@@ -77,11 +86,9 @@ function formatItem(r: any) {
     branchCode: r.branchCode ?? r.branch_code ?? null,
     name: r.name,
     sku: r.sku ?? null,
-    barcode: r.barcode ?? null,
-    barcodeType: r.barcodeType ?? r.barcode_type ?? null,
-    barcodes: (typeof (r.allBarcodes ?? r.all_barcodes) === 'string'
-      ? JSON.parse(r.allBarcodes ?? r.all_barcodes)
-      : (r.allBarcodes ?? r.all_barcodes ?? r.barcodes ?? [])),
+    barcode: effectiveBarcode,
+    barcodeType: effectiveBarcodeType,
+    barcodes: allBarcodesList,
     hsn: r.hsn ?? null,
     unit: r.unit,
     category: r.category ?? null,

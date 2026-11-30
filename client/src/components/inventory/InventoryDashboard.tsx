@@ -1,5 +1,6 @@
 import { handleProductImageError } from '../../imageUtils';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import * as XLSX from 'xlsx';
 
 import type { Item, Party, Role, InventoryDashboardStats, InventoryInsights, Category } from '../../api.ts';
 import {
@@ -18,6 +19,7 @@ import {
 } from '../../api.ts';
 import { StatCard } from '../common/BentoUI.tsx';
 import { AnimatedCounter } from '../common/AnimatedCounter.tsx';
+import { Pagination } from '../common/Pagination.tsx';
 import { StockLedgerView } from './StockLedgerView.tsx';
 import { StockAdjustmentModal } from './StockAdjustmentModal.tsx';
 import { PhysicalStockCountView } from './PhysicalStockCountView.tsx';
@@ -233,6 +235,21 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
   const [tableItems, setTableItems] = useState<Item[]>([]);
   const [totalItems, setTotalItems] = useState<number>(0);
   const [itemsLoading, setItemsLoading] = useState<boolean>(true);
+  const [replenishPage, setReplenishPage] = useState<number>(1);
+  const [replenishPageSize, setReplenishPageSize] = useState<number>(10);
+  const [expandedProductIds, setExpandedProductIds] = useState<Set<string>>(new Set());
+
+  const toggleProductExpand = (id: string) => {
+    setExpandedProductIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
 
   // Tab-specific caching & cancellation
   const tabCacheRef = useRef<{
@@ -333,8 +350,18 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
     },
     {
       header: 'Category',
-      minWidth: '140px',
-      renderSkeleton: () => <Skeleton width={130} height={28} radius={9999} />,
+      minWidth: '130px',
+      renderSkeleton: () => <Skeleton width={120} height={28} radius={9999} />,
+    },
+    {
+      header: 'Variants',
+      minWidth: '105px',
+      align: 'center',
+      renderSkeleton: () => (
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <Skeleton width={80} height={24} radius={12} />
+        </div>
+      ),
     },
     {
       header: 'Current Stock',
@@ -412,12 +439,14 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
 
   // Modals state
   const [adjustmentTargetItem, setAdjustmentTargetItem] = useState<Item | null>(null);
+  const [adjustmentTargetVariantId, setAdjustmentTargetVariantId] = useState<string | null>(null);
   const [showAdjustmentModal, setShowAdjustmentModal] = useState<boolean>(false);
 
   const [reorderTargetItem, setReorderTargetItem] = useState<Item | null>(null);
   const [showReorderModal, setShowReorderModal] = useState<boolean>(false);
 
   const [selectedLedgerItemId, setSelectedLedgerItemId] = useState<string | undefined>(undefined);
+  const [selectedLedgerVariantId, setSelectedLedgerVariantId] = useState<string | undefined>(undefined);
 
   // Request sequencing to prevent racing updates from overwriting newer branch selections
   const statsReqSeq = useRef<number>(0);
@@ -688,9 +717,127 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
     handleRefreshAll();
   };
 
+  const [isExporting, setIsExporting] = useState<boolean>(false);
+
+  const handleExportExcel = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      let itemsToExport: Item[] = [];
+
+      // Try fetching all filtered items from server (up to 10000 items matching current search/filter/branch)
+      try {
+        const res = await fetchInventoryItems({
+          q: (searchQuery || debouncedSearch || '').trim() || undefined,
+          category: categoryFilter !== 'ALL' ? categoryFilter : undefined,
+          status: statusFilter !== 'all' ? statusFilter : undefined,
+          sort: sortField,
+          branchId: selectedBranch,
+          limit: 10000,
+          offset: 0,
+          branch: selectedBranch,
+        });
+        if (res && Array.isArray(res.items) && res.items.length > 0) {
+          itemsToExport = res.items;
+        }
+      } catch (fetchErr) {
+        console.warn('Server fetch for export failed, falling back to local items:', fetchErr);
+      }
+
+      // Fallback to local filtered items if server fetch returned nothing or failed
+      if (itemsToExport.length === 0) {
+        if (itemsRef.current && itemsRef.current.length > 0) {
+          itemsToExport = getLocalFilteredItems(itemsRef.current);
+        } else if (tableItems && tableItems.length > 0) {
+          itemsToExport = tableItems;
+        }
+      }
+
+      if (itemsToExport.length === 0) {
+        showToast('No inventory items found to export.');
+        return;
+      }
+
+      const rows = itemsToExport.map((item, idx) => {
+        const currentUnits = (item.currentStockMilli ?? 0) / 1000;
+        const reorderUnits = ((item.reorderMilli ?? item.reorderLevelMilli) || 0) / 1000;
+        const unit = item.unit || 'pcs';
+        const statusRaw = determineStockStatus(currentUnits, reorderUnits);
+        const statusLabel =
+          statusRaw === 'negative_stock'
+            ? 'Negative Stock'
+            : statusRaw === 'out_of_stock'
+              ? 'Out of Stock'
+              : statusRaw === 'low_stock'
+                ? 'Low Stock'
+                : 'In Stock';
+
+        const row: Record<string, any> = {
+          'S.No': idx + 1,
+          'Product Name': item.name || '',
+          'SKU': item.sku || '—',
+          'Barcode': item.barcode || '—',
+          'Category': item.category || item.categoryName || 'General',
+          'Current Stock': currentUnits,
+          'Unit': unit,
+          'Status': statusLabel,
+          'Reorder Level': reorderUnits,
+        };
+
+        if (isAuthorizedForCost) {
+          row['Unit Cost (₹)'] = item.costMinor ? item.costMinor / 100 : 0;
+        }
+        row['Selling Price (₹)'] = item.priceMinor ? item.priceMinor / 100 : 0;
+        if (isAuthorizedForCost) {
+          const val = item.stockValueMinor != null ? item.stockValueMinor / 100 : (currentUnits * (item.costMinor || 0)) / 100;
+          row['Total Stock Value (₹)'] = Math.round(val * 100) / 100;
+        }
+        row['Supplier'] = item.preferredSupplierName || (item as any).supplier || (item as any).supplierName || '—';
+
+        return row;
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+
+      // Auto-fit column widths
+      const colWidths = Object.keys(rows[0] || {}).map((key) => {
+        const maxLen = Math.max(
+          key.length,
+          ...rows.map((r) => (r[key] != null ? String(r[key]).length : 0))
+        );
+        return { wch: Math.min(Math.max(maxLen + 3, 10), 40) };
+      });
+      ws['!cols'] = colWidths;
+
+      XLSX.utils.book_append_sheet(wb, ws, 'Inventory');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `inventory_report_${dateStr}.xlsx`);
+      showToast(`Exported ${rows.length} product(s) to Excel!`);
+    } catch (err: any) {
+      console.error('Export Excel failed:', err);
+      showToast(err?.message || 'Failed to export Excel.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const handleOpenItemLedger = (item: Item) => {
     setSelectedLedgerItemId(item.id);
+    setSelectedLedgerVariantId(undefined);
     setActiveSubTab('ledger');
+  };
+
+  const handleOpenVariantLedger = (itemId: string, variantId?: string) => {
+    setSelectedLedgerItemId(itemId);
+    setSelectedLedgerVariantId(variantId);
+    setActiveSubTab('ledger');
+  };
+
+  const handleOpenVariantAdjustment = (item: Item, variantId?: string) => {
+    setAdjustmentTargetItem(item);
+    setAdjustmentTargetVariantId(variantId || null);
+    setShowAdjustmentModal(true);
   };
 
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
@@ -1169,6 +1316,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
           className={`inv-tab-btn ${activeSubTab === 'ledger' ? 'active' : ''}`}
           onClick={() => {
             setSelectedLedgerItemId(undefined);
+            setSelectedLedgerVariantId(undefined);
             handleSwitchTab('ledger');
           }}
         >
@@ -1272,7 +1420,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
             </div>
 
             <div className="inv-filter-group">
-              <div className={`inv-actions-grid ${isOwnerOrManager && onOpenSupplierInvoiceConverter && !isSuperAdmin ? '' : 'single-action'}`}>
+              <div className="inv-actions-grid">
                 {isOwnerOrManager && (
                   <button
                     type="button"
@@ -1280,6 +1428,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                     disabled={showOverviewSkeleton}
                     onClick={() => {
                       setAdjustmentTargetItem(null);
+                      setAdjustmentTargetVariantId(null);
                       setShowAdjustmentModal(true);
                     }}
                     title="Create a manual stock increase, decrease or count discrepancy adjustment"
@@ -1327,6 +1476,46 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                     <SlidersIcon size={14} style={{ color: '#FFFFFF' }} /> Stock Adjustment
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="cat-btn-secondary btn-export-excel"
+                  disabled={showOverviewSkeleton || isExporting}
+                  onClick={handleExportExcel}
+                  title="Export inventory catalog to Excel (.xlsx)"
+                  style={{
+                    height: '38px',
+                    borderRadius: '10px',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    padding: '0 14px',
+                    background: '#FAF6F8',
+                    color: '#653B4B',
+                    border: '1.5px solid #D9C8D0',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    whiteSpace: 'nowrap',
+                    cursor: showOverviewSkeleton || isExporting ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 1px 3px rgba(101, 59, 75, 0.08)',
+                    transition: 'all 0.15s ease',
+                    opacity: showOverviewSkeleton || isExporting ? 0.65 : 1,
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!showOverviewSkeleton && !isExporting) {
+                      e.currentTarget.style.background = '#F5ECF0';
+                      e.currentTarget.style.borderColor = '#BFA7B3';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!showOverviewSkeleton && !isExporting) {
+                      e.currentTarget.style.background = '#FAF6F8';
+                      e.currentTarget.style.borderColor = '#D9C8D0';
+                    }
+                  }}
+                >
+                  <DownloadIcon size={14} style={{ color: '#653B4B' }} />
+                  <span>{isExporting ? 'Exporting...' : 'Export Excel'}</span>
+                </button>
                 {isOwnerOrManager && onOpenSupplierInvoiceConverter && !isSuperAdmin && (
                   <button
                     type="button"
@@ -1521,30 +1710,60 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                         {item.sku && item.barcode ? ' • ' : ''}
                         {item.barcode ? `Barcode: ${item.barcode}` : ''}
                       </div>
-                      <div className="inv-mobile-badges">
-                        <span className={`category-pill ${catClass}`}>
-                          <TagIcon size={11} style={{ opacity: 0.65, flexShrink: 0 }} />
-                          <span>{catName}</span>
-                        </span>
-                        <span
-                          className={`status-pill ${status === 'negative_stock'
-                            ? 'purple'
-                            : status === 'out_of_stock'
-                              ? 'red'
-                              : status === 'low_stock'
-                                ? 'amber'
-                                : 'green'
-                            }`}
-                        >
-                          {status === 'negative_stock'
-                            ? 'Negative Stock'
-                            : status === 'out_of_stock'
-                              ? 'Out of Stock'
-                              : status === 'low_stock'
-                                ? 'Low Stock'
-                                : 'In Stock'}
-                        </span>
-                      </div>
+                      {(() => {
+                        const itemVariants = (item.variants && item.variants.length > 0)
+                          ? item.variants
+                          : ((matchedGlobal?.variants && matchedGlobal.variants.length > 0) ? matchedGlobal.variants : []);
+                        return (
+                          <div className="inv-mobile-badges">
+                            <span className={`category-pill ${catClass}`}>
+                              <TagIcon size={11} style={{ opacity: 0.65, flexShrink: 0 }} />
+                              <span>{catName}</span>
+                            </span>
+                            {itemVariants.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => toggleProductExpand(item.id)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '0.2rem 0.55rem',
+                                  borderRadius: '12px',
+                                  border: '1px solid #c7d2fe',
+                                  background: expandedProductIds.has(item.id) ? '#4338ca' : '#eef2ff',
+                                  color: expandedProductIds.has(item.id) ? '#ffffff' : '#4338ca',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                                title="Click to view all variant sizes and colours"
+                              >
+                                <span>{itemVariants.length} Variant{itemVariants.length !== 1 ? 's' : ''}</span>
+                                <span style={{ fontSize: '0.62rem' }}>{expandedProductIds.has(item.id) ? '▲' : '▼'}</span>
+                              </button>
+                            )}
+                            <span
+                              className={`status-pill ${status === 'negative_stock'
+                                ? 'purple'
+                                : status === 'out_of_stock'
+                                  ? 'red'
+                                  : status === 'low_stock'
+                                    ? 'amber'
+                                    : 'green'
+                                }`}
+                            >
+                              {status === 'negative_stock'
+                                ? 'Negative Stock'
+                                : status === 'out_of_stock'
+                                  ? 'Out of Stock'
+                                  : status === 'low_stock'
+                                    ? 'Low Stock'
+                                    : 'In Stock'}
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -1605,6 +1824,105 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                       </div>
                     ) : null}
                   </div>
+
+                  {/* Mobile Expanded Variants Matrix */}
+                  {(() => {
+                    const itemVariants = (item.variants && item.variants.length > 0)
+                      ? item.variants
+                      : ((matchedGlobal?.variants && matchedGlobal.variants.length > 0) ? matchedGlobal.variants : []);
+                    if (!expandedProductIds.has(item.id) || itemVariants.length === 0) return null;
+                    return (
+                      <div style={{ margin: '0.65rem 0', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.6rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.3rem' }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.78rem', color: '#1e293b' }}>
+                            Variants Matrix for &ldquo;{item.name}&rdquo; ({itemVariants.length})
+                          </div>
+                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                            Total Stock: <strong>{currentUnits} {unit}</strong>
+                          </div>
+                        </div>
+                        <div style={{ overflowX: 'auto' }}>
+                          <table style={{ width: '100%', fontSize: '0.74rem', borderCollapse: 'collapse' }}>
+                            <thead>
+                              <tr style={{ background: '#f1f5f9', color: '#475569', textAlign: 'left', borderBottom: '1px solid #cbd5e1' }}>
+                                <th style={{ padding: '0.3rem 0.45rem' }}>Size</th>
+                                <th style={{ padding: '0.3rem 0.45rem' }}>SKU</th>
+                                <th style={{ padding: '0.3rem 0.45rem' }}>Barcode</th>
+                                {isAuthorizedForCost && <th style={{ padding: '0.3rem 0.45rem' }}>Cost Price</th>}
+                                <th style={{ padding: '0.3rem 0.45rem' }}>Selling Price</th>
+                                <th style={{ padding: '0.3rem 0.45rem' }}>MRP</th>
+                                <th style={{ padding: '0.3rem 0.45rem' }}>Stock</th>
+                                <th style={{ padding: '0.3rem 0.45rem' }}>Status</th>
+                                <th style={{ padding: '0.3rem 0.45rem', textAlign: 'right' }}>Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {itemVariants.map((v: any, vIdx: number) => {
+                                const vStockUnits = (v.stockMilli ?? 0) / 1000;
+                                return (
+                                  <tr key={v.id || vIdx} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                                    <td style={{ padding: '0.3rem 0.45rem', fontWeight: 600 }}>
+                                      <span className="badge badge-slate" style={{ fontSize: '0.68rem' }}>{v.size || 'Free Size'}</span>
+                                    </td>
+                                    <td style={{ padding: '0.3rem 0.45rem', fontFamily: 'monospace', color: '#475569' }}>{v.sku || '—'}</td>
+                                    <td style={{ padding: '0.3rem 0.45rem', fontFamily: 'monospace', color: '#475569' }}>{v.barcode || '—'}</td>
+                                    {isAuthorizedForCost && (
+                                      <td style={{ padding: '0.3rem 0.45rem', fontFamily: 'monospace', fontWeight: 600, color: '#334155' }}>
+                                        {v.costMinor ? formatIndianCurrency(v.costMinor / 100) : (item.costMinor ? formatIndianCurrency(item.costMinor / 100) : '—')}
+                                      </td>
+                                    )}
+                                    <td style={{ padding: '0.3rem 0.45rem', fontWeight: 700, color: '#4338ca' }}>
+                                      {formatIndianCurrency((v.priceMinor ?? item.priceMinor ?? 0) / 100)}
+                                    </td>
+                                    <td style={{ padding: '0.3rem 0.45rem', color: '#64748b' }}>
+                                      {v.mrpMinor ? formatIndianCurrency(v.mrpMinor / 100) : '—'}
+                                    </td>
+                                    <td style={{ padding: '0.3rem 0.45rem' }}>
+                                      <span className={`badge ${vStockUnits > 0 ? 'badge-emerald' : 'badge-amber'}`}>
+                                        {vStockUnits} {unit}
+                                      </span>
+                                    </td>
+                                    <td style={{ padding: '0.3rem 0.45rem' }}>
+                                      <span className={`badge ${v.active !== false && vStockUnits > 0 ? 'badge-emerald' : 'badge-amber'}`}>
+                                        {v.active !== false && vStockUnits > 0 ? 'Active' : 'Inactive'}
+                                      </span>
+                                    </td>
+                                    <td style={{ padding: '0.3rem 0.45rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                      <div style={{ display: 'inline-flex', gap: '4px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                                        <button
+                                          type="button"
+                                          className="btn-action-ghost"
+                                          title={`View Stock Ledger for Size ${v.size || ''}`}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleOpenVariantLedger(item.id, v.id);
+                                          }}
+                                          style={{ padding: '2px 6px', fontSize: '0.68rem', borderRadius: '4px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}
+                                        >
+                                          Ledger
+                                        </button>
+                                        <button
+                                          type="button"
+                                          title={`Adjust Stock for Size ${v.size || ''}`}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleOpenVariantAdjustment(item, v.id);
+                                          }}
+                                          style={{ padding: '2px 6px', fontSize: '0.68rem', borderRadius: '4px', border: '1px solid #582C4D', background: '#582C4D', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                                        >
+                                          Adjust
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Actions Row */}
                   <div className="inv-mobile-actions-row">
@@ -1710,7 +2028,8 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                 <thead>
                   <tr>
                     <th style={{ minWidth: '170px' }} className="col-sticky-prod">Product & Identifiers</th>
-                    <th style={{ minWidth: '140px', width: '150px', textAlign: 'left', whiteSpace: 'nowrap' }}>Category</th>
+                    <th style={{ minWidth: '130px', width: '140px', textAlign: 'left', whiteSpace: 'nowrap' }}>Category</th>
+                    <th style={{ minWidth: '105px', textAlign: 'center', whiteSpace: 'nowrap' }}>Variants</th>
                     <th style={{ minWidth: '100px', textAlign: 'right' }}>Current Stock</th>
                     <th style={{ minWidth: '110px' }}>Status</th>
                     <th style={{ minWidth: '95px', textAlign: 'right' }}>Reorder Level</th>
@@ -1725,40 +2044,73 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                     const currentUnits = item.currentStockMilli / 1000;
                     const reorderUnits = (item.reorderMilli || 0) / 1000;
                     const unit = item.unit || 'pcs';
+                    const matchedGlobal = items?.find((it) => it.id === item.id);
+                    const itemVariants = (item.variants && item.variants.length > 0)
+                      ? item.variants
+                      : ((matchedGlobal?.variants && matchedGlobal.variants.length > 0) ? matchedGlobal.variants : []);
 
                     return (
-                      <tr key={item.id} className="item-row">
-                        <td style={{ minWidth: '170px', maxWidth: '240px' }} className="col-sticky-prod">
-                          <div className="item-cell-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</div>
-                          <div className="item-cell-sub" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {item.sku ? `SKU: ${item.sku}` : ''}
-                            {item.sku && item.barcode ? ' • ' : ''}
-                            {item.barcode ? `Barcode: ${item.barcode}` : ''}
-                          </div>
-                        </td>
-                        <td style={{ minWidth: '140px', width: '150px', textAlign: 'left', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
-                          {(() => {
-                            const catName = item.category || 'General';
-                            const catLower = catName.toLowerCase();
-                            let catClass = '';
-                            if (catLower.includes('grain') || catLower.includes('staple') || catLower.includes('rice') || catLower.includes('dal') || catLower.includes('atta')) catClass = 'cat-grains';
-                            else if (catLower.includes('dairy') || catLower.includes('milk') || catLower.includes('curd') || catLower.includes('paneer') || catLower.includes('cheese')) catClass = 'cat-dairy';
-                            else if (catLower.includes('snack') || catLower.includes('biscuit') || catLower.includes('cookie') || catLower.includes('bakery') || catLower.includes('chip')) catClass = 'cat-snacks';
-                            else if (catLower.includes('grocer') || catLower.includes('oil') || catLower.includes('spice') || catLower.includes('masala')) catClass = 'cat-groceries';
-                            else if (catLower.includes('beverage') || catLower.includes('drink') || catLower.includes('juice') || catLower.includes('tea') || catLower.includes('coffee')) catClass = 'cat-beverages';
+                      <React.Fragment key={item.id}>
+                        <tr className="item-row">
+                          <td style={{ minWidth: '170px', maxWidth: '240px' }} className="col-sticky-prod">
+                            <div className="item-cell-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</div>
+                            <div className="item-cell-sub" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {item.sku ? `SKU: ${item.sku}` : ''}
+                              {item.sku && item.barcode ? ' • ' : ''}
+                              {item.barcode ? `Barcode: ${item.barcode}` : ''}
+                            </div>
+                          </td>
+                          <td style={{ minWidth: '130px', width: '140px', textAlign: 'left', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                            {(() => {
+                              const catName = item.category || 'General';
+                              const catLower = catName.toLowerCase();
+                              let catClass = '';
+                              if (catLower.includes('grain') || catLower.includes('staple') || catLower.includes('rice') || catLower.includes('dal') || catLower.includes('atta')) catClass = 'cat-grains';
+                              else if (catLower.includes('dairy') || catLower.includes('milk') || catLower.includes('curd') || catLower.includes('paneer') || catLower.includes('cheese')) catClass = 'cat-dairy';
+                              else if (catLower.includes('snack') || catLower.includes('biscuit') || catLower.includes('cookie') || catLower.includes('bakery') || catLower.includes('chip')) catClass = 'cat-snacks';
+                              else if (catLower.includes('grocer') || catLower.includes('oil') || catLower.includes('spice') || catLower.includes('masala')) catClass = 'cat-groceries';
+                              else if (catLower.includes('beverage') || catLower.includes('drink') || catLower.includes('juice') || catLower.includes('tea') || catLower.includes('coffee')) catClass = 'cat-beverages';
 
-                            const matched = categoriesList?.find((c) => c.name.toLowerCase() === catLower);
-                            const titleText = matched && matched.parentName ? `${matched.parentName} → ${catName}` : catName;
+                              const matched = categoriesList?.find((c) => c.name.toLowerCase() === catLower);
+                              const titleText = matched && matched.parentName ? `${matched.parentName} → ${catName}` : catName;
 
-                            return (
-                              <span className={`category-pill ${catClass}`} title={titleText}>
-                                <TagIcon size={11} style={{ opacity: 0.65, flexShrink: 0 }} />
-                                <span>{catName}</span>
-                              </span>
-                            );
-                          })()}
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
+                              return (
+                                <span className={`category-pill ${catClass}`} title={titleText}>
+                                  <TagIcon size={11} style={{ opacity: 0.65, flexShrink: 0 }} />
+                                  <span>{catName}</span>
+                                </span>
+                              );
+                            })()}
+                          </td>
+                          <td style={{ textAlign: 'center', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                            {itemVariants.length > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => toggleProductExpand(item.id)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '0.2rem 0.55rem',
+                                  borderRadius: '12px',
+                                  border: '1px solid #c7d2fe',
+                                  background: expandedProductIds.has(item.id) ? '#4338ca' : '#eef2ff',
+                                  color: expandedProductIds.has(item.id) ? '#ffffff' : '#4338ca',
+                                  fontSize: '0.74rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  transition: 'all 0.15s ease',
+                                }}
+                                title="Click to view all variant sizes and colours"
+                              >
+                                <span>{itemVariants.length} Variant{itemVariants.length !== 1 ? 's' : ''}</span>
+                                <span style={{ fontSize: '0.65rem' }}>{expandedProductIds.has(item.id) ? '▲' : '▼'}</span>
+                              </button>
+                            ) : (
+                              <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>—</span>
+                            )}
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
                           <span
                             className={`stock-number-pill ${currentUnits < 0 ? 'negative' : currentUnits === 0 ? 'zero' : ''
                               }`}
@@ -1872,8 +2224,121 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                           </div>
                         </td>
                       </tr>
-                    );
-                  })}
+                      {expandedProductIds.has(item.id) && itemVariants.length > 0 && (
+                        <tr key={`variants-subtable-${item.id}`} style={{ background: '#f8fafc' }}>
+                          <td colSpan={isAuthorizedForCost ? 10 : 8} style={{ padding: '0.65rem 1rem 0.85rem 2.2rem' }}>
+                            <div style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.75rem', boxShadow: '0 2px 4px rgba(0,0,0,0.04)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.4rem' }}>
+                                <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                  <span> Variants Matrix for &ldquo;{item.name}&rdquo;</span>
+                                  <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#64748b' }}>({itemVariants.length} Variants)</span>
+                                </div>
+                                <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+                                  Total Stock: <strong>{currentUnits} {unit}</strong>
+                                </div>
+                              </div>
+                              <div style={{ overflowX: 'auto' }}>
+                                <table style={{ width: '100%', fontSize: '0.78rem', borderCollapse: 'collapse' }}>
+                                  <thead>
+                                    <tr style={{ background: '#f1f5f9', color: '#475569', textAlign: 'left', borderBottom: '1px solid #cbd5e1' }}>
+                                      <th style={{ padding: '0.35rem 0.55rem' }}>Size</th>
+                                      <th style={{ padding: '0.35rem 0.55rem' }}>SKU</th>
+                                      <th style={{ padding: '0.35rem 0.55rem' }}>Barcode</th>
+                                      {isAuthorizedForCost && <th style={{ padding: '0.35rem 0.55rem' }}>Cost Price</th>}
+                                      <th style={{ padding: '0.35rem 0.55rem' }}>Selling Price</th>
+                                      <th style={{ padding: '0.35rem 0.55rem' }}>MRP</th>
+                                      <th style={{ padding: '0.35rem 0.55rem' }}>Stock</th>
+                                      <th style={{ padding: '0.35rem 0.55rem' }}>Status</th>
+                                      <th style={{ padding: '0.35rem 0.55rem', textAlign: 'right' }}>Actions</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {itemVariants.map((v: any, vIdx: number) => {
+                                      const vStockUnits = (v.stockMilli ?? 0) / 1000;
+                                      return (
+                                        <tr key={v.id || vIdx} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                          <td style={{ padding: '0.35rem 0.55rem', fontWeight: 600 }}>
+                                            <span className="badge badge-slate" style={{ fontSize: '0.72rem' }}>{v.size || 'Free Size'}</span>
+                                          </td>
+                                          <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', color: '#475569' }}>{v.sku || '—'}</td>
+                                          <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', color: '#475569' }}>{v.barcode || '—'}</td>
+                                          {isAuthorizedForCost && (
+                                            <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', fontWeight: 600, color: '#334155' }}>
+                                              {v.costMinor ? formatIndianCurrency(v.costMinor / 100) : (item.costMinor ? formatIndianCurrency(item.costMinor / 100) : '—')}
+                                            </td>
+                                          )}
+                                          <td style={{ padding: '0.35rem 0.55rem', fontWeight: 700, color: '#4338ca' }}>
+                                            {formatIndianCurrency((v.priceMinor ?? item.priceMinor ?? 0) / 100)}
+                                          </td>
+                                          <td style={{ padding: '0.35rem 0.55rem', color: '#64748b' }}>
+                                            {v.mrpMinor ? formatIndianCurrency(v.mrpMinor / 100) : '—'}
+                                          </td>
+                                          <td style={{ padding: '0.35rem 0.55rem' }}>
+                                            <span className={`badge ${vStockUnits > 0 ? 'badge-emerald' : 'badge-amber'}`}>
+                                              {vStockUnits} {unit}
+                                            </span>
+                                          </td>
+                                          <td style={{ padding: '0.35rem 0.55rem' }}>
+                                            <span className={`badge ${v.active !== false && vStockUnits > 0 ? 'badge-emerald' : 'badge-amber'}`}>
+                                              {v.active !== false && vStockUnits > 0 ? 'Active' : 'Inactive'}
+                                            </span>
+                                          </td>
+                                          <td style={{ padding: '0.35rem 0.55rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                            <div style={{ display: 'inline-flex', gap: '6px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                                              <button
+                                                type="button"
+                                                className="btn-action-ghost"
+                                                title={`View Stock Ledger for Size ${v.size || ''}`}
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  handleOpenVariantLedger(item.id, v.id);
+                                                }}
+                                                style={{
+                                                  padding: '3px 8px',
+                                                  fontSize: '0.72rem',
+                                                  borderRadius: '5px',
+                                                  border: '1px solid #cbd5e1',
+                                                  background: '#ffffff',
+                                                  cursor: 'pointer',
+                                                }}
+                                              >
+                                                Ledger
+                                              </button>
+                                              <button
+                                                type="button"
+                                                title={`Adjust Stock for Size ${v.size || ''}`}
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  handleOpenVariantAdjustment(item, v.id);
+                                                }}
+                                                style={{
+                                                  padding: '3px 8px',
+                                                  fontSize: '0.72rem',
+                                                  borderRadius: '5px',
+                                                  border: '1px solid #582C4D',
+                                                  background: '#582C4D',
+                                                  color: '#ffffff',
+                                                  fontWeight: 600,
+                                                  cursor: 'pointer',
+                                                }}
+                                              >
+                                                Adjust
+                                              </button>
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
                   {isOverviewRefreshing && (
                     <>
                       {Array.from({ length: 3 }).map((_, rIdx) => (
@@ -1921,61 +2386,30 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
             )}
           </div>
 
-          {/* Pagination */}
-          <div className="pagination-bar">
-            <div className="pagination-info" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <span>
-                Showing {totalItems === 0 ? 0 : (page - 1) * pageSize + 1} to {Math.min(page * pageSize, totalItems)} of {totalItems} items
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.74rem' }}>
-                Rows:
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setPage(1);
-                  }}
-                  style={{ padding: '0.12rem 0.35rem', fontSize: '0.74rem', border: '1px solid var(--border)', borderRadius: '4px', background: 'var(--bg-card)' }}
-                >
-                  <option value={8}>8</option>
-                  <option value={10}>10</option>
-                  <option value={15}>15</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-              </span>
-            </div>
-            {totalItems > pageSize && (
-              <div className="pagination-buttons">
-                <button
-                  type="button"
-                  className="page-btn"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  Previous
-                </button>
-                <span className="page-current">
-                  Page {page} of {totalPages}
-                </span>
-                <button
-                  type="button"
-                  className="page-btn"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Next
-                </button>
-              </div>
-            )}
-          </div>
+          {/* Modern Unified Pagination */}
+          <Pagination
+            currentPage={page}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={(p) => setPage(p)}
+            onPageSizeChange={(sz) => {
+              setPageSize(sz);
+              setPage(1);
+            }}
+            pageSizeOptions={[8, 10, 15, 20, 50]}
+            itemLabel="products"
+          />
         </div>
       )}
 
       {/* SUB-VIEW 2: Stock Movement Ledger */}
       {activeSubTab === 'ledger' && (
         <div className="inv-subview-content">
-          <StockLedgerView initialItemId={selectedLedgerItemId} items={items} />
+          <StockLedgerView
+            initialItemId={selectedLedgerItemId}
+            initialVariantId={selectedLedgerVariantId}
+            items={items}
+          />
         </div>
       )}
 
@@ -2064,77 +2498,94 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {stats.replenishmentNeeded.map((r) => {
-                    const currentUnits = r.currentStockMilli / 1000;
-                    const reorderUnits = r.reorderMilli / 1000;
-                    const suggestedUnits = r.suggestedOrderQtyMilli / 1000;
-                    const deficitUnits = Math.max(0, reorderUnits - currentUnits);
+                  {(() => {
+                    const allReplenish = stats.replenishmentNeeded || [];
+                    const startIdx = (replenishPage - 1) * replenishPageSize;
+                    const paginatedReplenish = allReplenish.slice(startIdx, startIdx + replenishPageSize);
+                    return paginatedReplenish.map((r) => {
+                      const currentUnits = r.currentStockMilli / 1000;
+                      const reorderUnits = r.reorderMilli / 1000;
+                      const suggestedUnits = r.suggestedOrderQtyMilli / 1000;
+                      const deficitUnits = Math.max(0, reorderUnits - currentUnits);
 
-                    return (
-                      <tr key={r.itemId}>
-                        <td>
-                          <div className="item-cell-title">{r.name}</div>
-                          <div className="item-cell-sub">
-                            {r.sku ? `SKU: ${r.sku}` : ''}
-                            {r.sku && r.barcode ? ' • ' : ''}
-                            {r.barcode ? `Barcode: ${r.barcode}` : ''}
-                          </div>
-                        </td>
-                        <td style={{ minWidth: '140px', width: '150px', textAlign: 'left', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
-                          <span className="category-pill">{r.category || 'General'}</span>
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <span className={`stock-number-pill ${currentUnits <= 0 ? 'zero' : 'low'}`}>
-                            {currentUnits.toFixed(1)} {r.unit}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'right' }} className="mono">
-                          {reorderUnits.toFixed(1)} {r.unit}
-                        </td>
-                        <td style={{ textAlign: 'right', color: '#f43f5e', fontWeight: 700 }} className="mono">
-                          -{deficitUnits.toFixed(1)} {r.unit}
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <span className="suggested-order-badge">
-                            +{suggestedUnits.toFixed(1)} {r.unit}
-                          </span>
-                        </td>
-                        <td>
-                          {r.preferredSupplierName ? (
-                            <div>
-                              <div style={{ fontWeight: 600 }}>{r.preferredSupplierName}</div>
-                              {r.preferredSupplierPhone && (
-                                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                                  <PhoneIcon size={12} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} />{r.preferredSupplierPhone}
-                                </div>
-                              )}
+                      return (
+                        <tr key={r.itemId}>
+                          <td>
+                            <div className="item-cell-title">{r.name}</div>
+                            <div className="item-cell-sub">
+                              {r.sku ? `SKU: ${r.sku}` : ''}
+                              {r.sku && r.barcode ? ' • ' : ''}
+                              {r.barcode ? `Barcode: ${r.barcode}` : ''}
                             </div>
-                          ) : (
-                            <span style={{ color: 'var(--text-dim)', fontSize: '0.8rem' }}>
-                              No supplier linked
+                          </td>
+                          <td style={{ minWidth: '140px', width: '150px', textAlign: 'left', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                            <span className="category-pill">{r.category || 'General'}</span>
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <span className={`stock-number-pill ${currentUnits <= 0 ? 'zero' : 'low'}`}>
+                              {currentUnits.toFixed(1)} {r.unit}
                             </span>
-                          )}
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <button
-                            type="button"
-                            className="btn-primary-small"
-                            onClick={() => {
-                              if (onNavigateToPurchases) {
-                                onNavigateToPurchases(r.preferredSupplierId || undefined, r.itemId);
-                              } else {
-                                showToast(`Navigate to Purchases to place order for ${r.name}`);
-                              }
-                            }}
-                          >
-                            <DownloadIcon size={13} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} /> Inward / Order
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          </td>
+                          <td style={{ textAlign: 'right' }} className="mono">
+                            {reorderUnits.toFixed(1)} {r.unit}
+                          </td>
+                          <td style={{ textAlign: 'right', color: '#f43f5e', fontWeight: 700 }} className="mono">
+                            -{deficitUnits.toFixed(1)} {r.unit}
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <span className="suggested-order-badge">
+                              +{suggestedUnits.toFixed(1)} {r.unit}
+                            </span>
+                          </td>
+                          <td>
+                            {r.preferredSupplierName ? (
+                              <div>
+                                <div style={{ fontWeight: 600 }}>{r.preferredSupplierName}</div>
+                                {r.preferredSupplierPhone && (
+                                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                                    <PhoneIcon size={12} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} />{r.preferredSupplierPhone}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <span style={{ color: 'var(--text-dim)', fontSize: '0.8rem' }}>
+                                No supplier linked
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              className="btn-primary-small"
+                              onClick={() => {
+                                if (onNavigateToPurchases) {
+                                  onNavigateToPurchases(r.preferredSupplierId || undefined, r.itemId);
+                                } else {
+                                  showToast(`Navigate to Purchases to place order for ${r.name}`);
+                                }
+                              }}
+                            >
+                              <DownloadIcon size={13} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} /> Inward / Order
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    });
+                  })()}
                 </tbody>
               </table>
+              <Pagination
+                currentPage={replenishPage}
+                totalItems={(stats.replenishmentNeeded || []).length}
+                pageSize={replenishPageSize}
+                onPageChange={(p) => setReplenishPage(p)}
+                onPageSizeChange={(sz) => {
+                  setReplenishPageSize(sz);
+                  setReplenishPage(1);
+                }}
+                pageSizeOptions={[5, 10, 20, 50]}
+                itemLabel="low stock products"
+              />
             </div>
           )}
         </div>
@@ -2592,10 +3043,14 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
       {showAdjustmentModal && (
         <StockAdjustmentModal
           isOpen={showAdjustmentModal}
-          onClose={() => setShowAdjustmentModal(false)}
+          onClose={() => {
+            setShowAdjustmentModal(false);
+            setAdjustmentTargetVariantId(null);
+          }}
           onSuccess={handleAdjustmentSuccess}
           items={items}
           preselectedItem={adjustmentTargetItem}
+          preselectedVariantId={adjustmentTargetVariantId}
           userRole={userRole}
           allowNegativeStock={allowNegativeStock}
         />

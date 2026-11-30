@@ -58,6 +58,7 @@ import {
   triggerBlobDownload,
 } from './api';
 import { BranchProvider } from './contexts/BranchContext';
+import { CartQtyInput } from './components/CartQtyInput';
 import { moneyInWords } from '../../shared/money.ts';
 import { qrSvg } from '../../shared/qr.ts';
 import {
@@ -226,7 +227,7 @@ import { VariantPickerModal } from './components/pos/VariantPickerModal.tsx';
 import { TemporaryProductModal } from './components/pos/TemporaryProductModal.tsx';
 import { TailoringModal } from './components/tailoring/TailoringModal.tsx';
 import { SizeRatioInwardModal } from './components/purchases/SizeRatioInwardModal.tsx';
-import { getItemVariants, saveItemVariants, type ProductVariant, type TailoringOrder } from './api.ts';
+import { getItemVariants, saveItemVariants, type ProductVariant, type ClosedBusinessDate, type TailoringOrder } from './api.ts';
 import { LateSaleModal } from './components/pos/LateSaleModal.tsx';
 import { LateSaleConfirmModal } from './components/pos/LateSaleConfirmModal.tsx';
 import { Capacitor } from '@capacitor/core';
@@ -379,9 +380,11 @@ export const PAGE_TITLES: Record<string, string> = {
   '/receivables': 'Accounts & Finance',
   '/reports': 'Accounts & Finance',
   '/wholesale': 'Wholesale Billing & B2B Tax Invoices',
+  '/settings': 'Business Configuration & Settings',
 };
 
 export const TAB_PAGE_TITLES: Record<string, string> = {
+  'settings': 'Business Configuration & Settings',
   'wholesale': 'Wholesale Billing & B2B Tax Invoices',
   'shifts': 'Cashier Shifts & Day-End Closing',
   'inventory': 'Inventory Hub',
@@ -629,6 +632,28 @@ export const validateIndianPhone = (raw: string): { valid: boolean; normalized: 
   return { valid: false, normalized: null };
 };
 
+export const getPublicBaseUrl = (configuredUrl?: string | null): string => {
+  if (configuredUrl && typeof configuredUrl === 'string' && configuredUrl.trim()) {
+    return configuredUrl.trim().replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location) {
+    const host = window.location.hostname;
+    const isLocal =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.startsWith('192.168.') ||
+      host.startsWith('10.') ||
+      host.startsWith('172.') ||
+      host.endsWith('.local') ||
+      window.location.protocol === 'file:';
+    if (!isLocal && host.includes('.')) {
+      return window.location.origin.replace(/\/+$/, '');
+    }
+  }
+  // Default live production domain for public bill viewing
+  return 'https://textilebilling.atriowings.in';
+};
+
 export const buildWhatsAppMessage = (opts: {
   shopName: string;
   number: string;
@@ -637,9 +662,11 @@ export const buildWhatsAppMessage = (opts: {
   shareToken?: string;
   lang: 'en' | 'hi' | 'ta';
   includeLink?: boolean;
+  publicBaseUrl?: string;
 }): string => {
+  const base = getPublicBaseUrl(opts.publicBaseUrl);
   const url = opts.includeLink && opts.shareToken
-    ? `${window.location.origin}/b/${opts.shareToken}`
+    ? `${base}/b/${opts.shareToken}`
     : '';
 
   let msg = billMessage({
@@ -776,7 +803,7 @@ export function App() {
         }
         return 'pos';
       }
-      if (savedTab) {
+      if (savedTab && savedTab !== 'textile-reports') {
         return savedTab as any;
       }
     } catch { }
@@ -1454,6 +1481,9 @@ export function App() {
         .then((res) => {
           if (active && res?.access) {
             setModuleAccessConfig(res.access);
+            if (res.access.owner?.store_manager !== undefined) {
+              localStorage.setItem('feature_store_manager_enabled', String(Boolean(res.access.owner.store_manager)));
+            }
           }
         })
         .catch((err) => {
@@ -1464,6 +1494,12 @@ export function App() {
       active = false;
     };
   }, [user]);
+
+  useEffect(() => {
+    if (moduleAccessConfig?.owner?.store_manager !== undefined) {
+      localStorage.setItem('feature_store_manager_enabled', String(Boolean(moduleAccessConfig.owner.store_manager)));
+    }
+  }, [moduleAccessConfig]);
 
   const [selectedBranchScope, setSelectedBranchScope] = useState<string>(() => {
     if (user && user.role !== 'owner' && String(user.role).toUpperCase() !== 'SUPER_ADMIN') {
@@ -1860,6 +1896,7 @@ export function App() {
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
   const [showCustomerPickerModal, setShowCustomerPickerModal] = useState(false);
   const [redeemPoints, setRedeemPoints] = useState(false);
+  const [customFinalRupees, setCustomFinalRupees] = useState<string>('');
   const [appliedDiscountPercent, setAppliedDiscountPercent] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('pos_draft_discount');
@@ -2527,6 +2564,7 @@ export function App() {
   const [isHsnSearching, setIsHsnSearching] = useState(false);
   const [showHsnDropdown, setShowHsnDropdown] = useState(false);
   const [selectedHsnDesc, setSelectedHsnDesc] = useState('');
+  const userManuallyEnteredHsnRef = useRef(false);
 
   // Master Data: Party Form Modal (Customers & Suppliers, Add & Edit)
   const [showPartyModal, setShowPartyModal] = useState(false);
@@ -4561,6 +4599,21 @@ export function App() {
       if (val <= 0) {
         return prev.filter((_, idx) => idx !== cartIdx);
       }
+      if (target.isReturn && val > target.qty) {
+        showToast('Return item quantity cannot be increased beyond original returned amount.', 'warning');
+        return prev;
+      }
+      if (!target.isReturn && !target.isTemporary && val > target.qty) {
+        const avail = target.variant?.stockMilli != null
+          ? target.variant.stockMilli / 1000
+          : getAvailableStockUnits(target.item.id, target.item);
+        if (val > avail) {
+          playAlertTone();
+          showToast(`Insufficient stock. Only ${avail} unit${avail === 1 ? '' : 's'} available.`, 'warning');
+          const clamped = Math.max(target.qty, Math.floor(avail));
+          return prev.map((c, idx) => (idx === cartIdx ? { ...c, qty: clamped } : c));
+        }
+      }
       return prev.map((c, idx) => (idx === cartIdx ? { ...c, qty: val } : c));
     });
   };
@@ -5271,7 +5324,16 @@ export function App() {
       return acc;
     }, 0);
   }, [normalCartItems]);
-  const discountMinor = cartOfferDiscountMinor + percentDiscountMinor + pointsDiscountMinor + promoDiscountMinor;
+  const preBillDiscountMinor = Math.max(0, cartTotalMinor - cartOfferDiscountMinor - pointsDiscountMinor - promoDiscountMinor);
+  const hasCustomFinal = customFinalRupees.trim() !== '' && !isNaN(parseFloat(customFinalRupees));
+  const customTargetMinor = hasCustomFinal
+    ? Math.min(preBillDiscountMinor, Math.max(0, Math.round(parseFloat(customFinalRupees)) * 100))
+    : 0;
+  const effectiveBillDiscountMinor = hasCustomFinal
+    ? Math.max(0, preBillDiscountMinor - customTargetMinor)
+    : percentDiscountMinor;
+
+  const discountMinor = cartOfferDiscountMinor + effectiveBillDiscountMinor + pointsDiscountMinor + promoDiscountMinor;
 
   // Amount payable on new items after discounts
   const newItemsPayableMinor = Math.max(0, cartTotalMinor - discountMinor);
@@ -5287,10 +5349,13 @@ export function App() {
     ? Math.max(0, totalExchangeCreditMinor - newItemsPayableMinor)
     : 0;
 
-  // Final amount to tender / collect at POS terminal
-  const finalPayableMinor = isExchangeActive
+  // Final amount to tender / collect at POS terminal (rounded to whole rupee: <=.50 down, >=.51 up)
+  const rawPayableMinor = isExchangeActive
     ? exchangeCustomerPayableMinor
     : Math.max(0, cartTotalMinor - discountMinor);
+  const absPayable = Math.abs(rawPayableMinor);
+  const roundedPayableAbs = ((absPayable % 100) > 50 ? Math.floor(absPayable / 100) + 1 : Math.floor(absPayable / 100)) * 100;
+  const finalPayableMinor = rawPayableMinor < 0 ? -roundedPayableAbs : roundedPayableAbs;
 
   // Net Loyalty Points on Exchange / Bill:
   const netLoyaltyPointsToEarn = useMemo(() => {
@@ -6714,7 +6779,7 @@ export function App() {
           counterId: checkoutCounterId || selectedCounterId || undefined,
           branchId: activeBranch?.id || user?.branchId || undefined,
           billDiscountMinor: cartTotalMinor > 0
-            ? Math.round(((percentDiscountMinor + pointsDiscountMinor + (promoEvalResult?.billDiscountMinor || 0)) * cartTaxableMinor) / cartTotalMinor)
+            ? Math.round(((effectiveBillDiscountMinor + pointsDiscountMinor + (promoEvalResult?.billDiscountMinor || 0)) * cartTaxableMinor) / cartTotalMinor)
             : 0,
           appliedPromotions: promoEvalResult?.appliedPromotions || [],
           promotionDiscountMinor: promoDiscountMinor,
@@ -6741,6 +6806,7 @@ export function App() {
       }
       const itemsInBillCount = cart.reduce((acc, c) => acc + c.qty, 0);
       setCart([]);
+      setCustomFinalRupees('');
       setCashReceived('');
       setActiveQrAttempt(null);
       setUpiManualRef('');
@@ -7281,6 +7347,7 @@ export function App() {
         shareToken: checkoutSuccess.shareToken,
         lang: successLang,
         includeLink: true,
+        publicBaseUrl: shop?.publicBaseUrl || (shop as any)?.public_base_url,
       });
 
       // 3. Share flow: Electron Windows EXE vs Direct Browser WhatsApp
@@ -7380,6 +7447,7 @@ export function App() {
         shareToken: resendInvoice.shareToken,
         lang: resendLang,
         includeLink: true,
+        publicBaseUrl: shop?.publicBaseUrl || (shop as any)?.public_base_url,
       });
 
       const link = whatsappLink(check.normalized, msg);
@@ -7514,6 +7582,7 @@ export function App() {
     setHsnSearchResults([]);
     setSelectedHsnDesc('');
     setShowHsnDropdown(false);
+    userManuallyEnteredHsnRef.current = false;
     setShowItemModal(true);
   };
 
@@ -7555,28 +7624,39 @@ export function App() {
     setHsnSearchResults([]);
     setSelectedHsnDesc('');
     setShowHsnDropdown(false);
+    userManuallyEnteredHsnRef.current = true;
+    if (item.hsn) {
+      searchHsnSac(item.hsn, 1).then((res) => {
+        if (res?.results?.[0]?.desc) {
+          setSelectedHsnDesc(res.results[0].desc);
+        }
+      }).catch(() => { });
+    }
     setShowItemModal(true);
   };
 
-  // Auto-suggest HSN codes when typing Product Name or Category in Item Modal (only if HSN not yet selected)
+  // Auto-suggest and pre-fill HSN codes when typing Product Name or Category in Item Modal
   useEffect(() => {
-    if (!showItemModal || !itemFormName.trim() || itemFormHsn.trim()) {
+    if (!showItemModal || !itemFormName.trim()) {
       setHsnSuggestions([]);
       return;
     }
     const timer = setTimeout(async () => {
       try {
         const res = await suggestHsnForProduct(itemFormName, itemFormCategory);
-        // Only set if user hasn't selected an HSN in the meantime
-        if (!itemFormHsn.trim()) {
-          setHsnSuggestions(res.suggestions || []);
+        const sugs = res?.suggestions || [];
+        setHsnSuggestions(sugs);
+        // Automated pre-fill: If adding a new item and user hasn't typed an explicit custom HSN
+        if (!editingItem && !userManuallyEnteredHsnRef.current && sugs.length > 0) {
+          setItemFormHsn(sugs[0].code);
+          setSelectedHsnDesc(sugs[0].desc);
         }
       } catch (err) {
         console.warn('Failed to fetch HSN suggestions', err);
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [itemFormName, itemFormCategory, showItemModal, itemFormHsn]);
+  }, [itemFormName, itemFormCategory, showItemModal, editingItem]);
 
   // Live search when typing inside HSN / SAC field
   useEffect(() => {
@@ -8050,8 +8130,9 @@ export function App() {
     setReceiptSuccessPhoneError('');
     setReceiptSuccessSendState('sending');
 
+    const receiptBase = getPublicBaseUrl(shop?.publicBaseUrl || (shop as any)?.public_base_url);
     const receiptLink = (shop?.whatsappIncludeLink !== false && receiptSuccessPayment.shareToken)
-      ? `${window.location.origin}/r/${receiptSuccessPayment.shareToken}`
+      ? `${receiptBase}/r/${receiptSuccessPayment.shareToken}`
       : undefined;
 
     const msg = receiptMessage({
@@ -8567,9 +8648,10 @@ export function App() {
     setCnWhatsAppPhoneError('');
 
     try {
+      const cnBase = getPublicBaseUrl(shop?.publicBaseUrl || (shop as any)?.public_base_url);
       const publicLink =
         shop?.whatsappIncludeLink && creditNoteWhatsAppTarget.shareToken
-          ? `${window.location.origin}/c/${creditNoteWhatsAppTarget.shareToken}`
+          ? `${cnBase}/c/${creditNoteWhatsAppTarget.shareToken}`
           : undefined;
 
       const msg = creditNoteMessage({
@@ -8895,9 +8977,6 @@ export function App() {
         }}
         onNavigateRegister={() => {
           navigateTo('register');
-        }}
-        onBackToHome={() => {
-          navigateTo('landing');
         }}
       />
     );
@@ -9353,170 +9432,6 @@ export function App() {
               </button>
             </div>
 
-            {/* Rail Divider visible in collapsed mode */}
-            <div className="sidebar-rail-divider" aria-hidden="true" />
-
-            {/* Interactive Multi-Business Switcher & Store Profile */}
-            <div className="sidebar-store-wrapper">
-              <button
-                type="button"
-                className="sidebar-store-btn"
-                onClick={() => {
-                  setShowBusinessDropdown(!showBusinessDropdown);
-                }}
-                title={shop?.name || 'Store Profile'}
-              >
-                <div className="sidebar-store-icon-tile">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                  </svg>
-                </div>
-                <div className="sidebar-store-info">
-                  <span className="sidebar-store-name">
-                    {shop?.name || 'Shree Krishna Supermarket'}
-                  </span>
-                  <span className="sidebar-store-badge">
-                    {getBusinessLabel(shop?.businessType)}
-                  </span>
-                </div>
-                <span className="sidebar-store-chevron" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </span>
-              </button>
-
-              {showBusinessDropdown && (
-                <>
-                  <div
-                    className="dropdown-backdrop"
-                    onClick={() => setShowBusinessDropdown(false)}
-                  />
-                  <div className="business-dropdown-menu sidebar-dropdown-flyout">
-                    <div className="dropdown-header">
-                      <span>Store Profile</span>
-                      <span className="store-isolation-badge">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '4px', verticalAlign: '-1px' }}>
-                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                        </svg>
-                        Isolated Partition
-                      </span>
-                    </div>
-
-                    <div style={{ padding: '0.65rem' }}>
-                      {/* Active Store Identity Card */}
-                      <div className="store-profile-card">
-                        <div className="store-profile-header">
-                          <span className="store-profile-name">{shop?.name || 'Your Store'}</span>
-                          <span className={`biz-badge biz-${shop?.businessType || 'retail'}`}>
-                            {getBusinessIcon(shop?.businessType)} {getBusinessLabel(shop?.businessType)}
-                          </span>
-                        </div>
-
-                        <div className="store-profile-meta-grid">
-                          <div className="store-meta-item">
-                            <span className="store-meta-label">GSTIN</span>
-                            <span className="store-meta-val">{shop?.gstin || 'Unregistered B2C'}</span>
-                          </div>
-                          <div className="store-meta-item">
-                            <span className="store-meta-label">Phone</span>
-                            <span className="store-meta-val">{shop?.phone || 'Not configured'}</span>
-                          </div>
-                          <div className="store-meta-item">
-                            <span className="store-meta-label">Address</span>
-                            <span className="store-meta-val">{shop?.address || 'Store location not specified'}</span>
-                          </div>
-                        </div>
-
-                        {/* Quick navigation actions */}
-                        <div className="store-quick-actions">
-                          {user?.role !== 'cashier' && (
-                            <button
-                              type="button"
-                              className="store-quick-action-btn"
-                              onClick={() => {
-                                setActiveTab('settings');
-                                setShowBusinessDropdown(false);
-                              }}
-                            >
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '5px', verticalAlign: '-2px' }}>
-                                <circle cx="12" cy="12" r="3" />
-                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                              </svg>
-                              Store Profile &amp; Settings
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="store-quick-action-btn"
-                            onClick={() => {
-                              setActiveTab('pos');
-                              setShowBusinessDropdown(false);
-                            }}
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '5px', verticalAlign: '-2px' }}>
-                              <circle cx="9" cy="21" r="1" />
-                              <circle cx="20" cy="21" r="1" />
-                              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                            </svg>
-                            Open POS Quick Billing
-                          </button>
-                          {user?.role !== 'cashier' && (
-                            <button
-                              type="button"
-                              className="store-quick-action-btn"
-                              onClick={() => {
-                                setActiveTab('reports');
-                                setShowBusinessDropdown(false);
-                              }}
-                            >
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '5px', verticalAlign: '-2px' }}>
-                                <line x1="18" y1="20" x2="18" y2="10" />
-                                <line x1="12" y1="20" x2="12" y2="4" />
-                                <line x1="6" y1="20" x2="6" y2="14" />
-                                <line x1="2" y1="20" x2="22" y2="20" />
-                              </svg>
-                              Sales Reports &amp; Analytics
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="store-single-tenant-note">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                        </svg>
-                        <span>
-                          <strong>Single-Business License Active:</strong> Your store data is strictly private to your account. No cross-store data leaks.
-                        </span>
-                      </div>
-                    </div>
-
-                    {user?.role !== 'cashier' && (
-                      <div className="dropdown-footer">
-                        <button
-                          className="btn btn-secondary"
-                          style={{ width: '100%', padding: '0.45rem', fontSize: '0.8rem', justifyContent: 'center' }}
-                          onClick={() => {
-                            setShowBusinessDropdown(false);
-                            setActiveTab('settings');
-                          }}
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}>
-                            <circle cx="12" cy="12" r="3" />
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                          </svg>
-                          Store Profile &amp; Tax Settings
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-
             {/* Navigation Links - Strictly Tailored per Role */}
             <nav className="sidebar-nav">
               {/* 1. Dashboard Tab - Strictly hidden for Cashier */}
@@ -9671,14 +9586,7 @@ export function App() {
                     </span>
                     <span className="nav-text">Inventory Hub</span>
                     <span className="nav-right-slot">
-                      {totalStockAlerts > 0 && (
-                        <span
-                          className={`nav-count-badge ${outOfStockItems.length > 0 ? 'blinking-badge-red' : 'blinking-badge-amber'}`}
-                          title={`${outOfStockItems.length} out of stock, ${lowStockItems.length} low stock`}
-                        >
-                          {totalStockAlerts}
-                        </span>
-                      )}
+                      
                       <span className={`sidebar-chevron ${isInventoryOpen ? 'open' : ''}`} aria-hidden="true">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="6 9 12 15 18 9" />
@@ -9849,7 +9757,7 @@ export function App() {
                     <span className="nav-icon">
                       <Briefcase size={20} strokeWidth={2.2} />
                     </span>
-                    <span className="nav-text">Accounts &amp; Finance</span>
+                    <span className="nav-text">Accounts</span>
                     <span className="nav-right-slot">
                       <span className={`sidebar-chevron ${isAccountsOpen ? 'open' : ''}`} aria-hidden="true">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -9895,7 +9803,7 @@ export function App() {
                               <line x1="12" y1="15" x2="12" y2="3" />
                             </svg>
                           </span>
-                          <span className="nav-text">Purchases &amp; Payables</span>
+                          <span className="nav-text">Purchases</span>
                           <span className="nav-count-badge">{purchases.length}</span>
                         </button>
                       )}
@@ -9961,7 +9869,7 @@ export function App() {
                               <polyline points="17 6 23 6 23 12" />
                             </svg>
                           </span>
-                          <span className="nav-text">Returns &amp; Profit Report</span>
+                          <span className="nav-text">Returns</span>
                         </button>
                       )}
 
@@ -10264,6 +10172,15 @@ export function App() {
                 <h1 className="top-wholesale-title" title="Wholesale Billing & B2B Tax Invoices">
                   Wholesale Billing &amp; B2B Tax Invoices
                 </h1>
+              </div>
+            ) : displayTab === 'settings' || activeTab === 'settings' ? (
+              <div className="top-settings-header-left">
+                <h1 className="top-settings-title" title="Business Configuration & Settings">
+                  Business Configuration &amp; Settings
+                </h1>
+                <span className="top-settings-subtitle">
+                  Store profile, GST settings, and tailored trade packs
+                </span>
               </div>
             ) : currentHeaderTitle ? (
               <h1 className="top-header-title" title={currentHeaderTitle}>
@@ -11031,7 +10948,7 @@ export function App() {
           {/* View Transition Stage (SPA Bento Transition) */}
           <div key={displayTab} className={`app-view-stage ${hideBusinessBar ? 'stage-business-bar-hidden' : ''}`}>
             {/* Tab Headers */}
-            {!hideBusinessBar && displayTab !== 'pos' && displayTab !== 'shifts' && displayTab !== 'sales-analysis' && displayTab !== 'dashboard' && displayTab !== 'stock-transfer' && displayTab !== 'wholesale' && activeTab !== 'wholesale' && displayTab !== 'user-management' && activeTab !== 'user-management' && (
+            {!hideBusinessBar && displayTab !== 'pos' && displayTab !== 'shifts' && displayTab !== 'sales-analysis' && displayTab !== 'dashboard' && displayTab !== 'stock-transfer' && displayTab !== 'wholesale' && activeTab !== 'wholesale' && displayTab !== 'user-management' && activeTab !== 'user-management' && displayTab !== 'settings' && activeTab !== 'settings' && (
               <header className="content-top-header">
                 <div className="content-header-left">
                   <h1 className="content-page-title">
@@ -11041,7 +10958,6 @@ export function App() {
                     {displayTab === 'customers' && 'Customer Directory'}
                     {displayTab === 'suppliers' && 'Supplier Directory'}
                     {displayTab === 'reports' && 'Business Analytics & Reports'}
-                    {displayTab === 'settings' && 'Business Configuration & Settings'}
                     {displayTab === 'payments' && 'Supplier Payments & Disbursements'}
                     {displayTab === 'expenses' && 'Business Operational Expenses'}
                     {displayTab === 'receivables' && 'Accounts Receivable & Customer Dues'}
@@ -11062,7 +10978,6 @@ export function App() {
                     {displayTab === 'customers' && 'Manage customer directory, contact numbers, and GSTINs'}
                     {displayTab === 'suppliers' && 'Manage vendors, purchase distributors, GSTIN verification, and credit limits'}
                     {displayTab === 'reports' && 'Real-time sales revenue, tax breakdown, and top selling items'}
-                    {displayTab === 'settings' && 'Store profile, GST settings, and tailored trade packs'}
                     {displayTab === 'payments' && 'Manage supplier payments, vendor disbursements, and payment vouchers'}
                     {displayTab === 'expenses' && 'Record, categorize, track vendor GSTINs, and manage business overhead expenditures'}
                     {displayTab === 'receivables' && 'Outstanding customer credits, ageing analysis, and receivables'}
@@ -11079,35 +10994,6 @@ export function App() {
                 </div>
 
                 <div className="content-header-right" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <div className="header-store-chip" title="Active Branch Scope">
-                    <span className="store-chip-dot"></span>
-                    <span className="store-chip-text">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ marginRight: '5px', verticalAlign: '-1px' }}>
-                        <path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4M9 10h1M14 10h1M9 14h1M14 14h1M9 18h1M14 18h1" />
-                      </svg>
-                      <strong>{currentBranchName}</strong>
-                    </span>
-                  </div>
-                  <div className="header-store-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                    {shop?.logoUrl ? (
-                      <img
-                        src={shop.logoUrl}
-                        alt="Store Logo"
-                        style={{
-                          width: '18px',
-                          height: '18px',
-                          borderRadius: '4px',
-                          objectFit: 'contain',
-                          background: '#ffffff',
-                        }}
-                      />
-                    ) : (
-                      <span className="store-chip-dot"></span>
-                    )}
-                    <span className="store-chip-text">
-                      {shop?.name} • <strong>{shop?.gstin || 'B2C Retail'}</strong>
-                    </span>
-                  </div>
                 </div>
               </header>
             )
@@ -11411,6 +11297,7 @@ export function App() {
                                   setCustomerSearch('');
                                   setQuickCustomerName('');
                                   setAppliedDiscountPercent(0);
+                                  setCustomFinalRupees('');
                                   setCashReceived('');
                                   setActiveQrAttempt(null);
                                   setUpiManualRef('');
@@ -11805,7 +11692,7 @@ export function App() {
                                                 Save {formatRupees(lineSavings)}
                                               </span>
                                             )}
-                                            {item.offerPercentage && item.offerPercentage > 0 && (
+                                            {item.offerPercentage != null && item.offerPercentage > 0 && (
                                               <span
                                                 className="bento-cart-savings-tag bento-cart-offer-tag"
                                                 style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #86efac', fontWeight: 750 }}
@@ -11882,7 +11769,11 @@ export function App() {
                                           >
                                             -
                                           </button>
-                                          <span className="bento-qty-value mono">{qty}</span>
+                                          <CartQtyInput
+                                            qty={qty}
+                                            onCommitQty={(newQty) => handleDirectCartQtyChange(cartIdx, newQty)}
+                                            onStep={(delta) => updateCartQtyByIndex(cartIdx, delta)}
+                                          />
                                           <button
                                             type="button"
                                             className={`bento-qty-btn ${isMaxStock ? 'disabled' : ''}`}
@@ -11989,11 +11880,6 @@ export function App() {
                             </div>
                           )}
 
-                          <div className="bento-summary-row">
-                            <span className="summary-label">{isExchangeActive ? 'New Items Taxable Subtotal' : 'Total Taxable Value'}</span>
-                            <span className="summary-val mono">{formatRupees(cartTaxableMinor)}</span>
-                          </div>
-
                           {isExchangeActive && totalExchangeCreditMinor > 0 && (
                             <div className="bento-summary-row" style={{ background: '#f0fdf4', padding: '0.35rem 0.65rem', borderRadius: '6px', border: '1px solid #bbf7d0', margin: '3px 0' }}>
                               <span className="summary-label" style={{ color: '#166534', fontWeight: 700 }}>
@@ -12009,13 +11895,14 @@ export function App() {
                             <span className="summary-label">Bill Discount</span>
                             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
                               {[0, 5, 10, 15, 20].map((pct) => {
-                                const isActive = appliedDiscountPercent === pct;
+                                const isActive = !hasCustomFinal && appliedDiscountPercent === pct;
                                 return (
                                   <button
                                     key={pct}
                                     type="button"
                                     disabled={cart.length === 0 && pct > 0}
                                     onClick={() => {
+                                      setCustomFinalRupees('');
                                       const next = isActive && pct > 0 ? 0 : pct;
                                       setAppliedDiscountPercent(next);
                                       showToast(next > 0 ? `${next}% bill discount applied!` : 'Discount cleared');
@@ -12056,13 +11943,72 @@ export function App() {
                               >
                                 More…
                               </button>
+                              {cart.length > 0 && !isExchangeActive && (
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginLeft: '0.2rem' }}>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    placeholder="Collect ₹"
+                                    value={customFinalRupees}
+                                    onChange={(e) => {
+                                      setCustomFinalRupees(e.target.value);
+                                    }}
+                                    title="Enter exact rounded final bill amount to collect (e.g. 250 or 240)"
+                                    style={{
+                                      width: '82px',
+                                      padding: '0.2rem 0.45rem',
+                                      borderRadius: '7px',
+                                      border: hasCustomFinal ? '1.5px solid #16a34a' : '1px solid #cbd5e1',
+                                      background: hasCustomFinal ? '#f0fdf4' : '#ffffff',
+                                      fontSize: '0.76rem',
+                                      fontWeight: 700,
+                                      color: '#0f172a',
+                                      textAlign: 'right',
+                                    }}
+                                  />
+                                  {(() => {
+                                    const curRs = Math.round(finalPayableMinor / 100);
+                                    if (curRs <= 0 || curRs % 10 === 0) return null;
+                                    const down10 = Math.floor(curRs / 10) * 10;
+                                    const up10 = Math.ceil(curRs / 10) * 10;
+                                    const maxRs = Math.floor(preBillDiscountMinor / 100);
+                                    const chips = [down10, up10].filter((v) => v > 0 && v <= maxRs && v !== curRs);
+                                    return chips.map((v) => (
+                                      <button
+                                        key={v}
+                                        type="button"
+                                        onClick={() => {
+                                          setCustomFinalRupees(String(v));
+                                          showToast(`Final bill adjusted to ₹${v}`);
+                                        }}
+                                        style={{
+                                          padding: '0.2rem 0.45rem',
+                                          borderRadius: '7px',
+                                          fontSize: '0.73rem',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                          border: '1px solid #bbf7d0',
+                                          background: '#f0fdf4',
+                                          color: '#166534',
+                                        }}
+                                        title={`Round final bill to ₹${v}`}
+                                      >
+                                        ₹{v}
+                                      </button>
+                                    ));
+                                  })()}
+                                </div>
+                              )}
                             </div>
                           </div>
 
-                          {appliedDiscountPercent > 0 && (
+                          {effectiveBillDiscountMinor > 0 && (
                             <div className="bento-summary-row discount-row">
-                              <span className="summary-label">Bill Discount ({appliedDiscountPercent}%)</span>
-                              <span className="summary-val mono text-success">-{formatRupees(percentDiscountMinor)}</span>
+                              <span className="summary-label">
+                                {hasCustomFinal ? 'Bill Discount (Custom)' : `Bill Discount (${appliedDiscountPercent}%)`}
+                              </span>
+                              <span className="summary-val mono text-success">-{formatRupees(effectiveBillDiscountMinor)}</span>
                             </div>
                           )}
 
@@ -16265,6 +16211,7 @@ export function App() {
                 openWhatsAppResend={openWhatsAppResend}
                 handleOpenCreditNoteWhatsApp={handleOpenCreditNoteWhatsApp}
                 onNavigateToPos={() => setActiveTab('pos')}
+                openPrintModal={setPrintModalInvoiceId}
               />
             )}
 
@@ -16331,9 +16278,17 @@ export function App() {
               (() => {
                 const roleUpper = String(user?.role || '').toUpperCase();
                 if (roleUpper === 'OWNER' || roleUpper === 'SUPER_ADMIN') {
-                  return <UserManagementView key={`users-${selectedBranchScope}`} />;
+                  return <UserManagementView key={`users-${selectedBranchScope}`} isStoreManagerEnabled={isModuleVisible('store_manager')} />;
                 }
                 if (roleUpper === 'MANAGER' || roleUpper === 'STORE_MANAGER') {
+                  if (!isModuleVisible('store_manager')) {
+                    return (
+                      <div style={{ padding: '60px 24px', textAlign: 'center', color: '#5F5B76' }}>
+                        <p style={{ fontSize: '16px', fontWeight: 600 }}>Store Manager module is currently disabled.</p>
+                        <p style={{ fontSize: '13px', color: '#8C88A2', marginTop: '8px' }}>Please contact your Super Admin to enable the Store Manager role in Developer settings.</p>
+                      </div>
+                    );
+                  }
                   return <BranchUserManagementView key={`users-${selectedBranchScope}`} user={user} />;
                 }
                 return (
@@ -16394,6 +16349,15 @@ export function App() {
                   onNewPurchase={(sId) => openNewPurchaseModalForSupplier(sId)}
                   onRepeatPurchase={(pur) => handleRepeatPreviousPurchase(pur)}
                   onToggleActive={(s) => handleTogglePartyActive(s)}
+                  onDeleteSupplier={async (s) => {
+                    try {
+                      await api(`/api/parties/${s.id}`, { method: 'DELETE' });
+                      showToast(`Supplier "${s.name}" deleted from database.`);
+                      loadParties();
+                    } catch (err: any) {
+                      alert(err.message || 'Failed to delete supplier');
+                    }
+                  }}
                   onRefresh={() => {
                     loadParties();
                     loadPurchases();
@@ -16405,86 +16369,24 @@ export function App() {
             {/* TAB: PURCHASES & STOCK INWARD */}
             {user?.role !== 'cashier' && displayTab === 'purchases' && (() => {
               const filteredPurchases = purchases.filter((p) => {
-                if (purchaseStatusFilter === 'voided') {
-                  if (p.status !== 'voided') return false;
-                } else if (purchaseStatusFilter === 'unpaid') {
-                  if (p.status === 'voided' || (p.paidMinor || 0) > 0) return false;
-                } else if (purchaseStatusFilter === 'partial') {
-                  if (p.status === 'voided' || (p.paidMinor || 0) === 0 || (p.balanceMinor || 0) === 0) return false;
-                } else if (purchaseStatusFilter === 'paid') {
-                  if (p.status === 'voided' || (p.balanceMinor || 0) > 0) return false;
-                }
                 if (!purchaseSearch.trim()) return true;
                 const q = purchaseSearch.trim().toLowerCase();
+                const supName = (p.supplierName || 'Direct Inward').toLowerCase();
                 return (
                   (p.purchaseNumber && p.purchaseNumber.toLowerCase().includes(q)) ||
                   (p.supplierInvoiceNumber && p.supplierInvoiceNumber.toLowerCase().includes(q)) ||
                   (p.billNo && p.billNo.toLowerCase().includes(q)) ||
-                  (p.supplierName && p.supplierName.toLowerCase().includes(q)) ||
+                  supName.includes(q) ||
+                  (!p.supplierId && 'direct stock inward no supplier'.includes(q)) ||
                   (p.supplierGstin && p.supplierGstin.toLowerCase().includes(q)) ||
                   (p.supplierPhone && p.supplierPhone.includes(q))
                 );
               });
 
-              const nonVoidedPurchases = purchases.filter((p) => p.status !== 'voided');
-              const totalPurchasesVolume = nonVoidedPurchases.reduce((sum, p) => sum + (p.totalMinor || 0), 0);
-              const totalItcRecorded = nonVoidedPurchases.reduce((sum, p) => sum + (p.itcMinor || 0), 0);
-              const totalBalancePayable = nonVoidedPurchases.reduce((sum, p) => sum + (p.balanceMinor || 0), 0);
-              const openBillsCount = nonVoidedPurchases.filter((p) => (p.balanceMinor || 0) > 0).length;
-
               return (
                 <div>
-                  {/* Purchases Metric Cards - Store Manager Deep Burgundy Theme */}
-                  <div className="kpi-grid" style={{ marginBottom: '1.25rem' }}>
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <TruckIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#2D1822' }}>
-                          {formatRupees(totalPurchasesVolume)}
-                        </div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Total Inward Stock Volume</div>
-                      </div>
-                    </div>
-
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <LandmarkIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#2D1822' }}>
-                          {formatRupees(totalItcRecorded)}
-                        </div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Input Tax Credit (ITC) Recorded</div>
-                      </div>
-                    </div>
-
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#522E3C', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <CreditCardIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#522E3C' }}>
-                          {formatRupees(totalBalancePayable)}
-                        </div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Supplier Payable Balance</div>
-                      </div>
-                    </div>
-
-                    <div className="kpi-card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '16px', background: '#FAF6F8', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
-                      <div className="kpi-icon" style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', borderRadius: '12px' }}>
-                        <FileTextIcon size={24} />
-                      </div>
-                      <div>
-                        <div className="kpi-val mono" style={{ color: '#2D1822' }}>{openBillsCount}</div>
-                        <div className="kpi-label" style={{ color: '#64555E' }}>Open Supplier Bills</div>
-                      </div>
-                    </div>
-                  </div>
-
                   {/* Main Purchases Table Card */}
-                  <div className="card" style={{ border: '1.5px solid #D9C8D0', borderRadius: '18px', background: '#ffffff', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
+                  <div className="card" style={{ border: '1.5px solid #D9C8D0', marginTop: '20px', borderRadius: '18px', background: '#ffffff', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
                     <div className="card-title" style={{ flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
                       <div>
                         <div style={{ fontSize: '0.8rem', color: '#64555E', fontWeight: 500, margin: 0 }}>
@@ -16493,37 +16395,6 @@ export function App() {
                       </div>
 
                       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                        {/* Status Filter Tabs */}
-                        <div style={{ display: 'flex', background: '#F5ECF0', borderRadius: '10px', padding: '3px', border: '1px solid #D9C8D0' }}>
-                          {([
-                            { id: 'ALL', label: 'All Bills' },
-                            { id: 'unpaid', label: 'Unpaid' },
-                            { id: 'partial', label: 'Part-Paid' },
-                            { id: 'paid', label: 'Paid' },
-                            { id: 'voided', label: 'Voided' },
-                          ] as const).map((st) => (
-                            <button
-                              key={st.id}
-                              type="button"
-                              style={{
-                                padding: '0.35rem 0.75rem',
-                                fontSize: '0.8rem',
-                                border: 'none',
-                                borderRadius: '7px',
-                                cursor: 'pointer',
-                                fontWeight: 700,
-                                background: purchaseStatusFilter === st.id ? '#653B4B' : 'transparent',
-                                color: purchaseStatusFilter === st.id ? '#ffffff' : '#64555E',
-                                boxShadow: purchaseStatusFilter === st.id ? '0 1px 4px rgba(101, 59, 75, 0.3)' : 'none',
-                                transition: 'all 0.18s ease',
-                              }}
-                              onClick={() => setPurchaseStatusFilter(st.id)}
-                            >
-                              {st.label}
-                            </button>
-                          ))}
-                        </div>
-
                         <input
                           type="text"
                           className="form-input"
@@ -16549,11 +16420,9 @@ export function App() {
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Purchase # & Date</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier Invoice # & Date</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier / Vendor</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Status</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Taxable Amount</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>GST (ITC)</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Total Amount</th>
-                          <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Paid / Balance</th>
                           <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Actions</th>
                         </tr>
                       </thead>
@@ -16581,50 +16450,20 @@ export function App() {
                                 </div>
                               </td>
                               <td>
-                                <div style={{ fontWeight: 600 }}>{p.supplierName || 'Unknown Supplier'}</div>
+                                <div style={{ fontWeight: 600 }}>{p.supplierName || 'Direct Inward'}</div>
                                 {p.supplierGstin ? (
                                   <div className="mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
                                     GSTIN: {p.supplierGstin}
                                   </div>
                                 ) : (
-                                  <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Unregistered Supplier</div>
+                                  <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                                    {p.supplierId ? 'Unregistered Supplier' : 'Direct Stock Inward (No Supplier)'}
+                                  </div>
                                 )}
                                 {p.supplierPhone && (
                                   <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PhoneIcon size={12} /> {p.supplierPhone}</span>
                                   </div>
-                                )}
-                              </td>
-                              <td>
-                                {isVoided ? (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#f8fafc', color: '#64748b', border: '1px solid #e2e8f0', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                    title={p.voidReason ? `Voided: ${p.voidReason}` : 'Voided'}
-                                  >
-                                    <XCircleIcon size={12} /> Voided
-                                  </span>
-                                ) : isPaid ? (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#FAF6F8', color: '#522E3C', border: '1px solid #D9C8D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                  >
-                                    <CheckCircleIcon size={12} /> Paid
-                                  </span>
-                                ) : isPartPaid ? (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#F5ECF0', color: '#7A475B', border: '1px solid #D9C8D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                  >
-                                    <ClockIcon size={12} /> Part-Paid
-                                  </span>
-                                ) : (
-                                  <span
-                                    className="badge"
-                                    style={{ background: '#F5ECF0', color: '#653B4B', border: '1px solid #D9C8D0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                                  >
-                                    <AlertTriangleIcon size={12} /> UNPAID
-                                  </span>
                                 )}
                               </td>
                               <td className="mono" style={{ color: '#2D1822' }}>{formatRupees(p.taxableMinor)}</td>
@@ -16633,16 +16472,6 @@ export function App() {
                               </td>
                               <td className="mono" style={{ fontWeight: 800, color: '#2D1822' }}>
                                 {formatRupees(p.totalMinor)}
-                              </td>
-                              <td>
-                                <div className="mono" style={{ color: '#653B4B', fontSize: '0.85rem', fontWeight: 600 }}>
-                                  Paid: {formatRupees(p.paidMinor)}
-                                </div>
-                                {(p.balanceMinor || 0) > 0 && !isVoided && (
-                                  <div className="mono" style={{ color: '#522E3C', fontSize: '0.8rem', fontWeight: 700 }}>
-                                    Bal: {formatRupees(p.balanceMinor)}
-                                  </div>
-                                )}
                               </td>
                               <td>
                                 <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -16654,52 +16483,6 @@ export function App() {
                                   >
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><EyeIcon size={13} /> View</span>
                                   </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-secondary"
-                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', borderColor: '#D9C8D0', color: '#653B4B', background: '#FAF6F8' }}
-                                    onClick={() => window.open(`/api/purchases/${p.id}/print?format=a4`, '_blank')}
-                                    title="Print A4 Purchase Document"
-                                  >
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={13} /> Print</span>
-                                  </button>
-                                  {!isVoided && (p.balanceMinor || 0) > 0 && can(user?.role as any, 'purchases.pay') && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-primary"
-                                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', background: '#653B4B', borderColor: '#653B4B', color: '#ffffff', borderRadius: '6px', fontWeight: 600 }}
-                                      onClick={() => {
-                                        const sup = parties.find((part) => part.id === p.supplierId);
-                                        if (sup) {
-                                          handleOpenPaySupplier(sup);
-                                        } else {
-                                          handleOpenPaySupplier({
-                                            id: p.supplierId,
-                                            name: p.supplierName || 'Supplier',
-                                            phone: p.supplierPhone,
-                                            payableMinor: p.balanceMinor,
-                                            openPurchasesCount: 1,
-                                            type: 'supplier',
-                                            creditLimitMinor: 0,
-                                          });
-                                        }
-                                      }}
-                                      title="Pay supplier balance"
-                                    >
-                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><CreditCardIcon size={13} /> Pay</span>
-                                    </button>
-                                  )}
-                                  {!isVoided && can(user?.role as any, 'purchases.void') && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-secondary"
-                                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', color: '#ef4444' }}
-                                      onClick={() => handleOpenVoidPurchase(p)}
-                                      title="Void this purchase and reverse stock inward"
-                                    >
-                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Trash2Icon size={13} /> Void</span>
-                                    </button>
-                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -16707,7 +16490,7 @@ export function App() {
                         })}
                         {filteredPurchases.length === 0 && (
                           <tr>
-                            <td colSpan={9} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
+                            <td colSpan={7} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
                                 <div
                                   style={{
@@ -17262,31 +17045,6 @@ export function App() {
                         <KeyRound size={12} strokeWidth={2.4} />
                       </span>
                       Module Management
-                    </button>
-                  )}
-                  {isSuperAdminUser && !isDeveloperMode && (
-                    <button
-                      type="button"
-                      title="Developer Access (Ctrl+Shift+D)"
-                      onClick={() => setShowDevModeModal(true)}
-                      style={{
-                        marginLeft: 'auto',
-                        background: 'transparent',
-                        border: 'none',
-                        cursor: 'pointer',
-                        color: '#94a3b8',
-                        padding: '6px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '0.75rem',
-                        transition: 'color 0.2s',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = '#d97706')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
-                    >
-                      <Lock size={13} />
-                      <span style={{ fontSize: '0.72rem', fontWeight: 600 }}>Developer Access</span>
                     </button>
                   )}
                 </div>
@@ -19594,6 +19352,23 @@ export function App() {
         {printModalInvoiceId && (() => {
           const targetInv = invoices.find(i => i.id === printModalInvoiceId);
           const isTargetWholesale = (targetInv?.invoiceType || (targetInv as any)?.invoice_type) === 'wholesale';
+          const isCreditNote = targetInv?.kind === 'credit_note';
+          const modalTitle = isCreditNote
+            ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
+            : isTargetWholesale
+            ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
+            : 'Retail Thermal Receipt Preview';
+          const previewUrl = isCreditNote
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
+            : isTargetWholesale
+            ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
+            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
+          const printUrl = isCreditNote
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
+            : isTargetWholesale
+            ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
+            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+
           return (
             <div
               className="modal-overlay"
@@ -19616,9 +19391,7 @@ export function App() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>
-                    {isTargetWholesale
-                      ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-                      : 'Retail Thermal Receipt Preview'}
+                    {modalTitle}
                   </h3>
                   <button
                     style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
@@ -19629,20 +19402,16 @@ export function App() {
                 </div>
                 <div style={{ padding: '0.5rem', maxHeight: isTargetWholesale ? '75vh' : '520px', overflowY: 'auto' }}>
                   <iframe
-                    src={
-                      isTargetWholesale
-                        ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
-                        : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`
-                    }
+                    src={previewUrl}
                     style={{ width: '100%', height: isTargetWholesale ? '680px' : '480px', border: 'none' }}
-                    title={isTargetWholesale ? 'Wholesale A4 Tax Invoice' : 'Thermal Receipt'}
+                    title={modalTitle}
                   />
                 </div>
                 <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', borderTop: '1px solid #e5e7eb' }}>
                   {isTargetWholesale ? (
                     <>
                       <a
-                        href={`/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`}
+                        href={printUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="btn btn-primary"
@@ -19671,13 +19440,13 @@ export function App() {
                   ) : (
                     <>
                       <a
-                        href={`/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`}
+                        href={printUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="btn btn-primary"
                         style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
                       >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> Print Thermal Receipt</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Thermal Receipt'}</span>
                       </a>
                     </>
                   )}
@@ -20116,6 +19885,7 @@ export function App() {
               loadItems();
               loadCategories();
               loadParties();
+              loadPurchases();
               showToast('Bulk import completed! Products updated.');
             }}
           />
@@ -20677,54 +20447,62 @@ export function App() {
                           onChange={(e) => setItemFormName(e.target.value)}
                           placeholder="e.g. Paracetamol 650mg / Basmati Rice 1kg"
                         />
-                        {!itemFormHsn && hsnSuggestions.length > 0 && (
-                          <div style={{ marginTop: '0.45rem', padding: '0.45rem 0.65rem', background: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.25)', borderRadius: '6px' }}>
-                            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#38bdf8', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="2.2">
-                                  <circle cx="12" cy="12" r="10" />
-                                  <line x1="12" y1="16" x2="12" y2="12" />
+                        {hsnSuggestions.length > 0 && (
+                          <div style={{ marginTop: '0.45rem', padding: '0.5rem 0.75rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px' }}>
+                            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#15803d', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2.5">
+                                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                  <polyline points="22 4 12 14.01 9 11.01" />
                                 </svg>
-                                <span>Suggested HSN for "${itemFormName}":</span>
+                                <span>Suggested HSN for &quot;{itemFormName}&quot; (Selectable):</span>
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setHsnSuggestions([])}
                                 style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0 }}
+                                title="Dismiss suggestions"
                               >
                                 ✕
                               </button>
                             </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
-                              {hsnSuggestions.map((sug) => (
-                                <button
-                                  key={sug.code}
-                                  type="button"
-                                  onClick={() => {
-                                    setItemFormHsn(sug.code);
-                                    setSelectedHsnDesc(sug.desc);
-                                    setShowHsnDropdown(false);
-                                    setHsnSuggestions([]);
-                                  }}
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.3rem',
-                                    padding: '0.2rem 0.5rem',
-                                    borderRadius: '4px',
-                                    fontSize: '0.74rem',
-                                    cursor: 'pointer',
-                                    border: '1px solid #334155',
-                                    background: 'rgba(30, 41, 59, 0.95)',
-                                    color: '#e2e8f0',
-                                  }}
-                                >
-                                  <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#38bdf8' }}>{sug.code}</span>
-                                  <span style={{ color: '#cbd5e1', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {sug.desc}
-                                  </span>
-                                </button>
-                              ))}
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                              {hsnSuggestions.map((sug) => {
+                                const isSelected = itemFormHsn === sug.code;
+                                return (
+                                  <button
+                                    key={sug.code}
+                                    type="button"
+                                    onClick={() => {
+                                      setItemFormHsn(sug.code);
+                                      setSelectedHsnDesc(sug.desc);
+                                      setShowHsnDropdown(false);
+                                      userManuallyEnteredHsnRef.current = true;
+                                    }}
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.35rem',
+                                      padding: '0.25rem 0.65rem',
+                                      borderRadius: '6px',
+                                      fontSize: '0.75rem',
+                                      cursor: 'pointer',
+                                      border: isSelected ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
+                                      background: isSelected ? '#e0f2fe' : '#ffffff',
+                                      color: isSelected ? '#0369a1' : '#334155',
+                                      fontWeight: isSelected ? 750 : 500,
+                                      boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                                    }}
+                                  >
+                                    <span style={{ fontWeight: 800, fontFamily: 'monospace', color: isSelected ? '#0284c7' : '#0f766e' }}>
+                                      {isSelected ? `✓ ${sug.code}` : sug.code}
+                                    </span>
+                                    <span style={{ maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                      {sug.desc}
+                                    </span>
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
                         )}
@@ -20780,6 +20558,160 @@ export function App() {
                             placeholder="Scan or enter barcode"
                           />
                         </div>
+                      </div>
+
+                      {/* HSN / SAC Code & GST Directory Search */}
+                      <div className="form-group" style={{ position: 'relative', marginBottom: 0 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                          <label className="form-label" style={{ margin: 0, fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b' }}>
+                            HSN / SAC Code (GST Directory)
+                          </label>
+                          <span style={{ fontSize: '0.72rem', color: isHsnSearching ? '#0284c7' : '#64748b', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
+                            {isHsnSearching ? '🔍 Searching 21,000+ codes...' : 'Government HSN/SAC Directory'}
+                          </span>
+                        </div>
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={itemFormHsn}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setItemFormHsn(val);
+                              userManuallyEnteredHsnRef.current = true;
+                              setShowHsnDropdown(true);
+                              if (!val.trim()) setSelectedHsnDesc('');
+                            }}
+                            onFocus={() => {
+                              if (hsnSearchResults.length > 0) setShowHsnDropdown(true);
+                            }}
+                            placeholder="Type HSN code (e.g. 6205) or item name (e.g. shirt, saree, cotton)"
+                            autoComplete="off"
+                            style={{ paddingRight: itemFormHsn ? '2rem' : undefined }}
+                          />
+                          {itemFormHsn && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setItemFormHsn('');
+                                setSelectedHsnDesc('');
+                                setShowHsnDropdown(false);
+                                userManuallyEnteredHsnRef.current = true;
+                              }}
+                              style={{
+                                position: 'absolute',
+                                right: '8px',
+                                background: 'none',
+                                border: 'none',
+                                color: '#94a3b8',
+                                cursor: 'pointer',
+                                fontSize: '0.85rem',
+                                padding: '2px 4px',
+                              }}
+                              title="Clear HSN"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Selected HSN verified badge */}
+                        {selectedHsnDesc && (
+                          <div style={{ marginTop: '0.35rem', fontSize: '0.73rem', color: '#0369a1', background: '#f0f9ff', border: '1px solid #bae6fd', padding: '0.3rem 0.55rem', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            <span style={{ fontWeight: 800, fontFamily: 'monospace' }}>✓ HSN {itemFormHsn}:</span>
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#0c4a6e' }}>{selectedHsnDesc}</span>
+                          </div>
+                        )}
+
+                        {/* Search Dropdown */}
+                        {showHsnDropdown && hsnSearchResults.length > 0 && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '100%',
+                              left: 0,
+                              right: 0,
+                              maxHeight: '220px',
+                              overflowY: 'auto',
+                              background: '#ffffff',
+                              border: '1.5px solid #0284c7',
+                              borderRadius: '8px',
+                              boxShadow: '0 12px 30px rgba(0, 0, 0, 0.15)',
+                              zIndex: 1050,
+                              marginTop: '4px',
+                            }}
+                          >
+                            <div
+                              style={{
+                                padding: '0.35rem 0.65rem',
+                                fontSize: '0.72rem',
+                                color: '#475569',
+                                borderBottom: '1px solid #e2e8f0',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                background: '#f8fafc',
+                                fontWeight: 600,
+                              }}
+                            >
+                              <span>Matches found ({hsnSearchResults.length})</span>
+                              <button
+                                type="button"
+                                onClick={() => setShowHsnDropdown(false)}
+                                style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
+                              >
+                                ✕ Close
+                              </button>
+                            </div>
+                            {hsnSearchResults.map((item) => {
+                              const isCur = itemFormHsn === item.code;
+                              return (
+                                <div
+                                  key={item.code}
+                                  onClick={() => {
+                                    setItemFormHsn(item.code);
+                                    setSelectedHsnDesc(item.desc);
+                                    setShowHsnDropdown(false);
+                                    userManuallyEnteredHsnRef.current = true;
+                                  }}
+                                  style={{
+                                    padding: '0.45rem 0.65rem',
+                                    borderBottom: '1px solid #f1f5f9',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '0.15rem',
+                                    background: isCur ? '#e0f2fe' : '#ffffff',
+                                    textAlign: 'left',
+                                  }}
+                                  onMouseEnter={(e) => { if (!isCur) e.currentTarget.style.background = '#f8fafc'; }}
+                                  onMouseLeave={(e) => { if (!isCur) e.currentTarget.style.background = isCur ? '#e0f2fe' : '#ffffff'; }}
+                                >
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <span style={{ fontWeight: 800, color: '#0284c7', fontFamily: 'monospace', fontSize: '0.85rem' }}>
+                                      {item.code}
+                                    </span>
+                                    <span
+                                      style={{
+                                        fontSize: '0.65rem',
+                                        padding: '1px 5px',
+                                        borderRadius: '4px',
+                                        background: item.type === 'SAC' ? '#e0e7ff' : '#f1f5f9',
+                                        color: item.type === 'SAC' ? '#4338ca' : '#475569',
+                                        fontWeight: 600,
+                                      }}
+                                    >
+                                      {item.type}
+                                    </span>
+                                  </div>
+                                  <div style={{ fontSize: '0.73rem', color: '#475569', lineHeight: 1.3 }}>
+                                    {item.desc}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
 
                       {/* Item Configuration: Simple vs Variant Matrix */}

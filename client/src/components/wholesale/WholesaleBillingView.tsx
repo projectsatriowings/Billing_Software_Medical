@@ -389,9 +389,8 @@ export function WholesaleBillingView({
     return 0;
   });
 
-  // Wholesale GST Toggle & Mode ('product' = per-product GST, 'bill' = overall bill GST)
+  // Wholesale GST Toggle (overall bill GST)
   const [applyGst, setApplyGst] = useState<boolean>(() => Boolean(shop?.gstEnabled ?? true));
-  const [gstMode, setGstMode] = useState<'product' | 'bill'>('product');
   const [overallGstRateBp, setOverallGstRateBp] = useState<number>(500);
 
   useEffect(() => {
@@ -508,9 +507,6 @@ export function WholesaleBillingView({
     let subtotalRupees = 0;
     let lineDiscountsRupees = 0;
     let taxableRupees = 0;
-    let cgstRupees = 0;
-    let sgstRupees = 0;
-    let igstRupees = 0;
     let totalQty = 0;
 
     const lineCalculations = cart.map((line) => {
@@ -520,50 +516,44 @@ export function WholesaleBillingView({
       taxableRupees += lineBaseRupees;
       totalQty += line.qty;
 
-      let lineCgst = 0;
-      let lineSgst = 0;
-      let lineIgst = 0;
-      const effectiveGstBp = !applyGst
-        ? 0
-        : gstMode === 'bill'
-          ? overallGstRateBp
-          : line.gstRateBp;
-
-      if (effectiveGstBp > 0) {
-        if (isInterstate) {
-          lineIgst = (lineBaseRupees * effectiveGstBp) / 10000;
-          igstRupees += lineIgst;
-        } else {
-          const halfRate = Math.floor(effectiveGstBp / 2);
-          lineCgst = (lineBaseRupees * halfRate) / 10000;
-          lineSgst = (lineBaseRupees * (effectiveGstBp - halfRate)) / 10000;
-          cgstRupees += lineCgst;
-          sgstRupees += lineSgst;
-        }
-      }
-
-      const lineTotalRupees = lineBaseRupees + lineCgst + lineSgst + lineIgst;
-
       return {
         lineBaseRupees,
-        lineCgst,
-        lineSgst,
-        lineIgst,
-        lineTotalRupees,
+        lineCgst: 0,
+        lineSgst: 0,
+        lineIgst: 0,
+        lineTotalRupees: lineBaseRupees,
       };
     });
 
     // Bill-level discount
     const netTaxableRupees = Math.max(0, taxableRupees - billDiscountRupees);
-    const discountScale = taxableRupees > 0 ? netTaxableRupees / taxableRupees : 1;
-    const scaledCgstRupees = cgstRupees * discountScale;
-    const scaledSgstRupees = sgstRupees * discountScale;
-    const scaledIgstRupees = igstRupees * discountScale;
-    const totalTaxRupees = scaledCgstRupees + scaledSgstRupees + scaledIgstRupees;
+
+    let cgstRupees = 0;
+    let sgstRupees = 0;
+    let igstRupees = 0;
+
+    const effectiveGstBp = applyGst ? overallGstRateBp : 0;
+
+    if (effectiveGstBp > 0) {
+      if (isInterstate) {
+        igstRupees = (netTaxableRupees * effectiveGstBp) / 10000;
+      } else {
+        const halfRate = Math.floor(effectiveGstBp / 2);
+        cgstRupees = (netTaxableRupees * halfRate) / 10000;
+        sgstRupees = (netTaxableRupees * (effectiveGstBp - halfRate)) / 10000;
+      }
+    }
+
+    const totalTaxRupees = cgstRupees + sgstRupees + igstRupees;
     const rawTotalRupees = netTaxableRupees + totalTaxRupees;
 
-    // Nearest rupee round off
-    const roundedTotalRupees = Math.round(rawTotalRupees);
+    // Nearest rupee round off (<= .50 rounds down, >= .51 rounds up)
+    const rawPaise = Math.round(rawTotalRupees * 100);
+    const absPaise = Math.abs(rawPaise);
+    const baseRupees = Math.floor(absPaise / 100);
+    const remPaise = absPaise % 100;
+    const roundedAbsRupees = remPaise > 50 ? baseRupees + 1 : baseRupees;
+    const roundedTotalRupees = rawPaise < 0 ? -roundedAbsRupees : roundedAbsRupees;
     const roundOffDiffRupees = Number((roundedTotalRupees - rawTotalRupees).toFixed(2));
 
     const totalPaise = Math.round(roundedTotalRupees * 100);
@@ -573,16 +563,16 @@ export function WholesaleBillingView({
       subtotalRupees,
       lineDiscountsRupees,
       netTaxableRupees,
-      cgstRupees: scaledCgstRupees,
-      sgstRupees: scaledSgstRupees,
-      igstRupees: scaledIgstRupees,
+      cgstRupees,
+      sgstRupees,
+      igstRupees,
       totalTaxRupees,
       roundOffDiffRupees,
       roundedTotalRupees,
       totalPaise,
       lineCalculations,
     };
-  }, [cart, billDiscountRupees, isInterstate, applyGst, gstMode, overallGstRateBp]);
+  }, [cart, billDiscountRupees, isInterstate, applyGst, overallGstRateBp]);
 
   // Payment Breakdown
   const paidNumeric = useMemo(() => {
@@ -693,11 +683,7 @@ export function WholesaleBillingView({
     try {
       // Lines payload
       const lines = cart.map((l) => {
-        const effectiveTaxRateBp = !applyGst
-          ? 0
-          : gstMode === 'bill'
-            ? overallGstRateBp
-            : l.gstRateBp;
+        const effectiveTaxRateBp = applyGst ? overallGstRateBp : 0;
         return {
           itemId: l.item.id,
           name: l.item.name,
@@ -1159,12 +1145,11 @@ export function WholesaleBillingView({
                     <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', color: '#475569', textAlign: 'left' }}>
                       <th style={{ padding: '0.65rem', width: '35px' }}>#</th>
                       <th style={{ padding: '0.65rem' }}>Description</th>
-                      <th style={{ padding: '0.65rem', width: '80px', textAlign: 'center' }}>HSN</th>
-                      <th style={{ padding: '0.65rem', width: '65px', textAlign: 'center' }}>GST</th>
-                      <th style={{ padding: '0.65rem', width: '90px', textAlign: 'center' }}>Quantity</th>
-                      <th style={{ padding: '0.65rem', width: '105px', textAlign: 'right' }}>Wholesale ₹</th>
-                      <th style={{ padding: '0.65rem', width: '80px', textAlign: 'right' }}>Disc ₹</th>
-                      <th style={{ padding: '0.65rem', width: '105px', textAlign: 'right' }}>Amount ₹</th>
+                      <th style={{ padding: '0.65rem', width: '90px', textAlign: 'center' }}>HSN</th>
+                      <th style={{ padding: '0.65rem', width: '100px', textAlign: 'center' }}>Quantity</th>
+                      <th style={{ padding: '0.65rem', width: '115px', textAlign: 'right' }}>Wholesale ₹</th>
+                      <th style={{ padding: '0.65rem', width: '90px', textAlign: 'right' }}>Disc ₹</th>
+                      <th style={{ padding: '0.65rem', width: '115px', textAlign: 'right' }}>Amount ₹</th>
                       <th style={{ padding: '0.65rem', width: '40px', textAlign: 'center' }}></th>
                     </tr>
                   </thead>
@@ -1190,34 +1175,6 @@ export function WholesaleBillingView({
                           </td>
                           <td style={{ padding: '0.65rem', textAlign: 'center', color: '#475569' }}>
                             {line.hsn || '—'}
-                          </td>
-                          <td style={{ padding: '0.65rem', textAlign: 'center', color: '#475569' }}>
-                            {!applyGst ? (
-                              <span style={{ color: '#94a3b8' }}>0%</span>
-                            ) : gstMode === 'bill' ? (
-                              <span style={{ color: '#4f46e5', fontWeight: 600 }}>{(overallGstRateBp / 100)}%</span>
-                            ) : (
-                              <select
-                                className="form-input"
-                                value={line.gstRateBp}
-                                onChange={(e) => {
-                                  const bp = Number(e.target.value);
-                                  setCart((prev) => {
-                                    const copy = [...prev];
-                                    copy[idx].gstRateBp = bp;
-                                    return copy;
-                                  });
-                                }}
-                                style={{ padding: '0.25rem 0.35rem', fontSize: '0.8rem', minWidth: '62px', textAlign: 'center' }}
-                              >
-                                {[0, 500, 1200, 1800, 2800].map((bp) => (
-                                  <option key={bp} value={bp}>{bp / 100}%</option>
-                                ))}
-                                {![0, 500, 1200, 1800, 2800].includes(line.gstRateBp) && (
-                                  <option value={line.gstRateBp}>{line.gstRateBp / 100}%</option>
-                                )}
-                              </select>
-                            )}
                           </td>
                           <td style={{ padding: '0.65rem', textAlign: 'center' }}>
                             <input
@@ -1424,42 +1381,26 @@ export function WholesaleBillingView({
 
                   {applyGst && (
                     <>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.35rem' }}>
-                        <button
-                          type="button"
-                          onClick={() => setGstMode('product')}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <div
                           style={{
-                            padding: '0.32rem 0.45rem',
+                            padding: '0.32rem 0.65rem',
                             borderRadius: '7px',
                             fontSize: '0.76rem',
                             fontWeight: 700,
-                            cursor: 'pointer',
-                            border: gstMode === 'product' ? '1.5px solid #4f46e5' : '1px solid #cbd5e1',
-                            background: gstMode === 'product' ? '#eef2ff' : '#ffffff',
-                            color: gstMode === 'product' ? '#4338ca' : '#475569',
-                          }}
-                        >
-                          Per Product
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setGstMode('bill')}
-                          style={{
-                            padding: '0.32rem 0.45rem',
-                            borderRadius: '7px',
-                            fontSize: '0.76rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            border: gstMode === 'bill' ? '1.5px solid #4f46e5' : '1px solid #cbd5e1',
-                            background: gstMode === 'bill' ? '#eef2ff' : '#ffffff',
-                            color: gstMode === 'bill' ? '#4338ca' : '#475569',
+                            border: '1.5px solid #4f46e5',
+                            background: '#eef2ff',
+                            color: '#4338ca',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
                           }}
                         >
                           Overall Bill
-                        </button>
+                        </div>
                       </div>
 
-                      {gstMode === 'bill' && (
+                      {true && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexWrap: 'wrap' }}>
                           {[500, 1200, 1800, 2800].map((bp) => {
                             const active = overallGstRateBp === bp;

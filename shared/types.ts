@@ -434,6 +434,10 @@ export interface StockMove {
   notes?: string | null;
   userId?: string | null;
   userName?: string | null;
+  variantId?: string | null;
+  variantSize?: string | null;
+  variantColour?: string | null;
+  variantResultingBalanceMilli?: number | null;
   createdAt: string;
 }
 
@@ -442,6 +446,8 @@ export interface StockAdjustment {
   tenantId?: string;
   adjustmentNumber: string;
   itemId: string;
+  variantId?: string | null;
+  variantSize?: string | null;
   itemName?: string;
   sku?: string | null;
   barcode?: string | null;

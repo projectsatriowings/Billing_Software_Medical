@@ -392,6 +392,25 @@ export function registerInventory(r: Router) {
           p.name AS preferred_supplier_name,
           p.phone AS preferred_supplier_phone,
           COALESCE((SELECT SUM(sm.qty_milli) FROM stock_moves sm WHERE sm.item_id = i.id AND sm.tenant_id = i.tenant_id AND (sm.branch_id IS NOT DISTINCT FROM i.branch_id)), 0)::bigint AS stock_milli,
+          COALESCE((
+            SELECT json_agg(json_build_object(
+              'id', v.id,
+              'size', v.size,
+              'colour', v.colour,
+              'pattern', v.pattern,
+              'sku', v.sku,
+              'barcode', v.barcode,
+              'costMinor', v.cost_minor,
+              'priceMinor', v.price_minor,
+              'mrpMinor', v.mrp_minor,
+              'offerPercentage', v.offer_percentage,
+              'stockMilli', v.stock_milli,
+              'active', v.active
+            ) ORDER BY v.size ASC, v.colour ASC)
+            FROM variants v
+            WHERE v.tenant_id = i.tenant_id AND v.product_id = i.id
+          ), '[]'::json) AS variants,
+          (SELECT COUNT(*)::int FROM variants v WHERE v.tenant_id = i.tenant_id AND v.product_id = i.id) AS variants_count,
           i.created_at,
           i.updated_at
         FROM items i
@@ -458,6 +477,20 @@ export function registerInventory(r: Router) {
           preferredSupplierPhone: r.preferredSupplierPhone ?? r.preferred_supplier_phone ?? null,
           createdAt: r.createdAt ?? r.created_at,
           updatedAt: r.updatedAt ?? r.updated_at,
+          variants: (Array.isArray(r.variants) ? r.variants : (typeof r.variants === 'string' ? JSON.parse(r.variants) : (r.variants ?? []))).map((v: any) => ({
+            id: v.id,
+            size: v.size ?? null,
+            colour: v.colour ?? null,
+            pattern: v.pattern ?? null,
+            sku: v.sku ?? null,
+            barcode: v.barcode ?? null,
+            costMinor: isAuthorizedForCost ? Number(v.costMinor ?? v.cost_minor ?? 0) : null,
+            priceMinor: Number(v.priceMinor ?? v.price_minor ?? 0),
+            mrpMinor: v.mrpMinor != null || v.mrp_minor != null ? Number(v.mrpMinor ?? v.mrp_minor) : null,
+            stockMilli: Number(v.stockMilli ?? v.stock_milli ?? 0),
+            active: Boolean(v.active ?? true),
+          })),
+          variantsCount: Number(r.variantsCount ?? r.variants_count ?? 0),
         };
       }),
     };
@@ -469,6 +502,7 @@ export function registerInventory(r: Router) {
     const scope = await resolveBranchScope(ctx);
     const isAuthorizedForCost = ['owner', 'manager', 'accountant'].includes(ctx.user!.role);
     const itemId = (ctx.query.itemId ?? '').trim();
+    const variantId = (ctx.query.variantId ?? '').trim();
     const kind = (ctx.query.kind ?? '').trim();
     const from = (ctx.query.from ?? '').trim();
     const to = (ctx.query.to ?? '').trim();
@@ -487,6 +521,10 @@ export function registerInventory(r: Router) {
       filterConditions += ' AND sm.item_id = ?';
       filterParams.push(itemId);
     }
+    if (variantId) {
+      filterConditions += ' AND sm.variant_id = ?';
+      filterParams.push(variantId);
+    }
     if (kind && kind !== 'ALL') {
       filterConditions += ' AND sm.kind = ?';
       filterParams.push(kind);
@@ -502,8 +540,9 @@ export function registerInventory(r: Router) {
     if (q) {
       filterConditions += ` AND (
         lower(i.name) LIKE ? OR
-        lower(COALESCE(i.sku, '')) LIKE ? OR
-        lower(COALESCE(i.barcode, '')) LIKE ? OR
+        lower(COALESCE(v.sku, i.sku, '')) LIKE ? OR
+        lower(COALESCE(v.barcode, i.barcode, '')) LIKE ? OR
+        lower(COALESCE(v.size, '')) LIKE ? OR
         lower(COALESCE(inv.number, '')) LIKE ? OR
         lower(COALESCE(pur.purchase_number, '')) LIKE ? OR
         lower(COALESCE(pur.supplier_invoice_number, '')) LIKE ? OR
@@ -512,7 +551,7 @@ export function registerInventory(r: Router) {
         lower(COALESCE(sc.count_number, '')) LIKE ?
       )`;
       const wild = `%${q}%`;
-      filterParams.push(wild, wild, wild, wild, wild, wild, wild, wild, wild);
+      filterParams.push(wild, wild, wild, wild, wild, wild, wild, wild, wild, wild);
     }
 
     // CTE computes the partition-based running balance over chronological history
@@ -523,6 +562,9 @@ export function registerInventory(r: Router) {
           sm.seq,
           sm.tenant_id,
           sm.item_id,
+          sm.variant_id,
+          v.size AS variant_size,
+          v.colour AS variant_colour,
           sm.location,
           sm.qty_milli,
           sm.kind,
@@ -537,8 +579,8 @@ export function registerInventory(r: Router) {
           sm.user_id,
           sm.created_at,
           i.name AS item_name,
-          i.sku AS item_sku,
-          i.barcode AS item_barcode,
+          COALESCE(v.sku, i.sku) AS item_sku,
+          COALESCE(v.barcode, i.barcode) AS item_barcode,
           i.unit AS item_unit,
           i.category AS item_category,
           u.name AS user_name,
@@ -546,9 +588,18 @@ export function registerInventory(r: Router) {
           SUM(sm.qty_milli) OVER (
             PARTITION BY sm.branch_id, sm.item_id 
             ORDER BY sm.created_at ASC, sm.seq ASC
-          )::bigint AS resulting_balance_milli
+          )::bigint AS resulting_balance_milli,
+          CASE 
+            WHEN sm.variant_id IS NOT NULL THEN
+              SUM(sm.qty_milli) OVER (
+                PARTITION BY sm.branch_id, sm.item_id, sm.variant_id 
+                ORDER BY sm.created_at ASC, sm.seq ASC
+              )::bigint
+            ELSE NULL
+          END AS variant_resulting_balance_milli
         FROM stock_moves sm
         JOIN items i ON i.id = sm.item_id AND i.tenant_id = sm.tenant_id AND i.branch_id = sm.branch_id
+        LEFT JOIN variants v ON v.id = sm.variant_id
         LEFT JOIN users u ON u.id = sm.user_id
         LEFT JOIN invoices inv ON inv.id = sm.ref_id AND sm.ref_type = 'invoice'
         LEFT JOIN purchases pur ON pur.id = sm.ref_id AND sm.ref_type = 'purchase'
@@ -572,13 +623,23 @@ export function registerInventory(r: Router) {
     );
 
     const movesList = rows.map((m: any) => {
+      const isVariantSpecific = Boolean(m.variantId ?? m.variant_id);
+      const variantResulting = m.variantResultingBalanceMilli != null || m.variant_resulting_balance_milli != null
+        ? Number(m.variantResultingBalanceMilli ?? m.variant_resulting_balance_milli)
+        : null;
+      const resulting = (variantId || isVariantSpecific) && variantResulting != null
+        ? variantResulting
+        : Number(m.resultingBalanceMilli ?? m.resulting_balance_milli);
       const qty = Number(m.qtyMilli ?? m.qty_milli);
-      const resulting = Number(m.resultingBalanceMilli ?? m.resulting_balance_milli);
       const previous = resulting - qty;
       return {
         id: m.id,
         seq: Number(m.seq),
         itemId: m.itemId ?? m.item_id,
+        variantId: m.variantId ?? m.variant_id ?? null,
+        variantSize: m.variantSize ?? m.variant_size ?? null,
+        variantColour: m.variantColour ?? m.variant_colour ?? null,
+        variantResultingBalanceMilli: variantResulting,
         itemName: m.itemName ?? m.item_name,
         sku: m.itemSku ?? m.item_sku ?? null,
         barcode: m.itemBarcode ?? m.item_barcode ?? null,
@@ -620,6 +681,7 @@ export function registerInventory(r: Router) {
     const tenantId = ctx.user!.tenantId;
 
     const itemId = V.str(b.itemId, 'Product', { required: true, max: 60 });
+    const variantId = b.variantId ? V.str(b.variantId, 'Variant', { max: 60 }) : null;
     const adjustmentType = V.oneOf(b.adjustmentType, 'Adjustment type', ['quantity', 'physical_count'] as const);
     const reasonRaw = V.str(b.reason, 'Adjustment reason', { required: true, max: 60 });
     const reason = V.oneOf(
@@ -641,15 +703,31 @@ export function registerInventory(r: Router) {
       const trackStock = item.trackStock ?? item.track_stock ?? true;
       if (!trackStock) throw bad(`Stock tracking is disabled for item "${item.name}".`);
 
+      let variant: any = null;
+      if (variantId) {
+        variant = await q.one<any>(
+          `SELECT id, size, colour, sku, barcode, cost_minor, stock_milli
+           FROM variants
+           WHERE id = ? AND product_id = ? AND tenant_id = ? FOR UPDATE`,
+          [variantId, itemId, tenantId],
+        );
+        if (!variant) throw notFound('Variant');
+      }
+
       // 2. Compute current stock inside the transaction lock
       const itemBranchId = item.branch_id || item.branchId;
-      const currentStockRow = await q.one<any>(
-        `SELECT COALESCE(SUM(qty_milli), 0)::bigint AS current_stock_milli 
-         FROM stock_moves 
-         WHERE item_id = ? AND tenant_id = ? AND branch_id = ?`,
-        [itemId, tenantId, itemBranchId],
-      );
-      const currentStockMilli = Number(currentStockRow?.currentStockMilli ?? currentStockRow?.current_stock_milli ?? 0);
+      let currentStockMilli = 0;
+      if (variant) {
+        currentStockMilli = Number(variant.stock_milli ?? variant.stockMilli ?? 0);
+      } else {
+        const currentStockRow = await q.one<any>(
+          `SELECT COALESCE(SUM(qty_milli), 0)::bigint AS current_stock_milli 
+           FROM stock_moves 
+           WHERE item_id = ? AND tenant_id = ? AND branch_id = ?`,
+          [itemId, tenantId, itemBranchId],
+        );
+        currentStockMilli = Number(currentStockRow?.currentStockMilli ?? currentStockRow?.current_stock_milli ?? 0);
+      }
 
       // 3. Calculate delta & resulting balance
       let deltaMilli = 0;
@@ -672,12 +750,20 @@ export function registerInventory(r: Router) {
       const rules = await getTenantRules(q, tenantId);
       if (!rules.allowNegativeStock && newStockMilli < 0) {
         throw bad(
-          `Adjustment would result in negative stock (${(newStockMilli / 1000).toFixed(1)} units) for "${item.name}". Store policy does not permit negative stock.`,
+          `Adjustment would result in negative stock (${(newStockMilli / 1000).toFixed(1)} units) for "${variant ? `${item.name} (${variant.size})` : item.name}". Store policy does not permit negative stock.`,
           'NEGATIVE_STOCK_FORBIDDEN',
         );
       }
 
-      // 5. Generate sequential adjustment number (ADJ-1001)
+      // 5. Update variant stock if variant-level adjustment
+      if (variant) {
+        await q.exec(
+          `UPDATE variants SET stock_milli = stock_milli + ?, updated_at = now() WHERE id = ? AND tenant_id = ?`,
+          [deltaMilli, variant.id, tenantId],
+        );
+      }
+
+      // 6. Generate sequential adjustment number (ADJ-1001)
       const seriesRow = await q.one<any>(
         `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
          VALUES (?, ?, 'ADJ', 2)
@@ -706,21 +792,22 @@ export function registerInventory(r: Router) {
       const adjId = newId('adj');
       const moveId = newId('sm');
       const now = new Date().toISOString();
-      const itemCostMinor = Number(item.costMinor ?? item.cost_minor ?? 0);
+      const itemCostMinor = variant?.cost_minor != null ? Number(variant.cost_minor) : Number(item.costMinor ?? item.cost_minor ?? 0);
 
-      // 6. Record audit header in stock_adjustments
+      // 7. Record audit header in stock_adjustments
       await q.exec(
         `INSERT INTO stock_adjustments (
-          id, tenant_id, branch_id, adjustment_number, item_id, location, adjustment_type,
+          id, tenant_id, branch_id, adjustment_number, item_id, variant_id, location, adjustment_type,
           reason, old_qty_milli, new_qty_milli, change_qty_milli, unit_cost_minor,
           notes, created_by, created_at
-        ) VALUES (?, ?, ?, ?, ?, 'MAIN', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, 'MAIN', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           adjId,
           tenantId,
           itemBranchId,
           adjustmentNumber,
           itemId,
+          variant?.id || null,
           adjustmentType,
           reason,
           currentStockMilli,
@@ -733,22 +820,23 @@ export function registerInventory(r: Router) {
         ],
       );
 
-      // 7. Record immutable stock move
+      // 8. Record immutable stock move
       await q.exec(
         `INSERT INTO stock_moves (
-          id, tenant_id, branch_id, item_id, location, qty_milli, kind,
+          id, tenant_id, branch_id, item_id, variant_id, location, qty_milli, kind,
           ref_type, ref_id, unit_cost_minor, reason, notes, user_id, created_at
-        ) VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'adjustment', ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, 'MAIN', ?, 'adjust', 'adjustment', ?, ?, ?, ?, ?, ?)`,
         [
           moveId,
           tenantId,
           itemBranchId,
           itemId,
+          variant?.id || null,
           deltaMilli,
           adjId,
           itemCostMinor,
           reason,
-          notes || `Stock Adjustment ${adjustmentNumber}`,
+          notes || `Stock Adjustment ${adjustmentNumber}${variant?.size ? ` (Size: ${variant.size})` : ''}`,
           ctx.user!.id,
           now,
         ],
@@ -757,7 +845,7 @@ export function registerInventory(r: Router) {
       // Synchronize product active status based on updated stock
       await syncItemStockStatus(q, tenantId, [itemId], itemBranchId);
 
-      // 8. Audit log entry
+      // 9. Audit log entry
       await audit(q, ctx, {
         action: 'inventory.adjust',
         entity: 'stock_adjustment',
@@ -765,7 +853,9 @@ export function registerInventory(r: Router) {
         detail: {
           adjustmentNumber,
           itemId,
-          itemName: item.name,
+          variantId: variant?.id || null,
+          variantSize: variant?.size || null,
+          itemName: variant ? `${item.name} (${variant.size})` : item.name,
           reason,
           oldStockMilli: currentStockMilli,
           deltaMilli,
@@ -779,7 +869,9 @@ export function registerInventory(r: Router) {
           id: adjId,
           adjustmentNumber,
           itemId,
-          itemName: item.name,
+          variantId: variant?.id || null,
+          variantSize: variant?.size || null,
+          itemName: variant ? `${item.name} (${variant.size})` : item.name,
           reason,
           oldQtyMilli: currentStockMilli,
           newQtyMilli: newStockMilli,
@@ -787,6 +879,7 @@ export function registerInventory(r: Router) {
           createdAt: now,
         },
         resultingStockMilli: newStockMilli,
+        variantId: variant?.id || null,
       };
     });
   });

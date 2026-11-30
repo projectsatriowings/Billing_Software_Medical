@@ -360,6 +360,7 @@ export interface Shop {
   ownerEmail?: string | null;
   invoiceProfiles?: import('../../shared/types.ts').InvoiceProfiles;
   logoUrl?: string | null;
+  publicBaseUrl?: string | null;
 }
 
 export interface DemoBusiness {
@@ -965,6 +966,7 @@ export const fetchInventoryItems = (params: {
 
 export const fetchStockLedger = (params: {
   itemId?: string;
+  variantId?: string;
   kind?: string;
   from?: string;
   to?: string;
@@ -974,6 +976,7 @@ export const fetchStockLedger = (params: {
 } = {}, signal?: AbortSignal) => {
   const sp = new URLSearchParams();
   if (params.itemId) sp.set('itemId', params.itemId);
+  if (params.variantId) sp.set('variantId', params.variantId);
   if (params.kind && params.kind !== 'ALL') sp.set('kind', params.kind);
   if (params.from) sp.set('from', params.from);
   if (params.to) sp.set('to', params.to);
@@ -986,6 +989,7 @@ export const fetchStockLedger = (params: {
 
 export const adjustStock = (data: {
   itemId: string;
+  variantId?: string;
   adjustmentType: 'quantity' | 'physical_count';
   changeQtyMilli?: number;
   newQtyMilli?: number;
@@ -1598,6 +1602,7 @@ export const bulkImportItems = (
   branchId?: string | null,
   supplierId?: string | null,
   supplierInvoiceNumber?: string | null,
+  gstAmountRupees?: number,
 ) =>
   api<BulkImportResult>('/api/items/bulk-import', {
     method: 'POST',
@@ -1607,6 +1612,8 @@ export const bulkImportItems = (
       branchId: branchId || undefined,
       supplierId: supplierId || undefined,
       supplierInvoiceNumber: supplierInvoiceNumber || undefined,
+      gstAmountMinor: typeof gstAmountRupees === 'number' && !isNaN(gstAmountRupees) ? Math.round(gstAmountRupees * 100) : 0,
+      gstAmountRupees: typeof gstAmountRupees === 'number' && !isNaN(gstAmountRupees) ? gstAmountRupees : 0,
     }),
   });
 
@@ -2872,12 +2879,25 @@ export interface ClosedBusinessDate {
   invoicesCount: number;
   lateSalesCount: number;
   lateSalesTotalMinor: number;
+  cashSalesMinor?: number;
+  upiSalesMinor?: number;
+  cashExpensesMinor?: number;
+  expectedCashMinor?: number;
+  actualCashMinor?: number;
+  revisedSalesTotalMinor?: number;
 }
 
 export const getClosedBusinessDates = (branchId?: string) => {
   const q = new URLSearchParams();
   if (branchId) q.set('branchId', branchId);
   return api<{ closedDates: ClosedBusinessDate[] }>(`/api/day-closing/closed-dates?${q.toString()}`);
+};
+
+export const getClosedDateDetail = (bdate: string, branchId?: string) => {
+  const q = new URLSearchParams();
+  q.set('bdate', bdate);
+  if (branchId) q.set('branchId', branchId);
+  return api<{ detail: ClosedBusinessDate | null }>(`/api/day-closing/closed-date-detail?${q.toString()}`);
 };
 
 export const submitDayClosing = (data: {
@@ -3848,15 +3868,6 @@ export const updateJobWork = (id: string, data: Partial<JobWork>) =>
     method: 'PATCH',
     body: JSON.stringify(data),
   });
-
-export const getVariantSalesStockReport = () =>
-  api<{ report: any[] }>(`/api/reports/variants/sales-stock`);
-
-export const getDeadStockReport = (days = 30) =>
-  api<{ report: any[] }>(`/api/reports/variants/dead-stock?days=${days}`);
-
-export const getPendingTailoringReport = () =>
-  api<{ report: any[] }>(`/api/reports/tailoring/pending`);
 
 // ==========================================
 // DAMAGED & DEFECTIVE STOCK & SUPPLIER RETURNS
