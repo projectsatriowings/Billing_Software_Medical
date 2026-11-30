@@ -1883,8 +1883,24 @@ export function registerInventory(r: Router) {
            i.unit,
            i.cost_minor,
            i.price_minor,
-           COALESCE((SELECT SUM(sm.qty_milli) FROM stock_moves sm WHERE sm.item_id = i.id AND sm.tenant_id = i.tenant_id AND sm.branch_id = i.branch_id), 0)::bigint AS current_stock_milli
+           COALESCE((
+             SELECT SUM(sm.qty_milli)
+             FROM stock_moves sm
+             WHERE sm.item_id = i.id
+               AND sm.tenant_id = i.tenant_id
+               AND (
+                 sm.branch_id = i.branch_id
+                 OR (i.branch_id IS NULL AND sm.branch_id IS NULL)
+                 OR (br.code IS NOT NULL AND UPPER(sm.branch_id) = UPPER(br.code))
+                 OR (sm.branch_id IS NULL AND (
+                   (br.code IS NOT NULL AND UPPER(sm.location) = UPPER(br.code))
+                   OR (i.branch_id IS NOT NULL AND UPPER(sm.location) = UPPER(i.branch_id))
+                 ))
+               )
+               AND (sm.location IS NULL OR UPPER(sm.location) NOT IN ('DAMAGED', 'DEFECTIVE'))
+           ), 0)::bigint AS current_stock_milli
          FROM items i
+         LEFT JOIN branches br ON br.id = i.branch_id AND br.tenant_id = i.tenant_id
          WHERE i.tenant_id = ? ${itemBranchFilter} AND i.active = true AND i.track_stock = true
        )
        SELECT

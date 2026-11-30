@@ -7,7 +7,7 @@ import { calcReturn, planSettlement, type ReturnLineInput } from '../../../share
 import { renderCreditNoteDoc, type PrintableCreditNote } from '../../../shared/bill.ts';
 import { DEFAULT_CONFIG } from '../../../shared/types.ts';
 import { normalizePhone } from '../../../shared/whatsapp.ts';
-import { syncItemStockStatus } from '../services/stockStatus.ts';
+import { assertBranchStockAvailable, resolveCanonicalBranch, syncItemStockStatus } from '../services/stockStatus.ts';
 
 export function registerCreditNotes(r: Router) {
   // 0. Search posted sales invoices by invoice number, customer phone, or customer name
@@ -1325,23 +1325,42 @@ export function registerCreditNotes(r: Router) {
         );
       }
 
-      // 4. Reverse restocked items: take back out of stock via 'adjust' stock move
+      // 4. Reverse restocked items: validate stock won't drop below zero, then take back out via 'adjust' stock move
+      const cnRawBranchRef = String(cn.branchId ?? cn.branch_id ?? cn.location ?? 'MAIN');
+      const { branchId: cnBranchId, branchCode: cnBranchCode } = await resolveCanonicalBranch(q, tenantId, cnRawBranchRef);
       const lines = await q.query(
         `SELECT * FROM invoice_lines WHERE invoice_id = ? AND tenant_id = ? AND restock = true AND item_id IS NOT NULL`,
         [cn.id, tenantId],
       );
+      const reverseQtyByItem = new Map<string, number>();
+      for (const l of lines) {
+        const qtyMilli = Number(l.qtyMilli ?? l.qty_milli ?? 0);
+        const itemId = l.itemId ?? l.item_id;
+        if (itemId && qtyMilli > 0) {
+          reverseQtyByItem.set(itemId, (reverseQtyByItem.get(itemId) || 0) + qtyMilli);
+        }
+      }
+      await assertBranchStockAvailable(q, {
+        tenantId,
+        branchId: cnBranchId,
+        branchCode: cnBranchCode,
+        requestedQtyByItem: reverseQtyByItem,
+        errorMessagePrefix: `Cannot void credit note ${cn.number} because returned stock was already sold.`,
+      });
+
       for (const l of lines) {
         const qtyMilli = Number(l.qtyMilli ?? l.qty_milli ?? 0);
         const itemId = l.itemId ?? l.item_id;
         await q.exec(
           `INSERT INTO stock_moves (
             id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, user_id, reason, created_at
-          ) VALUES (?, ?, ?, ?, 'MAIN', ?, 'adjust', 'credit_note_void', ?, ?, ?, NOW())`,
+          ) VALUES (?, ?, ?, ?, ?, ?, 'adjust', 'credit_note_void', ?, ?, ?, NOW())`,
           [
             newId('sm'),
             tenantId,
-            cn.branchId ?? cn.branch_id,
+            cnBranchId,
             itemId,
+            cn.location || cnBranchCode || 'MAIN',
             -qtyMilli, // Negative move to take restocked quantity back out
             cn.id,
             ctx.user!.id,
@@ -1352,7 +1371,7 @@ export function registerCreditNotes(r: Router) {
 
       const voidedItemIds = lines.map((l: any) => l.itemId ?? l.item_id).filter(Boolean) as string[];
       if (voidedItemIds.length > 0) {
-        await syncItemStockStatus(q, tenantId, voidedItemIds, cn.branchId ?? cn.branch_id);
+        await syncItemStockStatus(q, tenantId, voidedItemIds, cnBranchId);
       }
 
       // 5. Update credit note status to voided

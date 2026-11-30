@@ -13,7 +13,7 @@ import { resolveBranchScope } from '../branchScope.ts';
 import { invalidateTodayDashboardCache } from './dashboard.ts';
 import { sendInvoiceBillSms } from '../services/smsService.ts';
 import { generateInvoicePdf } from '../services/invoicePdfGenerator.ts';
-import { syncItemStockStatus } from '../services/stockStatus.ts';
+import { assertBranchStockAvailable, syncItemStockStatus } from '../services/stockStatus.ts';
 
 export function registerInvoices(r: Router) {
   // List invoices
@@ -583,45 +583,12 @@ export function registerInvoices(r: Router) {
           itemQtyRequestedMap.set(line.itemId, (itemQtyRequestedMap.get(line.itemId) || 0) + line.qtyMilli);
         }
       }
-
-      for (const [itemId, requestedMilli] of itemQtyRequestedMap.entries()) {
-        const itemRow = await q.one<any>(
-          'SELECT id, name, track_stock, branch_id FROM items WHERE id = ? AND tenant_id = ? FOR UPDATE',
-          [itemId, tenantId]
-        );
-        const isTracked = itemRow && itemRow.trackStock !== false && itemRow.track_stock !== false;
-        if (isTracked) {
-          // Must match the branch-stock formula used by GET /api/items (Products page / POS catalog):
-          // moves tagged with this branch, plus legacy moves with no branch_id whose location is this branch.
-          const stockRow = await q.one<any>(
-            `SELECT COALESCE(SUM(qty_milli), 0)::bigint AS current_stock_milli
-             FROM stock_moves
-             WHERE tenant_id = ? AND item_id = ? AND (
-               branch_id = ?
-               OR UPPER(branch_id) = UPPER(?)
-               OR (branch_id IS NULL AND (UPPER(location) = UPPER(?) OR UPPER(location) = UPPER(?)))
-             )`,
-            [tenantId, itemId, invoiceBranchId, invoiceBranchCode, invoiceBranchCode, invoiceBranchId]
-          );
-          const currentStockMilli = BigInt(stockRow?.currentStockMilli ?? stockRow?.current_stock_milli ?? 0);
-          const reqMilli = BigInt(requestedMilli);
-          if (currentStockMilli < reqMilli) {
-            const availableUnits = Math.max(0, Math.floor(Number(currentStockMilli) / 1000));
-            throw bad(
-              `Insufficient stock for "${itemRow.name}". Only ${availableUnits} unit${availableUnits === 1 ? '' : 's'} available in this branch.`,
-              'INSUFFICIENT_STOCK',
-              {
-                itemId: itemRow.id,
-                itemName: itemRow.name,
-                availableUnits,
-                requestedUnits: Number(reqMilli) / 1000,
-                availableStockMilli: Number(currentStockMilli),
-                requestedQtyMilli: Number(reqMilli),
-              }
-            );
-          }
-        }
-      }
+      await assertBranchStockAvailable(q, {
+        tenantId,
+        branchId: invoiceBranchId,
+        branchCode: invoiceBranchCode,
+        requestedQtyByItem: itemQtyRequestedMap,
+      });
 
       // 0. Auto-enroll new customer if phone was given at counter and party does not exist yet
       if (!partyId && cleanPhoneDigits && cleanPhoneDigits.length >= 7) {
