@@ -4374,23 +4374,23 @@ export function App() {
       loyaltyMinPointsRedeem: Math.max(0, Number(settingsLoyaltyMinRedeem) || 0),
       invoiceProfiles: existingProfiles
         ? {
-            ...existingProfiles,
-            retail: {
-              ...existingProfiles.retail,
-              displayName: trimmedName || existingProfiles.retail.displayName,
-              legalName: trimmedName || existingProfiles.retail.legalName,
-              address: settingsAddress.trim(),
-              phone: settingsPhone.trim(),
-              gstin: settingsGstin.trim().toUpperCase(),
-              invoicePrefix: resolvedPrefix,
-              email: settingsOwnerEmail.trim(),
-              logoUrl: resolvedLogo,
-            },
-            wholesale: {
-              ...existingProfiles.wholesale,
-              displayName: trimmedWholesale || existingProfiles.wholesale.displayName || '',
-            },
-          }
+          ...existingProfiles,
+          retail: {
+            ...existingProfiles.retail,
+            displayName: trimmedName || existingProfiles.retail.displayName,
+            legalName: trimmedName || existingProfiles.retail.legalName,
+            address: settingsAddress.trim(),
+            phone: settingsPhone.trim(),
+            gstin: settingsGstin.trim().toUpperCase(),
+            invoicePrefix: resolvedPrefix,
+            email: settingsOwnerEmail.trim(),
+            logoUrl: resolvedLogo,
+          },
+          wholesale: {
+            ...existingProfiles.wholesale,
+            displayName: trimmedWholesale || existingProfiles.wholesale.displayName || '',
+          },
+        }
         : undefined,
     };
   };

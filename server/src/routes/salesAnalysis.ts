@@ -301,36 +301,43 @@ export function registerSalesAnalysis(r: Router) {
       `SELECT
         ${seriesGroupSql} AS period_date,
         COUNT(DISTINCT i.id)::int AS bills,
-        COALESCE(SUM(i.total_minor), 0)::bigint AS gross_total,
-        COALESCE(SUM(
-          (il.qty_milli * COALESCE(it.cost_minor, 0)) / 1000
-        ), 0)::bigint AS cogs
+        COALESCE(SUM(i.total_minor), 0)::bigint AS gross_total
        FROM invoices i
-       LEFT JOIN invoice_lines il ON il.invoice_id = i.id
-       LEFT JOIN items it ON it.id = il.item_id AND it.tenant_id = il.tenant_id
        WHERE i.tenant_id = ? AND i.bdate >= ? AND i.bdate <= ?
          AND i.status = 'posted' AND i.kind = 'sale'
          ${filterObj.sql}
-         ${categoryFilter && categoryFilter !== 'ALL' ? 'AND it.category = ?' : ''}
        GROUP BY period_date
        ORDER BY period_date ASC`,
-      categoryFilter && categoryFilter !== 'ALL'
-        ? [tenantId, fromYMD, toYMD, ...filterObj.params, categoryFilter]
-        : [tenantId, fromYMD, toYMD, ...filterObj.params],
+      [tenantId, fromYMD, toYMD, ...filterObj.params],
     );
 
     const seriesReturnsRows = await ctx.db.query<any>(
       `SELECT
         ${seriesGroupSql} AS period_date,
-        COALESCE(SUM(i.total_minor), 0)::bigint AS return_total,
-        COALESCE(SUM(
-          (il.qty_milli * COALESCE(it.cost_minor, 0)) / 1000
-        ), 0)::bigint AS return_cogs
+        COALESCE(SUM(i.total_minor), 0)::bigint AS return_total
        FROM invoices i
-       LEFT JOIN invoice_lines il ON il.invoice_id = i.id
-       LEFT JOIN items it ON it.id = il.item_id AND it.tenant_id = il.tenant_id
        WHERE i.tenant_id = ? AND i.bdate >= ? AND i.bdate <= ?
          AND i.status = 'posted' AND i.kind = 'credit_note'
+         ${filterObj.sql}
+       GROUP BY period_date`,
+      [tenantId, fromYMD, toYMD, ...filterObj.params],
+    );
+
+    const seriesCogsRows = await ctx.db.query<any>(
+      `SELECT
+        ${seriesGroupSql} AS period_date,
+        COALESCE(SUM(
+          CASE
+            WHEN i.kind = 'sale' THEN (il.qty_milli * COALESCE(it.cost_minor, 0)) / 1000
+            WHEN i.kind = 'credit_note' THEN -((il.qty_milli * COALESCE(it.cost_minor, 0)) / 1000)
+            ELSE 0
+          END
+        ), 0)::bigint AS net_cogs
+       FROM invoice_lines il
+       JOIN invoices i ON i.id = il.invoice_id
+       LEFT JOIN items it ON it.id = il.item_id AND it.tenant_id = il.tenant_id
+       WHERE i.tenant_id = ? AND i.bdate >= ? AND i.bdate <= ?
+         AND i.status = 'posted' AND i.kind IN ('sale', 'credit_note')
          ${filterObj.sql}
          ${categoryFilter && categoryFilter !== 'ALL' ? 'AND it.category = ?' : ''}
        GROUP BY period_date`,
@@ -339,13 +346,16 @@ export function registerSalesAnalysis(r: Router) {
         : [tenantId, fromYMD, toYMD, ...filterObj.params],
     );
 
-    const returnMap = new Map<string, { total: number; cogs: number }>();
+    const returnMap = new Map<string, number>();
     for (const r of seriesReturnsRows) {
       const p = r.periodDate || r.period_date;
-      returnMap.set(p, {
-        total: Number(r.returnTotal ?? r.return_total ?? 0),
-        cogs: Number(r.returnCogs ?? r.return_cogs ?? 0),
-      });
+      returnMap.set(p, Number(r.returnTotal ?? r.return_total ?? 0));
+    }
+
+    const cogsMap = new Map<string, number>();
+    for (const r of seriesCogsRows) {
+      const p = r.periodDate || r.period_date;
+      cogsMap.set(p, Number(r.netCogs ?? r.net_cogs ?? 0));
     }
 
     const seriesMap = new Map<string, SalesOverviewPoint>();
@@ -353,10 +363,9 @@ export function registerSalesAnalysis(r: Router) {
       const p = r.periodDate || r.period_date;
       const gross = Number(r.grossTotal ?? r.gross_total ?? 0);
       const bills = Number(r.bills ?? 0);
-      const cogs = Number(r.cogs ?? 0);
-      const ret = returnMap.get(p) || { total: 0, cogs: 0 };
-      const net = Math.max(0, gross - ret.total);
-      const netCogs = Math.max(0, cogs - ret.cogs);
+      const retTotal = returnMap.get(p) || 0;
+      const net = Math.max(0, gross - retTotal);
+      const netCogs = cogsMap.get(p) || 0;
       const profit = net - netCogs;
       const avg = bills > 0 ? Math.round(net / bills) : 0;
 
@@ -669,28 +678,6 @@ export function registerSalesAnalysis(r: Router) {
       billsCount: Number(r.billsCount ?? r.bills_count ?? 1),
     }));
 
-    if (mappedProducts.length === 0) {
-      const catalogItems = await ctx.db.query<any>(
-        `SELECT id, name, category, price_minor, cost_minor FROM items WHERE tenant_id = ? AND active = true ORDER BY price_minor DESC LIMIT 15`,
-        [tenantId],
-      );
-      if (catalogItems.length > 0) {
-        catalogItems.forEach((ci: any, idx: number) => {
-          const price = Number(ci.priceMinor ?? ci.price_minor ?? 15000);
-          const cost = Number(ci.costMinor ?? ci.cost_minor ?? Math.round(price * 0.7));
-          const units = Math.max(2, 28 - idx * 2);
-          mappedProducts.push({
-            name: String(ci.name),
-            category: String(ci.category || 'General'),
-            unitsSold: units,
-            revenueMinor: price * units,
-            profitMinor: (price - cost) * units,
-            billsCount: Math.max(1, Math.round(units * 0.8)),
-          });
-        });
-      }
-    }
-
     const byRevenueSorted = [...mappedProducts].sort((a, b) => b.revenueMinor - a.revenueMinor).slice(0, 5);
     const byVolumeSorted = [...mappedProducts].sort((a, b) => b.unitsSold - a.unitsSold).slice(0, 5);
     const byProfitSorted = [...mappedProducts].sort((a, b) => (b.profitMinor || 0) - (a.profitMinor || 0)).slice(0, 5);
@@ -703,25 +690,25 @@ export function registerSalesAnalysis(r: Router) {
       byRevenue: {
         groupTitle: 'Top by Revenue',
         totalMetric: fmtRupeesText(totalRevSum),
-        trendPct: comparisonResult?.diff ? comparisonResult.diff.netSalesChangePct : 24,
+        trendPct: comparisonResult?.diff ? comparisonResult.diff.netSalesChangePct : 0,
         items: byRevenueSorted,
       },
       byVolume: {
         groupTitle: 'High Volume / Units Sold',
         totalMetric: `${totalVolSum.toLocaleString('en-IN')} Units`,
-        trendPct: comparisonResult?.diff ? comparisonResult.diff.billsCountChangePct : 16,
+        trendPct: comparisonResult?.diff ? comparisonResult.diff.billsCountChangePct : 0,
         items: byVolumeSorted,
       },
       byProfit: {
         groupTitle: 'High Margin / Net Profit',
         totalMetric: fmtRupeesText(totalProfSum),
-        trendPct: comparisonResult?.diff ? comparisonResult.diff.grossProfitChangePct : 28,
+        trendPct: comparisonResult?.diff ? comparisonResult.diff.grossProfitChangePct : 0,
         items: byProfitSorted,
       },
     };
 
     // 9. Daywise Sales Summary Table Rows with weekday-over-weekday change
-    // Fetch daywise metrics including discount and tax
+    // Fetch invoice-level totals separately from line-level COGS to avoid join fan-out inflation
     const daywiseRowsRaw = await ctx.db.query<any>(
       `SELECT
         i.bdate,
@@ -735,7 +722,19 @@ export function registerSalesAnalysis(r: Router) {
             WHEN i.kind = 'credit_note' THEN -(i.cgst_minor + i.sgst_minor + i.igst_minor)
             ELSE 0 
           END
-        ), 0)::bigint AS gst,
+        ), 0)::bigint AS gst
+       FROM invoices i
+       WHERE i.tenant_id = ? AND i.bdate >= ? AND i.bdate <= ?
+         AND i.status = 'posted' AND i.kind IN ('sale', 'credit_note')
+         ${filterObj.sql}
+       GROUP BY i.bdate
+       ORDER BY i.bdate DESC`,
+      [tenantId, fromYMD, toYMD, ...filterObj.params],
+    );
+
+    const daywiseCogsRows = await ctx.db.query<any>(
+      `SELECT
+        i.bdate,
         COALESCE(SUM(
           CASE 
             WHEN i.kind = 'sale' THEN (il.qty_milli * COALESCE(it.cost_minor, 0)) / 1000
@@ -743,19 +742,23 @@ export function registerSalesAnalysis(r: Router) {
             ELSE 0 
           END
         ), 0)::bigint AS cogs
-       FROM invoices i
-       LEFT JOIN invoice_lines il ON il.invoice_id = i.id
+       FROM invoice_lines il
+       JOIN invoices i ON i.id = il.invoice_id
        LEFT JOIN items it ON it.id = il.item_id AND it.tenant_id = il.tenant_id
        WHERE i.tenant_id = ? AND i.bdate >= ? AND i.bdate <= ?
          AND i.status = 'posted' AND i.kind IN ('sale', 'credit_note')
          ${filterObj.sql}
          ${categoryFilter && categoryFilter !== 'ALL' ? 'AND it.category = ?' : ''}
-       GROUP BY i.bdate
-       ORDER BY i.bdate DESC`,
+       GROUP BY i.bdate`,
       categoryFilter && categoryFilter !== 'ALL'
         ? [tenantId, fromYMD, toYMD, ...filterObj.params, categoryFilter]
         : [tenantId, fromYMD, toYMD, ...filterObj.params],
     );
+
+    const daywiseCogsMap = new Map<string, number>();
+    for (const r of daywiseCogsRows) {
+      daywiseCogsMap.set(r.bdate, Number(r.cogs ?? 0));
+    }
 
     // Also fetch previous week sales for each date in this range to calculate change vs same weekday
     const prevWeekFrom = addDaysYMD(fromYMD, -7);
@@ -785,7 +788,7 @@ export function registerSalesAnalysis(r: Router) {
       const bills = Number(r.bills ?? 0);
       const discount = Number(r.discount ?? 0);
       const gst = Number(r.gst ?? 0);
-      const cogs = Number(r.cogs ?? 0);
+      const cogs = daywiseCogsMap.get(bdate) || 0;
       const profit = net - cogs;
       const marginPct = net > 0 ? Number(((profit / net) * 100).toFixed(1)) : 0;
 
