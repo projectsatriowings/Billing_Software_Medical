@@ -576,6 +576,34 @@ const MicroSparkBars: React.FC<{
   );
 };
 
+/** Aggregate dense series into even buckets without dropping any days' totals */
+function bucketOverviewSeries(series: SalesOverviewPoint[], maxBuckets = 12): SalesOverviewPoint[] {
+  if (!series || series.length === 0) return [];
+  if (series.length <= 14) return series;
+  const bucketCount = Math.min(maxBuckets, series.length);
+  const result: SalesOverviewPoint[] = [];
+  for (let i = 0; i < bucketCount; i++) {
+    const start = Math.floor((i * series.length) / bucketCount);
+    const end = Math.floor(((i + 1) * series.length) / bucketCount);
+    const slice = series.slice(start, Math.max(start + 1, end));
+    const salesMinor = slice.reduce((acc, p) => acc + (Number(p.salesMinor) || 0), 0);
+    const billsCount = slice.reduce((acc, p) => acc + (Number(p.billsCount) || 0), 0);
+    const grossProfitMinor = slice.reduce((acc, p) => acc + (Number(p.grossProfitMinor) || 0), 0);
+    const first = slice[0];
+    const last = slice[slice.length - 1];
+    result.push({
+      date: last.date,
+      label: slice.length > 1 ? `${formatDMMM(first.date)}–${formatDMMM(last.date)}` : (first.label || formatDMMM(first.date)),
+      weekday: first.weekday,
+      salesMinor,
+      billsCount,
+      grossProfitMinor,
+      avgBillMinor: billsCount > 0 ? Math.round(salesMinor / billsCount) : 0,
+    });
+  }
+  return result;
+}
+
 /** Inspirational Beaded / Dot-Matrix Stacked Bar Chart */
 const BeadedDotMatrixBarChart: React.FC<{
   series: SalesOverviewPoint[];
@@ -586,17 +614,7 @@ const BeadedDotMatrixBarChart: React.FC<{
 }> = ({ series, metricKey, totalValueFormatted, trendText, isTrendPositive = true }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const displayPoints = useMemo(() => {
-    if (!series || series.length === 0) return [];
-    if (series.length <= 14) return series;
-    const step = (series.length - 1) / 11;
-    const sampled: SalesOverviewPoint[] = [];
-    for (let i = 0; i < 12; i++) {
-      const idx = Math.min(series.length - 1, Math.round(i * step));
-      sampled.push(series[idx]);
-    }
-    return sampled;
-  }, [series]);
+  const displayPoints = useMemo(() => bucketOverviewSeries(series, 12), [series]);
 
   const rawValues = displayPoints.map((p) => Number(p[metricKey] || 0));
   const rawMax = Math.max(...rawValues, 100);
@@ -644,14 +662,14 @@ const BeadedDotMatrixBarChart: React.FC<{
         <span className="inspire-big-metric mono">
           {metricKey === 'billsCount' ? (
             <AnimatedCounter
-              value={displayPoints.reduce((acc, p) => acc + (p.billsCount || 0), 0)}
-              triggerKey={displayPoints}
+              value={series.reduce((acc, p) => acc + (p.billsCount || 0), 0)}
+              triggerKey={series}
             />
           ) : (
             <AnimatedCounter
-              value={displayPoints.reduce((acc, p) => acc + (Number(p[metricKey]) || 0), 0)}
+              value={series.reduce((acc, p) => acc + (Number(p[metricKey]) || 0), 0)}
               formatter={(v) => formatRupees(v)}
-              triggerKey={displayPoints}
+              triggerKey={series}
             />
           )}
         </span>
@@ -768,7 +786,9 @@ const BeadedDotMatrixBarChart: React.FC<{
               transform: 'translate(-50%, -100%)',
             }}
           >
-            <div className="tooltip-date-header">{formatDMMMYYYY(hoveredPt.date)}</div>
+            <div className="tooltip-date-header">
+              {hoveredPt.label && hoveredPt.label.includes('–') ? hoveredPt.label : formatDMMMYYYY(hoveredPt.date)}
+            </div>
             <div className="tooltip-val-row">
               <span className="tooltip-dot" style={{ background: '#3B1E36' }} />
               <span className="tooltip-metric-label">Sales:</span>
@@ -791,17 +811,7 @@ const DualSplineAreaChart: React.FC<{
 }> = ({ series, totalValueFormatted, trendText, isTrendPositive = true }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const displayPoints = useMemo(() => {
-    if (!series || series.length === 0) return [];
-    if (series.length <= 14) return series;
-    const step = (series.length - 1) / 11;
-    const sampled: SalesOverviewPoint[] = [];
-    for (let i = 0; i < 12; i++) {
-      const idx = Math.min(series.length - 1, Math.round(i * step));
-      sampled.push(series[idx]);
-    }
-    return sampled;
-  }, [series]);
+  const displayPoints = useMemo(() => bucketOverviewSeries(series, 12), [series]);
 
   const maxVal = Math.max(
     ...displayPoints.map((p) => Math.max(p.salesMinor, p.grossProfitMinor)),
@@ -1038,7 +1048,9 @@ const DualSplineAreaChart: React.FC<{
               transform: 'translate(-50%, -100%)',
             }}
           >
-            <div className="tooltip-date-header">{formatDMMMYYYY(hoveredPt.date)}</div>
+            <div className="tooltip-date-header">
+              {hoveredPt.label && hoveredPt.label.includes('–') ? hoveredPt.label : formatDMMMYYYY(hoveredPt.date)}
+            </div>
             <div className="tooltip-legend-row">
               <span className="tooltip-dot" style={{ background: '#3B1E36' }} />
               <span className="tooltip-metric-label">Net Sales</span>
@@ -2336,7 +2348,6 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                 <span className="kpi-real-value mono">
                   <AnimatedCounter
                     value={data.summary.billsCount}
-                    suffix="+"
                     triggerKey={data.summary.billsCount}
                   />
                 </span>
@@ -2389,7 +2400,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                   />
                 </span>
                 <MicroSparkBars
-                  values={data.series.map((s) => s.avgBillMinor || 10)}
+                  values={data.series.map((s) => s.avgBillMinor || 0)}
                   color="#6D4366"
                 />
               </div>

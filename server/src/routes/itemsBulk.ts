@@ -388,7 +388,7 @@ export function registerItemsBulk(r: Router) {
       );
       branchId = fallbackBr?.id || null;
     }
-    if (!branchId) throw bad('Branch is required for bulk product import', 'BRANCH_REQUIRED');
+    branchId = branchId || null;
 
     let supplier: { id: string; name: string; type: string; active: boolean; gstin: string | null } | null = null;
     if (supplierId) {

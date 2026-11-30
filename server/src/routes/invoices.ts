@@ -312,9 +312,7 @@ export function registerInvoices(r: Router) {
       );
       invoiceBranchId = fallbackBr?.id || null;
     }
-    if (!invoiceBranchId) {
-      throw bad('Branch is required for bill creation. Please link your shift or account to a branch.', 'BRANCH_REQUIRED');
-    }
+    invoiceBranchId = invoiceBranchId || null;
     // Normalise the branch reference: shifts/users may store either the branch id or its code.
     // Resolve to the canonical id and keep the code so stock lookups match the Products page.
     const invoiceBranchRow = await ctx.db.one<{ id: string; code: string }>(
