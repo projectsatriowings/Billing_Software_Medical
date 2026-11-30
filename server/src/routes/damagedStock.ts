@@ -954,23 +954,25 @@ export function registerDamagedStock(r: Router): void {
           if (!sr) throw notFound('Supplier return');
           line = {
             id: null,
-            return_id: sr.id,
-            return_number: sr.return_number,
-            supplier_id: sr.supplier_id,
-            branch_id: sr.branch_id,
-            supplier_name: sr.supplier_name,
-            pending_qty_milli: 0,
-            qty_milli: 0,
-            replaced_qty_milli: 0,
+            returnId: sr.id,
+            returnNumber: sr.returnNumber || sr.return_number,
+            supplierId: sr.supplierId || sr.supplier_id,
+            branchId: sr.branchId || sr.branch_id,
+            supplierName: sr.supplierName || sr.supplier_name,
+            pendingQtyMilli: 0,
+            qtyMilli: 0,
+            replacedQtyMilli: 0,
             unit: 'pcs',
           };
           pendingQtyMilli = 0;
         }
 
         const branchId = line.branchId || line.branch_id || (await resolveBranchScope(ctx)).branchId || 'MAIN';
+        const lineSupplierId = line.supplierId || line.supplier_id;
         const replacementItemId = (item.replacementItemId || item.replacement_item_id || item.itemId || item.item_id)
           ? V.str(item.replacementItemId || item.replacement_item_id || item.itemId || item.item_id, 'Replacement Item ID')
           : (line.itemId || line.item_id);
+        const originalItemId = line.itemId || line.item_id || replacementItemId;
 
         const repItem = await q.one<any>(
           'SELECT id, name, sku, barcode, cost_minor, unit FROM items WHERE id = ? AND tenant_id = ?',
@@ -1068,7 +1070,7 @@ export function registerDamagedStock(r: Router): void {
                WHERE srl.id = ? AND srl.tenant_id = ? FOR UPDATE`,
               [adjustedReturnLineId, tenantId],
             );
-            if (secondLine && secondLine.supplier_id === line.supplier_id) {
+            if (secondLine && (secondLine.supplierId || secondLine.supplier_id) === lineSupplierId) {
               adjustedReturnId = secondLine.return_id;
               adjustedReturnNumber = secondLine.return_number;
               const secondPendingMilli = Number(secondLine.pendingQtyMilli ?? secondLine.pending_qty_milli ?? 0);
@@ -1122,7 +1124,7 @@ export function registerDamagedStock(r: Router): void {
               note, created_by, created_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, 0, ?, ?, ?, ?, 0, ?, 0, ?, 0, ?, ?, ?, now())`,
             [
-              createdPurchaseId, tenantId, branchId, line.supplier_id, purNumber,
+              createdPurchaseId, tenantId, branchId, lineSupplierId, purNumber,
               supplierInvoiceNo, supplierInvoiceNo, supplierInvoiceDate, receivedDate, receivedDate,
               taxableMinor, taxableMinor, taxMinor,
               cgstMinor, sgstMinor, taxMinor,
@@ -1185,7 +1187,7 @@ export function registerDamagedStock(r: Router): void {
           )`,
           [
             replacementId, tenantId, branchId, replacementNumber, returnId, returnLineId || null,
-            line.supplier_id, challanNo || null, receivedDate, line.itemId || line.item_id || replacementItemId, replacementItemId,
+            lineSupplierId, challanNo || null, receivedDate, originalItemId, replacementItemId,
             deliveredQtyMilli, item.unit || line.unit || repItem.unit || 'pcs', originalCondition, batchNo || null, rollNo || null,
             size || null, colour || null, design || null, fabricType || null,
             notes || null, ctx.user!.id, now,
@@ -1254,7 +1256,7 @@ export function registerDamagedStock(r: Router): void {
               dmgId, tenantId, branchId, dmgNum, replacementItemId, repItem.name,
               repItem.category || null, repItem.sku || null, repItem.barcode || null, totalDamagedQtyMilli,
               item.unit || repItem.unit || 'pcs', rollNo || null, batchNo || null,
-              size || null, colour || null, design || null, fabricType || null, line.supplier_id,
+              size || null, colour || null, design || null, fabricType || null, lineSupplierId,
               receivedDate, `Damaged on arrival from supplier delivery (Challan: ${challanNo || 'N/A'})`,
               `Condition: ${originalCondition !== 'GOOD' ? originalCondition : extraCondition}`,
               ctx.user!.id, now, now,
@@ -1321,13 +1323,16 @@ export function registerDamagedStock(r: Router): void {
       );
       if (!rep) throw notFound('Supplier replacement');
 
-      const unverifiedMilli = Number(rep.extra_unverified_qty_milli ?? 0);
-      if (unverifiedMilli <= 0 && rep.extra_classification !== 'UNVERIFIED') {
+      const unverifiedMilli = Number(rep.extraUnverifiedQtyMilli ?? rep.extra_unverified_qty_milli ?? 0);
+      if (unverifiedMilli <= 0 && (rep.extraClassification || rep.extra_classification) !== 'UNVERIFIED') {
         throw bad('This replacement record does not contain any unverified quantity.');
       }
 
-      const branchId = rep.branch_id || 'MAIN';
-      const itemId = rep.replacement_item_id;
+      const branchId = rep.branchId || rep.branch_id || 'MAIN';
+      const itemId = rep.replacementItemId || rep.replacement_item_id;
+      const repSupplierId = rep.supplierId || rep.supplier_id;
+      const repReceivedDate = rep.receivedDate || rep.received_date || new Date().toISOString().slice(0, 10);
+      const repChallanNo = rep.challanNo || rep.challan_no;
       const now = new Date().toISOString();
 
       const repItem = await q.one<any>(
@@ -1336,7 +1341,7 @@ export function registerDamagedStock(r: Router): void {
       );
       if (!repItem) throw notFound('Item');
 
-      let createdPurchaseId = rep.purchase_id;
+      let createdPurchaseId = rep.purchaseId || rep.purchase_id;
 
       if (targetClassification === 'FREE_REPLACEMENT') {
         // Add to saleable stock as free goods
@@ -1352,7 +1357,7 @@ export function registerDamagedStock(r: Router): void {
             newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
             id, Number(repItem.costMinor ?? repItem.cost_minor ?? 0),
             `Confirmed unverified stock resolved as Free Replacement: ${reason}`,
-            ctx.user!.id, rep.received_date, now,
+            ctx.user!.id, repReceivedDate, now,
           ],
         );
 
@@ -1370,7 +1375,7 @@ export function registerDamagedStock(r: Router): void {
         );
         if (!secLine) throw notFound('Target claim line for adjustment');
 
-        const secPending = Number(secLine.pending_qty_milli ?? 0);
+        const secPending = Number(secLine.pendingQtyMilli ?? secLine.pending_qty_milli ?? 0);
         if (unverifiedMilli > secPending) {
           throw bad(`Unverified quantity (${unverifiedMilli / 1000}) exceeds claim pending quantity (${secPending / 1000}).`);
         }
@@ -1393,17 +1398,17 @@ export function registerDamagedStock(r: Router): void {
           [
             newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
             id, adjustedReturnLineId, Number(repItem.costMinor ?? repItem.cost_minor ?? 0),
-            `Confirmed unverified stock resolved as Claim Adjustment for Return ${secLine.return_number}`,
-            ctx.user!.id, rep.received_date, now,
+            `Confirmed unverified stock resolved as Claim Adjustment for Return ${secLine.return_number || secLine.returnNumber}`,
+            ctx.user!.id, repReceivedDate, now,
           ],
         );
 
         await syncItemStockStatus(q, tenantId, [itemId], branchId);
       } else if (targetClassification === 'PAID_PURCHASE') {
-        const costMinor = Number(b.extraCostMinor ?? repItem.cost_minor ?? 0);
+        const costMinor = Number(b.extraCostMinor ?? repItem.costMinor ?? repItem.cost_minor ?? 0);
         const taxRateBp = Number(b.extraTaxRateBp ?? 500);
-        const invNo = V.optStr(b.supplierInvoiceNo || rep.challan_no, 'Invoice Number', 100);
-        const invDate = V.optStr(b.supplierInvoiceDate || rep.received_date, 'Invoice Date', 20);
+        const invNo = V.optStr(b.supplierInvoiceNo || repChallanNo, 'Invoice Number', 100);
+        const invDate = V.optStr(b.supplierInvoiceDate || repReceivedDate, 'Invoice Date', 20);
 
         const purNumber = await getNextSeriesNumber(q, tenantId, branchId, 'PUR', 'PUR', 1000);
         createdPurchaseId = newId('pur');
@@ -1430,12 +1435,12 @@ export function registerDamagedStock(r: Router): void {
             ?, ?, now()
           )`,
           [
-            createdPurchaseId, tenantId, branchId, rep.supplier_id, purNumber,
-            invNo, invNo, invDate, rep.received_date, rep.received_date,
+            createdPurchaseId, tenantId, branchId, repSupplierId, purNumber,
+            invNo, invNo, invDate, repReceivedDate, repReceivedDate,
             taxableMinor, taxableMinor, taxMinor,
             Math.round(taxMinor / 2), taxMinor - Math.round(taxMinor / 2), taxMinor,
             totalMinor, totalMinor,
-            `Resolved unverified stock into paid purchase (Challan: ${rep.challan_no || 'N/A'})`,
+            `Resolved unverified stock into paid purchase (Challan: ${repChallanNo || 'N/A'})`,
             ctx.user!.id,
           ],
         );
@@ -1452,7 +1457,7 @@ export function registerDamagedStock(r: Router): void {
             newId('sm'), tenantId, branchId, itemId, unverifiedMilli,
             createdPurchaseId, costMinor,
             `Resolved unverified stock into paid purchase (Invoice: ${invNo || 'N/A'})`,
-            ctx.user!.id, rep.received_date, now,
+            ctx.user!.id, repReceivedDate, now,
           ],
         );
 
@@ -1475,7 +1480,7 @@ export function registerDamagedStock(r: Router): void {
           [
             dmgId, tenantId, branchId, dmgNum, itemId, repItem.name,
             repItem.category || null, repItem.sku || null, repItem.barcode || null, unverifiedMilli,
-            rep.unit || 'pcs', rep.supplier_id, rep.received_date,
+            rep.unit || 'pcs', repSupplierId, repReceivedDate,
             `Unverified goods rejected/damaged: ${reason}`,
             notes || null, ctx.user!.id, now, now,
           ],
