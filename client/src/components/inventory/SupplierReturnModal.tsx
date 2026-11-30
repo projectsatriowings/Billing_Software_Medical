@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { Party, DamagedStockItem } from '../../api.ts';
 import { createSupplierReturn } from '../../api.ts';
+import { RotateCcwIcon, XIcon, CheckCircleIcon } from './InventoryIcons.tsx';
 
 interface SupplierReturnModalProps {
   isOpen: boolean;
@@ -191,9 +192,12 @@ export const SupplierReturnModal: React.FC<SupplierReturnModalProps> = ({
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#111827' }}>
-              Create Supplier Return
-            </h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <RotateCcwIcon size={22} color="#2563eb" />
+              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#111827' }}>
+                Create Supplier Return
+              </h3>
+            </div>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#6b7280' }}>
               Send damaged/defective textile goods back to the vendor for replacement or credit
             </p>
@@ -201,9 +205,20 @@ export const SupplierReturnModal: React.FC<SupplierReturnModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#9ca3af' }}
+            style={{
+              background: '#f3f4f6',
+              border: 'none',
+              borderRadius: '6px',
+              width: '32px',
+              height: '32px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              color: '#6b7280',
+            }}
           >
-            ×
+            <XIcon size={18} color="#6b7280" />
           </button>
         </div>
 
@@ -415,9 +430,12 @@ export const SupplierReturnModal: React.FC<SupplierReturnModalProps> = ({
                 fontWeight: 600,
                 color: '#374151',
                 cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
               }}
             >
-              Cancel
+              <XIcon size={14} color="#6b7280" /> Cancel
             </button>
             <button
               type="submit"
@@ -431,8 +449,12 @@ export const SupplierReturnModal: React.FC<SupplierReturnModalProps> = ({
                 fontWeight: 600,
                 color: '#fff',
                 cursor: submitting ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
               }}
             >
+              <CheckCircleIcon size={16} color="#ffffff" />
               {submitting ? 'Creating...' : 'Create Supplier Return'}
             </button>
           </div>

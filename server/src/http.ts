@@ -291,20 +291,25 @@ export function createHandler(opts: ServerOptions): http.RequestListener {
         code = err.status;
         body = { error: { code: err.code, message: err.message, details: err.details, requestId } };
       } else if (err?.code === '23505') {
+        console.error(JSON.stringify({ level: 'warn', rid: requestId, path: url.pathname, msg: 'Postgres 23505 unique constraint violation', constraint: err.constraint, detail: err.detail, table: err.table }));
         code = 409;
         let duplicateMsg = 'This record already exists';
         if (err.constraint === 'invoices_number_uq') {
           duplicateMsg = 'An invoice with this number already exists. Please retry.';
         } else if (err.constraint === 'users_email_uq') {
           duplicateMsg = 'A user with this email address already exists.';
-        } else if (err.constraint === 'items_barcode_uq') {
+        } else if (err.constraint === 'items_barcode_uq' || err.constraint === 'product_barcodes_uq' || err.constraint === 'product_barcodes_internal_branch_uq') {
           duplicateMsg = 'A product with this barcode already exists in your catalog.';
+        } else if (err.constraint === 'items_branch_sku_uq') {
+          duplicateMsg = 'A product with this SKU already exists in this branch.';
+        } else if (err.constraint === 'variants_unique_combination_idx') {
+          duplicateMsg = 'A variant with this size and colour already exists for this product.';
         } else if (err.constraint === 'categories_name_uq') {
           duplicateMsg = 'A category with this name already exists.';
         } else if (err.constraint === 'branches_tenant_id_code_key') {
           duplicateMsg = 'A branch with this code already exists.';
         }
-        body = { error: { code: 'DUPLICATE', message: duplicateMsg, constraint: err.constraint, requestId } };
+        body = { error: { code: 'DUPLICATE', message: duplicateMsg, constraint: err.constraint, detail: err.detail, requestId } };
       } else if (err?.code === '23503') {
         code = 409;
         body = { error: { code: 'IN_USE', message: 'This record is linked to other records', requestId } };

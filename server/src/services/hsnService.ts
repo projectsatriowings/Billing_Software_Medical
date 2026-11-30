@@ -308,7 +308,21 @@ const COMMON_ALIASES: Record<string, string[]> = {
   fabric: ['5208', '5407', '5515', '5007'],
   cloth: ['5208', '5407', '5515'],
   shoe: ['640399', '640411', '6403', '6404'],
+  shoes: ['640399', '640411', '6403', '6404', '6402'],
+  slipper: ['640220', '6402', '6404', '6405'],
+  slippers: ['640220', '6402', '6404', '6405'],
+  sandals: ['6402', '6404', '6403', '6405'],
+  sandal: ['6402', '6404', '6403', '6405'],
+  footwear: ['6402', '6404', '6403', '6405'],
   chappal: ['640220', '6402'],
+  hair: ['3305', '33059040'],
+  'hair color': ['3305', '33059040'],
+  'hair dye': ['33059040', '3305'],
+  dye: ['3204', '33059040'],
+  container: ['3924', '3923', '3926'],
+  containers: ['3924', '3923', '3926'],
+  storage: ['3924', '3923'],
+  plastic: ['3924', '3923', '3926'],
 
   // Services
   software: ['998313', '998314', '9983'],
@@ -333,8 +347,23 @@ function loadHsnData() {
   if (initialized && hsnCache.length > 0) return;
 
   try {
-    const dataPath = path.resolve('server/src/data/hsn_data.json');
-    if (fs.existsSync(dataPath)) {
+    const candidatePaths = [
+      path.resolve('server/src/data/hsn_data.json'),
+      path.resolve('src/data/hsn_data.json'),
+      path.resolve('data/hsn_data.json'),
+      path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'hsn_data.json'),
+      path.join(process.cwd(), 'server', 'src', 'data', 'hsn_data.json'),
+    ];
+
+    let dataPath = '';
+    for (const p of candidatePaths) {
+      if (fs.existsSync(p)) {
+        dataPath = p;
+        break;
+      }
+    }
+
+    if (dataPath && fs.existsSync(dataPath)) {
       const raw = fs.readFileSync(dataPath, 'utf-8');
       hsnCache = JSON.parse(raw);
       hsnMap.clear();
@@ -346,9 +375,9 @@ function loadHsnData() {
         hsnMap.set(item.code, item);
       }
       initialized = true;
-      console.log(`[HsnService] Loaded ${hsnCache.length} HSN/SAC records into memory.`);
+      console.log(`[HsnService] Loaded ${hsnCache.length} HSN/SAC records into memory from ${dataPath}.`);
     } else {
-      console.warn(`[HsnService] hsn_data.json not found at ${dataPath}. HSN search running in fallback mode.`);
+      console.warn(`[HsnService] hsn_data.json not found in any candidate path. HSN search running in fallback mode.`);
     }
   } catch (err) {
     console.error('[HsnService] Failed to load hsn_data.json:', err);

@@ -2843,10 +2843,6 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
 
             {/* Meta Bar: Count & View Switcher Toggle */}
             <div className="daywise-meta-bar">
-              <div className="daywise-meta-count">
-                Showing <b>{sortedDaywiseRows.length}</b> days
-              </div>
-
               <div className="daywise-view-toggle">
                 <button
                   type="button"
@@ -3085,10 +3081,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
 
             {/* Table Footer */}
             <div className="daywise-table-footer">
-              <div className="footer-left">
-                Showing {sortedDaywiseRows.length} of {data.filters.rangeDays} days
-              </div>
-              <div className="footer-right">
+              <div className="footer-right" style={{ marginLeft: 'auto' }}>
                 Net sales = bill totals − returns · excluding cancelled bills
               </div>
             </div>

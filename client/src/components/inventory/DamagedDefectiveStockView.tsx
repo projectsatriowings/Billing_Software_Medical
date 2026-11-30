@@ -3,6 +3,18 @@ import type { Item, Party, Role, DamagedStockItem, DamagedStockStats } from '../
 import { fetchDamagedStock, fetchDamagedStockStats, scrapDamagedStock } from '../../api.ts';
 import { DamagedStockModal } from './DamagedStockModal.tsx';
 import { SupplierReturnModal } from './SupplierReturnModal.tsx';
+import {
+  AlertOctagonIcon,
+  AlertTriangleIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  ClockIcon,
+  TruckIcon,
+  CheckCircleIcon,
+  Trash2Icon,
+  SearchIcon,
+  EyeIcon,
+} from './InventoryIcons.tsx';
 import { Pagination } from '../common/Pagination.tsx';
 
 interface DamagedDefectiveStockViewProps {
@@ -120,9 +132,12 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
-            Damaged & Defective Stock
-          </h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <AlertOctagonIcon size={24} color="#dc2626" />
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+              Damaged & Defective Stock
+            </h2>
+          </div>
           <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.875rem' }}>
             Textile damage tracking, defect isolation, scrap write-offs, and supplier return initiation
           </p>
@@ -145,7 +160,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
               boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
             }}
           >
-            <span>+</span> Record Damaged / Defective Stock
+            <PlusIcon size={16} color="#ffffff" /> Record Damaged / Defective Stock
           </button>
         </div>
       </div>
@@ -160,7 +175,10 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
         }}
       >
         <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #fee2e2', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '0.8rem', color: '#991b1b', fontWeight: 600 }}>Damaged Stock</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <AlertTriangleIcon size={16} color="#ef4444" />
+            <span style={{ fontSize: '0.8rem', color: '#991b1b', fontWeight: 600 }}>Damaged Stock</span>
+          </div>
           <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#ef4444', margin: '0.25rem 0' }}>
             {(((stats?.damagedQtyMilli ?? stats?.damaged_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
           </div>
@@ -168,7 +186,10 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
         </div>
 
         <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #fef3c7', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '0.8rem', color: '#92400e', fontWeight: 600 }}>Defective Stock</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <AlertOctagonIcon size={16} color="#f59e0b" />
+            <span style={{ fontSize: '0.8rem', color: '#92400e', fontWeight: 600 }}>Defective Stock</span>
+          </div>
           <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f59e0b', margin: '0.25rem 0' }}>
             {(((stats?.defectiveQtyMilli ?? stats?.defective_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
           </div>
@@ -176,7 +197,10 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
         </div>
 
         <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #e0e7ff', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '0.8rem', color: '#3730a3', fontWeight: 600 }}>Return Pending</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <ClockIcon size={16} color="#4f46e5" />
+            <span style={{ fontSize: '0.8rem', color: '#3730a3', fontWeight: 600 }}>Return Pending</span>
+          </div>
           <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#4f46e5', margin: '0.25rem 0' }}>
             {(((stats?.returnPendingQtyMilli ?? stats?.return_pending_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
           </div>
@@ -184,7 +208,10 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
         </div>
 
         <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #ffedd5', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '0.8rem', color: '#9a3412', fontWeight: 600 }}>Sent to Supplier</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <TruckIcon size={16} color="#ea580c" />
+            <span style={{ fontSize: '0.8rem', color: '#9a3412', fontWeight: 600 }}>Sent to Supplier</span>
+          </div>
           <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#ea580c', margin: '0.25rem 0' }}>
             {(((stats?.sentToSupplierQtyMilli ?? stats?.sent_to_supplier_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
           </div>
@@ -192,7 +219,10 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
         </div>
 
         <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #d1fae5', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '0.8rem', color: '#065f46', fontWeight: 600 }}>Resolved / Replaced</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <CheckCircleIcon size={16} color="#10b981" />
+            <span style={{ fontSize: '0.8rem', color: '#065f46', fontWeight: 600 }}>Resolved / Replaced</span>
+          </div>
           <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#10b981', margin: '0.25rem 0' }}>
             {(((stats?.resolvedQtyMilli ?? stats?.resolved_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
           </div>
@@ -200,7 +230,10 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
         </div>
 
         <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '0.8rem', color: '#4b5563', fontWeight: 600 }}>Written Off / Scrap</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Trash2Icon size={16} color="#6b7280" />
+            <span style={{ fontSize: '0.8rem', color: '#4b5563', fontWeight: 600 }}>Written Off / Scrap</span>
+          </div>
           <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#6b7280', margin: '0.25rem 0' }}>
             {(((stats?.scrappedQtyMilli ?? stats?.scrapped_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
           </div>
@@ -222,7 +255,10 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ flex: 1, minWidth: '240px' }}>
+        <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
+          <div style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
+            <SearchIcon size={16} color="#94a3b8" />
+          </div>
           <input
             type="text"
             placeholder="Search by Ref #, Product, SKU, Roll No, Batch..."
@@ -230,7 +266,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
             onChange={(e) => setSearch(e.target.value)}
             style={{
               width: '100%',
-              padding: '0.5rem 0.75rem',
+              padding: '0.5rem 0.75rem 0.5rem 2.2rem',
               border: '1px solid #cbd5e1',
               borderRadius: '6px',
               fontSize: '0.875rem',
@@ -385,7 +421,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
                       {getStatusBadge(item.status)}
                     </td>
                     <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top', textAlign: 'right' }}>
-                      <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                      <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', alignItems: 'center' }}>
                         {(item.status === 'DAMAGED' || item.status === 'DEFECTIVE') && (
                           <>
                             <button
@@ -400,9 +436,12 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
                                 fontSize: '0.75rem',
                                 fontWeight: 600,
                                 cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '5px',
                               }}
                             >
-                              Return to Supplier
+                              <RotateCcwIcon size={13} color="#2563eb" /> Return to Supplier
                             </button>
                             <button
                               onClick={() => handleScrap(item)}
@@ -416,9 +455,12 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
                                 fontSize: '0.75rem',
                                 fontWeight: 600,
                                 cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '5px',
                               }}
                             >
-                              Scrap
+                              <Trash2Icon size={13} color="#dc2626" /> Scrap
                             </button>
                           </>
                         )}
@@ -434,9 +476,12 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
                               fontSize: '0.75rem',
                               fontWeight: 500,
                               cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '5px',
                             }}
                           >
-                            View Return
+                            <EyeIcon size={13} color="#475569" /> View Return
                           </button>
                         )}
                       </div>

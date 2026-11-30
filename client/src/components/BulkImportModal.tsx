@@ -117,6 +117,27 @@ function categoryOptionLabel(c: { name: string; parentName?: string | null }): s
   return c.parentName ? `${c.parentName} → ${c.name}` : c.name;
 }
 
+/** Automatically derives standard textile/retail HSN code from product title and category when not in Excel */
+function autoDeriveHsnFromName(name: string, category?: string): string {
+  const q = `${name} ${category || ''}`.toLowerCase();
+  if (q.includes('shirt') && !q.includes('t-shirt') && !q.includes('tshirt')) return '6205';
+  if (q.includes('t-shirt') || q.includes('tshirt') || q.includes('vest') || q.includes('baniyan') || q.includes('tee')) return '6109';
+  if (q.includes('kurti') || q.includes('kurta') || q.includes('frock') || q.includes('dress') || q.includes('gown')) return '6204';
+  if (q.includes('pant') || q.includes('jeans') || q.includes('trouser') || q.includes('shorts') || q.includes('denim')) return '6203';
+  if (q.includes('saree') || q.includes('sari')) return '5208';
+  if (q.includes('chudidhar') || q.includes('churidar') || q.includes('salwar') || q.includes('legging')) return '6204';
+  if (q.includes('nighty') || q.includes('nightdress') || q.includes('pajama')) return '6208';
+  if (q.includes('innerwear') || q.includes('brief') || q.includes('underwear')) return '6107';
+  if (q.includes('bra') || q.includes('brassiere')) return '6212';
+  if (q.includes('towel') || q.includes('bedsheet') || q.includes('curtain') || q.includes('blanket')) return '6302';
+  if (q.includes('dhoti') || q.includes('veshti') || q.includes('lungi')) return '5208';
+  if (q.includes('slipper') || q.includes('chappal') || q.includes('sandals') || q.includes('shoe') || q.includes('footwear')) return '6402';
+  if (q.includes('hair') || q.includes('dye') || q.includes('shampoo')) return '3305';
+  if (q.includes('container') || q.includes('plastic') || q.includes('storage')) return '3924';
+  if (q.includes('biscuit') || q.includes('cookie') || q.includes('rusk')) return '1905';
+  return '';
+}
+
 const PackageBoxIcon = ({ size = 16, color = 'currentColor' }: { size?: number; color?: string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
     <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
@@ -583,6 +604,97 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
   const [isSupplierDropdownOpen, setIsSupplierDropdownOpen] = useState(false);
   const [supplierDropDirection, setSupplierDropDirection] = useState<'down' | 'up'>('down');
   const supplierDropdownRef = useRef<HTMLDivElement>(null);
+
+  // ── Matched Supplier Replacements State for Invoice Matching ──────────────────
+  const [matchedReplacements, setMatchedReplacements] = useState<any[]>([]);
+  const [loadingReplacements, setLoadingReplacements] = useState(false);
+
+  useEffect(() => {
+    const inv = supplierInvoiceNumber.trim();
+    if (!inv) {
+      setMatchedReplacements([]);
+      return;
+    }
+    let active = true;
+    setLoadingReplacements(true);
+    api<{ invoiceNo: string; replacements: any[]; totalAlreadyReceivedMilli: number }>(
+      `/api/inventory/supplier-replacements/by-invoice?invoiceNo=${encodeURIComponent(inv)}`
+    )
+      .then((res) => {
+        if (active && res && Array.isArray(res.replacements)) {
+          setMatchedReplacements(res.replacements);
+        }
+      })
+      .catch((err) => {
+        console.warn('Failed to load supplier replacement receipts by invoice:', err);
+        if (active) setMatchedReplacements([]);
+      })
+      .finally(() => {
+        if (active) setLoadingReplacements(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [supplierInvoiceNumber]);
+
+  const getRowReplacementReconciliation = useCallback(
+    (row: GridRow) => {
+      if (!matchedReplacements || matchedReplacements.length === 0) return null;
+
+      const rowNormName = (row.name || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      const rowSize = (row.size || 'Free Size').trim().toLowerCase();
+      const parentId = row.matchedItem?.id;
+
+      const rep = matchedReplacements.find((r) => {
+        const repName = (r.item_name || r.itemName || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+        const idMatches = Boolean(parentId && r.replacement_item_id && r.replacement_item_id === parentId);
+        const nameMatches = Boolean(rowNormName && repName && (rowNormName === repName || rowNormName.includes(repName) || repName.includes(rowNormName)));
+        if (!idMatches && !nameMatches) return false;
+
+        if (r.size && r.size.trim()) {
+          const repSize = r.size.trim().toLowerCase();
+          if (repSize !== rowSize && repSize !== 'free size' && rowSize !== 'free size') {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      if (!rep) return null;
+
+      const deliveredQty = Number(rep.delivered_qty_milli || 0) / 1000;
+      const claimedQty = Number(rep.claimed_qty_milli || 0) / 1000;
+      const extraQty = Number(rep.extra_qty_milli || 0) / 1000;
+      const alreadyReceivedQty = Number(rep.total_saleable_qty_milli || 0) / 1000;
+      const remainingReconcilable = Number(rep.remaining_reconcilable_qty_milli ?? (Number(rep.total_saleable_qty_milli || 0) - Number(rep.reconciled_qty_milli || 0))) / 1000;
+      const excelQty = parseImportNumeric(row.openingStock) || 0;
+
+      const reconciledQty = Math.min(excelQty, Math.max(0, remainingReconcilable));
+      const remainingImportQty = Math.max(0, excelQty - reconciledQty);
+      const isFullyReconciled = excelQty > 0 && remainingImportQty === 0;
+      const isPartiallyReconciled = excelQty > 0 && reconciledQty > 0 && remainingImportQty > 0;
+      const isDiscrepant = excelQty < alreadyReceivedQty;
+
+      return {
+        rep,
+        deliveredQty,
+        claimedQty,
+        extraQty,
+        alreadyReceivedQty,
+        remainingReconcilable,
+        excelQty,
+        reconciledQty,
+        remainingImportQty,
+        isFullyReconciled,
+        isPartiallyReconciled,
+        isDiscrepant,
+        replacementNumber: rep.replacement_number || 'REP',
+        extraClassification: rep.extra_classification,
+      };
+    },
+    [matchedReplacements],
+  );
 
   useEffect(() => {
     if (isSupplierDropdownOpen && supplierDropdownRef.current) {
@@ -1606,7 +1718,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
         mrp: rawMrp || '',
         offerPercentage: rawOffer || '0%',
         supplierName: rawSupplier || '',
-        hsn: hsn || (matchedItem?.hsn || ''),
+        hsn: hsn || (matchedItem?.hsn || '') || autoDeriveHsnFromName(name, category),
         gstRate: gst || (matchedItem ? `${matchedItem.taxRateBp / 100}%` : '0%'),
         taxInclusive,
         openingStock: stock || '0',
@@ -2418,6 +2530,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
       const payloadRows: BulkImportRow[] = eligibleRows.map((r) => {
         const parentMatch = r.matchedItem || existingParentByName.get(r.name.trim().toLowerCase());
         const isRestock = r.status === 'RESTOCK';
+        const isNewVariant = r.status === 'NEW_VARIANT';
         const parsedPrice = parseImportNumeric(r.sellingPrice);
         const price = parsedPrice !== null ? Math.round(parsedPrice * 100) : 0;
 
@@ -2494,8 +2607,11 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
           supplierId: r.supplierId?.trim() || null,
           supplier: r.supplierName?.trim() || null,
           isRestock,
+          isNewVariant,
+          status: r.status,
+          parentProductId: parentMatch ? parentMatch.id : null,
           matchedItemId: parentMatch ? parentMatch.id : null,
-          updatePrices: r.updatePrices,
+          updatePrices: isRestock ? r.updatePrices : false,
         };
       });
 
@@ -4173,6 +4289,67 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                   </div>
                 </div>
 
+                {/* Matched Supplier Replacement Receipts Banner */}
+                {supplierInvoiceNumber.trim() && matchedReplacements.length > 0 && (
+                  <div
+                    style={{
+                      background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
+                      border: '1.5px solid #86efac',
+                      borderRadius: '8px',
+                      padding: '0.65rem 1rem',
+                      marginBottom: '0.75rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '0.75rem',
+                      boxShadow: '0 1px 3px rgba(16, 185, 129, 0.1)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <div
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          borderRadius: '8px',
+                          background: '#16a34a',
+                          color: '#ffffff',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 800,
+                          fontSize: '0.9rem',
+                        }}
+                      >
+                        ✓
+                      </div>
+                      <div>
+                        <div style={{ fontWeight: 800, color: '#14532d', fontSize: '0.86rem' }}>
+                          Matched Supplier Replacement Receipts for Invoice: <span style={{ fontFamily: 'monospace', textDecoration: 'underline' }}>{supplierInvoiceNumber.trim()}</span>
+                        </div>
+                        <div style={{ fontSize: '0.76rem', color: '#166534', marginTop: '2px' }}>
+                          Found <strong>{matchedReplacements.length}</strong> replacement record(s). Quantities previously accepted into inventory via replacement receipts will be automatically excluded from stock addition to prevent duplicates.
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <span
+                        style={{
+                          background: '#ffffff',
+                          color: '#15803d',
+                          border: '1px solid #bbf7d0',
+                          padding: '0.25rem 0.65rem',
+                          borderRadius: '20px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                        }}
+                      >
+                        Total Pre-received: {matchedReplacements.reduce((s, r) => s + (Number(r.total_saleable_qty_milli || 0) / 1000), 0)} pcs
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 {/* EDITABLE PRODUCT TABLE */}
                 <div
                   style={{
@@ -4228,6 +4405,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         </tr>
                       ) : (
                         visibleRows.map((row, idx) => {
+                          const recon = getRowReplacementReconciliation(row);
                           const incomingStock = parseImportNumeric(row.openingStock) || 0;
                           const isRowRestock = row.status === 'RESTOCK';
 
@@ -4239,8 +4417,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                             matchedVariantStock = Math.round((stMilli / 1000) * 100) / 100;
                           }
 
-                          const existingStock = isRowRestock ? matchedVariantStock : 0;
-                          const finalStock = isRowRestock ? (existingStock + incomingStock) : incomingStock;
+                          const existingStock = isRowRestock ? matchedVariantStock : (row.matchedItem ? row.matchedItem.currentStockMilli / 1000 : 0);
+                          const netIncomingStock = recon ? recon.remainingImportQty : incomingStock;
+                          const finalStock = existingStock + netIncomingStock;
 
                           const hasNameErr = row.errors.some((e) => e.field === 'name' && !e.isDuplicate);
                           const isNameDup = row.errors.some((e) => e.field === 'name' && e.isDuplicate);
@@ -4328,6 +4507,27 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '0.2rem 0.55rem', borderRadius: '12px', background: '#fee2e2', border: '1px solid #fecaca', color: '#b91c1c', fontWeight: 700, fontSize: '0.72rem' }}>
                                       <AlertCircleIcon size={11} color="#b91c1c" />
                                       <span>Error</span>
+                                    </span>
+                                  )}
+                                  {recon && recon.reconciledQty > 0 && (
+                                    <span
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '4px',
+                                        padding: '0.2rem 0.55rem',
+                                        marginTop: '3px',
+                                        borderRadius: '12px',
+                                        background: '#ecfdf5',
+                                        border: '1px solid #a7f3d0',
+                                        color: '#047857',
+                                        fontWeight: 700,
+                                        fontSize: '0.72rem',
+                                      }}
+                                      title={`Already Received via Replacement: ${recon.reconciledQty} ${row.unit}`}
+                                    >
+                                      <CheckCircleIcon size={11} color="#047857" />
+                                      <span>Already Received ({recon.reconciledQty})</span>
                                     </span>
                                   )}
                                 </td>
@@ -4662,8 +4862,18 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                     value={row.openingStock}
                                     placeholder="0"
                                     onChange={(e) => updateRowField(row._id, 'openingStock', e.target.value)}
-                                    style={{ ...cellInputStyle, fontWeight: 600 }}
+                                    style={{
+                                      ...cellInputStyle,
+                                      fontWeight: 600,
+                                      borderColor: recon && recon.reconciledQty > 0 ? '#10b981' : undefined,
+                                      background: recon && recon.reconciledQty > 0 ? '#f0fdf4' : undefined,
+                                    }}
                                   />
+                                  {recon && recon.reconciledQty > 0 && (
+                                    <div style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 700, marginTop: '2px', whiteSpace: 'nowrap' }}>
+                                      Net Add: {recon.remainingImportQty} {row.unit}
+                                    </div>
+                                  )}
                                 </td>
 
                                 {/* CURRENT STOCK */}
@@ -4727,7 +4937,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                               </tr>
 
                               {/* INLINE NOTICE / ERROR / AMBIGUITY ROW */}
-                              {(row.errors.length > 0 || row.matchedItem || (row.candidates && row.candidates.length > 1) || row.resolution) && (
+                              {(row.errors.length > 0 || row.matchedItem || (row.candidates && row.candidates.length > 1) || row.resolution || Boolean(recon)) && (
                                 <tr style={{ borderBottom: '1px solid var(--border)', background: '#ffffff' }}>
                                   <td colSpan={showHsnColumn ? 20 : 19} style={{ padding: '0.2rem 0.6rem 0.55rem 2.8rem', fontSize: '0.78rem' }}>
                                     {/* Unified Matching & Restocking Decision Card for single-match products */}
@@ -4975,6 +5185,63 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                         >
                                           Change / Re-choose
                                         </button>
+                                      </div>
+                                    )}
+
+                                    {/* Supplier Replacement Reconciliation Notice Card */}
+                                    {recon && (
+                                      <div
+                                        style={{
+                                          margin: '4px 0',
+                                          padding: '0.45rem 0.75rem',
+                                          borderRadius: '6px',
+                                          background: recon.isDiscrepant ? '#fffbeb' : '#f0fdf4',
+                                          border: recon.isDiscrepant ? '1px solid #fde68a' : '1px solid #bbf7d0',
+                                          borderLeft: recon.isDiscrepant ? '3px solid #f59e0b' : '3px solid #16a34a',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'space-between',
+                                          flexWrap: 'wrap',
+                                          gap: '0.6rem',
+                                        }}
+                                      >
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                                          <CheckCircleIcon size={16} color={recon.isDiscrepant ? '#d97706' : '#16a34a'} />
+                                          <div>
+                                            <div style={{ fontWeight: 700, color: recon.isDiscrepant ? '#92400e' : '#166534', fontSize: '0.8rem' }}>
+                                              {recon.isDiscrepant
+                                                ? `⚠️ Replacement Discrepancy: Received ${recon.alreadyReceivedQty} ${row.unit}, but Invoice lists ${recon.excelQty} ${row.unit}`
+                                                : recon.isFullyReconciled
+                                                ? `✓ Already Received via Supplier Replacement (${recon.replacementNumber})`
+                                                : `✓ Partial Supplier Replacement Match (${recon.replacementNumber})`}
+                                            </div>
+                                            <div style={{ fontSize: '0.73rem', color: recon.isDiscrepant ? '#b45309' : '#15803d', marginTop: '2px' }}>
+                                              Original Claim: <strong>{recon.claimedQty} {row.unit}</strong> | Extra Delivered: <strong>{recon.extraQty} {row.unit}</strong> | Total Pre-received: <strong>{recon.alreadyReceivedQty} {row.unit}</strong>
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', fontSize: '0.76rem' }}>
+                                          <span style={{ color: '#475569' }}>
+                                            Invoice Excel Qty: <strong style={{ color: '#0f172a' }}>{recon.excelQty}</strong>
+                                          </span>
+                                          <span style={{ color: '#16a34a', fontWeight: 600 }}>
+                                            Pre-received: <strong>-{recon.reconciledQty}</strong>
+                                          </span>
+                                          <span
+                                            style={{
+                                              padding: '0.2rem 0.55rem',
+                                              borderRadius: '4px',
+                                              background: recon.remainingImportQty > 0 ? '#dbeafe' : '#f1f5f9',
+                                              color: recon.remainingImportQty > 0 ? '#1e40af' : '#475569',
+                                              fontWeight: 700,
+                                              border: '1px solid ' + (recon.remainingImportQty > 0 ? '#bfdbfe' : '#e2e8f0'),
+                                            }}
+                                          >
+                                            {recon.remainingImportQty === 0
+                                              ? 'Stock Excluded (Already in Inventory)'
+                                              : `Net Stock Addition: ${recon.remainingImportQty} ${row.unit}`}
+                                          </span>
+                                        </div>
                                       </div>
                                     )}
 

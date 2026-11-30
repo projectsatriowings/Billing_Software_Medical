@@ -860,7 +860,7 @@ export const ModuleManagementView: React.FC<ModuleManagementViewProps> = ({
         {/* Table Footer */}
         <div className="mm-table-footer">
           <div className="mm-footer-info">
-            Showing {TOTAL_PARENT_MODULES} modules · {TOTAL_SUB_MODULES} sub-modules
+            {TOTAL_PARENT_MODULES} modules · {TOTAL_SUB_MODULES} sub-modules
           </div>
           <div className="mm-footer-lock-notice">
             <Lock size={13} />
