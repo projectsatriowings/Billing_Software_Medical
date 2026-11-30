@@ -225,8 +225,17 @@ export function createHandler(opts: ServerOptions): http.RequestListener {
     let status = 200;
     const send = (code: number, headers: Record<string, string | number>, data?: Buffer | string) => {
       status = code;
+      const baseHeaders: Record<string, string | number> = {
+        'X-Request-Id': requestId,
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'same-origin',
+      };
+      if (!headers['X-Frame-Options'] && !headers['Content-Security-Policy']) {
+        baseHeaders['X-Frame-Options'] = 'SAMEORIGIN';
+      }
       res.writeHead(code, {
-        'X-Request-Id': requestId, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN', ...headers,
+        ...baseHeaders,
+        ...headers,
       });
       res.end(data);
     };
@@ -259,7 +268,11 @@ export function createHandler(opts: ServerOptions): http.RequestListener {
           if (result.filename) h['Content-Disposition'] = `${result.disposition || 'attachment'}; filename="${result.filename.replace(/[^\w.\-]/g, '_')}"`;
           send(200, h, typeof result.data === 'string' ? Buffer.from(result.data) : result.data);
         } else if (result instanceof HtmlResponse) {
-          send(result.status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }, result.html);
+          send(result.status, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'Content-Security-Policy': "frame-ancestors 'self' *",
+          }, result.html);
         } else {
           const out = JSON.stringify(result === undefined ? { ok: true } : result);
           const acceptEncoding = (req.headers['accept-encoding'] as string) || '';

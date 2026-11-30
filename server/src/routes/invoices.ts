@@ -1291,7 +1291,8 @@ export function registerInvoices(r: Router) {
       lines: lines.map((l: any) => {
         let mrpMinor = 0;
         try {
-          const itemCustom = typeof l.itemCustom === 'string' ? JSON.parse(l.itemCustom) : (l.itemCustom || {});
+          const customRaw = l.itemCustom ?? l.item_custom;
+          const itemCustom = typeof customRaw === 'string' ? JSON.parse(customRaw) : (customRaw || {});
           if (typeof itemCustom.mrpMinor === 'number' && itemCustom.mrpMinor > 0) {
             mrpMinor = itemCustom.mrpMinor;
           } else if (typeof itemCustom.mrp_minor === 'number' && itemCustom.mrp_minor > 0) {
@@ -1299,9 +1300,9 @@ export function registerInvoices(r: Router) {
           }
         } catch { }
 
-        const priceMinor = Number(l.priceMinor ?? l.price_minor);
-        const discountMinor = Number(l.discountMinor ?? l.discount_minor);
-        const qtyMilli = Number(l.qtyMilli ?? l.qty_milli);
+        const priceMinor = Number(l.priceMinor ?? l.price_minor ?? 0);
+        const discountMinor = Number(l.discountMinor ?? l.discount_minor ?? 0);
+        const qtyMilli = Number(l.qtyMilli ?? l.qty_milli ?? 0);
         const discountPerUnit = qtyMilli > 0 ? Math.round((discountMinor * 1000) / qtyMilli) : 0;
         if (!mrpMinor || mrpMinor <= priceMinor) {
           if (discountPerUnit > 0) {

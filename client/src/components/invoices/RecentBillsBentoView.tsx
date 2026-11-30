@@ -3,6 +3,7 @@ import type { Invoice, Party, User, Shop } from '../../api.ts';
 import { downloadInvoicePdf, triggerBlobDownload } from '../../api.ts';
 import type { Branch } from '../../../../shared/types.ts';
 import { Pagination } from '../common/Pagination.tsx';
+import { BillReceiptPreviewModal } from './BillReceiptPreviewModal.tsx';
 import {
   ReceiptIcon,
   PrinterIcon,
@@ -854,87 +855,11 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
       </div>
 
       {/* POS-Style Bill Preview Modal */}
-      {localPrintModalInvoiceId && (() => {
-        const targetInv = invoices.find(i => i.id === localPrintModalInvoiceId);
-        const isTargetWholesale = (targetInv?.invoiceType || (targetInv as any)?.invoice_type) === 'wholesale';
-        const isCreditNote = targetInv?.kind === 'credit_note';
-        const modalTitle = isCreditNote
-          ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
-          : isTargetWholesale
-            ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-            : 'Retail Thermal Receipt Preview';
-        const previewUrl = isCreditNote
-          ? `/api/credit-notes/${localPrintModalInvoiceId}/print?paper=thermal80`
-          : isTargetWholesale
-            ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4`
-            : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80`;
-        const printUrl = isCreditNote
-          ? `/api/credit-notes/${localPrintModalInvoiceId}/print?paper=thermal80&autoprint=true`
-          : isTargetWholesale
-            ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
-            : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80&autoprint=true`;
-
-        return (
-          <div
-            className="modal-overlay"
-            style={{ zIndex: 1000005 }}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setLocalPrintModalInvoiceId(null);
-            }}
-          >
-            <div
-              className="modal-content"
-              style={{
-                maxWidth: isTargetWholesale ? '920px' : '440px',
-                width: '95%',
-                background: '#ffffff',
-                color: '#111827',
-                zIndex: 1000006,
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
-                position: 'relative',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>
-                  {modalTitle}
-                </h3>
-                <button
-                  style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
-                  onClick={() => setLocalPrintModalInvoiceId(null)}
-                >
-                  ✕
-                </button>
-              </div>
-              <div style={{ padding: '0.5rem', maxHeight: isTargetWholesale ? '75vh' : '520px', overflowY: 'auto' }}>
-                <iframe
-                  src={previewUrl}
-                  style={{ width: '100%', height: isTargetWholesale ? '680px' : '480px', border: 'none' }}
-                  title={modalTitle}
-                />
-              </div>
-              <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', borderTop: '1px solid #e5e7eb' }}>
-                <a
-                  href={printUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-primary"
-                  style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : isTargetWholesale ? 'Print A4 Invoice' : 'Print Thermal Receipt'}
-                  </span>
-                </a>
-                <button
-                  className="btn btn-secondary"
-                  onClick={() => setLocalPrintModalInvoiceId(null)}
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      <BillReceiptPreviewModal
+        invoiceId={localPrintModalInvoiceId}
+        onClose={() => setLocalPrintModalInvoiceId(null)}
+        invoices={invoices}
+      />
     </div>
   );
 };

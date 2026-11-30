@@ -106,19 +106,40 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
   const [selectedSupplier, setSelectedSupplier] = useState<Party | null>(null);
   const [actionMenuOpenId, setActionMenuOpenId] = useState<string | null>(null);
 
-  const handleDeleteSupplier = async (supplier: Party) => {
-    if (!window.confirm(`Are you sure you want to permanently delete supplier "${supplier.name}" from the database?`)) {
-      return;
-    }
+  // Supplier Delete Confirmation Dialog State
+  const [supplierToDelete, setSupplierToDelete] = useState<Party | null>(null);
+  const [isDeletingSupplier, setIsDeletingSupplier] = useState<boolean>(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteSuccessMsg, setDeleteSuccessMsg] = useState<string | null>(null);
+
+  const handleDeleteSupplier = (supplier: Party) => {
+    closeMenu();
+    setDeleteError(null);
+    setDeleteSuccessMsg(null);
+    setSupplierToDelete(supplier);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!supplierToDelete) return;
+    setIsDeletingSupplier(true);
+    setDeleteError(null);
     try {
       if (onDeleteSupplier) {
-        onDeleteSupplier(supplier);
+        await onDeleteSupplier(supplierToDelete);
       } else {
-        await api(`/api/parties/${supplier.id}`, { method: 'DELETE' });
+        await api(`/api/parties/${supplierToDelete.id}`, { method: 'DELETE' });
         if (onRefresh) onRefresh();
       }
+      setDeleteSuccessMsg(`Supplier "${supplierToDelete.name}" was successfully deleted from database.`);
+      if (onRefresh) onRefresh();
+      setTimeout(() => {
+        setSupplierToDelete(null);
+        setDeleteSuccessMsg(null);
+      }, 1000);
     } catch (err: any) {
-      alert(err.message || 'Failed to delete supplier');
+      setDeleteError(err.message || 'Failed to delete supplier');
+    } finally {
+      setIsDeletingSupplier(false);
     }
   };
   const [menuPosition, setMenuPosition] = useState<{
@@ -1188,10 +1209,237 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
             >
               <span>{activeSupplier.active !== false ? '🚫 Deactivate Supplier' : '✓ Activate Supplier'}</span>
             </button>
+
+            {canManagePurchases && (
+              <button
+                type="button"
+                className="dropdown-item danger"
+                style={{ color: '#dc2626', borderTop: '1px solid #fee2e2' }}
+                onClick={() => {
+                  closeMenu();
+                  handleDeleteSupplier(activeSupplier);
+                }}
+              >
+                <span>🗑️ Delete Supplier</span>
+              </button>
+            )}
           </div>,
           document.body
         );
       })()}
+
+      {/* SUPPLIER DELETE CONFIRMATION MODAL */}
+      {supplierToDelete && (
+        <div
+          className="modal-overlay"
+          style={{ zIndex: 1000010 }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isDeletingSupplier) {
+              setSupplierToDelete(null);
+              setDeleteError(null);
+            }
+          }}
+        >
+          <div
+            className="modal-content"
+            style={{
+              maxWidth: '480px',
+              width: '95%',
+              background: '#ffffff',
+              borderRadius: '16px',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              overflow: 'hidden',
+              padding: 0,
+              zIndex: 1000011,
+            }}
+          >
+            {/* Modal Header */}
+            <div
+              style={{
+                padding: '1.25rem 1.5rem',
+                borderBottom: '1px solid #fee2e2',
+                background: '#fff5f5',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+              }}
+            >
+              <div
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  background: '#fecaca',
+                  color: '#dc2626',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+              </div>
+              <div style={{ flex: 1 }}>
+                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#991b1b' }}>
+                  Delete Supplier
+                </h3>
+                <p style={{ margin: '2px 0 0 0', fontSize: '0.82rem', color: '#b91c1c' }}>
+                  Confirm permanent removal of supplier
+                </p>
+              </div>
+              {!isDeletingSupplier && (
+                <button
+                  type="button"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    fontSize: '1.25rem',
+                    cursor: 'pointer',
+                    color: '#9ca3af',
+                  }}
+                  onClick={() => {
+                    setSupplierToDelete(null);
+                    setDeleteError(null);
+                  }}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {/* Modal Body */}
+            <div style={{ padding: '1.5rem' }}>
+              <div
+                style={{
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '10px',
+                  padding: '1rem',
+                  marginBottom: '1rem',
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a' }}>
+                  {supplierToDelete.name}
+                </div>
+                {supplierToDelete.phone && (
+                  <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '4px' }}>
+                    📞 {supplierToDelete.phone}
+                  </div>
+                )}
+                {supplierToDelete.gstin && (
+                  <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
+                    🏛️ GSTIN: {supplierToDelete.gstin}
+                  </div>
+                )}
+              </div>
+
+              <p style={{ fontSize: '0.875rem', color: '#475569', lineHeight: 1.5, margin: 0 }}>
+                Are you sure you want to permanently delete this supplier? This action will remove the supplier record from the database.
+              </p>
+
+              {deleteError && (
+                <div
+                  style={{
+                    marginTop: '1rem',
+                    padding: '0.75rem 1rem',
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    borderRadius: '8px',
+                    color: '#b91c1c',
+                    fontSize: '0.85rem',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  <strong>Cannot Delete:</strong> {deleteError}
+                </div>
+              )}
+
+              {deleteSuccessMsg && (
+                <div
+                  style={{
+                    marginTop: '1rem',
+                    padding: '0.75rem 1rem',
+                    background: '#ecfdf5',
+                    border: '1px solid #a7f3d0',
+                    borderRadius: '8px',
+                    color: '#047857',
+                    fontSize: '0.85rem',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  ✓ {deleteSuccessMsg}
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div
+              style={{
+                padding: '1rem 1.5rem',
+                borderTop: '1px solid #f1f5f9',
+                background: '#fafafa',
+                display: 'flex',
+                justifyContent: 'flex-end',
+                gap: '0.75rem',
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={isDeletingSupplier}
+                onClick={() => {
+                  setSupplierToDelete(null);
+                  setDeleteError(null);
+                }}
+                style={{ padding: '0.5rem 1.15rem' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingSupplier || Boolean(deleteSuccessMsg)}
+                onClick={handleConfirmDelete}
+                style={{
+                  padding: '0.5rem 1.25rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  color: '#ffffff',
+                  background: isDeletingSupplier ? '#f87171' : '#dc2626',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: isDeletingSupplier ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)',
+                }}
+              >
+                {isDeletingSupplier ? (
+                  <>
+                    <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <circle cx="12" cy="12" r="10" strokeDasharray="32" strokeDashoffset="12"></circle>
+                    </svg>
+                    <span>Deleting...</span>
+                  </>
+                ) : (
+                  <>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    <span>Permanently Delete</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
