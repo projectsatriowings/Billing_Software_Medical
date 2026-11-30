@@ -180,7 +180,7 @@ export function registerExpenses(r: Router) {
       );
       branchId = mainBr?.id || null;
     }
-    if (!branchId) throw bad('Branch is required for expenses', 'BRANCH_REQUIRED');
+    branchId = branchId || null;
 
     // 1. Idempotency Check
     const idempotencyKey = V.optStr(b.idempotencyKey, 'Idempotency key', 128);

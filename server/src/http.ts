@@ -225,8 +225,17 @@ export function createHandler(opts: ServerOptions): http.RequestListener {
     let status = 200;
     const send = (code: number, headers: Record<string, string | number>, data?: Buffer | string) => {
       status = code;
+      const baseHeaders: Record<string, string | number> = {
+        'X-Request-Id': requestId,
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'same-origin',
+      };
+      if (!headers['X-Frame-Options'] && !headers['Content-Security-Policy']) {
+        baseHeaders['X-Frame-Options'] = 'SAMEORIGIN';
+      }
       res.writeHead(code, {
-        'X-Request-Id': requestId, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN', ...headers,
+        ...baseHeaders,
+        ...headers,
       });
       res.end(data);
     };
@@ -259,7 +268,11 @@ export function createHandler(opts: ServerOptions): http.RequestListener {
           if (result.filename) h['Content-Disposition'] = `${result.disposition || 'attachment'}; filename="${result.filename.replace(/[^\w.\-]/g, '_')}"`;
           send(200, h, typeof result.data === 'string' ? Buffer.from(result.data) : result.data);
         } else if (result instanceof HtmlResponse) {
-          send(result.status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }, result.html);
+          send(result.status, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'Content-Security-Policy': "frame-ancestors 'self' *",
+          }, result.html);
         } else {
           const out = JSON.stringify(result === undefined ? { ok: true } : result);
           const acceptEncoding = (req.headers['accept-encoding'] as string) || '';
@@ -300,10 +313,10 @@ export function createHandler(opts: ServerOptions): http.RequestListener {
           duplicateMsg = 'An expense with this number already exists. Please retry.';
         } else if (err.constraint === 'users_email_uq') {
           duplicateMsg = 'A user with this email address already exists.';
-        } else if (err.constraint === 'items_barcode_uq' || err.constraint === 'product_barcodes_uq' || err.constraint === 'product_barcodes_internal_branch_uq') {
+        } else if (err.constraint === 'items_barcode_uq' || err.constraint === 'product_barcodes_uq' || err.constraint === 'product_barcodes_internal_uq' || err.constraint === 'product_barcodes_internal_branch_uq') {
           duplicateMsg = 'A product with this barcode already exists in your catalog.';
-        } else if (err.constraint === 'items_branch_sku_uq') {
-          duplicateMsg = 'A product with this SKU already exists in this branch.';
+        } else if (err.constraint === 'items_sku_uq' || err.constraint === 'items_branch_sku_uq') {
+          duplicateMsg = 'A product with this SKU already exists in your store.';
         } else if (err.constraint === 'variants_unique_combination_idx') {
           duplicateMsg = 'A variant with this size and colour already exists for this product.';
         } else if (err.constraint === 'categories_name_uq') {

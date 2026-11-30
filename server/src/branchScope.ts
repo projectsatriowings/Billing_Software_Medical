@@ -16,7 +16,7 @@ export interface BranchScope {
  * - Non-Super-Admin (manager, cashier, accountant, etc.):
  *     - Strictly scoped to their assigned user.branchId or user.assignedLocation:
  *       returns { branchId: canonicalBranchId, isSuperAdminAll: false }
- *     - If user has no branch linked, throws 400 NO_BRANCH error.
+ *     - Fallback to store default branch if available.
  */
 export async function resolveBranchScope(ctx: Ctx): Promise<BranchScope> {
   if (!ctx.user) throw unauthorized();

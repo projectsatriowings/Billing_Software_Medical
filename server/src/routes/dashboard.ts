@@ -139,15 +139,6 @@ export function registerDashboard(r: Router) {
     let branchWhereClause = 'WHERE b.tenant_id = ?';
     const branchQueryParams: unknown[] = [tenantId];
 
-    if (!isSuperAdmin) {
-      const userBranchId = ctx.user!.branchId;
-      if (!userBranchId) {
-        throw bad("Your account isn't linked to a branch. Contact your admin.", 'NO_BRANCH');
-      }
-      branchWhereClause += ' AND (b.id = ? OR b.code = ?)';
-      branchQueryParams.push(userBranchId, userBranchId);
-    }
-
     const [tenantRow, branchRows] = await Promise.all([
       ctx.db.one<any>('SELECT timezone FROM tenants WHERE id = ?', [tenantId]),
       ctx.db.query<any>(
@@ -164,84 +155,14 @@ export function registerDashboard(r: Router) {
 
     const tz = tenantRow?.timezone || 'Asia/Kolkata';
 
-    if (!isSuperAdmin && branchRows.length === 0) {
-      throw bad("Your account isn't linked to a branch. Contact your admin.", 'NO_BRANCH');
-    }
-
-    // 2. Identify active branch requested by client
-    const requestedBranchParam =
-      rawBranchParam && !['true', 'false', 'undefined', 'null'].includes(rawBranchParam.toLowerCase())
-        ? rawBranchParam
-        : '';
-
-    // Enforce role permission for 'all'
-    if (!isSuperAdmin && requestedBranchParam.toLowerCase() === 'all') {
-      throw bad('Unauthorized branch access. Only super admins can view overall data across all branches.', 'FORBIDDEN');
-    }
-
-    // Determine user's assigned branch code for non-super-admin
-    let userAssignedBranchCode = ctx.user!.assignedLocation || 'MAIN';
-    const userBranchId = ctx.user!.branchId;
-    if (userBranchId) {
-      const userBr = branchRows.find(
-        (b: any) => b.id === userBranchId || (b.code && b.code.toUpperCase() === userBranchId.toUpperCase())
-      );
-      if (userBr) userAssignedBranchCode = userBr.code;
-    }
-
-    let isAllBranches = false;
-    let activeBranch: any = null;
-
-    if (isSuperAdmin) {
-      if (requestedBranchParam.toLowerCase() === 'all') {
-        isAllBranches = true;
-        const allCounters = Array.from(new Set(branchRows.flatMap((b: any) => parseCounters(b.counters))));
-        activeBranch = {
-          id: 'all',
-          code: 'all',
-          name: 'All branches (overall)',
-          counters: allCounters.length > 0 ? allCounters : ['COUNTER-1'],
-        };
-      } else if (requestedBranchParam) {
-        const match = branchRows.find(
-          (b: any) => b.id === requestedBranchParam || b.code.toUpperCase() === requestedBranchParam.toUpperCase()
-        );
-        if (match) {
-          activeBranch = match;
-        } else {
-          isAllBranches = true;
-          activeBranch = {
-            id: 'all',
-            code: 'all',
-            name: 'All branches (overall)',
-            counters: ['COUNTER-1'],
-          };
-        }
-      } else {
-        // Default on login for super admin: "All branches (overall)"
-        isAllBranches = true;
-        activeBranch = {
-          id: 'all',
-          code: 'all',
-          name: 'All branches (overall)',
-          counters: ['COUNTER-1'],
-        };
-      }
-    } else {
-      // Non-super-admin: strictly restricted to their assigned branch
-      if (requestedBranchParam) {
-        const match = branchRows.find(
-          (b: any) => b.id === requestedBranchParam || b.code.toUpperCase() === requestedBranchParam.toUpperCase()
-        );
-        if (!match) {
-          const isCounterParam = /^counter[_-\s]*\d+$/i.test(requestedBranchParam) || /^express$/i.test(requestedBranchParam);
-          if (!isCounterParam && (isCashier || isManager)) {
-            throw bad('Unauthorized branch access.', 'FORBIDDEN');
-          }
-        }
-      }
-      activeBranch = branchRows[0];
-    }
+    let isAllBranches = true;
+    let activeBranch: any = {
+      id: 'all',
+      code: 'all',
+      name: 'Suriya Fashion',
+      counters: ['COUNTER-1'],
+    };
+    let userAssignedBranchCode = 'MAIN';
 
     // 0. Ultra-fast in-memory cache check with accurate branch key
     const effectiveBranchKey = isAllBranches ? 'ALL' : (activeBranch.code || activeBranch.id).toUpperCase();

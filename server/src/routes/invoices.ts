@@ -312,9 +312,7 @@ export function registerInvoices(r: Router) {
       );
       invoiceBranchId = fallbackBr?.id || null;
     }
-    if (!invoiceBranchId) {
-      throw bad('Branch is required for bill creation. Please link your shift or account to a branch.', 'BRANCH_REQUIRED');
-    }
+    invoiceBranchId = invoiceBranchId || null;
     // Normalise the branch reference: shifts/users may store either the branch id or its code.
     // Resolve to the canonical id and keep the code so stock lookups match the Products page.
     const invoiceBranchRow = await ctx.db.one<{ id: string; code: string }>(
@@ -1293,7 +1291,8 @@ export function registerInvoices(r: Router) {
       lines: lines.map((l: any) => {
         let mrpMinor = 0;
         try {
-          const itemCustom = typeof l.itemCustom === 'string' ? JSON.parse(l.itemCustom) : (l.itemCustom || {});
+          const customRaw = l.itemCustom ?? l.item_custom;
+          const itemCustom = typeof customRaw === 'string' ? JSON.parse(customRaw) : (customRaw || {});
           if (typeof itemCustom.mrpMinor === 'number' && itemCustom.mrpMinor > 0) {
             mrpMinor = itemCustom.mrpMinor;
           } else if (typeof itemCustom.mrp_minor === 'number' && itemCustom.mrp_minor > 0) {
@@ -1301,9 +1300,9 @@ export function registerInvoices(r: Router) {
           }
         } catch { }
 
-        const priceMinor = Number(l.priceMinor ?? l.price_minor);
-        const discountMinor = Number(l.discountMinor ?? l.discount_minor);
-        const qtyMilli = Number(l.qtyMilli ?? l.qty_milli);
+        const priceMinor = Number(l.priceMinor ?? l.price_minor ?? 0);
+        const discountMinor = Number(l.discountMinor ?? l.discount_minor ?? 0);
+        const qtyMilli = Number(l.qtyMilli ?? l.qty_milli ?? 0);
         const discountPerUnit = qtyMilli > 0 ? Math.round((discountMinor * 1000) / qtyMilli) : 0;
         if (!mrpMinor || mrpMinor <= priceMinor) {
           if (discountPerUnit > 0) {
