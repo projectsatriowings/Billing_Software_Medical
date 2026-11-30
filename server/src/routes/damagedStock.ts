@@ -908,6 +908,8 @@ export function registerDamagedStock(r: Router): void {
           let supplierInvoiceNo = V.optStr(item.supplierInvoiceNo || item.supplier_invoice_no || globalSupplierInvoiceNo, 'Supplier Invoice Number', 100);
           let supplierInvoiceDate = V.optStr(item.supplierInvoiceDate || item.supplier_invoice_date || globalSupplierInvoiceDate, 'Supplier Invoice Date', 20);
           const receivedDate = V.optStr(item.receivedDate || globalReceivedDate, 'Received Date', 20) || new Date().toISOString().slice(0, 10);
+          const safeSupplierInvoiceNo = (supplierInvoiceNo || challanNo || '').toString().trim() || null;
+          const safeSupplierInvoiceDate = (supplierInvoiceDate || receivedDate || new Date().toISOString().slice(0, 10)).toString().trim() || null;
           const batchNo = V.optStr(item.batchNo, 'Batch Number', 100);
           const rollNo = V.optStr(item.rollNo, 'Roll Number', 100);
           const size = V.optStr(item.size, 'Size', 50);
@@ -1179,25 +1181,42 @@ export function registerDamagedStock(r: Router): void {
 
               if (matched) {
                 targetNewRateVariantId = matched.id;
-              } else {
-                targetNewRateVariantId = newId('var');
-                const varSku = generateUniqueShortSku(repItem.name, existingSkus, seenSkus);
-                const varBarcode = generateUniqueInternalBarcode(existingBarcodes, seenBarcodes);
                 await q.exec(
-                  `INSERT INTO variants (
-                  id, tenant_id, product_id, size, colour, pattern, sku, barcode,
-                  price_minor, mrp_minor, cost_minor, stock_milli, reorder_level_milli, active
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)
-                ON CONFLICT (tenant_id, product_id, lower(trim(coalesce(size, ''))), lower(trim(coalesce(colour, ''))))
-                DO UPDATE SET price_minor = EXCLUDED.price_minor, cost_minor = EXCLUDED.cost_minor, updated_at = now()
-                RETURNING id`,
-                  [
-                    targetNewRateVariantId, tenantId, targetNewRateItemId,
-                    itemSize || null, itemColour || null,
-                    design || null, varSku, varBarcode,
-                    targetNewSellingPriceMinor, targetNewMrpMinor, targetNewCostMinor,
-                  ],
+                  'UPDATE variants SET price_minor = ?, cost_minor = ?, mrp_minor = ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+                  [targetNewSellingPriceMinor, targetNewCostMinor, targetNewMrpMinor, targetNewRateVariantId, tenantId],
                 );
+              } else {
+                const existingVar = await q.one<any>(
+                  `SELECT id FROM variants 
+                   WHERE tenant_id = ? AND product_id = ?
+                     AND lower(trim(coalesce(size, ''))) = lower(trim(coalesce(?, '')))
+                     AND lower(trim(coalesce(colour, ''))) = lower(trim(coalesce(?, '')))
+                   LIMIT 1`,
+                  [tenantId, targetNewRateItemId, itemSize || '', itemColour || ''],
+                );
+                if (existingVar) {
+                  targetNewRateVariantId = existingVar.id;
+                  await q.exec(
+                    'UPDATE variants SET price_minor = ?, cost_minor = ?, mrp_minor = ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+                    [targetNewSellingPriceMinor, targetNewCostMinor, targetNewMrpMinor, targetNewRateVariantId, tenantId],
+                  );
+                } else {
+                  targetNewRateVariantId = newId('var');
+                  const varSku = generateUniqueShortSku(repItem.name, existingSkus, seenSkus);
+                  const varBarcode = generateUniqueInternalBarcode(existingBarcodes, seenBarcodes);
+                  await q.exec(
+                    `INSERT INTO variants (
+                      id, tenant_id, product_id, size, colour, pattern, sku, barcode,
+                      price_minor, mrp_minor, cost_minor, stock_milli, reorder_level_milli, active
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)`,
+                    [
+                      targetNewRateVariantId, tenantId, targetNewRateItemId,
+                      itemSize || null, itemColour || null,
+                      design || null, varSku, varBarcode,
+                      targetNewSellingPriceMinor, targetNewMrpMinor, targetNewCostMinor,
+                    ],
+                  );
+                }
               }
             } else {
               // Create separate new product entry for new rate
@@ -1207,12 +1226,12 @@ export function registerDamagedStock(r: Router): void {
 
               await q.exec(
                 `INSERT INTO items (
-                id, tenant_id, branch_id, name, sku, barcode, barcode_type, hsn, unit, category, category_id, subcategory_id,
-                product_type, item_type, size, material, design_pattern, description, mrp_minor, offer_percentage,
-                price_minor, wholesale_price_minor, min_wholesale_qty_milli, cost_minor, tax_rate_bp, tax_inclusive, track_stock,
-                reorder_milli, preferred_supplier_id, favorite, custom, active, deactivation_reason, image_url,
-                imported_date, restocked_date, parent_product_id, purchase_date
-              ) VALUES (?, ?, ?, ?, ?, ?, 'INTERNAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 0, 0, ?, ?, ?, true, 0, ?, false, '{}'::jsonb, true, null, null, now(), now(), ?, ?)`,
+                  id, tenant_id, branch_id, name, sku, barcode, barcode_type, hsn, unit, category, category_id, subcategory_id,
+                  product_type, item_type, size, material, design_pattern, description, mrp_minor, offer_percentage,
+                  price_minor, wholesale_price_minor, min_wholesale_qty_milli, cost_minor, tax_rate_bp, tax_inclusive, track_stock,
+                  reorder_milli, preferred_supplier_id, favorite, custom, active, deactivation_reason, image_url,
+                  imported_date, restocked_date, parent_product_id, purchase_date
+                ) VALUES (?, ?, ?, ?, ?, ?, 'INTERNAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 0, 0, ?, ?, ?, true, 0, ?, false, '{}'::jsonb, true, null, null, now(), now(), ?, ?)`,
                 [
                   targetNewRateItemId, tenantId, branchId, repItem.name, newSku, newBarcode,
                   repItem.hsn || null, repItem.unit || 'pcs', repItem.category || null, repItem.category_id || null, repItem.subcategory_id || null,
@@ -1235,8 +1254,8 @@ export function registerDamagedStock(r: Router): void {
               } else {
                 await q.exec(
                   `INSERT INTO product_barcodes (id, tenant_id, branch_id, product_id, barcode, barcode_type)
-                 VALUES (?, ?, ?, ?, ?, 'INTERNAL')
-                 ON CONFLICT DO NOTHING`,
+                   VALUES (?, ?, ?, ?, ?, 'INTERNAL')
+                   ON CONFLICT DO NOTHING`,
                   [newId('bc'), tenantId, branchId, targetNewRateItemId, newBarcode],
                 );
               }
@@ -1244,12 +1263,9 @@ export function registerDamagedStock(r: Router): void {
               targetNewRateVariantId = newId('var');
               await q.exec(
                 `INSERT INTO variants (
-                id, tenant_id, product_id, size, colour, pattern, sku, barcode,
-                price_minor, mrp_minor, cost_minor, stock_milli, reorder_level_milli, active
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)
-              ON CONFLICT (tenant_id, product_id, lower(trim(coalesce(size, ''))), lower(trim(coalesce(colour, ''))))
-              DO UPDATE SET price_minor = EXCLUDED.price_minor, cost_minor = EXCLUDED.cost_minor, updated_at = now()
-              RETURNING id`,
+                  id, tenant_id, product_id, size, colour, pattern, sku, barcode,
+                  price_minor, mrp_minor, cost_minor, stock_milli, reorder_level_milli, active
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, true)`,
                 [
                   targetNewRateVariantId, tenantId, targetNewRateItemId,
                   size || repItem.size || null, colour || repItem.colour || null,
@@ -1307,8 +1323,8 @@ export function registerDamagedStock(r: Router): void {
           if (extraClassification === 'PAID_PURCHASE' && extraQtyMilli > 0) {
             extraCostMinor = Number(item.extraCostMinor ?? item.extra_cost_minor ?? oldCostPriceMinor);
             extraTaxRateBp = Number(item.extraTaxRateBp ?? item.extra_tax_rate_bp ?? 500);
-            if (!supplierInvoiceNo) supplierInvoiceNo = V.optStr(challanNo, 'Supplier Invoice Number', 100);
-            if (!supplierInvoiceDate) supplierInvoiceDate = receivedDate;
+            const purchaseInvoiceNo = safeSupplierInvoiceNo || (challanNo ? String(challanNo).trim() : null) || null;
+            const purchaseInvoiceDate = safeSupplierInvoiceDate || receivedDate;
 
             const purNumber = await getNextSeriesNumber(q, tenantId, branchId, 'PUR', 'PUR', 1000);
             createdPurchaseId = newId('pur');
@@ -1337,7 +1353,7 @@ export function registerDamagedStock(r: Router): void {
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, 0, ?, ?, ?, ?, 0, ?, 0, ?, 0, ?, ?, ?, now())`,
               [
                 createdPurchaseId, tenantId, branchId, lineSupplierId, purNumber,
-                supplierInvoiceNo, supplierInvoiceNo, supplierInvoiceDate, receivedDate, receivedDate,
+                purchaseInvoiceNo, purchaseInvoiceNo, purchaseInvoiceDate, receivedDate, receivedDate,
                 taxableMinor, taxableMinor, taxMinor,
                 cgstMinor, sgstMinor, taxMinor,
                 totalMinor, totalMinor,
@@ -1478,7 +1494,7 @@ export function registerDamagedStock(r: Router): void {
               await q.exec(
                 `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, unit_cost_minor, reason, notes, user_id, bdate, created_at, variant_id)
                VALUES (?, ?, ?, ?, 'MAIN', ?, 'purchase', 'purchase', ?, ?, 'SUPPLIER_PAID_PURCHASE_RECEIVED', ?, ?, ?, ?, ?)`,
-                [newId('sm'), tenantId, branchId, replacementItemId, sameRateGoodQtyMilli, createdPurchaseId, extraCostMinor, `Paid additional purchase inward (Invoice: ${supplierInvoiceNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
+                [newId('sm'), tenantId, branchId, replacementItemId, sameRateGoodQtyMilli, createdPurchaseId, extraCostMinor, `Paid additional purchase inward (Invoice: ${safeSupplierInvoiceNo || 'N/A'})`, ctx.user!.id, receivedDate, now, resolvedVariantId || null],
               );
             }
           }
