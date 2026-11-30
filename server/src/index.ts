@@ -31,6 +31,7 @@ async function main() {
   server.keepAliveTimeout = 65_000;
   server.listen(env.port, () => {
     console.log(JSON.stringify({ level: 'info', msg: 'billing server started', port: env.port, driver: db.driver, serving: staticDir ? 'api + web app' : 'api only' }));
+    console.log(`\n==================================================\n  🚀 A2Z Billing Server is running!\n  👉 Open in your browser: http://localhost:${env.port}\n==================================================\n`);
     verifyMailer().catch((err) => console.error('[Mailer] Startup check error:', err));
     // Signal PM2 that the server is ready to accept incoming requests (zero-downtime)
     if (typeof process.send === 'function') {
