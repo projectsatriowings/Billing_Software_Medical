@@ -2002,23 +2002,36 @@ export function App() {
     }
   }, [activeTab]);
 
+  const resolveOwnerAdminCounter = () => {
+    const allCounters = [
+      ...(activeBranch?.counterDetails || []),
+      ...branches.flatMap((b) => b.counterDetails || []),
+    ].filter((c: any) => c && c.status !== 'DISABLED');
+    const adminMatch = allCounters.find(
+      (c: any) => c.code?.toUpperCase() === 'ADMIN-POS' || c.name?.toLowerCase().includes('admin counter')
+    );
+    return {
+      code: adminMatch?.code || 'ADMIN-POS',
+      id: adminMatch?.id || '',
+    };
+  };
+
   // Synchronize and validate counter station selection strictly scoped by role
   useEffect(() => {
-    if (!activeBranch || !activeBranch.counterDetails || activeBranch.counterDetails.length === 0) return;
-    const activeList = activeBranch.counterDetails.filter((c: any) => c.status !== 'DISABLED');
-    if (activeList.length === 0) return;
-
-    // Super Admin: strictly locked to dedicated Admin Counter (never occupies cashier stations)
+    // Super Admin: strictly locked to dedicated Admin Counter regardless of branch scope (including "All Branches")
     if (user?.role === 'owner') {
-      const adminMatch = activeList.find((c: any) => c.code.toUpperCase() === 'ADMIN-POS' || c.name.toLowerCase().includes('admin counter'));
-      const targetCode = adminMatch?.code || 'ADMIN-POS';
-      const targetId = adminMatch?.id || 'ADMIN-POS';
+      const { code: targetCode, id: resolvedId } = resolveOwnerAdminCounter();
+      const targetId = resolvedId || 'ADMIN-POS';
       if (selectedCounter !== targetCode || selectedCounterId !== targetId) {
         setSelectedCounter(targetCode);
         setSelectedCounterId(targetId);
       }
       return;
     }
+
+    if (!activeBranch || !activeBranch.counterDetails || activeBranch.counterDetails.length === 0) return;
+    const activeList = activeBranch.counterDetails.filter((c: any) => c.status !== 'DISABLED');
+    if (activeList.length === 0) return;
 
     // Store Manager: strictly locked to dedicated Manager Counter for this branch (never occupies cashier stations)
     if (user?.role === 'manager') {
@@ -2151,7 +2164,7 @@ export function App() {
       }
       setShowCounterModal(true);
     }
-  }, [activeBranch, selectedCounterId, selectedCounter, user?.role, currentBranchCode]);
+  }, [activeBranch, branches, selectedCounterId, selectedCounter, user?.role, currentBranchCode]);
 
   // Periodic counter heartbeat for cashier on POS tab to keep station occupied in real-time
   useEffect(() => {
@@ -4323,6 +4336,55 @@ export function App() {
     reader.readAsDataURL(file);
   };
 
+  const buildShopSettingsPayload = (logoOverride?: string | null) => {
+    const trimmedName = settingsName.trim();
+    const trimmedWholesale = settingsWholesaleBusinessName.trim();
+    const resolvedPrefix = (settingsPrefix.trim().toUpperCase() || 'INV').slice(0, 6);
+    const resolvedLogo = logoOverride !== undefined ? logoOverride : (settingsLogoUrl || null);
+    const existingProfiles = shop?.invoiceProfiles;
+
+    return {
+      name: settingsName,
+      wholesaleBusinessName: trimmedWholesale || null,
+      businessType: settingsType,
+      gstEnabled: settingsGstEnabled,
+      gstin: settingsGstin || null,
+      phone: settingsPhone || null,
+      address: settingsAddress || null,
+      upiId: settingsUpiId || null,
+      invoicePrefix: resolvedPrefix,
+      ownerEmail: settingsOwnerEmail || null,
+      logoUrl: resolvedLogo,
+      whatsappEnabled: settingsWhatsAppEnabled,
+      whatsappDefaultLang: settingsWhatsAppDefaultLang,
+      whatsappIncludeLink: settingsWhatsAppIncludeLink,
+      loyaltyEnabled: settingsLoyaltyEnabled,
+      loyaltyPointsPer100: Math.max(0, Number(settingsLoyaltyPointsPer100) || 0),
+      loyaltyPointValueMinor: Math.round((Number(settingsLoyaltyPointValueRupees) || 0.10) * 100),
+      loyaltyMinPointsRedeem: Math.max(0, Number(settingsLoyaltyMinRedeem) || 0),
+      invoiceProfiles: existingProfiles
+        ? {
+            ...existingProfiles,
+            retail: {
+              ...existingProfiles.retail,
+              displayName: trimmedName || existingProfiles.retail.displayName,
+              legalName: trimmedName || existingProfiles.retail.legalName,
+              address: settingsAddress.trim(),
+              phone: settingsPhone.trim(),
+              gstin: settingsGstin.trim().toUpperCase(),
+              invoicePrefix: resolvedPrefix,
+              email: settingsOwnerEmail.trim(),
+              logoUrl: resolvedLogo,
+            },
+            wholesale: {
+              ...existingProfiles.wholesale,
+              displayName: trimmedWholesale || existingProfiles.wholesale.displayName || '',
+            },
+          }
+        : undefined,
+    };
+  };
+
   const handleRemoveLogo = async () => {
     askConfirmation({
       title: 'Remove Store Logo?',
@@ -4336,26 +4398,7 @@ export function App() {
           setIsSavingSettings(true);
           const updated = await api<Shop>('/api/shop', {
             method: 'PUT',
-            body: JSON.stringify({
-              name: settingsName,
-              wholesaleBusinessName: settingsWholesaleBusinessName.trim() || null,
-              businessType: settingsType,
-              gstEnabled: settingsGstEnabled,
-              gstin: settingsGstin || null,
-              phone: settingsPhone || null,
-              address: settingsAddress || null,
-              upiId: settingsUpiId || null,
-              invoicePrefix: settingsPrefix || 'INV',
-              ownerEmail: settingsOwnerEmail || null,
-              logoUrl: null,
-              whatsappEnabled: settingsWhatsAppEnabled,
-              whatsappDefaultLang: settingsWhatsAppDefaultLang,
-              whatsappIncludeLink: settingsWhatsAppIncludeLink,
-              loyaltyEnabled: settingsLoyaltyEnabled,
-              loyaltyPointsPer100: Math.max(0, Number(settingsLoyaltyPointsPer100) || 0),
-              loyaltyPointValueMinor: Math.round((Number(settingsLoyaltyPointValueRupees) || 0.10) * 100),
-              loyaltyMinPointsRedeem: Math.max(0, Number(settingsLoyaltyMinRedeem) || 0),
-            }),
+            body: JSON.stringify(buildShopSettingsPayload(null)),
           });
           setShop(updated);
           initSettingsForm(updated);
@@ -4375,26 +4418,7 @@ export function App() {
       setIsSavingSettings(true);
       const updated = await api<Shop>('/api/shop', {
         method: 'PUT',
-        body: JSON.stringify({
-          name: settingsName,
-          wholesaleBusinessName: settingsWholesaleBusinessName.trim() || null,
-          businessType: settingsType,
-          gstEnabled: settingsGstEnabled,
-          gstin: settingsGstin || null,
-          phone: settingsPhone || null,
-          address: settingsAddress || null,
-          upiId: settingsUpiId || null,
-          invoicePrefix: settingsPrefix || 'INV',
-          ownerEmail: settingsOwnerEmail || null,
-          logoUrl: targetLogo || null,
-          whatsappEnabled: settingsWhatsAppEnabled,
-          whatsappDefaultLang: settingsWhatsAppDefaultLang,
-          whatsappIncludeLink: settingsWhatsAppIncludeLink,
-          loyaltyEnabled: settingsLoyaltyEnabled,
-          loyaltyPointsPer100: Math.max(0, Number(settingsLoyaltyPointsPer100) || 0),
-          loyaltyPointValueMinor: Math.round((Number(settingsLoyaltyPointValueRupees) || 0.10) * 100),
-          loyaltyMinPointsRedeem: Math.max(0, Number(settingsLoyaltyMinRedeem) || 0),
-        }),
+        body: JSON.stringify(buildShopSettingsPayload(targetLogo || null)),
       });
       setShop(updated);
       initSettingsForm(updated);
@@ -4413,26 +4437,7 @@ export function App() {
     try {
       const updated = await api<Shop>('/api/shop', {
         method: 'PUT',
-        body: JSON.stringify({
-          name: settingsName,
-          wholesaleBusinessName: settingsWholesaleBusinessName.trim() || null,
-          businessType: settingsType,
-          gstEnabled: settingsGstEnabled,
-          gstin: settingsGstin || null,
-          phone: settingsPhone || null,
-          address: settingsAddress || null,
-          upiId: settingsUpiId || null,
-          invoicePrefix: settingsPrefix || 'INV',
-          ownerEmail: settingsOwnerEmail || null,
-          logoUrl: settingsLogoUrl || null,
-          whatsappEnabled: settingsWhatsAppEnabled,
-          whatsappDefaultLang: settingsWhatsAppDefaultLang,
-          whatsappIncludeLink: settingsWhatsAppIncludeLink,
-          loyaltyEnabled: settingsLoyaltyEnabled,
-          loyaltyPointsPer100: Math.max(0, Number(settingsLoyaltyPointsPer100) || 0),
-          loyaltyPointValueMinor: Math.round((Number(settingsLoyaltyPointValueRupees) || 0.10) * 100),
-          loyaltyMinPointsRedeem: Math.max(0, Number(settingsLoyaltyMinRedeem) || 0),
-        }),
+        body: JSON.stringify(buildShopSettingsPayload()),
       });
       setShop(updated);
       initSettingsForm(updated);
@@ -6509,23 +6514,34 @@ export function App() {
   const handleCheckout = async (isKot = false, confirmedLateSale = false) => {
     if (cart.length === 0) return;
 
-    if (!selectedCounter) {
-      setShowCounterModal(true);
-      showToast('Please select a billing counter before proceeding with billing.', 'error');
-      return;
-    }
-
+    const isOwnerAdmin = user?.role === 'owner';
+    let effectiveCounter = selectedCounter;
     let checkoutCounterId = selectedCounterId;
-    if (activeBranch?.counterDetails && activeBranch.counterDetails.length > 0) {
-      const match = activeBranch.counterDetails.find(
-        (c) => (selectedCounterId ? c.id === selectedCounterId : (c.code === selectedCounter || c.name === selectedCounter)) && c.status === 'ACTIVE'
-      );
-      if (!match) {
+
+    if (isOwnerAdmin) {
+      const adminCounter = resolveOwnerAdminCounter();
+      effectiveCounter = adminCounter.code || 'ADMIN-POS';
+      checkoutCounterId = adminCounter.id || (selectedCounterId && selectedCounterId !== 'ADMIN-POS' ? selectedCounterId : '');
+      if (selectedCounter !== effectiveCounter) setSelectedCounter(effectiveCounter);
+      if (checkoutCounterId && selectedCounterId !== checkoutCounterId) setSelectedCounterId(checkoutCounterId);
+    } else {
+      if (!effectiveCounter) {
         setShowCounterModal(true);
-        showToast('Selected counter is disabled or does not belong to your branch. Please choose an active counter.', 'error');
+        showToast('Please select a billing counter before proceeding with billing.', 'error');
         return;
       }
-      checkoutCounterId = match.id;
+
+      if (activeBranch?.counterDetails && activeBranch.counterDetails.length > 0) {
+        const match = activeBranch.counterDetails.find(
+          (c) => (selectedCounterId ? c.id === selectedCounterId : (c.code === effectiveCounter || c.name === effectiveCounter)) && c.status === 'ACTIVE'
+        );
+        if (!match) {
+          setShowCounterModal(true);
+          showToast('Selected counter is disabled or does not belong to your branch. Please choose an active counter.', 'error');
+          return;
+        }
+        checkoutCounterId = match.id;
+      }
     }
 
     const selectedCustomer = parties.find((p) => p.id === selectedPartyId);
@@ -6601,8 +6617,8 @@ export function App() {
         const exchangeRes = await submitExchange({
           origInvoiceId: activeExchangeLines[0].origInvoiceId,
           branchId: activeBranch?.id || user?.branchId || undefined,
-          counter: selectedCounter,
-          counterId: checkoutCounterId || selectedCounterId || undefined,
+          counter: effectiveCounter,
+          counterId: checkoutCounterId || undefined,
           returnLines: activeExchangeLines.map((l) => ({
             origLineId: l.origLineId,
             returnQtyMilli: l.returnQtyMilli,
@@ -6672,7 +6688,7 @@ export function App() {
             body: JSON.stringify({
               lines: linesPayload,
               settlementType: 'advance',
-              note: `Customer exchange against new purchase on counter ${selectedCounter}`,
+              note: `Customer exchange against new purchase on counter ${effectiveCounter}`,
             }),
           });
           if (cnRes?.creditNoteNumber) {
@@ -6786,8 +6802,8 @@ export function App() {
           businessDate: lateSaleMode?.active ? lateSaleMode.businessDate : undefined,
           lateSaleReason: lateSaleMode?.active ? lateSaleMode.reason : undefined,
           location: user?.assignedLocation || currentBranchCode || undefined,
-          counter: selectedCounter,
-          counterId: checkoutCounterId || selectedCounterId || undefined,
+          counter: effectiveCounter,
+          counterId: checkoutCounterId || undefined,
           branchId: activeBranch?.id || user?.branchId || undefined,
           billDiscountMinor: cartTotalMinor > 0
             ? Math.round(((effectiveBillDiscountMinor + pointsDiscountMinor + (promoEvalResult?.billDiscountMinor || 0)) * cartTaxableMinor) / cartTotalMinor)
@@ -6916,7 +6932,92 @@ export function App() {
     handleCheckout(false);
   };
 
-  // Cashier Keyboard Navigation: Pure Arrow Keys (↑, ↓, ←, →) + Enter
+  // Shared POS item filter used by both Quick Product Catalog drawer and keyboard navigation
+  const getPosFilteredItems = () => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (item.active === false || (item.trackStock !== false && (item.currentStockMilli ?? 0) <= 0)) {
+        return false;
+      }
+
+      const matchesCat =
+        selectedCategory === 'ALL' ||
+        item.category === selectedCategory ||
+        (selectedCategory === 'Groceries' && /grocery|flour|grain|oil|sugar|salt|pulse/i.test(item.category || item.name)) ||
+        (selectedCategory === 'Fresh Produce' && /produce|fruit|veg|fresh/i.test(item.category || item.name)) ||
+        (selectedCategory === 'Beverages' && /beverage|tea|coffee|drink|juice/i.test(item.category || item.name)) ||
+        (selectedCategory === 'Snacks' && /snack|biscuit|bakery|sweet|chip/i.test(item.category || item.name)) ||
+        (selectedCategory === 'Household' && /household|clean|detergent|wash/i.test(item.category || item.name)) ||
+        (selectedCategory === 'Personal Care' && /personal|soap|paste|cream|care/i.test(item.category || item.name)) ||
+        (selectedCategory === 'Dairy' && /dairy|milk|butter|cheese|paneer|ghee/i.test(item.category || item.name)) ||
+        (selectedCategory === 'Others' && !/grocery|flour|grain|oil|sugar|salt|pulse|produce|fruit|veg|fresh|beverage|tea|coffee|snack|biscuit|bakery|household|personal|dairy/i.test(item.category || item.name));
+
+      const matchesSearch =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        (item.barcode && item.barcode.toLowerCase().includes(q)) ||
+        (item.sku && item.sku.toLowerCase().includes(q)) ||
+        (item.hsn && item.hsn.toLowerCase().includes(q)) ||
+        (item.category && item.category.toLowerCase().includes(q));
+
+      return matchesCat && matchesSearch;
+    });
+  };
+
+  // Shared helper to add a catalog product (handles stock checks, single/multi-variants, and toast/beep)
+  const addCatalogItemToCart = (itm: Item): boolean => {
+    const displayName = itm.name.replace(/\s+\d{10,15}$/, '');
+    const itmAvail = getAvailableStockUnits(itm.id, itm);
+    if (itmAvail <= 0) {
+      playAlertTone();
+      showToast(`Insufficient stock for "${displayName}". 0 units available.`, 'warning');
+      return false;
+    }
+
+    const hasMultiple = (itm.variants && itm.variants.length > 1) || (itm.variantsCount != null && itm.variantsCount > 1);
+    if (hasMultiple || itm.itemType === 'variant') {
+      setShowProductCatalogDrawer(false);
+      setVariantPickerItem(itm);
+      setVariantPickerCurrentVarId(null);
+      setVariantPickerMode('add_to_cart');
+      setIsVariantPickerOpen(true);
+      return true;
+    }
+
+    if (itm.variants && itm.variants.length === 1) {
+      handleSelectVariantFromPicker(itm.variants[0], 1, itm);
+      return true;
+    }
+
+    const added = addToCart(itm);
+    if (added) {
+      playSupermarketBeep();
+      showToast(`✓ Added ${displayName} to cart`);
+    }
+    return added;
+  };
+
+  // Keep Quick Product Catalog highlight index at top matching item when drawer opens or filters change
+  useEffect(() => {
+    if (!showProductCatalogDrawer) return;
+    const listLen = Math.min(getPosFilteredItems().length, 60);
+    setCatalogSelectedIndex(listLen > 0 ? 0 : -1);
+  }, [showProductCatalogDrawer, searchQuery, selectedCategory]);
+
+  // Keep selectedCartIndex synced to latest added item and clamped to cart bounds
+  const prevCartLengthRef = useRef(cart.length);
+  useEffect(() => {
+    if (cart.length === 0) {
+      setSelectedCartIndex(0);
+    } else if (cart.length > prevCartLengthRef.current) {
+      setSelectedCartIndex(cart.length - 1);
+    } else if (selectedCartIndex >= cart.length) {
+      setSelectedCartIndex(cart.length - 1);
+    }
+    prevCartLengthRef.current = cart.length;
+  }, [cart.length]);
+
+  // Cashier Keyboard Navigation: F2 Catalog Drawer, Arrow Keys (↑, ↓, ←, →), +/- Qty, + Enter
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (activeTab !== 'pos') return;
@@ -6976,46 +7077,130 @@ export function App() {
         return;
       }
 
-      // If a popup modal is open, let user interact with modal
-      if (showShortcutsModal || showDiscountPicker || showHeldOrdersModal || showCustomItemModal || showPartyModal || showCfdModal) {
+      // If any modal is open, let user interact with that modal cleanly
+      if (
+        showShortcutsModal ||
+        showDiscountPicker ||
+        showHeldOrdersModal ||
+        showCustomItemModal ||
+        showPartyModal ||
+        showCfdModal ||
+        isVariantPickerOpen ||
+        showReturnExchangeModal ||
+        showTailoringModal ||
+        showSizeRatioModal ||
+        showTemporaryProductModal ||
+        showLateSaleModal ||
+        !!checkoutSuccess
+      ) {
         return;
       }
 
-      // Helper to compute currently active filtered catalog products
-      const getActiveFilteredItems = () => {
-        const q = searchQuery.trim().toLowerCase();
-        return items.filter((item) => {
-          const matchesCat =
-            selectedCategory === 'ALL' ||
-            item.category === selectedCategory ||
-            (selectedCategory === 'Groceries' && /grocery|flour|grain|oil|sugar|salt|pulse/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Fresh Produce' && /produce|fruit|veg|fresh/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Beverages' && /beverage|tea|coffee|drink|juice/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Snacks' && /snack|biscuit|bakery|sweet|chip/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Household' && /household|clean|detergent|wash/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Personal Care' && /personal|soap|paste|cream|care/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Dairy' && /dairy|milk|butter|cheese|paneer|ghee/i.test(item.category || item.name)) ||
-            (selectedCategory === 'Others' && !/grocery|flour|grain|oil|sugar|salt|pulse|produce|fruit|veg|fresh|beverage|tea|coffee|snack|biscuit|bakery|household|personal|dairy/i.test(item.category || item.name));
+      // =========================================================================
+      // 0. WHEN QUICK PRODUCT CATALOG DRAWER IS OPEN (Isolated Single Handler)
+      // =========================================================================
+      if (showProductCatalogDrawer) {
+        const list = getPosFilteredItems();
+        const visibleCount = Math.min(list.length, 60);
+        const curIdx = catalogSelectedIndex >= 0 && catalogSelectedIndex < visibleCount ? catalogSelectedIndex : 0;
+        const inDrawerSearch = activeId === 'pos-catalog-search-input';
+        const input = inDrawerSearch ? (activeEl as HTMLInputElement) : null;
+        const textLen = input?.value?.length || 0;
+        const selStart = input?.selectionStart ?? 0;
+        const selEnd = input?.selectionEnd ?? 0;
 
-          const matchesSearch =
-            !q ||
-            item.name.toLowerCase().includes(q) ||
-            (item.barcode && item.barcode.toLowerCase().includes(q)) ||
-            (item.sku && item.sku.toLowerCase().includes(q)) ||
-            (item.hsn && item.hsn.toLowerCase().includes(q)) ||
-            (item.category && item.category.toLowerCase().includes(q));
+        const scrollSelectedTile = () => {
+          setTimeout(() => {
+            document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }, 20);
+        };
 
-          return matchesCat && matchesSearch;
-        });
-      };
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (visibleCount > 0) {
+            setCatalogSelectedIndex((prev) => (prev >= 0 && prev < visibleCount - 1 ? prev + 1 : 0));
+            scrollSelectedTile();
+          }
+          return;
+        }
+
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (visibleCount > 0) {
+            setCatalogSelectedIndex((prev) => (prev > 0 && prev < visibleCount ? prev - 1 : visibleCount - 1));
+            scrollSelectedTile();
+          }
+          return;
+        }
+
+        if (e.key === 'ArrowRight') {
+          if (!inDrawerSearch || selEnd === textLen || textLen === 0) {
+            e.preventDefault();
+            if (visibleCount > 0) {
+              setCatalogSelectedIndex((prev) => (prev >= 0 && prev < visibleCount - 1 ? prev + 1 : 0));
+              scrollSelectedTile();
+            }
+          }
+          return;
+        }
+
+        if (e.key === 'ArrowLeft') {
+          if (!inDrawerSearch || (selStart === 0 && selEnd === 0) || textLen === 0) {
+            e.preventDefault();
+            if (visibleCount > 0) {
+              setCatalogSelectedIndex((prev) => (prev > 0 && prev < visibleCount ? prev - 1 : 0));
+              scrollSelectedTile();
+            }
+          }
+          return;
+        }
+
+        if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          const itm = list[curIdx];
+          if (itm) {
+            const inCart = cart.some((c) => c.item.id === itm.id);
+            const hasMultiple = (itm.variants && itm.variants.length > 1) || (itm.variantsCount != null && itm.variantsCount > 1);
+            if (inCart && !hasMultiple && itm.itemType !== 'variant') {
+              updateCartQty(itm.id, 1);
+              playSupermarketBeep();
+            } else {
+              addCatalogItemToCart(itm);
+            }
+          }
+          return;
+        }
+
+        // Allow '-' inside search text (e.g. "T-Shirt" or SKU "A-101"), unless search is empty, unfocused, or Numpad '-'
+        if ((e.key === '-' || e.key === '_') && (!inDrawerSearch || textLen === 0 || e.code === 'NumpadSubtract')) {
+          e.preventDefault();
+          const itm = list[curIdx];
+          if (itm) {
+            updateCartQty(itm.id, -1);
+          }
+          return;
+        }
+
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (visibleCount > 0 && list[curIdx]) {
+            addCatalogItemToCart(list[curIdx]);
+          } else if (searchQuery.trim().length > 0) {
+            handleBarcodeScanned(searchQuery.trim());
+            setSearchQuery('');
+          }
+          return;
+        }
+
+        return;
+      }
 
       // =========================================================================
-      // 1. WHEN IN CATALOG SEARCH / PRODUCT SEARCH INPUT
+      // 1. WHEN IN MAIN BARCODE / PRODUCT SEARCH INPUT (#pos-product-search-input)
       // =========================================================================
-      if (activeId === 'pos-catalog-search-input' || activeId === 'pos-product-search-input') {
+      if (activeId === 'pos-product-search-input') {
         const input = activeEl as HTMLInputElement;
         const textLen = input.value?.length || 0;
-        const selStart = input.selectionStart ?? 0;
         const selEnd = input.selectionEnd ?? 0;
 
         if (e.key === 'ArrowRight' && (selEnd === textLen || textLen === 0)) {
@@ -7024,68 +7209,46 @@ export function App() {
           return;
         }
 
-        if (e.key === 'ArrowDown') {
+        if (e.key === 'ArrowDown' && textLen === 0) {
           e.preventDefault();
-          const list = getActiveFilteredItems();
-          if (list.length > 0) {
-            setCatalogSelectedIndex((prev) => (prev < Math.min(list.length, 48) - 1 ? prev + 1 : 0));
-          }
-          return;
-        }
-
-        if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          const list = getActiveFilteredItems();
-          if (list.length > 0) {
-            setCatalogSelectedIndex((prev) => (prev > 0 ? prev - 1 : Math.min(list.length, 48) - 1));
+          if (cart.length > 0) {
+            const safeIdx = Math.min(Math.max(selectedCartIndex, 0), cart.length - 1);
+            const qtyInput = document.getElementById(`pos-cart-qty-input-${safeIdx}`) as HTMLInputElement | null;
+            if (qtyInput) {
+              qtyInput.focus();
+              qtyInput.select();
+            } else {
+              focusProceedPayment();
+            }
+          } else {
+            focusProductSearch();
           }
           return;
         }
 
         if (e.key === 'Enter') {
           e.preventDefault();
-          if (searchQuery.trim().length > 0) {
-            const list = getActiveFilteredItems();
-            if (list.length > 0) {
-              const idx = catalogSelectedIndex >= 0 && catalogSelectedIndex < list.length ? catalogSelectedIndex : 0;
-              const targetItem = list[idx];
-              if (targetItem) {
-                const hasMultiple = (targetItem.variants && targetItem.variants.length > 1) || (targetItem.variantsCount != null && targetItem.variantsCount > 1);
-                if (hasMultiple) {
-                  setShowProductCatalogDrawer(false);
-                  setVariantPickerItem(targetItem);
-                  setVariantPickerCurrentVarId(null);
-                  setVariantPickerMode('add_to_cart');
-                  setIsVariantPickerOpen(true);
-                  setSearchQuery('');
-                  return;
-                }
-                if (targetItem.variants && targetItem.variants.length === 1) {
-                  handleSelectVariantFromPicker(targetItem.variants[0], 1, targetItem);
-                  setSearchQuery('');
-                  setCatalogSelectedIndex(0);
-                  return;
-                }
-                if (targetItem.itemType === 'variant') {
-                  setShowProductCatalogDrawer(false);
-                  setVariantPickerItem(targetItem);
-                  setVariantPickerCurrentVarId(null);
-                  setVariantPickerMode('add_to_cart');
-                  setIsVariantPickerOpen(true);
-                  setSearchQuery('');
-                  return;
-                }
-                const added = addToCart(targetItem);
-                if (added) {
-                  playSupermarketBeep();
-                  showToast(`✓ Added ${targetItem.name} to cart`);
-                  setSearchQuery('');
-                  setCatalogSelectedIndex(0);
-                }
-              }
-            } else {
-              handleBarcodeScanned(searchQuery.trim());
+          const q = searchQuery.trim();
+          if (q.length > 0) {
+            const qLower = q.toLowerCase();
+            const qClean = q.replace(/[\s\-]/g, '');
+            const exactBarcodeOrSku = items.find(
+              (it) =>
+                (it.barcode && it.barcode.trim().replace(/[\s\-]/g, '') === qClean) ||
+                (it.sku && it.sku.trim().toLowerCase() === qLower)
+            );
+            if (exactBarcodeOrSku) {
+              handleBarcodeScanned(q);
               setSearchQuery('');
+            } else {
+              const list = getPosFilteredItems();
+              if (list.length > 0) {
+                addCatalogItemToCart(list[0]);
+                setSearchQuery('');
+              } else {
+                handleBarcodeScanned(q);
+                setSearchQuery('');
+              }
             }
           } else if (cart.length > 0) {
             triggerProceedPayment();
@@ -7285,6 +7448,28 @@ export function App() {
           focusBarcodeScanner();
           return;
         }
+        if ((e.key === '+' || e.key === '=') && cart.length > 0) {
+          e.preventDefault();
+          const safeIdx = Math.min(Math.max(selectedCartIndex, 0), cart.length - 1);
+          updateCartQtyByIndex(safeIdx, 1);
+          return;
+        }
+        if ((e.key === '-' || e.key === '_') && cart.length > 0) {
+          e.preventDefault();
+          const safeIdx = Math.min(Math.max(selectedCartIndex, 0), cart.length - 1);
+          updateCartQtyByIndex(safeIdx, -1);
+          return;
+        }
+        if (e.key === 'PageUp' && cart.length > 0) {
+          e.preventDefault();
+          setSelectedCartIndex((prev) => (prev > 0 ? prev - 1 : cart.length - 1));
+          return;
+        }
+        if (e.key === 'PageDown' && cart.length > 0) {
+          e.preventDefault();
+          setSelectedCartIndex((prev) => (prev < cart.length - 1 ? prev + 1 : 0));
+          return;
+        }
         if (e.key === 'Enter') {
           e.preventDefault();
           if (cart.length > 0) {
@@ -7305,6 +7490,7 @@ export function App() {
     items,
     selectedCategory,
     catalogSelectedIndex,
+    selectedCartIndex,
     searchQuery,
     customerSearch,
     quickCustomerName,
@@ -7318,6 +7504,14 @@ export function App() {
     showPartyModal,
     showCfdModal,
     showProductCatalogDrawer,
+    showCustomerPickerModal,
+    isVariantPickerOpen,
+    showReturnExchangeModal,
+    showTailoringModal,
+    showSizeRatioModal,
+    showTemporaryProductModal,
+    showLateSaleModal,
+    checkoutSuccess,
   ]);
 
   const handleSendWhatsAppFromSuccessModal = async () => {
@@ -9136,35 +9330,7 @@ export function App() {
   }
 
   // Filter items matching search & quick categories for POS Catalog Drawer
-  const filteredItems = items.filter((item) => {
-    // Zero-stock and inactive products are not selectable for normal POS billing
-    if (item.active === false || (item.trackStock !== false && (item.currentStockMilli ?? 0) <= 0)) {
-      return false;
-    }
-
-    const matchesCat =
-      selectedCategory === 'ALL' ||
-      item.category === selectedCategory ||
-      (selectedCategory === 'Groceries' && /grocery|flour|grain|oil|sugar|salt|pulse/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Fresh Produce' && /produce|fruit|veg|fresh/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Beverages' && /beverage|tea|coffee|drink|juice/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Snacks' && /snack|biscuit|bakery|sweet|chip/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Household' && /household|clean|detergent|wash/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Personal Care' && /personal|soap|paste|cream|care/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Dairy' && /dairy|milk|butter|cheese|paneer|ghee/i.test(item.category || item.name)) ||
-      (selectedCategory === 'Others' && !/grocery|flour|grain|oil|sugar|salt|pulse|produce|fruit|veg|fresh|beverage|tea|coffee|snack|biscuit|bakery|household|personal|dairy/i.test(item.category || item.name));
-
-    const q = searchQuery.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      item.name.toLowerCase().includes(q) ||
-      (item.barcode && item.barcode.toLowerCase().includes(q)) ||
-      (item.sku && item.sku.toLowerCase().includes(q)) ||
-      (item.hsn && item.hsn.toLowerCase().includes(q)) ||
-      (item.category && item.category.toLowerCase().includes(q));
-
-    return matchesCat && matchesSearch;
-  });
+  const filteredItems = getPosFilteredItems();
 
   // Low stock & out of stock calculation for live alerts
   const outOfStockItems = items.filter((i) => i.active !== false && (i.currentStockMilli ?? 0) <= 0);
@@ -11533,8 +11699,9 @@ export function App() {
                                 return (
                                   <div
                                     key={`${item.id}-${cartItem.variant?.id || 'base'}-${cartIdx}`}
-                                    className={`bento-cart-row ${isReturn ? 'return-row' : ''}`}
+                                    className={`bento-cart-row ${isReturn ? 'return-row' : ''} ${selectedCartIndex === cartIdx ? 'keyboard-selected' : ''}`}
                                     style={isReturn ? { background: '#fff5f5', borderLeft: '3.5px solid #ef4444' } : undefined}
+                                    onClick={() => setSelectedCartIndex(cartIdx)}
                                   >
                                     {/* Col 1: Product Name & Category Badge */}
                                     <div className="bento-row-item-col">
@@ -11782,9 +11949,11 @@ export function App() {
                                             -
                                           </button>
                                           <CartQtyInput
+                                            id={`pos-cart-qty-input-${cartIdx}`}
                                             qty={qty}
                                             onCommitQty={(newQty) => handleDirectCartQtyChange(cartIdx, newQty)}
                                             onStep={(delta) => updateCartQtyByIndex(cartIdx, delta)}
+                                            onFocusRow={() => setSelectedCartIndex(cartIdx)}
                                           />
                                           <button
                                             type="button"
@@ -12233,13 +12402,6 @@ export function App() {
                             placeholder="Scan barcode or enter product SKU..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && searchQuery.trim()) {
-                                e.preventDefault();
-                                handleBarcodeScanned(searchQuery.trim());
-                                setSearchQuery('');
-                              }
-                            }}
                           />
                           {searchQuery && (
                             <button
@@ -14177,110 +14339,6 @@ export function App() {
                           placeholder="Search items by name, barcode, SKU (F2)..."
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Escape') {
-                              e.preventDefault();
-                              setShowProductCatalogDrawer(false);
-                              return;
-                            }
-                            if (e.key === 'ArrowDown') {
-                              e.preventDefault();
-                              setCatalogSelectedIndex((prev) => (prev < filteredItems.length - 1 ? prev + 1 : 0));
-                              setTimeout(() => {
-                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                              }, 20);
-                              return;
-                            }
-                            if (e.key === 'ArrowUp') {
-                              e.preventDefault();
-                              setCatalogSelectedIndex((prev) => (prev > 0 ? prev - 1 : Math.max(0, filteredItems.length - 1)));
-                              setTimeout(() => {
-                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                              }, 20);
-                              return;
-                            }
-                            if (e.key === 'ArrowRight') {
-                              e.preventDefault();
-                              setCatalogSelectedIndex((prev) => (prev < filteredItems.length - 1 ? prev + 1 : prev));
-                              setTimeout(() => {
-                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                              }, 20);
-                              return;
-                            }
-                            if (e.key === 'ArrowLeft') {
-                              e.preventDefault();
-                              setCatalogSelectedIndex((prev) => (prev > 0 ? prev - 1 : 0));
-                              setTimeout(() => {
-                                document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                              }, 20);
-                              return;
-                            }
-                            if (e.key === '+' || e.key === '=') {
-                              e.preventDefault();
-                              const curIdx = catalogSelectedIndex >= 0 && catalogSelectedIndex < filteredItems.length ? catalogSelectedIndex : 0;
-                              const itm = filteredItems[curIdx];
-                              if (itm) {
-                                updateCartQty(itm.id, 1);
-                              }
-                              return;
-                            }
-                            if (e.key === '-' || e.key === '_') {
-                              e.preventDefault();
-                              const curIdx = catalogSelectedIndex >= 0 && catalogSelectedIndex < filteredItems.length ? catalogSelectedIndex : 0;
-                              const itm = filteredItems[curIdx];
-                              if (itm) {
-                                updateCartQty(itm.id, -1);
-                              }
-                              return;
-                            }
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              if (filteredItems.length > 0) {
-                                const targetIdx = catalogSelectedIndex >= 0 && catalogSelectedIndex < filteredItems.length ? catalogSelectedIndex : 0;
-                                const itm = filteredItems[targetIdx];
-                                if (!itm) return;
-                                const itmAvail = getAvailableStockUnits(itm.id, itm);
-                                if (itmAvail <= 0) {
-                                  playAlertTone();
-                                  showToast(`Insufficient stock for "${itm.name}". 0 units available.`, 'warning');
-                                  return;
-                                }
-                                const hasMultiple = (itm.variants && itm.variants.length > 1) || (itm.variantsCount != null && itm.variantsCount > 1);
-                                if (hasMultiple) {
-                                  setShowProductCatalogDrawer(false);
-                                  setVariantPickerItem(itm);
-                                  setVariantPickerCurrentVarId(null);
-                                  setVariantPickerMode('add_to_cart');
-                                  setIsVariantPickerOpen(true);
-                                  return;
-                                }
-                                if (itm.variants && itm.variants.length === 1) {
-                                  handleSelectVariantFromPicker(itm.variants[0], 1, itm);
-                                  return;
-                                }
-                                if (itm.itemType === 'variant') {
-                                  setShowProductCatalogDrawer(false);
-                                  setVariantPickerItem(itm);
-                                  setVariantPickerCurrentVarId(null);
-                                  setVariantPickerMode('add_to_cart');
-                                  setIsVariantPickerOpen(true);
-                                  return;
-                                }
-                                const existing = cart.find((c) => c.item.id === itm.id);
-                                const currQty = existing ? existing.qty : 0;
-                                if (currQty + 1 > itmAvail) {
-                                  playAlertTone();
-                                  showToast(`Insufficient stock. Only ${itmAvail} unit${itmAvail === 1 ? '' : 's'} available.`, 'warning');
-                                } else {
-                                  const added = addToCart(itm);
-                                  if (added) {
-                                    playSupermarketBeep();
-                                    showToast(`Added ${itm.name} to cart`);
-                                  }
-                                }
-                              }
-                            }
-                          }}
                         />
                         {searchQuery && (
                           <button
@@ -14386,42 +14444,7 @@ export function App() {
 
                             const handleSelectCatalogItem = (e?: React.MouseEvent) => {
                               if (e) e.stopPropagation();
-                              if (isOutOfStock) {
-                                playAlertTone();
-                                showToast(`Insufficient stock for "${displayName}". 0 units available.`, 'warning');
-                                return;
-                              }
-                              const hasMultiple = (item.variants && item.variants.length > 1) || (item.variantsCount != null && item.variantsCount > 1);
-                              if (hasMultiple) {
-                                setShowProductCatalogDrawer(false);
-                                setVariantPickerItem(item);
-                                setVariantPickerCurrentVarId(null);
-                                setVariantPickerMode('add_to_cart');
-                                setIsVariantPickerOpen(true);
-                                return;
-                              }
-                              if (item.variants && item.variants.length === 1) {
-                                handleSelectVariantFromPicker(item.variants[0], 1, item);
-                                return;
-                              }
-                              if (item.itemType === 'variant') {
-                                setShowProductCatalogDrawer(false);
-                                setVariantPickerItem(item);
-                                setVariantPickerCurrentVarId(null);
-                                setVariantPickerMode('add_to_cart');
-                                setIsVariantPickerOpen(true);
-                                return;
-                              }
-                              if (isMaxStockReached) {
-                                playAlertTone();
-                                showToast(`Insufficient stock. Only ${availStock} unit${availStock === 1 ? '' : 's'} available.`, 'warning');
-                                return;
-                              }
-                              const added = addToCart(item);
-                              if (added) {
-                                playSupermarketBeep();
-                                showToast(`Added ${displayName} to cart`);
-                              }
+                              addCatalogItemToCart(item);
                             };
 
                             return (
@@ -19541,24 +19564,28 @@ export function App() {
                     </h4>
                     <div className="shortcuts-list">
                       <div className="shortcut-row">
-                        <span className="shortcut-desc">Jump to Product Search</span>
-                        <span className="shortcut-keys"><kbd>←</kbd> (Left Arrow)</span>
+                        <span className="shortcut-desc">Open Product Catalog</span>
+                        <span className="shortcut-keys"><kbd>F2</kbd></span>
                       </div>
                       <div className="shortcut-row">
-                        <span className="shortcut-desc">Move Through Items</span>
-                        <span className="shortcut-keys"><kbd>↓</kbd> / <kbd>↑</kbd></span>
+                        <span className="shortcut-desc">Move Through Catalog</span>
+                        <span className="shortcut-keys"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></span>
                       </div>
                       <div className="shortcut-row highlight">
                         <span className="shortcut-desc"><strong>Add Highlighted Item to Cart</strong></span>
                         <span className="shortcut-keys"><kbd className="primary">Enter ↵</kbd></span>
                       </div>
                       <div className="shortcut-row">
-                        <span className="shortcut-desc">Barcode Scan Add</span>
-                        <span className="shortcut-keys"><kbd>Enter ↵</kbd></span>
+                        <span className="shortcut-desc">Increase / Decrease Qty</span>
+                        <span className="shortcut-keys"><kbd>+</kbd> / <kbd>-</kbd> (or <kbd>↑</kbd> / <kbd>↓</kbd> in Qty)</span>
+                      </div>
+                      <div className="shortcut-row">
+                        <span className="shortcut-desc">Switch Cart Item / Focus Qty</span>
+                        <span className="shortcut-keys"><kbd>PgUp</kbd>/<kbd>PgDn</kbd> or <kbd>↓</kbd> in Search</span>
                       </div>
                       <div className="shortcut-row">
                         <span className="shortcut-desc">Advance to Customer Mobile</span>
-                        <span className="shortcut-keys"><kbd>→</kbd> (Right Arrow)</span>
+                        <span className="shortcut-keys"><kbd>→</kbd> (Outside Catalog)</span>
                       </div>
                     </div>
                   </div>

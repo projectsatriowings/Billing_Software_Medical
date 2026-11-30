@@ -150,6 +150,27 @@ export function parseShopFields(body: any, cur: ShopFields = SHOP_DEFAULTS): Sho
     out.logoUrl = V.optStr(body.logoUrl, 'Logo URL', 600000);
   }
 
+  // When Settings updates store profile fields without sending an explicit invoiceProfiles object,
+  // keep the Retail POS receipt profile synchronized with the primary store profile fields.
+  if (!has(body, 'invoiceProfiles')) {
+    const retail = { ...out.invoiceProfiles.retail };
+    if (has(body, 'name')) {
+      retail.displayName = out.name;
+      retail.legalName = out.name;
+    }
+    if (has(body, 'address')) retail.address = out.address || '';
+    if (has(body, 'phone')) retail.phone = out.phone || '';
+    if (has(body, 'gstin')) retail.gstin = out.gstin || '';
+    if (has(body, 'stateCode') || has(body, 'gstin')) retail.stateCode = out.stateCode;
+    if (has(body, 'invoicePrefix')) retail.invoicePrefix = out.invoicePrefix;
+    if (has(body, 'ownerEmail')) retail.email = out.ownerEmail || '';
+    if (has(body, 'logoUrl')) retail.logoUrl = out.logoUrl || null;
+    out.invoiceProfiles = {
+      ...out.invoiceProfiles,
+      retail,
+    };
+  }
+
   return out;
 }
 
