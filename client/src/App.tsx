@@ -103,6 +103,7 @@ import type { Branch } from '../../shared/types.ts';
 import { TerminalManagementTab } from './components/terminal/TerminalManagementTab';
 import { UserManagementView } from './components/users/UserManagementView';
 import { BranchUserManagementView } from './components/users/BranchUserManagementView';
+import { PosCardCheckoutPanel } from './components/terminal/PosCardCheckoutPanel';
 import {
   CreditCardIcon,
   BanknoteIcon,
@@ -196,7 +197,6 @@ import { OpenShiftModal } from './components/shifts/OpenShiftModal.tsx';
 import { SelectCounterModal } from './components/shifts/SelectCounterModal.tsx';
 import { LogoutShiftModal } from './components/shifts/LogoutShiftModal.tsx';
 import { RecentBillsBentoView } from './components/invoices/RecentBillsBentoView.tsx';
-import { BillReceiptPreviewModal } from './components/invoices/BillReceiptPreviewModal.tsx';
 import { TodayDashboardView, AnimatedCounter } from './components/dashboard/TodayDashboardView.tsx';
 import { PaymentsView } from './components/finance/PaymentsView.tsx';
 import { ExpensesView } from './components/finance/ExpensesView.tsx';
@@ -617,19 +617,7 @@ export const getItemMrp = (item: Item): number => {
   return Math.max(item.priceMinor, Math.ceil((item.priceMinor * 1.15) / 100) * 100);
 };
 
-// WhatsApp & POS Indian Mobile Helpers
-export const isValidIndianMobile10 = (digits: string): boolean => /^[6-9]\d{9}$/.test(digits);
-
-export const sanitizeIndianMobileInput = (rawInput: string): string => {
-  let raw = String(rawInput || '').replace(/\D/g, '');
-  if (raw.length >= 12 && raw.startsWith('91') && /^[6-9]/.test(raw.slice(2))) {
-    raw = raw.slice(2);
-  } else if (raw.length >= 11 && raw.startsWith('0') && /^[6-9]/.test(raw.slice(1))) {
-    raw = raw.slice(1);
-  }
-  return raw.replace(/^[0-5]+/, '').slice(0, 10);
-};
-
+// WhatsApp Bill Sharing Helpers (Strictly adhering to specs/WhatsApp Bill Sharing Spec.md)
 export const validateIndianPhone = (raw: string): { valid: boolean; normalized: string | null } => {
   if (!raw || !raw.trim()) return { valid: false, normalized: null };
   let cleaned = raw.trim();
@@ -639,8 +627,8 @@ export const validateIndianPhone = (raw: string): { valid: boolean; normalized: 
     cleaned = cleaned.replace(/\D/g, '');
   }
   const norm = normalizePhone(cleaned);
-  // Indian national number after country code 91 must be 10 digits starting with 6-9
-  if (norm && norm.length === 12 && norm.startsWith('91') && isValidIndianMobile10(norm.slice(2))) {
+  // Indian national number after country code 91 must be exactly 10 digits (total 12 digits)
+  if (norm && norm.length === 12 && norm.startsWith('91')) {
     return { valid: true, normalized: norm };
   }
   return { valid: false, normalized: null };
@@ -3506,7 +3494,10 @@ export function App() {
     if (activeTab === 'pos') {
       loadActivePromotions();
     }
-  }, [activeTab]);
+    if (activeTab === 'invoices' || displayTab === 'invoices') {
+      loadInvoices();
+    }
+  }, [activeTab, displayTab]);
 
   const checkActiveShift = async () => {
     try {
@@ -3648,7 +3639,7 @@ export function App() {
 
   const loadInvoices = async () => {
     try {
-      const res = await api<{ invoices: Invoice[] }>('/api/invoices');
+      const res = await api<{ invoices: Invoice[] }>('/api/invoices?limit=all');
       setInvoices(res.invoices);
     } catch (err) {
       console.error('Failed to load invoices', err);
@@ -6609,8 +6600,8 @@ export function App() {
       ? selectedCustomer.phone.replace(/\D/g, '').slice(-10)
       : (cleanSearchDigits.length >= 10 ? cleanSearchDigits.slice(-10) : undefined);
 
-    if (!checkoutPhone || !isValidIndianMobile10(checkoutPhone)) {
-      showToast('Enter a valid 10-digit Indian mobile number starting with 6-9.', 'error');
+    if (!checkoutPhone || checkoutPhone.length !== 10) {
+      showToast('Customer mobile number is strictly required for billing (10 digits).', 'error');
       if (customerMobileInputRef.current) {
         customerMobileInputRef.current.focus();
         customerMobileInputRef.current.select();
@@ -6932,7 +6923,7 @@ export function App() {
           earnedLoyaltyPoints: res.earnedLoyaltyPoints ?? (res.partyId || selectedPartyId ? pointsToEarnOnBill : 0),
           redeemedLoyaltyPoints: res.redeemedLoyaltyPoints ?? (redeemPoints ? pointsActuallyRedeemed : 0),
         });
-        setSuccessPhone(sanitizeIndianMobileInput(checkoutPhone || ''));
+        setSuccessPhone(checkoutPhone || '');
         setSuccessLang((shop?.whatsappDefaultLang as any) || 'en');
         setSuccessSendState('idle');
         setSuccessPdfFilename('');
@@ -7684,7 +7675,7 @@ export function App() {
 
   const openWhatsAppResend = (inv: Invoice) => {
     setResendInvoice(inv);
-    setResendPhone(sanitizeIndianMobileInput(inv.whatsappLastSentTo || inv.customerPhone || ''));
+    setResendPhone(inv.whatsappLastSentTo || inv.customerPhone || '');
     setResendLang((inv.whatsappLastLanguage as any) || shop?.whatsappDefaultLang || 'en');
     setResendSaveToCustomer(false);
     setResendPhoneError('');
@@ -12575,7 +12566,7 @@ export function App() {
                       {/* Direct Inline Customer Entry Bento Box */}
                       {(() => {
                         const cleanDigits = customerSearch.replace(/\D/g, '');
-                        const isPhoneValid = isValidIndianMobile10(cleanDigits);
+                        const isPhoneValid = cleanDigits.length === 10;
                         const displayedCustomerName = selectedParty ? selectedParty.name : quickCustomerName;
 
                         // Suggestions dropdown from parties and past invoices (ONLY when typing 3 to 9 digits and not already selected)
@@ -12748,17 +12739,21 @@ export function App() {
                                   <input
                                     ref={customerMobileInputRef}
                                     type="tel"
-                                    inputMode="numeric"
                                     className="bento-cust-input bento-cust-phone"
                                     placeholder="10-digit mobile number *"
                                     maxLength={10}
                                     value={customerSearch}
                                     onChange={(e) => {
-                                      const rawDigitsOnly = e.target.value.replace(/\D/g, '');
-                                      const clean10 = sanitizeIndianMobileInput(e.target.value);
-                                      if (rawDigitsOnly && !clean10 && !customerSearch) {
-                                        showToast('Indian mobile numbers must start with 6, 7, 8, or 9.', 'error');
+                                      let raw = e.target.value.replace(/\D/g, '');
+                                      // If pasted or typed with leading 91 or 0 and total > 10
+                                      if (raw.length === 12 && raw.startsWith('91')) {
+                                        raw = raw.slice(2);
+                                      } else if (raw.length === 11 && raw.startsWith('0')) {
+                                        raw = raw.slice(1);
+                                      } else if (raw.length > 10 && raw.startsWith('91')) {
+                                        raw = raw.slice(2);
                                       }
+                                      const clean10 = raw.slice(0, 10);
                                       setCustomerSearch(clean10);
 
                                       // Detach any previous party if cashier is typing/editing
@@ -13833,6 +13828,19 @@ export function App() {
                             )}
                           </div>
                         </div>
+                      )}
+
+                      {/* CARD PAYMENT TERMINAL (INTEGRATED & STANDALONE EDC) */}
+                      {selectedPayMode === 'card' && cart.length > 0 && (
+                        <PosCardCheckoutPanel
+                          branchId={branches[0]?.id || 'b_main'}
+                          payableMinor={finalPayableMinor}
+                          cashierName={user?.name}
+                          onPaymentSuccess={(details) => {
+                            setPaymentCardRef(details.reference);
+                          }}
+                          showToast={showToast}
+                        />
                       )}
 
                       {/* SPLIT TENDER ASSISTANT CARD (MULTI-TENDER: HALF UPI / HALF CASH / CUSTOM) */}
@@ -16460,10 +16468,8 @@ export function App() {
                       await api(`/api/parties/${s.id}`, { method: 'DELETE' });
                       showToast(`Supplier "${s.name}" deleted from database.`);
                       loadParties();
-                      loadPurchases();
                     } catch (err: any) {
-                      showToast(err.message || 'Failed to delete supplier', 'error');
-                      throw err;
+                      alert(err.message || 'Failed to delete supplier');
                     }
                   }}
                   onRefresh={() => {
@@ -16522,6 +16528,14 @@ export function App() {
                             setPurchasePage(1);
                           }}
                         />
+
+                        <button
+                          className="btn btn-primary"
+                          style={{ background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)', borderColor: '#653B4B', color: '#ffffff', borderRadius: '10px', fontWeight: 700 }}
+                          onClick={() => openNewPurchaseModal()}
+                        >
+                          + Inward Goods / New Bill
+                        </button>
                       </div>
                     </div>
 
@@ -16540,134 +16554,134 @@ export function App() {
                         </thead>
                         <tbody>
                           {pagedPurchases.map((p) => {
-                          const isVoided = p.status === 'voided';
-                          const isPaid = !isVoided && (p.balanceMinor || 0) === 0;
-                          const isPartPaid = !isVoided && (p.paidMinor || 0) > 0 && (p.balanceMinor || 0) > 0;
-                          const isUnpaid = !isVoided && (p.paidMinor || 0) === 0;
+                            const isVoided = p.status === 'voided';
+                            const isPaid = !isVoided && (p.balanceMinor || 0) === 0;
+                            const isPartPaid = !isVoided && (p.paidMinor || 0) > 0 && (p.balanceMinor || 0) > 0;
+                            const isUnpaid = !isVoided && (p.paidMinor || 0) === 0;
 
-                          return (
-                            <tr key={p.id} style={{ opacity: isVoided ? 0.65 : 1 }}>
-                              <td>
-                                <div style={{ fontWeight: 700, color: isVoided ? '#94a3b8' : '#653B4B' }}>
-                                  {p.purchaseNumber || (p.billNo ? `#${p.billNo}` : `Ref: ${p.id.slice(-6)}`)}
-                                </div>
-                                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                                  {p.purchaseDate || p.bdate || (p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : '—')}
-                                </div>
-                              </td>
-                              <td>
-                                <div style={{ fontWeight: 600 }}>{p.supplierInvoiceNumber || p.billNo || '—'}</div>
-                                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                                  {p.supplierInvoiceDate || p.bdate || '—'}
-                                </div>
-                              </td>
-                              <td>
-                                <div style={{ fontWeight: 600 }}>{p.supplierName || 'Direct Inward'}</div>
-                                {p.supplierGstin ? (
-                                  <div className="mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                                    GSTIN: {p.supplierGstin}
+                            return (
+                              <tr key={p.id} style={{ opacity: isVoided ? 0.65 : 1 }}>
+                                <td>
+                                  <div style={{ fontWeight: 700, color: isVoided ? '#94a3b8' : '#653B4B' }}>
+                                    {p.purchaseNumber || (p.billNo ? `#${p.billNo}` : `Ref: ${p.id.slice(-6)}`)}
                                   </div>
-                                ) : (
-                                  <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                                    {p.supplierId ? 'Unregistered Supplier' : 'Direct Stock Inward (No Supplier)'}
+                                  <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                    {p.purchaseDate || p.bdate || (p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : '—')}
                                   </div>
-                                )}
-                                {p.supplierPhone && (
-                                  <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PhoneIcon size={12} /> {p.supplierPhone}</span>
+                                </td>
+                                <td>
+                                  <div style={{ fontWeight: 600 }}>{p.supplierInvoiceNumber || p.billNo || '—'}</div>
+                                  <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                    {p.supplierInvoiceDate || p.bdate || '—'}
                                   </div>
-                                )}
-                              </td>
-                              <td className="mono" style={{ color: '#2D1822' }}>{formatRupees(p.taxableMinor)}</td>
-                              <td className="mono" style={{ color: '#653B4B', fontWeight: 600 }}>
-                                {formatRupees(p.itcMinor ?? (p.cgstMinor + p.sgstMinor + p.igstMinor))}
-                              </td>
-                              <td className="mono" style={{ fontWeight: 800, color: '#2D1822' }}>
-                                {formatRupees(p.totalMinor)}
-                              </td>
-                              <td>
-                                <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                </td>
+                                <td>
+                                  <div style={{ fontWeight: 600 }}>{p.supplierName || 'Direct Inward'}</div>
+                                  {p.supplierGstin ? (
+                                    <div className="mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                      GSTIN: {p.supplierGstin}
+                                    </div>
+                                  ) : (
+                                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                                      {p.supplierId ? 'Unregistered Supplier' : 'Direct Stock Inward (No Supplier)'}
+                                    </div>
+                                  )}
+                                  {p.supplierPhone && (
+                                    <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PhoneIcon size={12} /> {p.supplierPhone}</span>
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="mono" style={{ color: '#2D1822' }}>{formatRupees(p.taxableMinor)}</td>
+                                <td className="mono" style={{ color: '#653B4B', fontWeight: 600 }}>
+                                  {formatRupees(p.itcMinor ?? (p.cgstMinor + p.sgstMinor + p.igstMinor))}
+                                </td>
+                                <td className="mono" style={{ fontWeight: 800, color: '#2D1822' }}>
+                                  {formatRupees(p.totalMinor)}
+                                </td>
+                                <td>
+                                  <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <button
+                                      type="button"
+                                      className="btn btn-secondary"
+                                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', borderColor: '#D9C8D0', color: '#653B4B', background: '#FAF6F8' }}
+                                      onClick={() => handleViewPurchaseDetails(p.id)}
+                                    >
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><EyeIcon size={13} /> View</span>
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          {filteredPurchases.length === 0 && (
+                            <tr>
+                              <td colSpan={7} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+                                  <div
+                                    style={{
+                                      width: '54px',
+                                      height: '54px',
+                                      borderRadius: '14px',
+                                      background: '#F5ECF0',
+                                      color: '#653B4B',
+                                      border: '1px solid #D9C8D0',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      boxShadow: '0 2px 8px rgba(101, 59, 75, 0.08)',
+                                    }}
+                                  >
+                                    <InboxIcon size={28} />
+                                  </div>
+                                  <div style={{ fontWeight: 700, fontSize: '1rem', color: '#2D1822' }}>
+                                    No purchase bills found matching your filter
+                                  </div>
+                                  <div style={{ fontSize: '0.825rem', color: '#64555E', maxWidth: '380px', lineHeight: 1.5 }}>
+                                    Record supplier invoices to inward products into your stock ledger and track input GST credit.
+                                  </div>
                                   <button
                                     type="button"
-                                    className="btn btn-secondary"
-                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', borderColor: '#D9C8D0', color: '#653B4B', background: '#FAF6F8' }}
-                                    onClick={() => handleViewPurchaseDetails(p.id)}
+                                    className="btn btn-primary"
+                                    style={{ marginTop: '0.4rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.55rem 1.25rem', fontWeight: 700, background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)', borderColor: '#653B4B', color: '#ffffff', borderRadius: '10px' }}
+                                    onClick={() => openNewPurchaseModal()}
                                   >
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><EyeIcon size={13} /> View</span>
+                                    <PlusIcon size={16} />
+                                    Record Your First Purchase Bill
                                   </button>
                                 </div>
                               </td>
                             </tr>
-                          );
-                        })}
-                        {filteredPurchases.length === 0 && (
-                          <tr>
-                            <td colSpan={7} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
-                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-                                <div
-                                  style={{
-                                    width: '54px',
-                                    height: '54px',
-                                    borderRadius: '14px',
-                                    background: '#F5ECF0',
-                                    color: '#653B4B',
-                                    border: '1px solid #D9C8D0',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    boxShadow: '0 2px 8px rgba(101, 59, 75, 0.08)',
-                                  }}
-                                >
-                                  <InboxIcon size={28} />
-                                </div>
-                                <div style={{ fontWeight: 700, fontSize: '1rem', color: '#2D1822' }}>
-                                  No purchase bills found matching your filter
-                                </div>
-                                <div style={{ fontSize: '0.825rem', color: '#64555E', maxWidth: '380px', lineHeight: 1.5 }}>
-                                  Record supplier invoices to inward products into your stock ledger and track input GST credit.
-                                </div>
-                                <button
-                                  type="button"
-                                  className="btn btn-primary"
-                                  style={{ marginTop: '0.4rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.55rem 1.25rem', fontWeight: 700, background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)', borderColor: '#653B4B', color: '#ffffff', borderRadius: '10px' }}
-                                  onClick={() => openNewPurchaseModal()}
-                                >
-                                  <PlusIcon size={16} />
-                                  Record Your First Purchase Bill
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
 
-                  {totalPurchases > 0 && (
-                    <Pagination
-                      currentPage={safePurchasePage}
-                      totalItems={totalPurchases}
-                      pageSize={purchasePageLimit}
-                      onPageChange={(p) => setPurchasePage(p)}
-                      onPageSizeChange={(sz) => {
-                        setPurchasePageLimit(sz);
-                        setPurchasePage(1);
-                      }}
-                      pageSizeOptions={[7, 10, 15, 20, 25, 50, 100]}
-                      limitLabel="Limit:"
-                      itemLabel="purchases"
-                      style={{
-                        borderTop: '1.5px solid #F0E6EC',
-                        padding: '0.85rem 1.25rem',
-                        background: '#ffffff',
-                        borderBottomLeftRadius: '18px',
-                        borderBottomRightRadius: '18px',
-                      }}
-                    />
-                  )}
+                    {totalPurchases > 0 && (
+                      <Pagination
+                        currentPage={safePurchasePage}
+                        totalItems={totalPurchases}
+                        pageSize={purchasePageLimit}
+                        onPageChange={(p) => setPurchasePage(p)}
+                        onPageSizeChange={(sz) => {
+                          setPurchasePageLimit(sz);
+                          setPurchasePage(1);
+                        }}
+                        pageSizeOptions={[7, 10, 15, 20, 25, 50, 100]}
+                        limitLabel="Limit:"
+                        itemLabel="purchases"
+                        style={{
+                          borderTop: '1.5px solid #F0E6EC',
+                          padding: '0.85rem 1.25rem',
+                          background: '#ffffff',
+                          borderBottomLeftRadius: '18px',
+                          borderBottomRightRadius: '18px',
+                        }}
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
+              );
             })()}
 
             {/* TAB 5: REPORTS & ANALYTICS */}
@@ -19306,13 +19320,119 @@ export function App() {
           </div>
         </main>
 
-        {/* PRINT RECEIPT PREVIEW MODAL */}
-        <BillReceiptPreviewModal
-          invoiceId={printModalInvoiceId}
-          onClose={() => setPrintModalInvoiceId(null)}
-          invoices={invoices}
-          onToast={showToast}
-        />
+        {/* PRINT RECEIPT MODAL */}
+        {printModalInvoiceId && (() => {
+          const targetInv = invoices.find(i => i.id === printModalInvoiceId);
+          const isTargetWholesale = (targetInv?.invoiceType || (targetInv as any)?.invoice_type) === 'wholesale';
+          const isCreditNote = targetInv?.kind === 'credit_note';
+          const modalTitle = isCreditNote
+            ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
+            : isTargetWholesale
+              ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
+              : 'Retail Thermal Receipt Preview';
+          const previewUrl = isCreditNote
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
+            : isTargetWholesale
+              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
+          const printUrl = isCreditNote
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
+            : isTargetWholesale
+              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+
+          return (
+            <div
+              className="modal-overlay"
+              style={{ zIndex: 1000005 }}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setPrintModalInvoiceId(null);
+              }}
+            >
+              <div
+                className="modal-content"
+                style={{
+                  maxWidth: isTargetWholesale ? '920px' : '440px',
+                  width: '95%',
+                  background: '#ffffff',
+                  color: '#111827',
+                  zIndex: 1000006,
+                  boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+                  position: 'relative',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>
+                    {modalTitle}
+                  </h3>
+                  <button
+                    style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
+                    onClick={() => setPrintModalInvoiceId(null)}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div style={{ padding: '0.5rem', maxHeight: isTargetWholesale ? '75vh' : '520px', overflowY: 'auto' }}>
+                  <iframe
+                    src={previewUrl}
+                    style={{ width: '100%', height: isTargetWholesale ? '680px' : '480px', border: 'none' }}
+                    title={modalTitle}
+                  />
+                </div>
+                <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', borderTop: '1px solid #e5e7eb' }}>
+                  {isTargetWholesale ? (
+                    <>
+                      <a
+                        href={printUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-primary"
+                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> Print A4 Invoice</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const blob = await downloadInvoicePdf(printModalInvoiceId, 'wholesale_a4');
+                            triggerBlobDownload(blob, `Wholesale_Invoice_${printModalInvoiceId}.pdf`);
+                            showToast('Wholesale invoice PDF downloaded successfully', 'success');
+                          } catch (err: any) {
+                            showToast(err.message || 'Failed to download wholesale invoice PDF', 'error');
+                          }
+                        }}
+                        className="btn btn-secondary"
+                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                      >
+                        <FileTextIcon size={12} />
+                        <span>Download Invoice</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <a
+                        href={printUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-primary"
+                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Thermal Receipt'}</span>
+                      </a>
+                    </>
+                  )}
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => setPrintModalInvoiceId(null)}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* CASHIER KEYBOARD SHORTCUTS CHEATSHEET MODAL */}
         {showShortcutsModal && (
@@ -23037,9 +23157,17 @@ export function App() {
                       <h3 className="card-title" style={{ margin: 0 }}>
                         Purchase: {pur.purchaseNumber || pur.billNo || pur.id}
                       </h3>
-                      {isVoided && (
+                      {isVoided ? (
                         <span className="badge" style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca' }}>
                           ✕ Voided
+                        </span>
+                      ) : (pur.balanceMinor || 0) === 0 ? (
+                        <span className="badge badge-emerald">✓ Paid</span>
+                      ) : (pur.paidMinor || 0) > 0 ? (
+                        <span className="badge badge-amber">⏳ Part-Paid</span>
+                      ) : (
+                        <span className="badge" style={{ background: '#fff1f2', color: '#e11d48', border: '1px solid #fecdd3' }}>
+                          ⚠️ Unpaid
                         </span>
                       )}
                     </div>
@@ -23078,6 +23206,12 @@ export function App() {
                       <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Supplier Invoice # & Date</div>
                       <div style={{ fontWeight: 600 }}>{pur.supplierInvoiceNumber || pur.billNo || '—'}</div>
                       <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Date: {pur.supplierInvoiceDate || pur.bdate || '—'}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Payment Method</div>
+                      <div style={{ textTransform: 'uppercase', fontWeight: 600, fontSize: '0.85rem' }}>
+                        {pur.paymentMethod || '—'}
+                      </div>
                     </div>
                   </div>
 
@@ -23214,6 +23348,21 @@ export function App() {
                         <span>Purchase Total:</span>
                         <span className="mono">{formatRupees(pur.totalMinor)}</span>
                       </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginTop: '0.3rem', color: '#10b981' }}>
+                        <span>Paid Amount:</span>
+                        <span className="mono">{formatRupees(pur.paidMinor)}</span>
+                      </div>
+                      {(pur.balanceMinor || 0) > 0 && !isVoided ? (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginTop: '0.2rem', color: '#ef4444', fontWeight: 700 }}>
+                          <span>Balance Payable:</span>
+                          <span className="mono">{formatRupees(pur.balanceMinor)}</span>
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginTop: '0.2rem', color: '#10b981', fontWeight: 600 }}>
+                          <span>Balance:</span>
+                          <span>₹0.00 (Fully Settled)</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -23249,14 +23398,81 @@ export function App() {
                   )}
                 </div>
 
-                <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '0.85rem 1rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setSelectedPurchaseDetails(null)}
-                  >
-                    Close
-                  </button>
+                <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem 1rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ background: '#e0e7ff', color: '#4338ca', borderColor: '#c7d2fe', fontWeight: 600 }}
+                      onClick={() => {
+                        const prev = pur;
+                        setSelectedPurchaseDetails(null);
+                        handleRepeatPreviousPurchase(prev);
+                        setShowPurchaseModal(true);
+                      }}
+                      title="Load all items from this bill into a new purchase"
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><RotateCcwIcon size={14} /> Reorder Bill</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => window.open(withAuthToken(`/api/purchases/${pur.id}/print?format=a4`), '_blank')}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><PrinterIcon size={14} /> Print A4</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => window.open(withAuthToken(`/api/purchases/${pur.id}/print?format=thermal`), '_blank')}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><PrinterIcon size={14} /> Print Thermal</span>
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    {!isVoided && (pur.balanceMinor || 0) > 0 && can(user?.role as any, 'purchases.pay') && (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        style={{ background: '#10b981', borderColor: '#10b981' }}
+                        onClick={() => {
+                          const sup = parties.find((part) => part.id === pur.supplierId);
+                          if (sup) {
+                            handleOpenPaySupplier(sup);
+                          } else {
+                            handleOpenPaySupplier({
+                              id: pur.supplierId,
+                              name: pur.supplierName || 'Supplier',
+                              phone: pur.supplierPhone,
+                              payableMinor: pur.balanceMinor,
+                              openPurchasesCount: 1,
+                              type: 'supplier',
+                              creditLimitMinor: 0,
+                            });
+                          }
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><CreditCardIcon size={14} /> Pay Supplier</span>
+                      </button>
+                    )}
+                    {!isVoided && can(user?.role as any, 'purchases.void') && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ color: '#ef4444' }}
+                        onClick={() => handleOpenVoidPurchase(pur)}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Trash2Icon size={14} /> Void Purchase</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setSelectedPurchaseDetails(null)}
+                    >
+                      Close
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -23956,8 +24172,6 @@ export function App() {
                       <div>
                         <input
                           type="tel"
-                          inputMode="numeric"
-                          maxLength={10}
                           className="form-input"
                           style={{
                             width: '100%',
@@ -23967,17 +24181,16 @@ export function App() {
                             padding: '0.5rem 0.7rem',
                             boxSizing: 'border-box',
                           }}
-                          placeholder="10-digit mobile number"
+                          placeholder="Customer mobile number"
                           value={successPhone}
                           onChange={(e) => {
-                            const rawDigitsOnly = e.target.value.replace(/\D/g, '');
-                            const val = sanitizeIndianMobileInput(e.target.value);
+                            const val = e.target.value;
                             setSuccessPhone(val);
-                            if (!val) {
-                              setSuccessPhoneError(rawDigitsOnly ? 'Indian mobile numbers must start with 6, 7, 8, or 9' : '');
+                            if (!val.trim()) {
+                              setSuccessPhoneError('');
                             } else {
                               const check = validateIndianPhone(val);
-                              setSuccessPhoneError(check.valid ? '' : 'Enter a valid 10-digit Indian mobile number');
+                              setSuccessPhoneError(check.valid ? '' : 'Enter a valid 10-digit mobile number');
                             }
                           }}
                         />
@@ -24225,8 +24438,6 @@ export function App() {
                   </label>
                   <input
                     type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
                     className="form-input"
                     style={{
                       width: '100%',
@@ -24237,14 +24448,13 @@ export function App() {
                     placeholder="10-digit mobile number"
                     value={resendPhone}
                     onChange={(e) => {
-                      const rawDigitsOnly = e.target.value.replace(/\D/g, '');
-                      const val = sanitizeIndianMobileInput(e.target.value);
+                      const val = e.target.value;
                       setResendPhone(val);
-                      if (!val) {
-                        setResendPhoneError(rawDigitsOnly ? 'Indian mobile numbers must start with 6, 7, 8, or 9' : '');
+                      if (!val.trim()) {
+                        setResendPhoneError('');
                       } else {
                         const check = validateIndianPhone(val);
-                        setResendPhoneError(check.valid ? '' : 'Enter a valid 10-digit Indian mobile number');
+                        setResendPhoneError(check.valid ? '' : 'Enter a valid 10-digit mobile number');
                       }
                     }}
                   />
