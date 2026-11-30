@@ -84,6 +84,27 @@ function categoryOptionLabel(c: { name: string; parentName?: string | null }): s
   return c.parentName ? `${c.parentName} → ${c.name}` : c.name;
 }
 
+/** Automatically derives standard textile/retail HSN code from product title and category when not in Excel */
+function autoDeriveHsnFromName(name: string, category?: string): string {
+  const q = `${name} ${category || ''}`.toLowerCase();
+  if (q.includes('shirt') && !q.includes('t-shirt') && !q.includes('tshirt')) return '6205';
+  if (q.includes('t-shirt') || q.includes('tshirt') || q.includes('vest') || q.includes('baniyan') || q.includes('tee')) return '6109';
+  if (q.includes('kurti') || q.includes('kurta') || q.includes('frock') || q.includes('dress') || q.includes('gown')) return '6204';
+  if (q.includes('pant') || q.includes('jeans') || q.includes('trouser') || q.includes('shorts') || q.includes('denim')) return '6203';
+  if (q.includes('saree') || q.includes('sari')) return '5208';
+  if (q.includes('chudidhar') || q.includes('churidar') || q.includes('salwar') || q.includes('legging')) return '6204';
+  if (q.includes('nighty') || q.includes('nightdress') || q.includes('pajama')) return '6208';
+  if (q.includes('innerwear') || q.includes('brief') || q.includes('underwear')) return '6107';
+  if (q.includes('bra') || q.includes('brassiere')) return '6212';
+  if (q.includes('towel') || q.includes('bedsheet') || q.includes('curtain') || q.includes('blanket')) return '6302';
+  if (q.includes('dhoti') || q.includes('veshti') || q.includes('lungi')) return '5208';
+  if (q.includes('slipper') || q.includes('chappal') || q.includes('sandals') || q.includes('shoe') || q.includes('footwear')) return '6402';
+  if (q.includes('hair') || q.includes('dye') || q.includes('shampoo')) return '3305';
+  if (q.includes('container') || q.includes('plastic') || q.includes('storage')) return '3924';
+  if (q.includes('biscuit') || q.includes('cookie') || q.includes('rusk')) return '1905';
+  return '';
+}
+
 const PackageBoxIcon = ({ size = 16, color = 'currentColor' }: { size?: number; color?: string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
     <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
@@ -1445,7 +1466,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
         mrp: rawMrp || '',
         offerPercentage: rawOffer || '0%',
         supplierName: rawSupplier || '',
-        hsn: hsn || (matchedItem?.hsn || ''),
+        hsn: hsn || (matchedItem?.hsn || '') || autoDeriveHsnFromName(name, category),
         gstRate: gst || (matchedItem ? `${matchedItem.taxRateBp / 100}%` : '0%'),
         taxInclusive,
         openingStock: stock || '0',
