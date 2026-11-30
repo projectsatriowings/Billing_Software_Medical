@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import type { Item, Party } from '../../api.ts';
 import { createDamagedStock } from '../../api.ts';
+import {
+  AlertOctagonIcon,
+  AlertTriangleIcon,
+  XIcon,
+  CheckCircleIcon,
+} from './InventoryIcons.tsx';
 
 interface DamagedStockModalProps {
   isOpen: boolean;
@@ -147,9 +153,12 @@ export const DamagedStockModal: React.FC<DamagedStockModalProps> = ({
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#111827' }}>
-              Record Damaged / Defective Stock
-            </h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <AlertOctagonIcon size={22} color="#dc2626" />
+              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#111827' }}>
+                Record Damaged / Defective Stock
+              </h3>
+            </div>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#6b7280' }}>
               Isolate defective textile units and remove them from sellable POS inventory
             </p>
@@ -158,14 +167,19 @@ export const DamagedStockModal: React.FC<DamagedStockModalProps> = ({
             type="button"
             onClick={onClose}
             style={{
-              background: 'none',
+              background: '#f3f4f6',
               border: 'none',
-              fontSize: '1.5rem',
+              borderRadius: '6px',
+              width: '32px',
+              height: '32px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               cursor: 'pointer',
-              color: '#9ca3af',
+              color: '#6b7280',
             }}
           >
-            ×
+            <XIcon size={18} color="#6b7280" />
           </button>
         </div>
 
@@ -197,8 +211,11 @@ export const DamagedStockModal: React.FC<DamagedStockModalProps> = ({
                   style={{ marginRight: '0.5rem' }}
                 />
                 <div>
-                  <div style={{ fontWeight: 600, color: classification === 'DAMAGED' ? '#b91c1c' : '#374151' }}>
-                    Damaged Stock
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <AlertTriangleIcon size={15} color="#b91c1c" />
+                    <div style={{ fontWeight: 600, color: classification === 'DAMAGED' ? '#b91c1c' : '#374151' }}>
+                      Damaged Stock
+                    </div>
                   </div>
                   <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>
                     In-store transit, water, packaging, or handling damage
@@ -227,8 +244,11 @@ export const DamagedStockModal: React.FC<DamagedStockModalProps> = ({
                   style={{ marginRight: '0.5rem' }}
                 />
                 <div>
-                  <div style={{ fontWeight: 600, color: classification === 'DEFECTIVE' ? '#b45309' : '#374151' }}>
-                    Defective Stock
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <AlertOctagonIcon size={15} color="#b45309" />
+                    <div style={{ fontWeight: 600, color: classification === 'DEFECTIVE' ? '#b45309' : '#374151' }}>
+                      Defective Stock
+                    </div>
                   </div>
                   <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>
                     Manufacturing, weaving, staining, or fabric defect
@@ -502,9 +522,12 @@ export const DamagedStockModal: React.FC<DamagedStockModalProps> = ({
                 fontWeight: 600,
                 color: '#374151',
                 cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
               }}
             >
-              Cancel
+              <XIcon size={14} color="#6b7280" /> Cancel
             </button>
             <button
               type="submit"
@@ -518,8 +541,12 @@ export const DamagedStockModal: React.FC<DamagedStockModalProps> = ({
                 fontWeight: 600,
                 color: '#fff',
                 cursor: submitting ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
               }}
             >
+              <CheckCircleIcon size={16} color="#ffffff" />
               {submitting ? 'Recording...' : 'Record & Remove from Stock'}
             </button>
           </div>

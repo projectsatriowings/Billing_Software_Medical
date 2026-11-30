@@ -8,6 +8,17 @@ import {
 } from '../../api.ts';
 import { SupplierReturnModal } from './SupplierReturnModal.tsx';
 import { SupplierReplacementModal } from './SupplierReplacementModal.tsx';
+import {
+  RotateCcwIcon,
+  PlusIcon,
+  SearchIcon,
+  RefreshCwIcon,
+  TruckIcon,
+  PackageIcon,
+  XIcon,
+  EyeIcon,
+  ChevronUpIcon,
+} from './InventoryIcons.tsx';
 import { Pagination } from '../common/Pagination.tsx';
 
 interface SupplierReturnsViewProps {
@@ -15,7 +26,7 @@ interface SupplierReturnsViewProps {
   suppliers: Party[];
   userRole?: Role;
   onInventoryUpdated: () => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, type?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
@@ -140,9 +151,12 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
-            Supplier Returns
-          </h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <RotateCcwIcon size={24} color="#2563eb" />
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+              Supplier Returns
+            </h2>
+          </div>
           <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.875rem' }}>
             Manage outbound defective stock returns to textile vendors and track replacement status
           </p>
@@ -164,7 +178,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
             boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
           }}
         >
-          <span>+</span> Create Supplier Return
+          <PlusIcon size={16} color="#ffffff" /> Create Supplier Return
         </button>
       </div>
 
@@ -182,7 +196,10 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ flex: 1, minWidth: '240px' }}>
+        <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
+          <div style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
+            <SearchIcon size={16} color="#94a3b8" />
+          </div>
           <input
             type="text"
             placeholder="Search by Return #, Supplier Name, Dispatch Ref..."
@@ -190,7 +207,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
             onChange={(e) => setSearch(e.target.value)}
             style={{
               width: '100%',
-              padding: '0.5rem 0.75rem',
+              padding: '0.5rem 0.75rem 0.5rem 2.2rem',
               border: '1px solid #cbd5e1',
               borderRadius: '6px',
               fontSize: '0.875rem',
@@ -230,9 +247,12 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
             fontSize: '0.875rem',
             cursor: 'pointer',
             fontWeight: 500,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
           }}
         >
-          Refresh
+          <RefreshCwIcon size={14} color="#475569" /> Refresh
         </button>
       </div>
 
@@ -333,9 +353,12 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                           fontSize: '0.8rem',
                           fontWeight: 600,
                           cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
                         }}
                       >
-                        Dispatch Goods
+                        <TruckIcon size={14} color="#ffffff" /> Dispatch Goods
                       </button>
                     )}
 
@@ -351,9 +374,12 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                           fontSize: '0.8rem',
                           fontWeight: 600,
                           cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
                         }}
                       >
-                        Receive Replacement
+                        <PackageIcon size={14} color="#ffffff" /> Receive Replacement
                       </button>
                     )}
 
@@ -369,9 +395,12 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                           fontSize: '0.8rem',
                           fontWeight: 500,
                           cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
                         }}
                       >
-                        Reject
+                        <XIcon size={14} color="#dc2626" /> Reject
                       </button>
                     )}
 
@@ -385,8 +414,12 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                         borderRadius: '6px',
                         fontSize: '0.8rem',
                         cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
                       }}
                     >
+                      {isExpanded ? <ChevronUpIcon size={14} color="#475569" /> : <EyeIcon size={14} color="#475569" />}
                       {isExpanded ? 'Hide Details' : 'View Items'}
                     </button>
                   </div>
@@ -488,6 +521,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
           onClose={() => setReplacementTargetReturn(null)}
           supplierReturn={replacementTargetReturn}
           items={items}
+          userRole={userRole}
           onSuccess={() => {
             loadData();
             onInventoryUpdated();

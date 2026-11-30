@@ -1,6 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import type { Item, SupplierReturn, SupplierReturnLine } from '../../api.ts';
-import { createSupplierReplacement } from '../../api.ts';
+import React, { useState, useEffect, useMemo } from 'react';
+import type { Item, SupplierReturn, Role, ProductVariant } from '../../api.ts';
+import { createSupplierReplacement, fetchPendingSupplierClaims } from '../../api.ts';
+import {
+  PackageIcon,
+  XIcon,
+  PlusIcon,
+  Trash2Icon,
+  ZapIcon,
+  ClockIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  FileTextIcon,
+  CheckCircleIcon,
+  TagIcon,
+  LayersIcon,
+} from './InventoryIcons.tsx';
 
 interface SupplierReplacementModalProps {
   isOpen: boolean;
@@ -8,7 +22,50 @@ interface SupplierReplacementModalProps {
   supplierReturn: SupplierReturn;
   items: Item[];
   onSuccess: () => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, type?: 'success' | 'error' | 'warning' | 'info') => void;
+  userRole?: Role;
+}
+
+interface ReceivedProductRow {
+  rowId: string;
+  returnLineId?: string;
+  itemId: string;
+  itemName: string;
+  sku: string;
+  barcode: string;
+  unit: string;
+  expectedQty: number;
+  deliveredQty: number;
+  // Rate handling fields
+  originalSellingPrice: number;
+  originalCostPrice: number;
+  rateMode: 'SAME_RATE' | 'NEW_RATE';
+  newSellingPrice: string;
+  newCostPrice: string;
+  newMrp: string;
+  sameRateExtraQty: number;
+  newRateExtraQty: number;
+  // Condition & Extras
+  condition: 'GOOD' | 'DAMAGED' | 'PENDING_INSPECTION';
+  isSplitCondition: boolean;
+  goodQty: number;
+  damagedQty: number;
+  pendingInspectionQty: number;
+  extraClassification: 'NONE' | 'FREE_REPLACEMENT' | 'CLAIM_ADJUSTMENT' | 'PAID_PURCHASE' | 'UNVERIFIED';
+  extraNotes: string;
+  adjustedReturnLineId: string;
+  extraCost: string;
+  extraTaxRateBp: number;
+  // Attributes
+  size: string;
+  colour: string;
+  design: string;
+  fabricType: string;
+  batchNo: string;
+  rollNo: string;
+  selectedVariantId: string;
+  // UI helpers
+  searchQuery?: string;
 }
 
 export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> = ({
@@ -19,109 +76,460 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
   onSuccess,
   showToast,
 }) => {
-  const lines = supplierReturn.lines || [];
-  const [selectedLineId, setSelectedLineId] = useState<string>(lines[0]?.id || '');
-  const [replacementItemId, setReplacementItemId] = useState<string>(lines[0]?.item_id || '');
-  const [condition, setCondition] = useState<'GOOD' | 'DAMAGED' | 'DEFECTIVE' | 'SHORT_RECEIVED' | 'WRONG_PRODUCT'>('GOOD');
-  const [challanNo, setChallanNo] = useState<string>('');
   const [receivedDate, setReceivedDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
-  const [rollNo, setRollNo] = useState<string>('');
-  const [batchNo, setBatchNo] = useState<string>('');
-  const [size, setSize] = useState<string>('');
-  const [colour, setColour] = useState<string>('');
-  const [notes, setNotes] = useState<string>('');
+  const [challanNo, setChallanNo] = useState<string>('');
+  const [supplierInvoiceNo, setSupplierInvoiceNo] = useState<string>('');
+  const [supplierInvoiceDate, setSupplierInvoiceDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [isAdditionalOpen, setIsAdditionalOpen] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  const selectedLine = lines.find((l) => l.id === selectedLineId) || lines[0];
-  const pendingUnits = selectedLine ? (selectedLine.pendingQtyMilli ?? selectedLine.pending_qty_milli ?? 0) / 1000 : 0;
-  const [qty, setQty] = useState<string>(pendingUnits > 0 ? String(pendingUnits) : '1');
+  // Rows state
+  const [productRows, setProductRows] = useState<ReceivedProductRow[]>([]);
 
+  // Pending claims for adjustment
+  const [pendingClaims, setPendingClaims] = useState<any[]>([]);
+
+  // Initialize rows from supplierReturn
   useEffect(() => {
     if (!isOpen) return;
-    const lns = supplierReturn.lines || [];
-    const first = lns[0];
-    if (first) {
-      setSelectedLineId(first.id);
-      setReplacementItemId(first.itemId || first.item_id || '');
-      const pQty = (first.pendingQtyMilli ?? first.pending_qty_milli ?? 0) / 1000;
-      setQty(pQty > 0 ? String(pQty) : '1');
+
+    const returnLines = supplierReturn.lines || [];
+    if (returnLines.length > 0) {
+      const initialRows: ReceivedProductRow[] = returnLines.map((line, idx) => {
+        const pQty = (line.pendingQtyMilli ?? line.pending_qty_milli ?? line.qtyMilli ?? line.qty_milli ?? 1000) / 1000;
+        const initialItem = items.find((it) => it.id === (line.itemId || line.item_id));
+        const itemVariants = initialItem?.variants || [];
+        const matchingVariant = itemVariants.find((v: any) =>
+          (line.variantId && v.id === line.variantId) ||
+          (line.variant_id && v.id === line.variant_id) ||
+          (line.barcode && v.barcode === line.barcode) ||
+          (line.sku && v.sku === line.sku) ||
+          ((line.size || initialItem?.size) && v.size === (line.size || initialItem?.size) && (line.colour || initialItem?.colour) && v.colour === (line.colour || initialItem?.colour)) ||
+          ((line.size || initialItem?.size) && v.size === (line.size || initialItem?.size)) ||
+          ((line.colour || initialItem?.colour) && v.colour === (line.colour || initialItem?.colour))
+        ) || itemVariants[0];
+
+        const origSp = (matchingVariant?.priceMinor ?? initialItem?.priceMinor ?? 0) / 100;
+        const origCp = (matchingVariant?.costMinor ?? initialItem?.costMinor ?? 0) / 100;
+
+        return {
+          rowId: `row-${line.id || idx}-${Date.now()}`,
+          returnLineId: line.id,
+          itemId: line.itemId || line.item_id || initialItem?.id || '',
+          itemName: line.itemName || line.item_name || initialItem?.name || 'Product',
+          sku: matchingVariant?.sku || line.sku || initialItem?.sku || '',
+          barcode: matchingVariant?.barcode || line.barcode || initialItem?.barcode || '',
+          unit: line.unit || initialItem?.unit || 'pcs',
+          expectedQty: pQty > 0 ? pQty : 1,
+          deliveredQty: pQty > 0 ? pQty : 1,
+          originalSellingPrice: origSp,
+          originalCostPrice: origCp,
+          rateMode: 'SAME_RATE',
+          newSellingPrice: origSp > 0 ? origSp.toFixed(2) : '',
+          newCostPrice: origCp > 0 ? origCp.toFixed(2) : '',
+          newMrp: origSp > 0 ? origSp.toFixed(2) : '',
+          sameRateExtraQty: 0,
+          newRateExtraQty: 0,
+          condition: 'GOOD',
+          isSplitCondition: false,
+          goodQty: pQty > 0 ? pQty : 1,
+          damagedQty: 0,
+          pendingInspectionQty: 0,
+          extraClassification: 'FREE_REPLACEMENT',
+          extraNotes: '',
+          adjustedReturnLineId: '',
+          extraCost: origCp > 0 ? origCp.toFixed(2) : (initialItem?.cost_minor ? (initialItem.cost_minor / 100).toFixed(2) : '0'),
+          extraTaxRateBp: 500,
+          size: matchingVariant?.size || line.size || initialItem?.size || '',
+          colour: matchingVariant?.colour || line.colour || initialItem?.colour || '',
+          design: matchingVariant?.pattern || line.design || initialItem?.designPattern || '',
+          fabricType: line.fabricType || line.fabric_type || initialItem?.material || '',
+          batchNo: line.batchNo || line.batch_no || '',
+          rollNo: line.rollNo || line.roll_no || '',
+          selectedVariantId: matchingVariant?.id || '',
+        };
+      });
+      setProductRows(initialRows);
+    } else {
+      // Empty fallback row
+      const firstItem = items[0];
+      const firstVariant = firstItem?.variants?.[0];
+      const origSp = (firstVariant?.priceMinor ?? firstItem?.priceMinor ?? 0) / 100;
+      const origCp = (firstVariant?.costMinor ?? firstItem?.costMinor ?? 0) / 100;
+      setProductRows([
+        {
+          rowId: `row-new-${Date.now()}`,
+          itemId: firstItem?.id || '',
+          itemName: firstItem?.name || '',
+          sku: firstVariant?.sku || firstItem?.sku || '',
+          barcode: firstVariant?.barcode || firstItem?.barcode || '',
+          unit: firstItem?.unit || 'pcs',
+          expectedQty: 0,
+          deliveredQty: 1,
+          originalSellingPrice: origSp,
+          originalCostPrice: origCp,
+          rateMode: 'SAME_RATE',
+          newSellingPrice: origSp > 0 ? origSp.toFixed(2) : '',
+          newCostPrice: origCp > 0 ? origCp.toFixed(2) : '',
+          newMrp: origSp > 0 ? origSp.toFixed(2) : '',
+          sameRateExtraQty: 0,
+          newRateExtraQty: 0,
+          condition: 'GOOD',
+          isSplitCondition: false,
+          goodQty: 1,
+          damagedQty: 0,
+          pendingInspectionQty: 0,
+          extraClassification: 'FREE_REPLACEMENT',
+          extraNotes: '',
+          adjustedReturnLineId: '',
+          extraCost: origCp > 0 ? origCp.toFixed(2) : (firstItem?.cost_minor ? (firstItem.cost_minor / 100).toFixed(2) : '0'),
+          extraTaxRateBp: 500,
+          size: firstVariant?.size || firstItem?.size || '',
+          colour: firstVariant?.colour || firstItem?.colour || '',
+          design: firstVariant?.pattern || firstItem?.designPattern || '',
+          fabricType: firstItem?.material || '',
+          batchNo: '',
+          rollNo: '',
+          selectedVariantId: firstVariant?.id || '',
+        },
+      ]);
     }
-    setCondition('GOOD');
+
+    setReceivedDate(new Date().toISOString().slice(0, 10));
     setChallanNo('');
-    setNotes('');
-  }, [isOpen, supplierReturn]);
+    setSupplierInvoiceNo('');
+    setIsAdditionalOpen(false);
+  }, [isOpen, supplierReturn, items]);
 
-  if (!isOpen) return null;
+  // Load other pending claims for this supplier
+  useEffect(() => {
+    if (!isOpen || !supplierReturn.supplier_id) return;
+    fetchPendingSupplierClaims({
+      supplierId: supplierReturn.supplier_id,
+      excludeReturnId: supplierReturn.id,
+    })
+      .then((res) => {
+        setPendingClaims(res.pendingClaims || []);
+      })
+      .catch((err) => {
+        console.warn('Failed to load pending supplier claims:', err);
+      });
+  }, [isOpen, supplierReturn.supplier_id, supplierReturn.id]);
 
-  const handleLineChange = (lineId: string) => {
-    setSelectedLineId(lineId);
-    const line = lines.find((l) => l.id === lineId);
-    if (line) {
-      setReplacementItemId(line.itemId || line.item_id || '');
-      setQty(String(((line.pendingQtyMilli ?? line.pending_qty_milli ?? 0) / 1000)));
-    }
+  // Row update helper
+  const updateRow = (rowId: string, updates: Partial<ReceivedProductRow>) => {
+    setProductRows((prev) =>
+      prev.map((r) => {
+        if (r.rowId !== rowId) return r;
+        const next = { ...r, ...updates };
+
+        // Auto calculate good/damaged if not split
+        if (!next.isSplitCondition) {
+          if (next.condition === 'GOOD') {
+            next.goodQty = next.deliveredQty;
+            next.damagedQty = 0;
+            next.pendingInspectionQty = 0;
+          } else if (next.condition === 'DAMAGED') {
+            next.goodQty = 0;
+            next.damagedQty = next.deliveredQty;
+            next.pendingInspectionQty = 0;
+          } else {
+            next.goodQty = 0;
+            next.damagedQty = 0;
+            next.pendingInspectionQty = next.deliveredQty;
+          }
+        }
+
+        // Auto manage classification if extra exists
+        const extra = Math.max(0, next.deliveredQty - next.expectedQty);
+        if (extra > 0 && next.extraClassification === 'NONE') {
+          next.extraClassification = 'FREE_REPLACEMENT';
+        } else if (extra === 0) {
+          next.extraClassification = 'NONE';
+        }
+
+        return next;
+      }),
+    );
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedLine) {
-      showToast('No return line selected.');
-      return;
-    }
+  // Add a new product row to the delivery
+  const handleAddProductRow = () => {
+    const firstItem = items[0];
+    const firstVar = firstItem?.variants?.[0];
+    const origSp = (firstVar?.priceMinor ?? firstItem?.priceMinor ?? 0) / 100;
+    const origCp = (firstVar?.costMinor ?? firstItem?.costMinor ?? 0) / 100;
 
-    const receivedQtyUnits = parseFloat(qty);
-    if (isNaN(receivedQtyUnits) || receivedQtyUnits <= 0) {
-      showToast('Please enter a valid received quantity.');
-      return;
-    }
+    const newRow: ReceivedProductRow = {
+      rowId: `row-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      itemId: firstItem?.id || '',
+      itemName: firstItem?.name || '',
+      sku: firstVar?.sku || firstItem?.sku || '',
+      barcode: firstVar?.barcode || firstItem?.barcode || '',
+      unit: firstItem?.unit || 'pcs',
+      expectedQty: 0,
+      deliveredQty: 1,
+      originalSellingPrice: origSp,
+      originalCostPrice: origCp,
+      rateMode: 'SAME_RATE',
+      newSellingPrice: origSp > 0 ? origSp.toFixed(2) : '',
+      newCostPrice: origCp > 0 ? origCp.toFixed(2) : '',
+      newMrp: origSp > 0 ? origSp.toFixed(2) : '',
+      sameRateExtraQty: 0,
+      newRateExtraQty: 0,
+      condition: 'GOOD',
+      isSplitCondition: false,
+      goodQty: 1,
+      damagedQty: 0,
+      pendingInspectionQty: 0,
+      extraClassification: 'FREE_REPLACEMENT',
+      extraNotes: '',
+      adjustedReturnLineId: '',
+      extraCost: origCp > 0 ? origCp.toFixed(2) : (firstItem?.cost_minor ? (firstItem.cost_minor / 100).toFixed(2) : '0'),
+      extraTaxRateBp: 500,
+      size: firstVar?.size || firstItem?.size || '',
+      colour: firstVar?.colour || firstItem?.colour || '',
+      design: firstVar?.pattern || firstItem?.designPattern || '',
+      fabricType: firstItem?.material || '',
+      batchNo: '',
+      rollNo: '',
+      selectedVariantId: firstVar?.id || '',
+    };
+    setProductRows((prev) => [...prev, newRow]);
+  };
 
-    if (receivedQtyUnits > pendingUnits) {
-      showToast(`Received quantity (${receivedQtyUnits}) cannot exceed pending quantity (${pendingUnits}).`);
-      return;
-    }
+  // Remove a product row
+  const handleRemoveRow = (rowId: string) => {
+    setProductRows((prev) => prev.filter((r) => r.rowId !== rowId));
+  };
 
-    const repItemId = replacementItemId || selectedLine.itemId || selectedLine.item_id;
-    if (!repItemId) {
-      showToast('Please select or specify a replacement item.');
-      return;
-    }
+  // When user selects a different product in a row
+  const handleSelectProduct = (rowId: string, itemId: string) => {
+    const selectedItem = items.find((it) => it.id === itemId);
+    if (!selectedItem) return;
 
-    try {
-      setSubmitting(true);
-      await createSupplierReplacement({
-        returnId: supplierReturn.id,
-        returnLineId: selectedLine.id,
-        replacementItemId: repItemId,
-        qty: receivedQtyUnits,
-        unit: selectedLine.unit || 'pcs',
-        condition,
-        challanNo: challanNo || undefined,
-        receivedDate,
-        rollNo: rollNo || undefined,
-        batchNo: batchNo || undefined,
-        size: size || undefined,
-        colour: colour || undefined,
-        notes: notes || undefined,
-      });
+    const variants = selectedItem.variants || [];
+    const firstVar: ProductVariant | undefined = variants[0];
+    const origSp = (firstVar?.priceMinor ?? selectedItem.priceMinor ?? 0) / 100;
+    const origCp = (firstVar?.costMinor ?? selectedItem.costMinor ?? 0) / 100;
 
-      if (condition === 'GOOD') {
-        showToast(
-          `Received ${receivedQtyUnits} ${selectedLine.unit || 'pcs'} replacement in good condition. Stock updated!`
-        );
-      } else {
-        showToast(
-          `Recorded ${receivedQtyUnits} ${selectedLine.unit || 'pcs'} replacement as ${condition}. Kept in defective stock!`
-        );
+    updateRow(rowId, {
+      itemId: selectedItem.id,
+      itemName: selectedItem.name,
+      sku: firstVar?.sku || selectedItem.sku || '',
+      barcode: firstVar?.barcode || selectedItem.barcode || '',
+      unit: selectedItem.unit || 'pcs',
+      originalSellingPrice: origSp,
+      originalCostPrice: origCp,
+      newSellingPrice: origSp > 0 ? origSp.toFixed(2) : '',
+      newCostPrice: origCp > 0 ? origCp.toFixed(2) : '',
+      newMrp: origSp > 0 ? origSp.toFixed(2) : '',
+      size: firstVar?.size || selectedItem.size || '',
+      colour: firstVar?.colour || selectedItem.colour || '',
+      design: firstVar?.pattern || selectedItem.designPattern || '',
+      fabricType: selectedItem.material || '',
+      extraCost: origCp > 0 ? origCp.toFixed(2) : (selectedItem.cost_minor ? (selectedItem.cost_minor / 100).toFixed(2) : '0'),
+      selectedVariantId: firstVar?.id || '',
+    });
+  };
+
+  // When user selects a variant
+  const handleSelectVariant = (rowId: string, variantId: string, variants: ProductVariant[]) => {
+    const variant = variants.find((v) => v.id === variantId);
+    if (!variant) return;
+
+    const vSp = (variant.priceMinor ?? 0) / 100;
+    const vCp = (variant.costMinor ?? 0) / 100;
+
+    updateRow(rowId, {
+      selectedVariantId: variant.id,
+      originalSellingPrice: vSp > 0 ? vSp : rowId ? (productRows.find(r => r.rowId === rowId)?.originalSellingPrice ?? 0) : 0,
+      originalCostPrice: vCp > 0 ? vCp : rowId ? (productRows.find(r => r.rowId === rowId)?.originalCostPrice ?? 0) : 0,
+      size: variant.size || '',
+      colour: variant.colour || '',
+      design: variant.pattern || '',
+      sku: variant.sku || '',
+      barcode: variant.barcode || '',
+    });
+  };
+
+  // Dynamic Summary calculations
+  const summary = useMemo(() => {
+    let totalPhysical = 0;
+    let totalGood = 0;
+    let totalDamaged = 0;
+    let totalPending = 0;
+    let replacementCount = 0;
+    let sameRateExtraCount = 0;
+    let newRateExtraCount = 0;
+
+    productRows.forEach((r) => {
+      totalPhysical += r.deliveredQty;
+      const claimed = Math.min(r.deliveredQty, r.expectedQty);
+      const extra = Math.max(0, r.deliveredQty - r.expectedQty);
+      replacementCount += claimed;
+
+      if (extra > 0) {
+        if (r.rateMode === 'SAME_RATE') {
+          sameRateExtraCount += extra;
+        } else if (r.rateMode === 'NEW_RATE') {
+          newRateExtraCount += extra;
+        }
       }
 
+      if (r.isSplitCondition) {
+        totalGood += r.goodQty;
+        totalDamaged += r.damagedQty;
+        totalPending += r.pendingInspectionQty;
+      } else if (r.condition === 'GOOD') {
+        totalGood += r.deliveredQty;
+      } else if (r.condition === 'DAMAGED') {
+        totalDamaged += r.deliveredQty;
+      } else {
+        totalPending += r.deliveredQty;
+      }
+    });
+
+    return {
+      productsCount: productRows.length,
+      totalPhysical,
+      totalGood,
+      totalDamaged,
+      totalPending,
+      saleableAddition: totalGood,
+      damagedAddition: totalDamaged,
+      pendingStock: totalPending,
+      replacementCount,
+      sameRateExtraCount,
+      newRateExtraCount,
+    };
+  }, [productRows]);
+
+  // Form submission
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (productRows.length === 0) {
+      showToast('Please add at least one product.', 'warning');
+      return;
+    }
+
+    if (!supplierInvoiceNo.trim()) {
+      showToast('Supplier Invoice / Bill Number is mandatory.', 'warning');
+      return;
+    }
+
+      for (let i = 0; i < productRows.length; i++) {
+        const r = productRows[i];
+        if (r.deliveredQty <= 0) {
+          showToast(`Row ${i + 1} (${r.itemName}): Delivered quantity must be greater than zero.`, 'warning');
+          return;
+        }
+        const extra = Math.max(0, r.deliveredQty - r.expectedQty);
+        if (extra > 0 && r.extraClassification === 'NONE') {
+          showToast(`Row ${i + 1} (${r.itemName}): Please select why the supplier brought ${extra} extra pieces.`, 'warning');
+          return;
+        }
+        if (extra > 0 && r.extraClassification === 'CLAIM_ADJUSTMENT' && !r.adjustedReturnLineId) {
+          showToast(`Row ${i + 1} (${r.itemName}): Please select another pending claim to adjust.`, 'warning');
+          return;
+        }
+        if (extra > 0 && r.extraClassification === 'PAID_PURCHASE' && (!r.extraCost || parseFloat(r.extraCost) <= 0)) {
+          showToast(`Row ${i + 1} (${r.itemName}): Please enter an agreed cost for paid additional purchase.`, 'warning');
+          return;
+        }
+        if (extra > 0 && r.rateMode === 'NEW_RATE') {
+          if (!r.newSellingPrice || parseFloat(r.newSellingPrice) <= 0) {
+            showToast(`Row ${i + 1} (${r.itemName}): Please enter the new selling price / rate for additional items.`, 'warning');
+            return;
+          }
+        }
+      }
+
+      try {
+        setSubmitting(true);
+
+        const itemsPayload = productRows.map((r) => {
+          const claimed = Math.min(r.deliveredQty, r.expectedQty);
+          const extra = Math.max(0, r.deliveredQty - r.expectedQty);
+
+          let goodQty = r.goodQty;
+          let damagedQty = r.damagedQty;
+          if (!r.isSplitCondition) {
+            if (r.condition === 'GOOD') {
+              goodQty = r.deliveredQty;
+              damagedQty = 0;
+            } else if (r.condition === 'DAMAGED') {
+              goodQty = 0;
+              damagedQty = r.deliveredQty;
+            } else {
+              goodQty = 0;
+              damagedQty = 0;
+            }
+          }
+
+          const sameExtra = r.rateMode === 'SAME_RATE' ? extra : 0;
+          const newExtra = r.rateMode === 'NEW_RATE' ? extra : 0;
+
+          return {
+            returnId: supplierReturn.id,
+            returnLineId: r.returnLineId || undefined,
+            replacementItemId: r.itemId,
+            variantId: r.selectedVariantId || undefined,
+            deliveredQty: r.deliveredQty,
+            claimedQty: claimed,
+            extraQty: extra,
+            extraClassification: extra > 0 ? r.extraClassification : 'NONE',
+            // Rate handling
+            rateMode: r.rateMode,
+            originalSellingPrice: r.originalSellingPrice,
+            originalCostPrice: r.originalCostPrice,
+            newSellingPrice: (r.rateMode !== 'SAME_RATE' && r.newSellingPrice) ? parseFloat(r.newSellingPrice) : undefined,
+            newCostPrice: (r.rateMode !== 'SAME_RATE' && r.newCostPrice) ? parseFloat(r.newCostPrice) : undefined,
+            newMrp: (r.rateMode !== 'SAME_RATE' && r.newMrp) ? parseFloat(r.newMrp) : undefined,
+            sameRateExtraQty: sameExtra,
+            newRateExtraQty: newExtra,
+            condition: r.condition,
+            goodQty,
+            damagedQty,
+            pendingInspectionQty: r.pendingInspectionQty,
+            challanNo: challanNo.trim() || undefined,
+            supplierInvoiceNo: supplierInvoiceNo.trim() || undefined,
+            supplierInvoiceDate: supplierInvoiceDate || receivedDate,
+            receivedDate,
+            batchNo: r.batchNo.trim() || undefined,
+            rollNo: r.rollNo.trim() || undefined,
+            size: r.size.trim() || undefined,
+            colour: r.colour.trim() || undefined,
+            design: r.design.trim() || undefined,
+            fabricType: r.fabricType.trim() || undefined,
+            extraCostMinor: r.extraCost ? Math.round(parseFloat(r.extraCost) * 100) : undefined,
+            extraTaxRateBp: r.extraTaxRateBp,
+            adjustedReturnLineId: r.adjustedReturnLineId || undefined,
+            supplierConfirmationNotes: r.extraNotes.trim() || undefined,
+          };
+        });
+
+      await createSupplierReplacement({
+        returnId: supplierReturn.id,
+        challanNo: challanNo.trim() || undefined,
+        supplierInvoiceNo: supplierInvoiceNo.trim() || undefined,
+        supplierInvoiceDate: supplierInvoiceDate || receivedDate,
+        receivedDate,
+        items: itemsPayload,
+      });
+
+      showToast(`Successfully received ${summary.totalPhysical} pieces (${summary.saleableAddition} added to saleable stock).`, 'success');
       onSuccess();
       onClose();
     } catch (err: any) {
-      showToast(err.message || 'Failed to record supplier replacement.');
+      showToast(err.message || 'Failed to record supplier receiving.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (!isOpen) return null;
 
   return (
     <div
@@ -131,7 +539,8 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(3px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -141,387 +550,844 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
     >
       <div
         style={{
-          backgroundColor: '#fff',
-          borderRadius: '12px',
+          backgroundColor: '#ffffff',
+          borderRadius: '16px',
           width: '100%',
-          maxWidth: '680px',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+          maxWidth: '920px',
+          maxHeight: '92vh',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          overflow: 'hidden',
         }}
       >
+        {/* ── Modal Header (Part 1.1) ────────────────────────────────────────── */}
         <div
           style={{
-            padding: '1.25rem 1.5rem',
-            borderBottom: '1px solid #e5e7eb',
+            padding: '1.2rem 1.6rem',
+            borderBottom: '1px solid #e2e8f0',
+            backgroundColor: '#f8fafc',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#111827' }}>
-              Receive Supplier Replacement
-            </h3>
-            <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#6b7280' }}>
-              Against Return Reference: <strong style={{ color: '#2563eb' }}>{supplierReturn.return_number}</strong> ({supplierReturn.supplier_name || 'Vendor'})
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <PackageIcon size={22} color="#0284c7" />
+              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
+                Receive Products from Supplier
+              </h3>
+            </div>
+            <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: '#64748b' }}>
+              Enter the products received from your supplier.
             </p>
           </div>
+
           <button
             type="button"
             onClick={onClose}
-            style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#9ca3af' }}
+            style={{
+              background: '#f1f5f9',
+              border: 'none',
+              borderRadius: '8px',
+              width: '32px',
+              height: '32px',
+              cursor: 'pointer',
+              color: '#64748b',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            ×
+            <XIcon size={18} color="#64748b" />
           </button>
         </div>
 
-        {/* Accounting Rule Callout */}
+        {/* ── Basic Details Top Bar (Supplier, Date, Reference) ─────────────── */}
         <div
           style={{
-            backgroundColor: '#f0fdf4',
-            borderBottom: '1px solid #bbf7d0',
-            padding: '0.75rem 1.5rem',
-            fontSize: '0.8rem',
-            color: '#166534',
+            padding: '0.75rem 1.6rem',
+            backgroundColor: '#ffffff',
+            borderBottom: '1px solid #f1f5f9',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '1rem',
           }}
         >
-          <span>ℹ️</span>
-          <span>
-            <strong>Accounting Guarantee:</strong> Supplier replacement is NOT a fresh purchase. It restores stock without creating duplicate supplier payables or duplicate GST ITC.
-          </span>
-        </div>
-
-        <form onSubmit={handleSubmit} style={{ padding: '1.5rem' }}>
-          {/* Return Line selection */}
-          {lines.length > 1 && (
-            <div style={{ marginBottom: '1.25rem' }}>
-              <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#374151', marginBottom: '0.5rem' }}>
-                Select Return Item Line *
-              </label>
-              <select
-                value={selectedLineId}
-                onChange={(e) => handleLineChange(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.5rem 0.75rem',
-                  border: '1px solid #d1d5db',
-                  borderRadius: '6px',
-                  fontSize: '0.875rem',
-                  boxSizing: 'border-box',
-                }}
-              >
-                {lines.map((l) => {
-                  const pQty = ((l.pendingQtyMilli ?? l.pending_qty_milli ?? 0) / 1000).toFixed(1);
-                  return (
-                    <option key={l.id} value={l.id}>
-                      {l.itemName || l.item_name} (Pending: {pQty} {l.unit})
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-          )}
-
-          {/* Line summary card */}
-          {selectedLine && (
-            <div
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>Supplier:</span>
+            <span
               style={{
-                marginBottom: '1.25rem',
-                padding: '0.75rem 1rem',
-                backgroundColor: '#f8fafc',
-                borderRadius: '8px',
-                border: '1px solid #e2e8f0',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '0.5rem',
-                fontSize: '0.825rem',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                color: '#1e293b',
+                backgroundColor: '#f1f5f9',
+                padding: '0.2rem 0.65rem',
+                borderRadius: '6px',
               }}
             >
-              <div>
-                <span style={{ color: '#64748b', display: 'block' }}>Original Product</span>
-                <strong style={{ color: '#0f172a' }}>{selectedLine.itemName || selectedLine.item_name}</strong>
-              </div>
-              <div>
-                <span style={{ color: '#64748b', display: 'block' }}>Returned Quantity</span>
-                <strong style={{ color: '#0f172a' }}>{(((selectedLine.qtyMilli ?? selectedLine.qty_milli ?? 0) / 1000)).toFixed(1)} {selectedLine.unit}</strong>
-              </div>
-              <div>
-                <span style={{ color: '#64748b', display: 'block' }}>Pending Replacement</span>
-                <strong style={{ color: '#d97706' }}>{pendingUnits.toFixed(1)} {selectedLine.unit}</strong>
-              </div>
-              {(selectedLine.customerReturnDate || (selectedLine as any).customer_return_date) && (
-                <div>
-                  <span style={{ color: '#b45309', display: 'block', fontWeight: 600 }}>Cust Return Date</span>
-                  <span style={{ color: '#1e293b' }}>{new Date(String(selectedLine.customerReturnDate || (selectedLine as any).customer_return_date)).toLocaleDateString('en-IN')}</span>
-                </div>
-              )}
-              {(supplierReturn.returnDate || supplierReturn.return_date) && (
-                <div>
-                  <span style={{ color: '#475569', display: 'block', fontWeight: 600 }}>Shop Return Date</span>
-                  <span style={{ color: '#1e293b' }}>{new Date(String(supplierReturn.returnDate || supplierReturn.return_date)).toLocaleDateString('en-IN')}</span>
-                </div>
-              )}
-              {(supplierReturn.dispatchDate || supplierReturn.dispatch_date) && (
-                <div>
-                  <span style={{ color: '#0284c7', display: 'block', fontWeight: 600 }}>Dispatch Date</span>
-                  <span style={{ color: '#1e293b' }}>{new Date(String(supplierReturn.dispatchDate || supplierReturn.dispatch_date)).toLocaleDateString('en-IN')}</span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Condition Selector */}
-          <div style={{ marginBottom: '1.25rem' }}>
-            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#374151', marginBottom: '0.5rem' }}>
-              Received Goods Condition *
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '0.75rem',
-                  borderRadius: '8px',
-                  border: `2px solid ${condition === 'GOOD' ? '#10b981' : '#e5e7eb'}`,
-                  backgroundColor: condition === 'GOOD' ? '#ecfdf5' : '#fff',
-                  cursor: 'pointer',
-                }}
-              >
-                <input
-                  type="radio"
-                  name="condition"
-                  value="GOOD"
-                  checked={condition === 'GOOD'}
-                  onChange={() => setCondition('GOOD')}
-                  style={{ marginRight: '0.5rem' }}
-                />
-                <div>
-                  <div style={{ fontWeight: 600, color: condition === 'GOOD' ? '#047857' : '#374151' }}>
-                    Good / Saleable Stock
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>
-                    Quality verified; immediately available for POS sales
-                  </div>
-                </div>
-              </label>
-
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '0.75rem',
-                  borderRadius: '8px',
-                  border: `2px solid ${condition === 'DEFECTIVE' ? '#f59e0b' : '#e5e7eb'}`,
-                  backgroundColor: condition === 'DEFECTIVE' ? '#fffbeb' : '#fff',
-                  cursor: 'pointer',
-                }}
-              >
-                <input
-                  type="radio"
-                  name="condition"
-                  value="DEFECTIVE"
-                  checked={condition === 'DEFECTIVE'}
-                  onChange={() => setCondition('DEFECTIVE')}
-                  style={{ marginRight: '0.5rem' }}
-                />
-                <div>
-                  <div style={{ fontWeight: 600, color: condition === 'DEFECTIVE' ? '#b45309' : '#374151' }}>
-                    Defective on Arrival
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>
-                    Do not add to stock; keep in defective stock
-                  </div>
-                </div>
-              </label>
-            </div>
+              {supplierReturn.supplier_name || 'Vendor'}
+            </span>
+            {supplierReturn.return_number && (
+              <span style={{ fontSize: '0.76rem', color: '#64748b', marginLeft: '4px' }}>
+                (Return Ref: <strong style={{ color: '#2563eb' }}>{supplierReturn.return_number}</strong>)
+              </span>
+            )}
           </div>
 
-          {/* Received Quantity, Replacement Date & Challan No */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '1rem', marginBottom: '1.25rem' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#374151', marginBottom: '0.5rem' }}>
-                Received Qty ({selectedLine?.unit || 'pcs'}) *
-              </label>
-              <input
-                type="number"
-                step="any"
-                min="0.001"
-                max={pendingUnits}
-                required
-                value={qty}
-                onChange={(e) => setQty(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.5rem 0.75rem',
-                  border: '1px solid #d1d5db',
-                  borderRadius: '6px',
-                  fontSize: '0.875rem',
-                  boxSizing: 'border-box',
-                }}
-              />
-              {parseFloat(qty) < pendingUnits && (
-                <div style={{ fontSize: '0.75rem', color: '#d97706', marginTop: '0.25rem' }}>
-                  Partial receipt: {(pendingUnits - parseFloat(qty)).toFixed(1)} {selectedLine?.unit} will remain pending.
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#374151', marginBottom: '0.5rem' }}>
-                Replacement Delivery Date *
-              </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Receipt Date *:</span>
               <input
                 type="date"
                 required
                 value={receivedDate}
                 onChange={(e) => setReceivedDate(e.target.value)}
                 style={{
-                  width: '100%',
-                  padding: '0.5rem 0.75rem',
-                  border: '1px solid #d1d5db',
+                  padding: '0.3rem 0.55rem',
                   borderRadius: '6px',
-                  fontSize: '0.875rem',
-                  boxSizing: 'border-box',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  color: '#0f172a',
+                  outline: 'none',
                 }}
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#374151', marginBottom: '0.5rem' }}>
-                Supplier Delivery Challan / LR No *
-              </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span style={{ fontSize: '0.8rem', color: '#b91c1c', fontWeight: 700 }}>Supplier Bill / Inv # *:</span>
               <input
                 type="text"
-                placeholder="e.g. DC-78921 / LR-441"
+                required
+                placeholder="e.g. INV-2026-099"
+                value={supplierInvoiceNo}
+                onChange={(e) => setSupplierInvoiceNo(e.target.value.toUpperCase())}
+                style={{
+                  width: '140px',
+                  padding: '0.3rem 0.55rem',
+                  borderRadius: '6px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  color: '#0f172a',
+                  outline: 'none',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Ref / Challan #:</span>
+              <input
+                type="text"
+                placeholder="Optional"
                 value={challanNo}
                 onChange={(e) => setChallanNo(e.target.value)}
-                required
                 style={{
-                  width: '100%',
-                  padding: '0.5rem 0.75rem',
-                  border: '1px solid #d1d5db',
+                  width: '120px',
+                  padding: '0.3rem 0.55rem',
                   borderRadius: '6px',
-                  fontSize: '0.875rem',
-                  boxSizing: 'border-box',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '0.8rem',
+                  color: '#0f172a',
+                  outline: 'none',
                 }}
               />
             </div>
           </div>
+        </div>
 
-          {/* Textile replacement attributes */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.75rem', marginBottom: '1.25rem' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#4b5563', marginBottom: '0.25rem' }}>
-                New Roll No
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. R-202"
-                value={rollNo}
-                onChange={(e) => setRollNo(e.target.value)}
-                style={{ width: '100%', padding: '0.4rem 0.6rem', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '0.8rem', boxSizing: 'border-box' }}
-              />
+        {/* ── Scrollable Body: Products List ─────────────────────────────────── */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem 1.6rem' }}>
+          <form id="receive-supplier-form" onSubmit={handleSubmit}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#1e293b' }}>
+                Delivered Products ({productRows.length})
+              </span>
+              <button
+                type="button"
+                onClick={handleAddProductRow}
+                style={{
+                  background: '#f0fdf4',
+                  border: '1px solid #86efac',
+                  color: '#15803d',
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: '6px',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <PlusIcon size={14} color="#15803d" /> Add Another Product
+              </button>
             </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#4b5563', marginBottom: '0.25rem' }}>
-                New Batch No
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. B-991"
-                value={batchNo}
-                onChange={(e) => setBatchNo(e.target.value)}
-                style={{ width: '100%', padding: '0.4rem 0.6rem', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '0.8rem', boxSizing: 'border-box' }}
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#4b5563', marginBottom: '0.25rem' }}>
-                Size
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. M, 38"
-                value={size}
-                onChange={(e) => setSize(e.target.value)}
-                style={{ width: '100%', padding: '0.4rem 0.6rem', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '0.8rem', boxSizing: 'border-box' }}
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#4b5563', marginBottom: '0.25rem' }}>
-                Colour
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Navy Blue"
-                value={colour}
-                onChange={(e) => setColour(e.target.value)}
-                style={{ width: '100%', padding: '0.4rem 0.6rem', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '0.8rem', boxSizing: 'border-box' }}
-              />
-            </div>
-          </div>
 
-          {/* Notes */}
-          <div style={{ marginBottom: '1.5rem' }}>
-            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#374151', marginBottom: '0.5rem' }}>
-              Receipt Notes / Verification Remarks
-            </label>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Checked by Store Manager; packaging and fabric intact."
+            {/* List of Product Rows */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {productRows.map((row, index) => {
+                const currentItem = items.find((it) => it.id === row.itemId);
+                const itemVariants = currentItem?.variants || [];
+                const extra = Math.max(0, row.deliveredQty - row.expectedQty);
+
+                return (
+                  <div
+                    key={row.rowId}
+                    style={{
+                      border: '1.5px solid #e2e8f0',
+                      borderRadius: '10px',
+                      padding: '0.85rem 1rem',
+                      backgroundColor: '#ffffff',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                    }}
+                  >
+                    {/* Row Header & Main Controls */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 0.9fr 1fr 1.2fr auto', gap: '0.75rem', alignItems: 'center' }}>
+                      {/* 1. Product Selection / Display */}
+                      <div>
+                        {row.returnLineId ? (
+                          <div>
+                            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+                              {row.itemName}
+                            </span>
+                            <div style={{ fontSize: '0.73rem', color: '#64748b', marginTop: '2px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                              {row.sku && <span>SKU: {row.sku}</span>}
+                              {row.size && <span>Size: <strong>{row.size}</strong></span>}
+                              {row.colour && <span>Color: <strong>{row.colour}</strong></span>}
+                              {row.fabricType && <span>Fabric: {row.fabricType}</span>}
+                            </div>
+                            <div style={{ marginTop: '3px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ fontSize: '0.74rem', color: '#047857', fontWeight: 700, background: '#f0fdf4', padding: '1px 6px', borderRadius: '4px', border: '1px solid #bbf7d0' }}>
+                                Rate: ₹{row.originalSellingPrice.toFixed(2)}
+                              </span>
+                              {row.originalCostPrice > 0 && (
+                                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                  (Cost: ₹{row.originalCostPrice.toFixed(2)})
+                                </span>
+                              )}
+                            </div>
+                            {itemVariants.length > 1 && (
+                              <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Variant:</span>
+                                <select
+                                  value={row.selectedVariantId}
+                                  onChange={(e) => handleSelectVariant(row.rowId, e.target.value, itemVariants)}
+                                  style={{
+                                    fontSize: '0.73rem',
+                                    padding: '2px 4px',
+                                    borderRadius: '4px',
+                                    border: '1px solid #cbd5e1',
+                                  }}
+                                >
+                                  {itemVariants.map((v) => (
+                                    <option key={v.id} value={v.id}>
+                                      {v.size || ''} {v.colour || ''} {v.sku ? `(${v.sku})` : ''}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div>
+                            <select
+                              value={row.itemId}
+                              onChange={(e) => handleSelectProduct(row.rowId, e.target.value)}
+                              style={{
+                                width: '100%',
+                                padding: '0.35rem 0.5rem',
+                                borderRadius: '6px',
+                                border: '1px solid #cbd5e1',
+                                fontSize: '0.82rem',
+                                fontWeight: 600,
+                              }}
+                            >
+                              {items.map((it) => (
+                                <option key={it.id} value={it.id}>
+                                  {it.name} {it.sku ? `(${it.sku})` : ''}
+                                </option>
+                              ))}
+                            </select>
+
+                            {/* Variant picker if item has multiple variants */}
+                            {itemVariants.length > 1 && (
+                              <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Variant:</span>
+                                <select
+                                  value={row.selectedVariantId}
+                                  onChange={(e) => handleSelectVariant(row.rowId, e.target.value, itemVariants)}
+                                  style={{
+                                    fontSize: '0.73rem',
+                                    padding: '2px 4px',
+                                    borderRadius: '4px',
+                                    border: '1px solid #cbd5e1',
+                                  }}
+                                >
+                                  {itemVariants.map((v) => (
+                                    <option key={v.id} value={v.id}>
+                                      {v.size || 'FS'} {v.colour ? `/ ${v.colour}` : ''} {v.sku ? `(${v.sku})` : ''}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+
+                            {row.originalSellingPrice > 0 && (
+                              <div style={{ marginTop: '3px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span style={{ fontSize: '0.74rem', color: '#047857', fontWeight: 700, background: '#f0fdf4', padding: '1px 6px', borderRadius: '4px', border: '1px solid #bbf7d0' }}>
+                                  Rate: ₹{row.originalSellingPrice.toFixed(2)}
+                                </span>
+                                {row.originalCostPrice > 0 && (
+                                  <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                    (Cost: ₹{row.originalCostPrice.toFixed(2)})
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 2. Expected Quantity */}
+                      <div style={{ textAlign: 'center' }}>
+                        <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'block', fontWeight: 600 }}>Expected</span>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: row.expectedQty > 0 ? '#0284c7' : '#94a3b8' }}>
+                          {row.expectedQty > 0 ? `${row.expectedQty} ${row.unit}` : '—'}
+                        </span>
+                      </div>
+
+                      {/* 3. Received Quantity */}
+                      <div>
+                        <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'block', fontWeight: 600 }}>Received Qty *</span>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0.001"
+                          required
+                          value={row.deliveredQty}
+                          onChange={(e) => {
+                            const val = Math.max(0, parseFloat(e.target.value) || 0);
+                            updateRow(row.rowId, { deliveredQty: val });
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '0.35rem 0.5rem',
+                            borderRadius: '6px',
+                            border: '1.5px solid #3b82f6',
+                            fontSize: '0.88rem',
+                            fontWeight: 700,
+                            color: '#1e3a8a',
+                            textAlign: 'center',
+                          }}
+                        />
+                      </div>
+
+                      {/* 4. Condition Selection (Part 3) */}
+                      <div>
+                        <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'block', fontWeight: 600 }}>Condition</span>
+                        <select
+                          value={row.condition}
+                          onChange={(e) => updateRow(row.rowId, { condition: e.target.value as any })}
+                          style={{
+                            width: '100%',
+                            padding: '0.35rem 0.5rem',
+                            borderRadius: '6px',
+                            border: '1px solid #cbd5e1',
+                            fontSize: '0.8rem',
+                            fontWeight: 600,
+                            color: row.condition === 'GOOD' ? '#15803d' : row.condition === 'DAMAGED' ? '#b91c1c' : '#b45309',
+                            backgroundColor: row.condition === 'GOOD' ? '#f0fdf4' : row.condition === 'DAMAGED' ? '#fef2f2' : '#fffbeb',
+                          }}
+                        >
+                          <option value="GOOD">Good (Saleable)</option>
+                          <option value="DAMAGED">Damaged</option>
+                          <option value="PENDING_INSPECTION">Pending Inspection</option>
+                        </select>
+                      </div>
+
+                      {/* 5. Delete Action (if row added or >1 rows) */}
+                      <div>
+                        {productRows.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveRow(row.rowId)}
+                            style={{
+                              background: '#f8fafc',
+                              border: '1px solid #e2e8f0',
+                              borderRadius: '6px',
+                              color: '#94a3b8',
+                              cursor: 'pointer',
+                              padding: '5px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            title="Remove row"
+                          >
+                            <Trash2Icon size={14} color="#ef4444" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Split Condition Mini Controls (if needed) */}
+                    <div style={{ marginTop: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => updateRow(row.rowId, { isSplitCondition: !row.isSplitCondition })}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          fontSize: '0.72rem',
+                          color: '#2563eb',
+                          cursor: 'pointer',
+                          textDecoration: 'underline',
+                        }}
+                      >
+                        {row.isSplitCondition ? '– Revert single condition' : '+ Split mixed condition (e.g. 7 good, 1 damaged)'}
+                      </button>
+
+                      {row.isSplitCondition && (
+                        <div style={{ display: 'inline-flex', gap: '0.5rem', alignItems: 'center', marginLeft: '0.5rem', background: '#f8fafc', padding: '2px 8px', borderRadius: '4px' }}>
+                          <span style={{ fontSize: '0.72rem', color: '#15803d', fontWeight: 600 }}>Good:</span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={row.goodQty}
+                            onChange={(e) => updateRow(row.rowId, { goodQty: Math.max(0, parseFloat(e.target.value) || 0) })}
+                            style={{ width: '50px', padding: '2px', fontSize: '0.75rem', textAlign: 'center', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                          />
+                          <span style={{ fontSize: '0.72rem', color: '#b91c1c', fontWeight: 600 }}>Damaged:</span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={row.damagedQty}
+                            onChange={(e) => updateRow(row.rowId, { damagedQty: Math.max(0, parseFloat(e.target.value) || 0) })}
+                            style={{ width: '50px', padding: '2px', fontSize: '0.75rem', textAlign: 'center', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* ── Automatic Extra Quantity Handling (Part 2) ────────────────── */}
+                    {extra > 0 && (
+                      <div
+                        style={{
+                          marginTop: '0.65rem',
+                          padding: '0.65rem 0.85rem',
+                          borderRadius: '8px',
+                          background: '#fffbeb',
+                          border: '1.5px solid #fde68a',
+                        }}
+                      >
+                        {/* Rate Comparison & Handling */}
+                        <div style={{ marginBottom: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px dashed #fde68a' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#92400e', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                              <TagIcon size={14} color="#d97706" />
+                              <span>Additional Quantity Rate Handling ({extra} {row.unit}):</span>
+                            </div>
+                            <span style={{ fontSize: '0.72rem', color: '#78350f' }}>
+                              Existing Rate: <strong>₹{row.originalSellingPrice.toFixed(2)}</strong>
+                            </span>
+                          </div>
+
+                          <div style={{ fontSize: '0.74rem', color: '#b45309', marginBottom: '0.5rem' }}>
+                            Check whether additional quantity has the same rate or a new rate:
+                          </div>
+
+                          {/* Rate Mode Radio Group */}
+                          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: row.rateMode === 'SAME_RATE' ? 700 : 500, color: '#1e293b', cursor: 'pointer' }}>
+                              <input
+                                type="radio"
+                                name={`rateMode-${row.rowId}`}
+                                value="SAME_RATE"
+                                checked={row.rateMode === 'SAME_RATE'}
+                                onChange={() => updateRow(row.rowId, { rateMode: 'SAME_RATE', sameRateExtraQty: extra, newRateExtraQty: 0 })}
+                              />
+                              Same Rate (₹{row.originalSellingPrice.toFixed(2)})
+                            </label>
+
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: row.rateMode === 'NEW_RATE' ? 700 : 500, color: '#1e293b', cursor: 'pointer' }}>
+                              <input
+                                type="radio"
+                                name={`rateMode-${row.rowId}`}
+                                value="NEW_RATE"
+                                checked={row.rateMode === 'NEW_RATE'}
+                                onChange={() => updateRow(row.rowId, { rateMode: 'NEW_RATE', sameRateExtraQty: 0, newRateExtraQty: extra })}
+                              />
+                              New Rate (Different Price)
+                            </label>
+                          </div>
+
+                          {/* Inputs for New Rate */}
+                          {row.rateMode === 'NEW_RATE' && (
+                            <div style={{ background: '#ffffff', padding: '0.5rem 0.75rem', borderRadius: '6px', border: '1px solid #fde68a', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#78350f' }}>New Selling Rate ₹: *</span>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  placeholder="e.g. 130"
+                                  value={row.newSellingPrice}
+                                  onChange={(e) => updateRow(row.rowId, { newSellingPrice: e.target.value })}
+                                  style={{ width: '85px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem', fontWeight: 700, color: '#0f172a' }}
+                                />
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span style={{ fontSize: '0.74rem', color: '#64748b' }}>New Cost ₹:</span>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  placeholder="Cost"
+                                  value={row.newCostPrice}
+                                  onChange={(e) => updateRow(row.rowId, { newCostPrice: e.target.value })}
+                                  style={{ width: '75px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                                />
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span style={{ fontSize: '0.74rem', color: '#64748b' }}>New MRP ₹:</span>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  placeholder="MRP"
+                                  value={row.newMrp}
+                                  onChange={(e) => updateRow(row.rowId, { newMrp: e.target.value })}
+                                  style={{ width: '75px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Dynamic Destination Preview Badge */}
+                          <div style={{ marginTop: '0.35rem', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                            {row.rateMode === 'SAME_RATE' && (
+                              <div style={{ fontSize: '0.74rem', color: '#15803d', display: 'flex', alignItems: 'center', gap: '5px', background: '#f0fdf4', padding: '4px 8px', borderRadius: '4px', border: '1px solid #bbf7d0' }}>
+                                <CheckCircleIcon size={13} color="#16a34a" />
+                                <span><strong>Same Rate → Add to Existing Product:</strong> All {extra} additional pieces will be added directly to existing <em>{row.itemName}</em> stock at rate ₹{row.originalSellingPrice.toFixed(2)}.</span>
+                              </div>
+                            )}
+
+                            {row.rateMode === 'NEW_RATE' && (
+                              <div style={{ fontSize: '0.74rem', color: '#0369a1', display: 'flex', alignItems: 'center', gap: '5px', background: '#f0f9ff', padding: '4px 8px', borderRadius: '4px', border: '1px solid #bae6fd' }}>
+                                <LayersIcon size={13} color="#0284c7" />
+                                <span><strong>New Rate → Separate Product Entry:</strong> All {extra} pieces will be added under a separate product entry at rate <strong>₹{row.newSellingPrice || '...'}</strong> without altering the old rate (₹{row.originalSellingPrice.toFixed(2)}).</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Extra Quantity Reason */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#92400e', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <ZapIcon size={15} color="#d97706" />
+                            Supplier brought {extra} extra pieces. Please select why:
+                          </span>
+
+                          <select
+                            value={row.extraClassification}
+                            onChange={(e) => updateRow(row.rowId, { extraClassification: e.target.value as any })}
+                            style={{
+                              padding: '0.3rem 0.55rem',
+                              borderRadius: '6px',
+                              border: '1px solid #d97706',
+                              fontSize: '0.8rem',
+                              fontWeight: 700,
+                              color: '#92400e',
+                              backgroundColor: '#ffffff',
+                            }}
+                          >
+                            <option value="FREE_REPLACEMENT">1. Free extra products from supplier</option>
+                            <option value="CLAIM_ADJUSTMENT">2. Adjustment against another pending replacement</option>
+                            <option value="PAID_PURCHASE">3. Normal paid purchase</option>
+                            <option value="UNVERIFIED">4. Supplier confirmation pending</option>
+                          </select>
+                        </div>
+
+                        {/* Option 1: Free Goods - remarks */}
+                        {row.extraClassification === 'FREE_REPLACEMENT' && (
+                          <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <span style={{ fontSize: '0.74rem', color: '#78350f' }}>Confirmation / Remarks:</span>
+                            <input
+                              type="text"
+                              placeholder="e.g. Free replacement / goodwill from supplier"
+                              value={row.extraNotes}
+                              onChange={(e) => updateRow(row.rowId, { extraNotes: e.target.value })}
+                              style={{ flex: 1, padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                            />
+                          </div>
+                        )}
+
+                        {/* Option 2: Settle another pending claim */}
+                        {row.extraClassification === 'CLAIM_ADJUSTMENT' && (
+                          <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <span style={{ fontSize: '0.74rem', color: '#78350f' }}>Select Pending Claim:</span>
+                            {pendingClaims.length > 0 ? (
+                              <select
+                                value={row.adjustedReturnLineId}
+                                onChange={(e) => updateRow(row.rowId, { adjustedReturnLineId: e.target.value })}
+                                style={{ flex: 1, padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                              >
+                                <option value="">-- Choose claim --</option>
+                                {pendingClaims.map((c) => (
+                                  <option key={c.line_id} value={c.line_id}>
+                                    {c.return_number} - {c.item_name} (Pending: {((c.pending_qty_milli || 0) / 1000).toFixed(1)})
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span style={{ fontSize: '0.74rem', color: '#dc2626' }}>No other pending claims found for this supplier.</span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Option 3: Normal Paid Purchase */}
+                        {row.extraClassification === 'PAID_PURCHASE' && (
+                          <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <span style={{ fontSize: '0.74rem', color: '#78350f' }}>Cost Price ₹:</span>
+                              <input
+                                type="number"
+                                step="any"
+                                min="0"
+                                value={row.extraCost}
+                                onChange={(e) => updateRow(row.rowId, { extraCost: e.target.value })}
+                                style={{ width: '80px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem', fontWeight: 600 }}
+                              />
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <span style={{ fontSize: '0.74rem', color: '#78350f' }}>GST:</span>
+                              <select
+                                value={row.extraTaxRateBp}
+                                onChange={(e) => updateRow(row.rowId, { extraTaxRateBp: parseInt(e.target.value, 10) })}
+                                style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                              >
+                                <option value="0">0%</option>
+                                <option value="500">5%</option>
+                                <option value="1200">12%</option>
+                                <option value="1800">18%</option>
+                              </select>
+                            </div>
+
+                            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                              Follows normal purchase inward and accounts payable.
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Option 4: Confirmation Pending */}
+                        {row.extraClassification === 'UNVERIFIED' && (
+                          <div style={{ marginTop: '0.35rem', fontSize: '0.74rem', color: '#b45309', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <ClockIcon size={14} color="#b45309" />
+                            <span>This extra quantity will be kept in quarantine / unverified stock and will not enter saleable inventory until confirmed.</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* ── Collapsible Additional Details (Part 4) ────────────────────────── */}
+            <div style={{ marginTop: '1rem', border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
+              <button
+                type="button"
+                onClick={() => setIsAdditionalOpen(!isAdditionalOpen)}
+                style={{
+                  width: '100%',
+                  padding: '0.65rem 1rem',
+                  backgroundColor: '#f8fafc',
+                  border: 'none',
+                  textAlign: 'left',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  color: '#475569',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {isAdditionalOpen ? <ChevronDownIcon size={15} color="#475569" /> : <ChevronRightIcon size={15} color="#475569" />}
+                  Additional Details (Optional)
+                </span>
+                <span style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 500 }}>
+                  Challan, Supplier Invoice, Batch & Roll tracking
+                </span>
+              </button>
+
+              {isAdditionalOpen && (
+                <div style={{ padding: '1rem', backgroundColor: '#ffffff', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.85rem' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '3px' }}>
+                      Supplier Invoice # (Import Key)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. INV-2026-205"
+                      value={supplierInvoiceNo}
+                      onChange={(e) => setSupplierInvoiceNo(e.target.value.toUpperCase())}
+                      style={{ width: '100%', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.8rem', fontWeight: 600, color: '#0f172a' }}
+                    />
+                    <span style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px', display: 'block' }}>
+                      Used to match and exclude duplicates on Excel import
+                    </span>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '3px' }}>
+                      Invoice Date
+                    </label>
+                    <input
+                      type="date"
+                      value={supplierInvoiceDate}
+                      onChange={(e) => setSupplierInvoiceDate(e.target.value)}
+                      style={{ width: '100%', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.8rem' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '3px' }}>
+                      Delivery Challan / LR #
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. DC-9841"
+                      value={challanNo}
+                      onChange={(e) => setChallanNo(e.target.value)}
+                      style={{ width: '100%', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.8rem' }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* ── Final Receiving Summary (Part 5) ─────────────────────────────── */}
+            <div
               style={{
-                width: '100%',
-                padding: '0.5rem 0.75rem',
-                border: '1px solid #d1d5db',
-                borderRadius: '6px',
-                fontSize: '0.875rem',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-
-          {/* Actions */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid #e5e7eb', paddingTop: '1rem' }}>
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              style={{
-                padding: '0.5rem 1rem',
-                border: '1px solid #d1d5db',
-                borderRadius: '6px',
-                backgroundColor: '#fff',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                color: '#374151',
-                cursor: 'pointer',
+                marginTop: '1.25rem',
+                padding: '0.9rem 1.25rem',
+                borderRadius: '10px',
+                backgroundColor: '#f8fafc',
+                border: '1.5px solid #cbd5e1',
               }}
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              style={{
-                padding: '0.5rem 1.25rem',
-                border: 'none',
-                borderRadius: '6px',
-                backgroundColor: '#059669',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                color: '#fff',
-                cursor: submitting ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {submitting ? 'Recording Receipt...' : 'Confirm Replacement Receipt'}
-            </button>
-          </div>
-        </form>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <FileTextIcon size={16} color="#0284c7" />
+                  Receiving Summary
+                </span>
+                <span>Supplier: <strong style={{ color: '#1e293b' }}>{supplierReturn.supplier_name || 'Vendor'}</strong></span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', fontSize: '0.78rem' }}>
+                <div style={{ background: '#ffffff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                  <span style={{ color: '#64748b', display: 'block' }}>Products Received:</span>
+                  <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{summary.productsCount}</strong>
+                </div>
+
+                <div style={{ background: '#ffffff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                  <span style={{ color: '#64748b', display: 'block' }}>Total Physical Qty:</span>
+                  <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{summary.totalPhysical} pieces</strong>
+                </div>
+
+                <div style={{ background: '#f0fdf4', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
+                  <span style={{ color: '#15803d', display: 'block' }}>Saleable Stock Addition:</span>
+                  <strong style={{ fontSize: '0.95rem', color: '#16a34a' }}>+{summary.saleableAddition} pieces</strong>
+                  {(summary.sameRateExtraCount > 0 || summary.newRateExtraCount > 0) && (
+                    <div style={{ marginTop: '4px', fontSize: '0.68rem', display: 'flex', flexDirection: 'column', gap: '1px', borderTop: '1px dashed #bbf7d0', paddingTop: '3px' }}>
+                      <span style={{ color: '#166534' }}>• Replacement: {summary.replacementCount} pcs (Old Rate)</span>
+                      {summary.sameRateExtraCount > 0 && <span style={{ color: '#166534' }}>• Same-Rate: +{summary.sameRateExtraCount} pcs (Existing)</span>}
+                      {summary.newRateExtraCount > 0 && <span style={{ color: '#0369a1', fontWeight: 600 }}>• New-Rate: +{summary.newRateExtraCount} pcs (Separate Entry)</span>}
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ background: summary.damagedAddition > 0 ? '#fef2f2' : '#ffffff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid ' + (summary.damagedAddition > 0 ? '#fecaca' : '#e2e8f0') }}>
+                  <span style={{ color: summary.damagedAddition > 0 ? '#b91c1c' : '#64748b', display: 'block' }}>Damaged / Pending:</span>
+                  <strong style={{ fontSize: '0.95rem', color: summary.damagedAddition > 0 ? '#dc2626' : '#64748b' }}>
+                    {summary.damagedAddition + summary.pendingStock} pieces
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        {/* ── Footer Action Buttons ─────────────────────────────────────────── */}
+        <div
+          style={{
+            padding: '1rem 1.6rem',
+            borderTop: '1px solid #e2e8f0',
+            backgroundColor: '#f8fafc',
+            display: 'flex',
+            justifyContent: 'flex-end',
+            gap: '0.75rem',
+            alignItems: 'center',
+          }}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            style={{
+              padding: '0.55rem 1.15rem',
+              borderRadius: '8px',
+              border: '1px solid #cbd5e1',
+              backgroundColor: '#ffffff',
+              fontSize: '0.85rem',
+              fontWeight: 600,
+              color: '#475569',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <XIcon size={15} color="#64748b" /> Cancel
+          </button>
+
+          <button
+            type="submit"
+            form="receive-supplier-form"
+            disabled={submitting}
+            style={{
+              padding: '0.55rem 1.35rem',
+              borderRadius: '8px',
+              border: 'none',
+              backgroundColor: '#16a34a',
+              fontSize: '0.85rem',
+              fontWeight: 700,
+              color: '#ffffff',
+              cursor: submitting ? 'not-allowed' : 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              boxShadow: '0 2px 4px rgba(22, 163, 74, 0.25)',
+              opacity: submitting ? 0.7 : 1,
+            }}
+          >
+            <CheckCircleIcon size={16} color="#ffffff" />
+            {submitting ? 'Adding Stock...' : 'Confirm & Add Stock'}
+          </button>
+        </div>
       </div>
     </div>
   );

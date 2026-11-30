@@ -1584,6 +1584,10 @@ export interface BulkImportRow {
   matchedItemId?: string | null;
   /** Whether to update the existing product price details */
   updatePrices?: boolean;
+  /** Reconciled pre-received replacement quantity in milli-units (to prevent double counting) */
+  reconciledReplacementQtyMilli?: number | null;
+  /** Linked supplier replacement receipt ID */
+  replacementId?: string | null;
 }
 
 export interface BulkImportRowResult {
@@ -4137,6 +4141,69 @@ export interface SupplierReplacement {
   receiver_name?: string;
   createdAt?: string;
   created_at?: string;
+  // Enhanced extra quantity fields
+  deliveredQtyMilli?: number;
+  delivered_qty_milli?: number;
+  claimedQtyMilli?: number;
+  claimed_qty_milli?: number;
+  extraQtyMilli?: number;
+  extra_qty_milli?: number;
+  extraClassification?: 'NONE' | 'FREE_REPLACEMENT' | 'CLAIM_ADJUSTMENT' | 'PAID_PURCHASE' | 'UNVERIFIED';
+  extra_classification?: string;
+  extraCondition?: 'GOOD' | 'DAMAGED' | 'DEFECTIVE' | 'PENDING_INSPECTION';
+  extra_condition?: string;
+  extraSaleableQtyMilli?: number;
+  extra_saleable_qty_milli?: number;
+  extraDamagedQtyMilli?: number;
+  extra_damaged_qty_milli?: number;
+  extraUnverifiedQtyMilli?: number;
+  extra_unverified_qty_milli?: number;
+  originalDamagedQtyMilli?: number;
+  original_damaged_qty_milli?: number;
+  totalSaleableQtyMilli?: number;
+  total_saleable_qty_milli?: number;
+  totalDamagedQtyMilli?: number;
+  total_damaged_qty_milli?: number;
+  adjustedReturnId?: string;
+  adjusted_return_id?: string;
+  adjustedReturnLineId?: string;
+  adjusted_return_line_id?: string;
+  adjustedReturnNumber?: string;
+  adjusted_return_number?: string;
+  purchaseId?: string;
+  purchase_id?: string;
+  extraPurchaseNumber?: string;
+  extra_purchase_number?: string;
+  extraCostMinor?: number;
+  extra_cost_minor?: number;
+  extraTaxRateBp?: number;
+  extra_tax_rate_bp?: number;
+  supplierInvoiceNo?: string;
+  supplier_invoice_no?: string;
+  supplierInvoiceDate?: string;
+  supplier_invoice_date?: string;
+  supplierConfirmationStatus?: 'CONFIRMED' | 'PENDING_CONFIRMATION' | 'RESOLVED';
+  supplier_confirmation_status?: string;
+  supplierConfirmationNotes?: string;
+  supplier_confirmation_notes?: string;
+  approvedBy?: string;
+  approved_by?: string;
+  approverName?: string;
+  approver_name?: string;
+  approvedAt?: string;
+  approved_at?: string;
+  originalPurchaseNumber?: string;
+  original_purchase_number?: string;
+  originalSupplierInvoiceNumber?: string;
+  original_supplier_invoice_number?: string;
+  originalDefectiveQtyMilli?: number;
+  original_defective_qty_milli?: number;
+  lineReplacedQtyMilli?: number;
+  line_replaced_qty_milli?: number;
+  linePendingQtyMilli?: number;
+  line_pending_qty_milli?: number;
+  returnStatus?: string;
+  return_status?: string;
 }
 
 export const fetchDamagedStock = (params?: {
@@ -4248,18 +4315,86 @@ export const rejectSupplierReturn = (id: string, reason?: string) =>
     body: JSON.stringify({ reason }),
   });
 
-export const fetchSupplierReplacements = (params?: { returnId?: string; search?: string }) => {
+export const fetchSupplierReplacements = (params?: {
+  returnId?: string;
+  supplierId?: string;
+  itemId?: string;
+  from?: string;
+  to?: string;
+  statusFilter?: string;
+  search?: string;
+}) => {
   const q = new URLSearchParams();
   if (params?.returnId) q.set('returnId', params.returnId);
+  if (params?.supplierId) q.set('supplierId', params.supplierId);
+  if (params?.itemId) q.set('itemId', params.itemId);
+  if (params?.from) q.set('from', params.from);
+  if (params?.to) q.set('to', params.to);
+  if (params?.statusFilter && params.statusFilter !== 'ALL') q.set('statusFilter', params.statusFilter);
   if (params?.search) q.set('search', params.search);
   const qs = q.toString();
   return api<{ supplierReplacements: SupplierReplacement[] }>(`/api/inventory/supplier-replacements${qs ? `?${qs}` : ''}`);
 };
 
+export const fetchPendingSupplierClaims = (params: {
+  supplierId: string;
+  excludeReturnId?: string;
+  excludeLineId?: string;
+}) => {
+  const q = new URLSearchParams();
+  q.set('supplierId', params.supplierId);
+  if (params.excludeReturnId) q.set('excludeReturnId', params.excludeReturnId);
+  if (params.excludeLineId) q.set('excludeLineId', params.excludeLineId);
+  return api<{ pendingClaims: any[] }>(`/api/inventory/supplier-returns/pending-claims?${q.toString()}`);
+};
+
+export const fetchSupplierReplacementMovements = (id: string) =>
+  api<{ stockMoves: any[] }>(`/api/inventory/supplier-replacements/${id}/movements`);
+
+export const classifyUnverifiedReplacement = (id: string, data: {
+  targetClassification: 'FREE_REPLACEMENT' | 'CLAIM_ADJUSTMENT' | 'PAID_PURCHASE' | 'SCRAP_OR_DEFECTIVE';
+  reason: string;
+  notes?: string;
+  adjustedReturnId?: string;
+  adjustedReturnLineId?: string;
+  extraCostMinor?: number;
+  extraTaxRateBp?: number;
+  supplierInvoiceNo?: string;
+  supplierInvoiceDate?: string;
+}) =>
+  api<{ success: boolean; supplierReplacement: SupplierReplacement }>(
+    `/api/inventory/supplier-replacements/${id}/classify-unverified`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  );
+
 export const createSupplierReplacement = (data: {
-  returnId: string;
-  returnLineId: string;
+  returnId?: string;
+  returnLineId?: string;
+  items?: any[];
   replacementItemId?: string;
+  deliveredQty?: number;
+  deliveredQtyMilli?: number;
+  claimedQty?: number;
+  claimedQtyMilli?: number;
+  extraQty?: number;
+  extraQtyMilli?: number;
+  extraClassification?: 'NONE' | 'FREE_REPLACEMENT' | 'CLAIM_ADJUSTMENT' | 'PAID_PURCHASE' | 'UNVERIFIED';
+  originalCondition?: 'GOOD' | 'DAMAGED' | 'DEFECTIVE' | 'PENDING_INSPECTION';
+  originalGoodQty?: number;
+  originalDamagedQty?: number;
+  extraCondition?: 'GOOD' | 'DAMAGED' | 'DEFECTIVE' | 'PENDING_INSPECTION';
+  extraGoodQty?: number;
+  extraDamagedQty?: number;
+  adjustedReturnId?: string;
+  adjustedReturnLineId?: string;
+  extraCostMinor?: number;
+  extraTaxRateBp?: number;
+  supplierInvoiceNo?: string;
+  supplierInvoiceDate?: string;
+  supplierConfirmationNotes?: string;
   qtyMilli?: number;
   qty?: number;
   unit?: string;
@@ -4273,8 +4408,10 @@ export const createSupplierReplacement = (data: {
   design?: string;
   fabricType?: string;
   notes?: string;
+  idempotencyKey?: string;
+  variantId?: string;
 }) =>
-  api<{ success: boolean; supplierReplacement: SupplierReplacement; nextReturnStatus: string }>(
+  api<{ success: boolean; count?: number; supplierReplacement?: SupplierReplacement; supplierReplacements?: SupplierReplacement[]; nextReturnStatus?: string }>(
     `/api/inventory/supplier-replacements`,
     {
       method: 'POST',

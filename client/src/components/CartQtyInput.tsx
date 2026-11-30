@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 
 interface CartQtyInputProps {
+  id?: string;
   qty: number;
   onCommitQty: (newQty: number) => void;
   onStep: (delta: number) => void;
+  onFocusRow?: () => void;
   disabled?: boolean;
 }
 
@@ -11,15 +13,13 @@ interface CartQtyInputProps {
  * Editable numeric quantity input for the POS cart stepper.
  * Allows direct keyboard entry while preserving +/- and arrow-key stepping.
  */
-export function CartQtyInput({ qty, onCommitQty, onStep, disabled }: CartQtyInputProps) {
+export function CartQtyInput({ id, qty, onCommitQty, onStep, onFocusRow, disabled }: CartQtyInputProps) {
   const [draft, setDraft] = useState(() => String(qty));
   const [isFocused, setIsFocused] = useState(false);
 
   useEffect(() => {
-    if (!isFocused) {
-      setDraft(String(qty));
-    }
-  }, [qty, isFocused]);
+    setDraft(String(qty));
+  }, [qty]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digitsOnly = e.target.value.replace(/[^0-9]/g, '');
@@ -44,21 +44,28 @@ export function CartQtyInput({ qty, onCommitQty, onStep, disabled }: CartQtyInpu
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
       e.currentTarget.blur();
     } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
       setDraft(String(qty));
       e.currentTarget.blur();
-    } else if (e.key === 'ArrowUp') {
+    } else if (e.key === 'ArrowUp' || e.key === '+' || e.key === '=') {
       e.preventDefault();
+      e.stopPropagation();
       onStep(1);
-    } else if (e.key === 'ArrowDown') {
+    } else if (e.key === 'ArrowDown' || e.key === '-' || e.key === '_') {
       e.preventDefault();
+      e.stopPropagation();
       onStep(-1);
     }
   };
 
   return (
     <input
+      id={id}
       type="text"
       inputMode="numeric"
       aria-label="Item quantity"
@@ -68,6 +75,7 @@ export function CartQtyInput({ qty, onCommitQty, onStep, disabled }: CartQtyInpu
       onFocus={(e) => {
         setIsFocused(true);
         setDraft(String(qty));
+        onFocusRow?.();
         e.currentTarget.select();
       }}
       onChange={handleChange}

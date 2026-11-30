@@ -767,11 +767,11 @@ const CSS = (paper: PrintTemplate['paper']) => {
 
 /* Thermal Bill Components */
 .th-brand{text-align:center;margin-bottom:4px}
-.th-brand-row{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin-bottom:3px}
+.th-brand-row{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin-bottom:3px}
 .th-logo-box{width:46px;height:46px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .th-logo-svg{width:100%;height:100%;display:block}
 .th-logo-img{width:100%;height:100%;object-fit:contain}
-.th-brand-details{flex:1;text-align:left;min-width:0}
+.th-brand-details{width:100%;text-align:center;min-width:0}
 .shop-name{font-size:${fs + 2.5}px;font-weight:900;letter-spacing:0.3px;text-transform:uppercase;color:#000;line-height:1.15;margin-bottom:1px}
 .shop-tagline{font-size:${fs - 2}px;font-weight:700;color:#333;letter-spacing:0.2px;text-transform:capitalize}
 .shop-branch{font-size:${fs - 2.2}px;font-weight:700;color:#444;text-transform:uppercase}

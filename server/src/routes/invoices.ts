@@ -538,11 +538,16 @@ export function registerInvoices(r: Router) {
 
       // Check tenant-wide for dedicated Super Admin counter (ADMIN-POS)
       if (!counterRow && (inputCounter?.toUpperCase() === 'ADMIN-POS' || inputCounterId?.toUpperCase() === 'ADMIN-POS' || isOwnerOrAdmin)) {
-        counterRow = await ctx.db.one<any>(
+        const adminRow = await ctx.db.one<any>(
           "SELECT id, name, code, status FROM counters WHERE tenant_id = ? AND upper(code) = 'ADMIN-POS' LIMIT 1",
           [tenantId],
         );
-        if (!counterRow) {
+        if (
+          adminRow &&
+          (inputCounter?.toUpperCase() === 'ADMIN-POS' || inputCounterId?.toUpperCase() === 'ADMIN-POS' || (inputCounterId && adminRow.id === inputCounterId) || (!inputCounter && !inputCounterId))
+        ) {
+          counterRow = adminRow;
+        } else if (!adminRow && (inputCounter?.toUpperCase() === 'ADMIN-POS' || inputCounterId?.toUpperCase() === 'ADMIN-POS' || (!inputCounter && !inputCounterId))) {
           counterRow = {
             id: 'cnt_' + tenantId.slice(0, 8) + '_admin',
             code: 'ADMIN-POS',
@@ -1179,7 +1184,8 @@ export function registerInvoices(r: Router) {
       ? JSON.parse(shop.invoiceProfiles)
       : (shop.invoiceProfiles ?? (typeof shop.invoice_profiles === 'string' ? JSON.parse(shop.invoice_profiles) : (shop.invoice_profiles || null)));
     const wholesaleProfile = (isWholesale && profileSnapshot) ? profileSnapshot : (shopProfiles?.wholesale || {});
-    const retailProfile = (!isWholesale && profileSnapshot) ? profileSnapshot : (shopProfiles?.retail || {});
+    // Retail POS receipts always reflect the store's current retail profile/settings when printed or previewed.
+    const retailProfile = shopProfiles?.retail || {};
     const activeProfile = isWholesale ? wholesaleProfile : retailProfile;
     const paper = isWholesale
       ? 'wholesale_a4'
