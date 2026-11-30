@@ -203,11 +203,11 @@ export function registerPayments(r: Router) {
 
       // 5. Generate sequential receipt number from number_series
       const seriesRow = await q.one<{ assignedNo?: number; assigned_no?: number }>(
-        `INSERT INTO number_series (tenant_id, series, next_no)
-         VALUES (?, 'RCT', 2)
-         ON CONFLICT (tenant_id, series) DO UPDATE SET next_no = number_series.next_no + 1
+        `INSERT INTO number_series (tenant_id, branch_id, series, next_no)
+         VALUES (?, ?, 'RCT', 2)
+         ON CONFLICT (tenant_id, branch_id, series) DO UPDATE SET next_no = number_series.next_no + 1
          RETURNING (next_no - 1) AS assigned_no`,
-        [tenantId],
+        [tenantId, branchId],
       );
       const seqNo = Number(seriesRow?.assignedNo ?? seriesRow?.assigned_no ?? 1);
       const receiptNumber = `RCT-${1000 + seqNo}`;

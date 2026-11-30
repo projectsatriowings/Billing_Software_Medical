@@ -12,9 +12,9 @@ export const PERM_TO_MODULE: Partial<Record<Perm, string | string[]>> = {
   'stock.view': ['inventory', 'pos', 'wholesale'],
   'stock.adjust': 'inventory.levels',
   'stock.transfer': 'inventory.transfers',
-  purchases: 'accounts',
-  'purchases.void': 'accounts',
-  'purchases.pay': 'accounts.payments',
+  purchases: ['accounts', 'accounts.purchases'],
+  'purchases.void': ['accounts', 'accounts.purchases'],
+  'purchases.pay': ['accounts.payments', 'accounts.purchases', 'accounts'],
   expenses: 'accounts.expenses',
   'expenses.write': 'accounts.expenses',
   'expenses.void': 'accounts.expenses',
@@ -44,6 +44,9 @@ export function makeAuthenticator(secret: string) {
       tokenStr = h.slice(7).trim();
     } else if (ctx.query && typeof ctx.query.token === 'string' && ctx.query.token.trim()) {
       tokenStr = ctx.query.token.trim();
+      if (tokenStr.startsWith('Bearer ')) {
+        tokenStr = tokenStr.slice(7).trim();
+      }
     }
     if (!tokenStr) return null;
     const p = verifyToken(tokenStr, secret);
