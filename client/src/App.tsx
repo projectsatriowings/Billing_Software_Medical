@@ -218,6 +218,7 @@ import { LoyaltySchemeModal } from './components/loyalty/LoyaltySchemeModal.tsx'
 import { PosReturnExchangeModal, type ReturnSelectedLine } from './components/pos/PosReturnExchangeModal.tsx';
 import { ConfirmModal } from './components/common/ConfirmModal.tsx';
 import { Tooltip } from './components/common/Tooltip';
+import { Pagination } from './components/common/Pagination.tsx';
 import { DayClosingView } from './components/shifts/DayClosingView.tsx';
 import { ReturnReportsView } from './components/reports/ReturnReportsView.tsx';
 import { NotificationsPageView } from './components/notifications/NotificationsPageView.tsx';
@@ -15418,137 +15419,26 @@ export function App() {
                       </table>
                     </div>
                   </div>
-                  <div
-                    className="product-pagination-strip"
+                  {/* Modern Unified Pagination */}
+                  <Pagination
+                    currentPage={safeProductPage}
+                    totalItems={totalProductCount}
+                    pageSize={productPageLimit}
+                    onPageChange={(p) => setProductPage(p)}
+                    onPageSizeChange={(sz) => {
+                      setProductPageLimit(sz);
+                      setProductPage(1);
+                    }}
+                    pageSizeOptions={[7, 10, 15, 20, 50]}
+                    limitLabel=""
+                    itemLabel="products"
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '0.85rem 0.25rem 0.25rem',
-                      fontSize: '0.82rem',
-                      color: '#475569',
-                      flexWrap: 'wrap',
-                      gap: '0.75rem',
                       borderTop: '1px solid #f1f5f9',
                       marginTop: '0.5rem',
+                      padding: '0.75rem 0.5rem',
+                      background: 'transparent',
                     }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <select
-                          aria-label="Products per page"
-                          value={productPageLimit}
-                          onChange={(e) => {
-                            setProductPageLimit(Number(e.target.value));
-                            setProductPage(1);
-                          }}
-                          style={{
-                            fontSize: '0.74rem',
-                            fontWeight: 600,
-                            color: '#49364A',
-                            background: '#fdf4ff',
-                            border: '1px solid #e9d5ff',
-                            borderRadius: '6px',
-                            padding: '0.2rem 0.5rem',
-                            cursor: 'pointer',
-                            outline: 'none',
-                          }}
-                        >
-                          <option value={7}>7 per page</option>
-                          <option value={10}>10 per page</option>
-                          <option value={25}>25 per page</option>
-                          <option value={50}>50 per page</option>
-                          <option value={100}>100 per page</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        disabled={safeProductPage <= 1}
-                        onClick={() => setProductPage((p) => Math.max(1, p - 1))}
-                        style={{
-                          padding: '0.35rem 0.75rem',
-                          fontSize: '0.8rem',
-                          fontWeight: 600,
-                          borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
-                          background: safeProductPage <= 1 ? '#f8fafc' : '#ffffff',
-                          color: safeProductPage <= 1 ? '#94a3b8' : '#334155',
-                          cursor: safeProductPage <= 1 ? 'not-allowed' : 'pointer',
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        ← Previous
-                      </button>
-
-                      {/* Numbered page pills */}
-                      {Array.from({ length: totalProductPages }, (_, i) => i + 1)
-                        .filter((p) => p === 1 || p === totalProductPages || Math.abs(p - safeProductPage) <= 1)
-                        .reduce<(number | string)[]>((acc, p, idx, arr) => {
-                          if (idx > 0 && p - (arr[idx - 1] as number) > 1) {
-                            acc.push('...');
-                          }
-                          acc.push(p);
-                          return acc;
-                        }, [])
-                        .map((p, idx) => (
-                          typeof p === 'number' ? (
-                            <button
-                              key={`prod-p-${p}`}
-                              type="button"
-                              onClick={() => setProductPage(p)}
-                              style={{
-                                minWidth: '32px',
-                                height: '32px',
-                                padding: '0 0.5rem',
-                                fontSize: '0.8rem',
-                                fontWeight: p === safeProductPage ? 700 : 500,
-                                borderRadius: '6px',
-                                border: p === safeProductPage ? '1.5px solid #49364A' : '1px solid #cbd5e1',
-                                background: p === safeProductPage ? '#49364A' : '#ffffff',
-                                color: p === safeProductPage ? '#ffffff' : '#334155',
-                                cursor: 'pointer',
-                                transition: 'all 0.15s ease',
-                              }}
-                            >
-                              {p}
-                            </button>
-                          ) : (
-                            <span key={`prod-ellipsis-${idx}`} style={{ color: '#94a3b8', padding: '0 0.25rem', fontSize: '0.8rem' }}>…</span>
-                          )
-                        ))}
-
-                      <button
-                        type="button"
-                        disabled={safeProductPage >= totalProductPages}
-                        onClick={() => setProductPage((p) => Math.min(totalProductPages, p + 1))}
-                        style={{
-                          padding: '0.35rem 0.75rem',
-                          fontSize: '0.8rem',
-                          fontWeight: 600,
-                          borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
-                          background: safeProductPage >= totalProductPages ? '#f8fafc' : '#ffffff',
-                          color: safeProductPage >= totalProductPages ? '#94a3b8' : '#334155',
-                          cursor: safeProductPage >= totalProductPages ? 'not-allowed' : 'pointer',
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        Next →
-                      </button>
-                    </div>
-
-                    <div style={{ color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.76rem' }}>
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="18 8 22 12 18 16" />
-                        <polyline points="6 8 2 12 6 16" />
-                        <line x1="2" y1="12" x2="22" y2="12" />
-                      </svg>
-                      <span></span>
-                    </div>
-                  </div>
+                  />
                 </div>
               );
             })()}
