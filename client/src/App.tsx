@@ -23127,17 +23127,9 @@ export function App() {
                       <h3 className="card-title" style={{ margin: 0 }}>
                         Purchase: {pur.purchaseNumber || pur.billNo || pur.id}
                       </h3>
-                      {isVoided ? (
+                      {isVoided && (
                         <span className="badge" style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca' }}>
                           ✕ Voided
-                        </span>
-                      ) : (pur.balanceMinor || 0) === 0 ? (
-                        <span className="badge badge-emerald">✓ Paid</span>
-                      ) : (pur.paidMinor || 0) > 0 ? (
-                        <span className="badge badge-amber">⏳ Part-Paid</span>
-                      ) : (
-                        <span className="badge" style={{ background: '#fff1f2', color: '#e11d48', border: '1px solid #fecdd3' }}>
-                          ⚠️ Unpaid
                         </span>
                       )}
                     </div>
@@ -23312,21 +23304,6 @@ export function App() {
                         <span>Purchase Total:</span>
                         <span className="mono">{formatRupees(pur.totalMinor)}</span>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginTop: '0.3rem', color: '#10b981' }}>
-                        <span>Paid Amount:</span>
-                        <span className="mono">{formatRupees(pur.paidMinor)}</span>
-                      </div>
-                      {(pur.balanceMinor || 0) > 0 && !isVoided ? (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginTop: '0.2rem', color: '#ef4444', fontWeight: 700 }}>
-                          <span>Balance Payable:</span>
-                          <span className="mono">{formatRupees(pur.balanceMinor)}</span>
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginTop: '0.2rem', color: '#10b981', fontWeight: 600 }}>
-                          <span>Balance:</span>
-                          <span>₹0.00 (Fully Settled)</span>
-                        </div>
-                      )}
                     </div>
                   </div>
 
