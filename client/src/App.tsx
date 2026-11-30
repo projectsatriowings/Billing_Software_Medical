@@ -615,7 +615,19 @@ export const getItemMrp = (item: Item): number => {
   return Math.max(item.priceMinor, Math.ceil((item.priceMinor * 1.15) / 100) * 100);
 };
 
-// WhatsApp Bill Sharing Helpers (Strictly adhering to specs/WhatsApp Bill Sharing Spec.md)
+// WhatsApp & POS Indian Mobile Helpers
+export const isValidIndianMobile10 = (digits: string): boolean => /^[6-9]\d{9}$/.test(digits);
+
+export const sanitizeIndianMobileInput = (rawInput: string): string => {
+  let raw = String(rawInput || '').replace(/\D/g, '');
+  if (raw.length >= 12 && raw.startsWith('91') && /^[6-9]/.test(raw.slice(2))) {
+    raw = raw.slice(2);
+  } else if (raw.length >= 11 && raw.startsWith('0') && /^[6-9]/.test(raw.slice(1))) {
+    raw = raw.slice(1);
+  }
+  return raw.replace(/^[0-5]+/, '').slice(0, 10);
+};
+
 export const validateIndianPhone = (raw: string): { valid: boolean; normalized: string | null } => {
   if (!raw || !raw.trim()) return { valid: false, normalized: null };
   let cleaned = raw.trim();
@@ -625,8 +637,8 @@ export const validateIndianPhone = (raw: string): { valid: boolean; normalized: 
     cleaned = cleaned.replace(/\D/g, '');
   }
   const norm = normalizePhone(cleaned);
-  // Indian national number after country code 91 must be exactly 10 digits (total 12 digits)
-  if (norm && norm.length === 12 && norm.startsWith('91')) {
+  // Indian national number after country code 91 must be 10 digits starting with 6-9
+  if (norm && norm.length === 12 && norm.startsWith('91') && isValidIndianMobile10(norm.slice(2))) {
     return { valid: true, normalized: norm };
   }
   return { valid: false, normalized: null };
@@ -6583,8 +6595,8 @@ export function App() {
       ? selectedCustomer.phone.replace(/\D/g, '').slice(-10)
       : (cleanSearchDigits.length >= 10 ? cleanSearchDigits.slice(-10) : undefined);
 
-    if (!checkoutPhone || checkoutPhone.length !== 10) {
-      showToast('Customer mobile number is strictly required for billing (10 digits).', 'error');
+    if (!checkoutPhone || !isValidIndianMobile10(checkoutPhone)) {
+      showToast('Enter a valid 10-digit Indian mobile number starting with 6-9.', 'error');
       if (customerMobileInputRef.current) {
         customerMobileInputRef.current.focus();
         customerMobileInputRef.current.select();
@@ -6906,7 +6918,7 @@ export function App() {
           earnedLoyaltyPoints: res.earnedLoyaltyPoints ?? (res.partyId || selectedPartyId ? pointsToEarnOnBill : 0),
           redeemedLoyaltyPoints: res.redeemedLoyaltyPoints ?? (redeemPoints ? pointsActuallyRedeemed : 0),
         });
-        setSuccessPhone(checkoutPhone || '');
+        setSuccessPhone(sanitizeIndianMobileInput(checkoutPhone || ''));
         setSuccessLang((shop?.whatsappDefaultLang as any) || 'en');
         setSuccessSendState('idle');
         setSuccessPdfFilename('');
@@ -7658,7 +7670,7 @@ export function App() {
 
   const openWhatsAppResend = (inv: Invoice) => {
     setResendInvoice(inv);
-    setResendPhone(inv.whatsappLastSentTo || inv.customerPhone || '');
+    setResendPhone(sanitizeIndianMobileInput(inv.whatsappLastSentTo || inv.customerPhone || ''));
     setResendLang((inv.whatsappLastLanguage as any) || shop?.whatsappDefaultLang || 'en');
     setResendSaveToCustomer(false);
     setResendPhoneError('');
@@ -12549,7 +12561,7 @@ export function App() {
                       {/* Direct Inline Customer Entry Bento Box */}
                       {(() => {
                         const cleanDigits = customerSearch.replace(/\D/g, '');
-                        const isPhoneValid = cleanDigits.length === 10;
+                        const isPhoneValid = isValidIndianMobile10(cleanDigits);
                         const displayedCustomerName = selectedParty ? selectedParty.name : quickCustomerName;
 
                         // Suggestions dropdown from parties and past invoices (ONLY when typing 3 to 9 digits and not already selected)
@@ -12722,21 +12734,17 @@ export function App() {
                                   <input
                                     ref={customerMobileInputRef}
                                     type="tel"
+                                    inputMode="numeric"
                                     className="bento-cust-input bento-cust-phone"
                                     placeholder="10-digit mobile number *"
                                     maxLength={10}
                                     value={customerSearch}
                                     onChange={(e) => {
-                                      let raw = e.target.value.replace(/\D/g, '');
-                                      // If pasted or typed with leading 91 or 0 and total > 10
-                                      if (raw.length === 12 && raw.startsWith('91')) {
-                                        raw = raw.slice(2);
-                                      } else if (raw.length === 11 && raw.startsWith('0')) {
-                                        raw = raw.slice(1);
-                                      } else if (raw.length > 10 && raw.startsWith('91')) {
-                                        raw = raw.slice(2);
+                                      const rawDigitsOnly = e.target.value.replace(/\D/g, '');
+                                      const clean10 = sanitizeIndianMobileInput(e.target.value);
+                                      if (rawDigitsOnly && !clean10 && !customerSearch) {
+                                        showToast('Indian mobile numbers must start with 6, 7, 8, or 9.', 'error');
                                       }
-                                      const clean10 = raw.slice(0, 10);
                                       setCustomerSearch(clean10);
 
                                       // Detach any previous party if cashier is typing/editing
@@ -24038,6 +24046,8 @@ export function App() {
                       <div>
                         <input
                           type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
                           className="form-input"
                           style={{
                             width: '100%',
@@ -24047,16 +24057,17 @@ export function App() {
                             padding: '0.5rem 0.7rem',
                             boxSizing: 'border-box',
                           }}
-                          placeholder="Customer mobile number"
+                          placeholder="10-digit mobile number"
                           value={successPhone}
                           onChange={(e) => {
-                            const val = e.target.value;
+                            const rawDigitsOnly = e.target.value.replace(/\D/g, '');
+                            const val = sanitizeIndianMobileInput(e.target.value);
                             setSuccessPhone(val);
-                            if (!val.trim()) {
-                              setSuccessPhoneError('');
+                            if (!val) {
+                              setSuccessPhoneError(rawDigitsOnly ? 'Indian mobile numbers must start with 6, 7, 8, or 9' : '');
                             } else {
                               const check = validateIndianPhone(val);
-                              setSuccessPhoneError(check.valid ? '' : 'Enter a valid 10-digit mobile number');
+                              setSuccessPhoneError(check.valid ? '' : 'Enter a valid 10-digit Indian mobile number');
                             }
                           }}
                         />
@@ -24304,6 +24315,8 @@ export function App() {
                   </label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     className="form-input"
                     style={{
                       width: '100%',
@@ -24314,13 +24327,14 @@ export function App() {
                     placeholder="10-digit mobile number"
                     value={resendPhone}
                     onChange={(e) => {
-                      const val = e.target.value;
+                      const rawDigitsOnly = e.target.value.replace(/\D/g, '');
+                      const val = sanitizeIndianMobileInput(e.target.value);
                       setResendPhone(val);
-                      if (!val.trim()) {
-                        setResendPhoneError('');
+                      if (!val) {
+                        setResendPhoneError(rawDigitsOnly ? 'Indian mobile numbers must start with 6, 7, 8, or 9' : '');
                       } else {
                         const check = validateIndianPhone(val);
-                        setResendPhoneError(check.valid ? '' : 'Enter a valid 10-digit mobile number');
+                        setResendPhoneError(check.valid ? '' : 'Enter a valid 10-digit Indian mobile number');
                       }
                     }}
                   />
