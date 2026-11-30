@@ -1,6 +1,6 @@
 import { requirePerm } from '../auth.ts';
 import { resolveBranchScope } from '../branchScope.ts';
-import { bad, conflict, type Router } from '../http.ts';
+import { bad, conflict, HttpError, type Router } from '../http.ts';
 import { newId } from '../security.ts';
 import { audit } from '../audit.ts';
 import { generateUniqueShortSku, generateUniqueInternalBarcode, parseImportNumeric } from '../../../shared/bulkImport.ts';
@@ -268,6 +268,7 @@ async function batchInsert(
   columns: string[],
   rows: unknown[][],
   chunkSize = 100,
+  onConflictClause = '',
 ) {
   if (rows.length === 0) return;
   for (let i = 0; i < rows.length; i += chunkSize) {
@@ -281,7 +282,7 @@ async function batchInsert(
       }
     }
     await q.exec(
-      `INSERT INTO ${table} (${columns.join(', ')}) VALUES ${placeholders}`,
+      `INSERT INTO ${table} (${columns.join(', ')}) VALUES ${placeholders}${onConflictClause ? ` ${onConflictClause}` : ''}`,
       params,
     );
   }
@@ -295,7 +296,8 @@ export function registerItemsBulk(r: Router) {
    * Executes in parallel pre-fetch + single atomic batch write transaction.
    */
   r.post('/api/items/bulk-import', requirePerm('items.write'), async (ctx) => {
-    const b = ctx.body ?? {};
+    try {
+      const b = ctx.body ?? {};
     const tenantId = ctx.user!.tenantId;
 
     if (!Array.isArray(b.rows)) throw bad('rows must be an array', 'VALIDATION', { field: 'rows' });
@@ -378,8 +380,8 @@ export function registerItemsBulk(r: Router) {
         : Promise.resolve([]),
     ]);
 
-    let branchId = brRow?.id || scope.branchId;
-    if (!branchId) {
+    let branchId = brRow?.id || (scope.branchId && scope.branchId.toLowerCase() !== 'all' ? scope.branchId : null);
+    if (!branchId || branchId.toLowerCase() === 'all') {
       const fallbackBr = await ctx.db.one<{ id: string }>(
         "SELECT id FROM branches WHERE tenant_id = ? AND deleted_at IS NULL ORDER BY (code = 'MAIN') DESC, created_at ASC LIMIT 1",
         [tenantId],
@@ -548,16 +550,17 @@ export function registerItemsBulk(r: Router) {
       maxBcVariantResult,
       maxBcProductResult,
       existingProductBarcodesResult,
+      existingItemsBarcodesResult,
       parentItemsResult,
       variantsByBcResult,
       tempSalesResult,
-      purchaseCountResult,
+      maxPurNumResult,
       supplierReplacementsResult,
     ] = await Promise.all([
       skusToCheckList.length > 0
         ? ctx.db.query<{ sku: string }>(
-            `SELECT lower(sku) as sku FROM items WHERE tenant_id = ? AND branch_id = ? AND lower(sku) IN (${skusToCheckList.map(() => '?').join(', ')})`,
-            [tenantId, branchId, ...skusToCheckList],
+            `SELECT lower(sku) as sku FROM items WHERE tenant_id = ? AND lower(sku) IN (${skusToCheckList.map(() => '?').join(', ')})`,
+            [tenantId, ...skusToCheckList],
           )
         : Promise.resolve([]),
       ctx.db.one<any>(
@@ -574,8 +577,14 @@ export function registerItemsBulk(r: Router) {
       ),
       batchBarcodes.length > 0
         ? ctx.db.query<{ id: string; product_id: string; barcode: string; barcode_type: string }>(
-            `SELECT id, product_id, barcode, barcode_type FROM product_barcodes WHERE tenant_id = ? AND branch_id = ? AND barcode IN (${batchBarcodes.map(() => '?').join(', ')})`,
-            [tenantId, branchId, ...batchBarcodes],
+            `SELECT id, product_id, barcode, barcode_type FROM product_barcodes WHERE tenant_id = ? AND barcode IN (${batchBarcodes.map(() => '?').join(', ')})`,
+            [tenantId, ...batchBarcodes],
+          )
+        : Promise.resolve([]),
+      batchBarcodes.length > 0
+        ? ctx.db.query<{ barcode: string }>(
+            `SELECT barcode FROM items WHERE tenant_id = ? AND barcode IN (${batchBarcodes.map(() => '?').join(', ')})`,
+            [tenantId, ...batchBarcodes],
           )
         : Promise.resolve([]),
       ctx.db.query<{
@@ -616,14 +625,16 @@ export function registerItemsBulk(r: Router) {
             [tenantId, supplierInvoiceNumber],
           )
         : Promise.resolve([]),
-      supplier
-        ? ctx.db.one<{ count: string }>('SELECT count(*)::text as count FROM purchases WHERE tenant_id = ?', [tenantId])
-        : Promise.resolve(null),
+      ctx.db.one<{ maxNo?: string | number }>(
+        `SELECT COALESCE(MAX(NULLIF(regexp_replace(purchase_number, '^PO-IMP-', ''), '')::bigint), 0) AS max_no
+         FROM purchases WHERE tenant_id = ? AND purchase_number LIKE 'PO-IMP-%'`,
+        [tenantId],
+      ),
       supplierInvoiceNumber
         ? ctx.db.query<any>(
             `SELECT srep.*, i.name AS item_name
              FROM supplier_replacements srep
-             JOIN items i ON i.id = srep.replacement_item_id AND i.tenant_id = srep.tenant_id
+             LEFT JOIN items i ON i.id = srep.replacement_item_id AND i.tenant_id = srep.tenant_id
              WHERE srep.tenant_id = ?
                AND upper(trim(srep.supplier_invoice_no)) = upper(trim(?))
                AND (srep.total_saleable_qty_milli - COALESCE(srep.reconciled_qty_milli, 0)) > 0
@@ -707,6 +718,7 @@ export function registerItemsBulk(r: Router) {
 
     const allBranchBarcodes = new Set<string>();
     for (const pb of existingProductBarcodesResult) allBranchBarcodes.add(pb.barcode);
+    for (const ib of existingItemsBarcodesResult) if (ib.barcode) allBranchBarcodes.add(ib.barcode);
     for (const v of variantsByBcResult) allBranchBarcodes.add(v.barcode);
     for (const v of existingVariantsUnderParents) {
       if (v.barcode) allBranchBarcodes.add(v.barcode);
@@ -719,8 +731,12 @@ export function registerItemsBulk(r: Router) {
     // ── Step 5: In-Memory Processing & Batch Assembly ─────────────────────────
     const todayStr = new Date().toISOString().slice(0, 10);
     let purchaseId: string | null = newId('pur');
-    const nextNum = (parseInt(purchaseCountResult?.count || '0', 10) + 1).toString().padStart(4, '0');
-    let purchaseNumber: string | null = `PO-IMP-${nextNum}`;
+    let nextSeq = Number(maxPurNumResult?.maxNo ?? 0) + 1;
+    let purchaseNumber: string | null = `PO-IMP-${String(nextSeq).padStart(4, '0')}`;
+    while (await ctx.db.one('SELECT id FROM purchases WHERE tenant_id = ? AND purchase_number = ? LIMIT 1', [tenantId, purchaseNumber])) {
+      nextSeq++;
+      purchaseNumber = `PO-IMP-${String(nextSeq).padStart(4, '0')}`;
+    }
 
     const pendingTempSales = [...(tempSalesResult || [])];
     const resolvedRestockParents = new Map<string, { id: string; name: string; sku: string; isNew: boolean }>();
@@ -859,10 +875,16 @@ export function registerItemsBulk(r: Router) {
       } else if (!parentInfo) {
         const parentId = newId('item');
         let parentSku = (row.sku && row.sku.trim()) ? row.sku.trim() : generateUniqueShortSku(row.name, allBranchSkus, seenImportSkus);
+        if (allBranchSkus.has(parentSku.toLowerCase()) || seenImportSkus.has(parentSku.toLowerCase())) {
+          parentSku = generateUniqueShortSku(row.name, allBranchSkus, seenImportSkus);
+        }
         allBranchSkus.add(parentSku.toLowerCase());
         seenImportSkus.add(parentSku.toLowerCase());
 
-        const initialBarcode = row.barcode ? row.barcode.trim() : null;
+        let initialBarcode = row.barcode ? row.barcode.trim() : null;
+        if (initialBarcode && (allBranchBarcodes.has(initialBarcode) || seenImportBarcodes.has(initialBarcode))) {
+          initialBarcode = null;
+        }
         const initialBarcodeType = row.barcodeType || (initialBarcode?.startsWith('20') && initialBarcode.length === 13 ? 'INTERNAL' : (initialBarcode ? 'MANUFACTURER' : null));
 
         newParentsToInsert.push([
@@ -1485,7 +1507,14 @@ export function registerItemsBulk(r: Router) {
 
       // 6. Batch insert product barcodes
       if (productBarcodesToInsert.length > 0) {
-        await batchInsert(q, 'product_barcodes', productBarcodeColumns, productBarcodesToInsert);
+        await batchInsert(
+          q,
+          'product_barcodes',
+          productBarcodeColumns,
+          productBarcodesToInsert,
+          100,
+          "ON CONFLICT (tenant_id, barcode) WHERE barcode_type = 'INTERNAL' DO UPDATE SET product_id = EXCLUDED.product_id, branch_id = COALESCE(EXCLUDED.branch_id, product_barcodes.branch_id)",
+        );
       }
 
       // 7. Execute barcode updates
@@ -1570,18 +1599,32 @@ export function registerItemsBulk(r: Router) {
       });
     });
 
-    return {
-      importId,
-      purchaseId,
-      purchaseNumber,
-      supplierId,
-      supplierName: supplier?.name || null,
-      totalRows: b.rows.length,
-      created,
-      restocked,
-      skipped: results.filter((r) => r.status === 'skipped').length,
-      barcodesSaved,
-      results,
-    };
+      return {
+        importId,
+        purchaseId,
+        purchaseNumber,
+        supplierId,
+        supplierName: supplier?.name || null,
+        totalRows: b.rows.length,
+        created,
+        restocked,
+        skipped: results.filter((r) => r.status === 'skipped').length,
+        barcodesSaved,
+        results,
+      };
+    } catch (err: any) {
+      if (err instanceof HttpError) throw err;
+      console.error('[Bulk Import Error]', err);
+      if (err?.code === '23505') {
+        let msg = 'Duplicate record conflict detected during import';
+        if (err.constraint === 'items_sku_uq' || err.constraint === 'items_branch_sku_uq') {
+          msg = 'One or more items has a SKU that already exists.';
+        } else if (err.constraint === 'items_barcode_uq' || err.constraint === 'product_barcodes_internal_uq' || err.constraint === 'product_barcodes_uq') {
+          msg = 'One or more items has a barcode that already exists in the catalog.';
+        }
+        throw conflict(msg, 'DUPLICATE', { detail: err.detail, constraint: err.constraint });
+      }
+      throw bad(err?.message || 'Bulk product import failed', 'IMPORT_FAILED');
+    }
   });
 }

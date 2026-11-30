@@ -2667,4 +2667,14 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE temporary_product_sales ADD COLUMN IF NOT EXISTS reconciled_purchase_id TEXT`,
     ],
   },
+  {
+    version: 97,
+    statements: [
+      `ALTER TABLE supplier_replacements ADD COLUMN IF NOT EXISTS reconciled_qty_milli BIGINT NOT NULL DEFAULT 0`,
+      `ALTER TABLE supplier_replacements ADD COLUMN IF NOT EXISTS import_batch_id TEXT`,
+      `ALTER TABLE supplier_replacements ADD COLUMN IF NOT EXISTS reconciled_at TIMESTAMPTZ`,
+      `ALTER TABLE supplier_replacements ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now()`,
+      `CREATE INDEX IF NOT EXISTS idx_supplier_replacements_invoice ON supplier_replacements (tenant_id, UPPER(TRIM(supplier_invoice_no)))`,
+    ],
+  },
 ];

@@ -56,6 +56,7 @@ import {
   markAllDayClosingNotificationsRead,
   downloadInvoicePdf,
   triggerBlobDownload,
+  withAuthToken,
 } from './api';
 import { BranchProvider } from './contexts/BranchContext';
 import { CartQtyInput } from './components/CartQtyInput';
@@ -3902,20 +3903,21 @@ export function App() {
   };
 
   const handleSavePurchase = async () => {
+    if (isSubmittingPurchase) return;
     if (!purSupplierId) {
-      alert('Please select a supplier.');
+      showToast('Please select a supplier.', 'error');
       return;
     }
     if (!purSupplierInvoiceNumber.trim()) {
-      alert('Supplier invoice number is required.');
+      showToast('Supplier invoice number is required.', 'error');
       return;
     }
     if (!purSupplierInvoiceDate) {
-      alert('Supplier invoice date is required.');
+      showToast('Supplier invoice date is required.', 'error');
       return;
     }
     if (purLines.length === 0) {
-      alert('Please add at least one line item.');
+      showToast('Please add at least one line item.', 'error');
       return;
     }
 
@@ -3923,8 +3925,12 @@ export function App() {
       setIsSubmittingPurchase(true);
       const paidMinor = Math.max(0, Math.round(parseFloat(purPaidAmount || '0') * 100));
       const otherChargesMinor = Math.max(0, Math.round(parseFloat(purOtherChargesRupees || '0') * 100));
+      const idempotencyKey = 'pur_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+      const targetBranchId = activeBranch?.id || branches[0]?.id || undefined;
 
       const payload = {
+        branchId: targetBranchId,
+        idempotencyKey,
         supplierId: purSupplierId,
         supplierInvoiceNumber: purSupplierInvoiceNumber.trim(),
         supplierInvoiceDate: purSupplierInvoiceDate,
@@ -3955,8 +3961,14 @@ export function App() {
         body: JSON.stringify(payload),
       });
 
+      if (!res || !res.purchase || !res.purchase.id) {
+        throw new Error('Server did not return the saved purchase bill');
+      }
+
       const sup = parties.find((p) => p.id === purSupplierId);
       const totalUnits = purLines.reduce((sum, l) => sum + l.receivedQty, 0);
+
+      showToast(`✓ Purchase bill ${res.purchase.purchaseNumber || res.purchase.billNo} saved successfully!`, 'success');
 
       setPurchaseSuccess({
         purchase: res.purchase,
@@ -3970,11 +3982,12 @@ export function App() {
       });
 
       setShowPurchaseModal(false);
-      loadPurchases();
-      loadItems();
-      loadParties();
+      await loadPurchases();
+      await loadItems();
+      await loadParties();
     } catch (err: any) {
-      alert(err.message || 'Failed to save purchase bill');
+      console.error('Failed to save purchase bill:', err);
+      showToast(err.message || 'Failed to save purchase bill', 'error');
     } finally {
       setIsSubmittingPurchase(false);
     }
@@ -23277,14 +23290,14 @@ export function App() {
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  onClick={() => window.open(`/api/purchases/${purchaseSuccess.purchase.id}/print?format=a4`, '_blank')}
+                  onClick={() => window.open(withAuthToken(`/api/purchases/${purchaseSuccess.purchase.id}/print?format=a4`), '_blank')}
                 >
                   📄 Print A4
                 </button>
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  onClick={() => window.open(`/api/purchases/${purchaseSuccess.purchase.id}/print?format=thermal`, '_blank')}
+                  onClick={() => window.open(withAuthToken(`/api/purchases/${purchaseSuccess.purchase.id}/print?format=thermal`), '_blank')}
                 >
                   🧾 Print Thermal
                 </button>
@@ -23585,14 +23598,14 @@ export function App() {
                     <button
                       type="button"
                       className="btn btn-secondary"
-                      onClick={() => window.open(`/api/purchases/${pur.id}/print?format=a4`, '_blank')}
+                      onClick={() => window.open(withAuthToken(`/api/purchases/${pur.id}/print?format=a4`), '_blank')}
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><PrinterIcon size={14} /> Print A4</span>
                     </button>
                     <button
                       type="button"
                       className="btn btn-secondary"
-                      onClick={() => window.open(`/api/purchases/${pur.id}/print?format=thermal`, '_blank')}
+                      onClick={() => window.open(withAuthToken(`/api/purchases/${pur.id}/print?format=thermal`), '_blank')}
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><PrinterIcon size={14} /> Print Thermal</span>
                     </button>
