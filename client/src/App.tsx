@@ -20163,9 +20163,9 @@ export function App() {
             <div
               className={`modal-content product-edit-rectangle-modal ${user?.role === 'cashier' ? 'theme-cashier' : (user?.role === 'manager' || user?.role === 'store_manager') ? 'theme-manager' : isSuperAdminUser ? 'theme-super-admin' : ''}`}
               style={{
-                maxWidth: '960px',
-                width: '94vw',
-                maxHeight: '90vh',
+                maxWidth: '1060px',
+                width: '95vw',
+                maxHeight: '92vh',
                 display: 'flex',
                 flexDirection: 'column',
                 borderRadius: '16px',
@@ -20250,112 +20250,36 @@ export function App() {
                 </button>
               </div>
 
-              {/* 2. FORM BODY WITH MODERN RECTANGLE SPLIT-PANEL LAYOUT */}
+              {/* 2. FORM BODY WITH BALANCED TWO-COLUMN SPLIT-PANEL LAYOUT */}
               <form onSubmit={handleSaveItem} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
                 <div
                   style={{
                     flex: 1,
                     overflowY: 'auto',
-                    padding: '1.25rem 1.5rem',
+                    padding: '1rem 1.35rem',
                     display: 'grid',
-                    gridTemplateColumns: '320px 1fr',
-                    gap: '1.25rem',
+                    gridTemplateColumns: '1.15fr 1fr',
+                    gap: '1rem',
                     alignItems: 'start',
                   }}
                   className="product-edit-split-grid"
                 >
-                  {/* ── LEFT COLUMN: INVENTORY SETTINGS ── */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {/* Stock & Reorder Alert Card */}
-                    <div
-                      style={{
-                        background: user?.role === 'cashier' ? 'var(--surface)' : '#f8fafc',
-                        border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #e2e8f0',
-                        borderRadius: '12px',
-                        padding: '1rem',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '0.75rem',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#334155' }}>
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#6366f1'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                        </svg>
-                        <span>Inventory &amp; Reorder Alerts</span>
-                      </div>
-
-                      {!editingItem ? (
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label" style={{ fontSize: '0.75rem', display: 'flex', justifyContent: 'space-between' }}>
-                            <span>Initial Stock ({itemFormUnit})</span>
-                            <span style={{ color: '#10b981', fontWeight: 600 }}>Ledger Tracked</span>
-                          </label>
-                          <input
-                            type="number"
-                            step="any"
-                            className="form-input"
-                            value={itemFormStock}
-                            onChange={(e) => setItemFormStock(e.target.value)}
-                            placeholder="e.g. 50"
-                          />
-                        </div>
-                      ) : (
-                        <div style={{ background: '#e0f2fe', border: '1px solid #bae6fd', padding: '0.55rem 0.75rem', borderRadius: '8px', fontSize: '0.8rem', color: '#0369a1', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                          <span style={{ fontWeight: 600 }}>Current Stock:</span>
-                          <strong style={{ fontSize: '0.9rem' }}>{editingItem.currentStockMilli / 1000} {editingItem.unit}</strong>
-                        </div>
-                      )}
-
-                      <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontSize: '0.72rem' }}>Reorder Level</label>
-                        <input
-                          type="number"
-                          step="any"
-                          min="0"
-                          className="form-input"
-                          value={itemFormReorder}
-                          onChange={(e) => setItemFormReorder(e.target.value)}
-                          placeholder="e.g. 10"
-                        />
-                      </div>
-
-                      <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontSize: '0.72rem' }}>Preferred Supplier</label>
-                        <select
-                          className="form-input"
-                          value={itemFormSupplierId}
-                          onChange={(e) => setItemFormSupplierId(e.target.value)}
-                          style={{ fontSize: '0.78rem' }}
-                        >
-                          <option value="">No Preferred Supplier Assigned</option>
-                          {parties.filter((p) => p.type === 'supplier' && p.active !== false).map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name} {p.phone ? `(${p.phone})` : ''}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ── RIGHT COLUMN: PRODUCT IDENTITY & PRICING ── */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  {/* ── LEFT COLUMN: PRODUCT IDENTIFICATION & ATTRIBUTES ── */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                     {/* General Information Card */}
                     <div
                       style={{
                         background: user?.role === 'cashier' ? 'var(--surface)' : '#ffffff',
                         border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #e2e8f0',
                         borderRadius: '12px',
-                        padding: '1.1rem',
+                        padding: '1rem',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: '0.85rem',
+                        gap: '0.7rem',
                         boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
                       }}
                     >
-                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #f1f5f9', paddingBottom: '0.45rem' }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #f1f5f9', paddingBottom: '0.4rem' }}>
                         Product Identification
                       </div>
 
@@ -20430,7 +20354,7 @@ export function App() {
                         )}
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                           <label className="form-label">SKU / Item Code</label>
                           <input
@@ -20651,7 +20575,7 @@ export function App() {
                             fontWeight: 600,
                           }}
                         >
-                          <option value="simple"> Simple Product (No variants, e.g. Containers, Household items)</option>
+                          <option value="simple">Simple Product (No variants, e.g. Containers, Household items)</option>
                           <option value="variant">👗 Variant Product (Size × Colour Matrix, e.g. Readymade Dresses, Slippers)</option>
                         </select>
                       </div>
@@ -20663,10 +20587,10 @@ export function App() {
                             background: '#f8fafc',
                             border: '1.5px solid #cbd5e1',
                             borderRadius: '10px',
-                            padding: '1rem',
+                            padding: '0.9rem',
                             display: 'flex',
                             flexDirection: 'column',
-                            gap: '0.85rem',
+                            gap: '0.75rem',
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -20854,7 +20778,7 @@ export function App() {
                       )}
 
                       {/* Category & Subcategory */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                           <label className="form-label">Category *</label>
                           <select
@@ -20897,7 +20821,7 @@ export function App() {
                       </div>
 
                       {/* Product Type & UOM */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                           <label className="form-label">Product Type *</label>
                           <select
@@ -20927,8 +20851,8 @@ export function App() {
                         </div>
                       </div>
 
-                      {/* Material & Design / Pattern */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.85rem' }}>
+                      {/* Material, Design / Pattern & Size */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                           <label className="form-label">Material / Fabric</label>
                           <input
@@ -20936,7 +20860,7 @@ export function App() {
                             className="form-input"
                             value={itemFormMaterial}
                             onChange={(e) => setItemFormMaterial(e.target.value)}
-                            placeholder="e.g. Cotton, Polyester, Plastic"
+                            placeholder="e.g. Cotton, Polyester"
                           />
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
@@ -20946,7 +20870,7 @@ export function App() {
                             className="form-input"
                             value={itemFormDesignPattern}
                             onChange={(e) => setItemFormDesignPattern(e.target.value)}
-                            placeholder="e.g. Floral, Plain, Striped"
+                            placeholder="e.g. Floral, Plain"
                           />
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
@@ -20956,7 +20880,7 @@ export function App() {
                             className="form-input"
                             value={itemFormSize}
                             onChange={(e) => setItemFormSize(e.target.value)}
-                            placeholder="e.g. S, M, L, XL, 32, Free Size"
+                            placeholder="e.g. S, M, L, XL"
                           />
                         </div>
                       </div>
@@ -20973,25 +20897,28 @@ export function App() {
                         />
                       </div>
                     </div>
+                  </div>
 
+                  {/* ── RIGHT COLUMN: PRICING, OFFERS & INVENTORY ALERTS ── */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                     {/* Pricing & Offers Card */}
                     <div
                       style={{
                         background: user?.role === 'cashier' ? 'var(--surface)' : '#ffffff',
                         border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #e2e8f0',
                         borderRadius: '12px',
-                        padding: '1.1rem',
+                        padding: '1rem',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: '0.85rem',
+                        gap: '0.7rem',
                         boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
                       }}
                     >
-                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #f1f5f9', paddingBottom: '0.45rem' }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #f1f5f9', paddingBottom: '0.4rem' }}>
                         Product Pricing &amp; Offers
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                           <label className="form-label">Cost Price (₹)</label>
                           <input
@@ -21017,14 +20944,16 @@ export function App() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Purchase Date (Optional)</label>
+                          <label className="form-label">MRP (₹)</label>
                           <input
-                            type="date"
+                            type="number"
+                            step="0.01"
                             className="form-input"
-                            value={itemFormPurchaseDate}
-                            onChange={(e) => setItemFormPurchaseDate(e.target.value)}
+                            value={itemFormMrp}
+                            onChange={(e) => setItemFormMrp(e.target.value)}
+                            placeholder="e.g. 899.00"
                           />
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
@@ -21050,28 +20979,17 @@ export function App() {
                           const disc = (sp * op) / 100;
                           const finalP = Math.max(0, sp - disc);
                           return (
-                            <div style={{ padding: '0.55rem 0.75rem', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '8px', fontSize: '0.78rem', color: '#065f46', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ padding: '0.5rem 0.75rem', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '8px', fontSize: '0.76rem', color: '#065f46', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                               <span>Selling Price: ₹{sp.toFixed(2)} with {op}% Offer</span>
-                              <span style={{ fontWeight: 700 }}>Discount: -₹{disc.toFixed(2)} → Final Offer Price: ₹{finalP.toFixed(2)}</span>
+                              <span style={{ fontWeight: 700 }}>Discount: -₹{disc.toFixed(2)} → Final: ₹{finalP.toFixed(2)}</span>
                             </div>
                           );
                         }
                         return null;
                       })()}
 
-                      {/* MRP and Wholesale Pricing Tier */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">MRP (₹)</label>
-                          <input
-                            type="number"
-                            step="0.01"
-                            className="form-input"
-                            value={itemFormMrp}
-                            onChange={(e) => setItemFormMrp(e.target.value)}
-                            placeholder="e.g. 899.00"
-                          />
-                        </div>
+                      {/* Wholesale Pricing Tier */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
                             <label className="form-label" style={{ margin: 0 }}>Wholesale Price (₹)</label>
@@ -21086,9 +21004,6 @@ export function App() {
                             placeholder="Optional (e.g. 650.00)"
                           />
                         </div>
-                      </div>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                           <label className="form-label">Min Wholesale Qty ({itemFormUnit || 'pcs'})</label>
                           <input
@@ -21101,6 +21016,91 @@ export function App() {
                             placeholder="Optional (e.g. 10)"
                           />
                         </div>
+                      </div>
+
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Purchase Date (Optional)</label>
+                        <input
+                          type="date"
+                          className="form-input"
+                          value={itemFormPurchaseDate}
+                          onChange={(e) => setItemFormPurchaseDate(e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Stock & Reorder Alert Card */}
+                    <div
+                      style={{
+                        background: user?.role === 'cashier' ? 'var(--surface)' : '#f8fafc',
+                        border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #e2e8f0',
+                        borderRadius: '12px',
+                        padding: '1rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.7rem',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#334155', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #e2e8f0', paddingBottom: '0.4rem' }}>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#6366f1'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                        </svg>
+                        <span>Inventory &amp; Reorder Alerts</span>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', alignItems: 'end' }}>
+                        {!editingItem ? (
+                          <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span>Initial Stock ({itemFormUnit})</span>
+                              <span style={{ color: '#10b981', fontWeight: 600, fontSize: '0.68rem' }}>Ledger Tracked</span>
+                            </label>
+                            <input
+                              type="number"
+                              step="any"
+                              className="form-input"
+                              value={itemFormStock}
+                              onChange={(e) => setItemFormStock(e.target.value)}
+                              placeholder="e.g. 50"
+                            />
+                          </div>
+                        ) : (
+                          <div style={{ background: '#e0f2fe', border: '1px solid #bae6fd', padding: '0.55rem 0.75rem', borderRadius: '8px', fontSize: '0.8rem', color: '#0369a1', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <span style={{ fontWeight: 600 }}>Current Stock:</span>
+                            <strong style={{ fontSize: '0.9rem' }}>{editingItem.currentStockMilli / 1000} {editingItem.unit}</strong>
+                          </div>
+                        )}
+
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Reorder Level</label>
+                          <input
+                            type="number"
+                            step="any"
+                            min="0"
+                            className="form-input"
+                            value={itemFormReorder}
+                            onChange={(e) => setItemFormReorder(e.target.value)}
+                            placeholder="e.g. 10"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Preferred Supplier</label>
+                        <select
+                          className="form-input"
+                          value={itemFormSupplierId}
+                          onChange={(e) => setItemFormSupplierId(e.target.value)}
+                          style={{ fontSize: '0.82rem' }}
+                        >
+                          <option value="">No Preferred Supplier Assigned</option>
+                          {parties.filter((p) => p.type === 'supplier' && p.active !== false).map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name} {p.phone ? `(${p.phone})` : ''}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   </div>
