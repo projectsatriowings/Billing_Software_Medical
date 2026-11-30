@@ -197,7 +197,6 @@ import { OpenShiftModal } from './components/shifts/OpenShiftModal.tsx';
 import { SelectCounterModal } from './components/shifts/SelectCounterModal.tsx';
 import { LogoutShiftModal } from './components/shifts/LogoutShiftModal.tsx';
 import { RecentBillsBentoView } from './components/invoices/RecentBillsBentoView.tsx';
-import { BillReceiptPreviewModal } from './components/invoices/BillReceiptPreviewModal.tsx';
 import { TodayDashboardView, AnimatedCounter } from './components/dashboard/TodayDashboardView.tsx';
 import { PaymentsView } from './components/finance/PaymentsView.tsx';
 import { ExpensesView } from './components/finance/ExpensesView.tsx';
@@ -3495,7 +3494,10 @@ export function App() {
     if (activeTab === 'pos') {
       loadActivePromotions();
     }
-  }, [activeTab]);
+    if (activeTab === 'invoices' || displayTab === 'invoices') {
+      loadInvoices();
+    }
+  }, [activeTab, displayTab]);
 
   const checkActiveShift = async () => {
     try {
@@ -3637,7 +3639,7 @@ export function App() {
 
   const loadInvoices = async () => {
     try {
-      const res = await api<{ invoices: Invoice[] }>('/api/invoices');
+      const res = await api<{ invoices: Invoice[] }>('/api/invoices?limit=all');
       setInvoices(res.invoices);
     } catch (err) {
       console.error('Failed to load invoices', err);
@@ -16466,10 +16468,8 @@ export function App() {
                       await api(`/api/parties/${s.id}`, { method: 'DELETE' });
                       showToast(`Supplier "${s.name}" deleted from database.`);
                       loadParties();
-                      loadPurchases();
                     } catch (err: any) {
-                      showToast(err.message || 'Failed to delete supplier', 'error');
-                      throw err;
+                      alert(err.message || 'Failed to delete supplier');
                     }
                   }}
                   onRefresh={() => {
@@ -16554,134 +16554,134 @@ export function App() {
                         </thead>
                         <tbody>
                           {pagedPurchases.map((p) => {
-                          const isVoided = p.status === 'voided';
-                          const isPaid = !isVoided && (p.balanceMinor || 0) === 0;
-                          const isPartPaid = !isVoided && (p.paidMinor || 0) > 0 && (p.balanceMinor || 0) > 0;
-                          const isUnpaid = !isVoided && (p.paidMinor || 0) === 0;
+                            const isVoided = p.status === 'voided';
+                            const isPaid = !isVoided && (p.balanceMinor || 0) === 0;
+                            const isPartPaid = !isVoided && (p.paidMinor || 0) > 0 && (p.balanceMinor || 0) > 0;
+                            const isUnpaid = !isVoided && (p.paidMinor || 0) === 0;
 
-                          return (
-                            <tr key={p.id} style={{ opacity: isVoided ? 0.65 : 1 }}>
-                              <td>
-                                <div style={{ fontWeight: 700, color: isVoided ? '#94a3b8' : '#653B4B' }}>
-                                  {p.purchaseNumber || (p.billNo ? `#${p.billNo}` : `Ref: ${p.id.slice(-6)}`)}
-                                </div>
-                                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                                  {p.purchaseDate || p.bdate || (p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : '—')}
-                                </div>
-                              </td>
-                              <td>
-                                <div style={{ fontWeight: 600 }}>{p.supplierInvoiceNumber || p.billNo || '—'}</div>
-                                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                                  {p.supplierInvoiceDate || p.bdate || '—'}
-                                </div>
-                              </td>
-                              <td>
-                                <div style={{ fontWeight: 600 }}>{p.supplierName || 'Direct Inward'}</div>
-                                {p.supplierGstin ? (
-                                  <div className="mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                                    GSTIN: {p.supplierGstin}
+                            return (
+                              <tr key={p.id} style={{ opacity: isVoided ? 0.65 : 1 }}>
+                                <td>
+                                  <div style={{ fontWeight: 700, color: isVoided ? '#94a3b8' : '#653B4B' }}>
+                                    {p.purchaseNumber || (p.billNo ? `#${p.billNo}` : `Ref: ${p.id.slice(-6)}`)}
                                   </div>
-                                ) : (
-                                  <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                                    {p.supplierId ? 'Unregistered Supplier' : 'Direct Stock Inward (No Supplier)'}
+                                  <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                    {p.purchaseDate || p.bdate || (p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : '—')}
                                   </div>
-                                )}
-                                {p.supplierPhone && (
-                                  <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PhoneIcon size={12} /> {p.supplierPhone}</span>
+                                </td>
+                                <td>
+                                  <div style={{ fontWeight: 600 }}>{p.supplierInvoiceNumber || p.billNo || '—'}</div>
+                                  <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                    {p.supplierInvoiceDate || p.bdate || '—'}
                                   </div>
-                                )}
-                              </td>
-                              <td className="mono" style={{ color: '#2D1822' }}>{formatRupees(p.taxableMinor)}</td>
-                              <td className="mono" style={{ color: '#653B4B', fontWeight: 600 }}>
-                                {formatRupees(p.itcMinor ?? (p.cgstMinor + p.sgstMinor + p.igstMinor))}
-                              </td>
-                              <td className="mono" style={{ fontWeight: 800, color: '#2D1822' }}>
-                                {formatRupees(p.totalMinor)}
-                              </td>
-                              <td>
-                                <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                </td>
+                                <td>
+                                  <div style={{ fontWeight: 600 }}>{p.supplierName || 'Direct Inward'}</div>
+                                  {p.supplierGstin ? (
+                                    <div className="mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                      GSTIN: {p.supplierGstin}
+                                    </div>
+                                  ) : (
+                                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                                      {p.supplierId ? 'Unregistered Supplier' : 'Direct Stock Inward (No Supplier)'}
+                                    </div>
+                                  )}
+                                  {p.supplierPhone && (
+                                    <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PhoneIcon size={12} /> {p.supplierPhone}</span>
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="mono" style={{ color: '#2D1822' }}>{formatRupees(p.taxableMinor)}</td>
+                                <td className="mono" style={{ color: '#653B4B', fontWeight: 600 }}>
+                                  {formatRupees(p.itcMinor ?? (p.cgstMinor + p.sgstMinor + p.igstMinor))}
+                                </td>
+                                <td className="mono" style={{ fontWeight: 800, color: '#2D1822' }}>
+                                  {formatRupees(p.totalMinor)}
+                                </td>
+                                <td>
+                                  <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <button
+                                      type="button"
+                                      className="btn btn-secondary"
+                                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', borderColor: '#D9C8D0', color: '#653B4B', background: '#FAF6F8' }}
+                                      onClick={() => handleViewPurchaseDetails(p.id)}
+                                    >
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><EyeIcon size={13} /> View</span>
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          {filteredPurchases.length === 0 && (
+                            <tr>
+                              <td colSpan={7} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+                                  <div
+                                    style={{
+                                      width: '54px',
+                                      height: '54px',
+                                      borderRadius: '14px',
+                                      background: '#F5ECF0',
+                                      color: '#653B4B',
+                                      border: '1px solid #D9C8D0',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      boxShadow: '0 2px 8px rgba(101, 59, 75, 0.08)',
+                                    }}
+                                  >
+                                    <InboxIcon size={28} />
+                                  </div>
+                                  <div style={{ fontWeight: 700, fontSize: '1rem', color: '#2D1822' }}>
+                                    No purchase bills found matching your filter
+                                  </div>
+                                  <div style={{ fontSize: '0.825rem', color: '#64555E', maxWidth: '380px', lineHeight: 1.5 }}>
+                                    Record supplier invoices to inward products into your stock ledger and track input GST credit.
+                                  </div>
                                   <button
                                     type="button"
-                                    className="btn btn-secondary"
-                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', borderColor: '#D9C8D0', color: '#653B4B', background: '#FAF6F8' }}
-                                    onClick={() => handleViewPurchaseDetails(p.id)}
+                                    className="btn btn-primary"
+                                    style={{ marginTop: '0.4rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.55rem 1.25rem', fontWeight: 700, background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)', borderColor: '#653B4B', color: '#ffffff', borderRadius: '10px' }}
+                                    onClick={() => openNewPurchaseModal()}
                                   >
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><EyeIcon size={13} /> View</span>
+                                    <PlusIcon size={16} />
+                                    Record Your First Purchase Bill
                                   </button>
                                 </div>
                               </td>
                             </tr>
-                          );
-                        })}
-                        {filteredPurchases.length === 0 && (
-                          <tr>
-                            <td colSpan={7} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
-                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-                                <div
-                                  style={{
-                                    width: '54px',
-                                    height: '54px',
-                                    borderRadius: '14px',
-                                    background: '#F5ECF0',
-                                    color: '#653B4B',
-                                    border: '1px solid #D9C8D0',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    boxShadow: '0 2px 8px rgba(101, 59, 75, 0.08)',
-                                  }}
-                                >
-                                  <InboxIcon size={28} />
-                                </div>
-                                <div style={{ fontWeight: 700, fontSize: '1rem', color: '#2D1822' }}>
-                                  No purchase bills found matching your filter
-                                </div>
-                                <div style={{ fontSize: '0.825rem', color: '#64555E', maxWidth: '380px', lineHeight: 1.5 }}>
-                                  Record supplier invoices to inward products into your stock ledger and track input GST credit.
-                                </div>
-                                <button
-                                  type="button"
-                                  className="btn btn-primary"
-                                  style={{ marginTop: '0.4rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.55rem 1.25rem', fontWeight: 700, background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)', borderColor: '#653B4B', color: '#ffffff', borderRadius: '10px' }}
-                                  onClick={() => openNewPurchaseModal()}
-                                >
-                                  <PlusIcon size={16} />
-                                  Record Your First Purchase Bill
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
 
-                  {totalPurchases > 0 && (
-                    <Pagination
-                      currentPage={safePurchasePage}
-                      totalItems={totalPurchases}
-                      pageSize={purchasePageLimit}
-                      onPageChange={(p) => setPurchasePage(p)}
-                      onPageSizeChange={(sz) => {
-                        setPurchasePageLimit(sz);
-                        setPurchasePage(1);
-                      }}
-                      pageSizeOptions={[7, 10, 15, 20, 25, 50, 100]}
-                      limitLabel="Limit:"
-                      itemLabel="purchases"
-                      style={{
-                        borderTop: '1.5px solid #F0E6EC',
-                        padding: '0.85rem 1.25rem',
-                        background: '#ffffff',
-                        borderBottomLeftRadius: '18px',
-                        borderBottomRightRadius: '18px',
-                      }}
-                    />
-                  )}
+                    {totalPurchases > 0 && (
+                      <Pagination
+                        currentPage={safePurchasePage}
+                        totalItems={totalPurchases}
+                        pageSize={purchasePageLimit}
+                        onPageChange={(p) => setPurchasePage(p)}
+                        onPageSizeChange={(sz) => {
+                          setPurchasePageLimit(sz);
+                          setPurchasePage(1);
+                        }}
+                        pageSizeOptions={[7, 10, 15, 20, 25, 50, 100]}
+                        limitLabel="Limit:"
+                        itemLabel="purchases"
+                        style={{
+                          borderTop: '1.5px solid #F0E6EC',
+                          padding: '0.85rem 1.25rem',
+                          background: '#ffffff',
+                          borderBottomLeftRadius: '18px',
+                          borderBottomRightRadius: '18px',
+                        }}
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
+              );
             })()}
 
             {/* TAB 5: REPORTS & ANALYTICS */}
@@ -19320,13 +19320,119 @@ export function App() {
           </div>
         </main>
 
-        {/* PRINT RECEIPT PREVIEW MODAL */}
-        <BillReceiptPreviewModal
-          invoiceId={printModalInvoiceId}
-          onClose={() => setPrintModalInvoiceId(null)}
-          invoices={invoices}
-          onToast={showToast}
-        />
+        {/* PRINT RECEIPT MODAL */}
+        {printModalInvoiceId && (() => {
+          const targetInv = invoices.find(i => i.id === printModalInvoiceId);
+          const isTargetWholesale = (targetInv?.invoiceType || (targetInv as any)?.invoice_type) === 'wholesale';
+          const isCreditNote = targetInv?.kind === 'credit_note';
+          const modalTitle = isCreditNote
+            ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
+            : isTargetWholesale
+              ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
+              : 'Retail Thermal Receipt Preview';
+          const previewUrl = isCreditNote
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
+            : isTargetWholesale
+              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
+          const printUrl = isCreditNote
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
+            : isTargetWholesale
+              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+
+          return (
+            <div
+              className="modal-overlay"
+              style={{ zIndex: 1000005 }}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setPrintModalInvoiceId(null);
+              }}
+            >
+              <div
+                className="modal-content"
+                style={{
+                  maxWidth: isTargetWholesale ? '920px' : '440px',
+                  width: '95%',
+                  background: '#ffffff',
+                  color: '#111827',
+                  zIndex: 1000006,
+                  boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+                  position: 'relative',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>
+                    {modalTitle}
+                  </h3>
+                  <button
+                    style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
+                    onClick={() => setPrintModalInvoiceId(null)}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div style={{ padding: '0.5rem', maxHeight: isTargetWholesale ? '75vh' : '520px', overflowY: 'auto' }}>
+                  <iframe
+                    src={previewUrl}
+                    style={{ width: '100%', height: isTargetWholesale ? '680px' : '480px', border: 'none' }}
+                    title={modalTitle}
+                  />
+                </div>
+                <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', borderTop: '1px solid #e5e7eb' }}>
+                  {isTargetWholesale ? (
+                    <>
+                      <a
+                        href={printUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-primary"
+                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> Print A4 Invoice</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const blob = await downloadInvoicePdf(printModalInvoiceId, 'wholesale_a4');
+                            triggerBlobDownload(blob, `Wholesale_Invoice_${printModalInvoiceId}.pdf`);
+                            showToast('Wholesale invoice PDF downloaded successfully', 'success');
+                          } catch (err: any) {
+                            showToast(err.message || 'Failed to download wholesale invoice PDF', 'error');
+                          }
+                        }}
+                        className="btn btn-secondary"
+                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                      >
+                        <FileTextIcon size={12} />
+                        <span>Download Invoice</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <a
+                        href={printUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-primary"
+                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Thermal Receipt'}</span>
+                      </a>
+                    </>
+                  )}
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => setPrintModalInvoiceId(null)}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* CASHIER KEYBOARD SHORTCUTS CHEATSHEET MODAL */}
         {showShortcutsModal && (
