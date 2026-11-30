@@ -38017,6 +38017,53 @@ select.expense-input-control {
   font-weight: 700;
 }
 
+.invoices-date-range-container {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  padding: 0.2rem 0.55rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+}
+
+.invoices-date-range-label {
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.invoices-date-picker-input {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 0.2rem 0.35rem;
+  font-size: 0.75rem;
+  color: #1e293b;
+  background: #ffffff;
+  outline: none;
+  font-family: inherit;
+}
+
+.invoices-date-picker-input:focus {
+  border-color: #6366f1;
+}
+
+.invoices-date-clear-btn {
+  background: none;
+  border: none;
+  color: #ef4444;
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+}
+
+.invoices-date-clear-btn:hover {
+  background: #fee2e2;
+}
+
 .invoices-controls-right {
   display: flex;
   align-items: center;

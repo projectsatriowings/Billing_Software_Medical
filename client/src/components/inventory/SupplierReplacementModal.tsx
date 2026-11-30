@@ -100,8 +100,8 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
         const initialItem = items.find((it) => it.id === (line.itemId || line.item_id));
         const itemVariants = initialItem?.variants || [];
         const matchingVariant = itemVariants.find((v: any) =>
-          (line.variantId && v.id === line.variantId) ||
-          (line.variant_id && v.id === line.variant_id) ||
+          ((line as any).variantId && v.id === (line as any).variantId) ||
+          ((line as any).variant_id && v.id === (line as any).variant_id) ||
           (line.barcode && v.barcode === line.barcode) ||
           (line.sku && v.sku === line.sku) ||
           ((line.size || initialItem?.size) && v.size === (line.size || initialItem?.size) && (line.colour || initialItem?.colour) && v.colour === (line.colour || initialItem?.colour)) ||
@@ -138,7 +138,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           extraClassification: 'FREE_REPLACEMENT',
           extraNotes: '',
           adjustedReturnLineId: '',
-          extraCost: origCp > 0 ? origCp.toFixed(2) : (initialItem?.cost_minor ? (initialItem.cost_minor / 100).toFixed(2) : '0'),
+          extraCost: origCp > 0 ? origCp.toFixed(2) : ((initialItem as any)?.cost_minor ? ((initialItem as any).cost_minor / 100).toFixed(2) : initialItem?.costMinor ? (initialItem.costMinor / 100).toFixed(2) : '0'),
           extraTaxRateBp: 500,
           size: matchingVariant?.size || line.size || initialItem?.size || '',
           colour: matchingVariant?.colour || line.colour || initialItem?.colour || '',
@@ -182,7 +182,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           extraClassification: 'FREE_REPLACEMENT',
           extraNotes: '',
           adjustedReturnLineId: '',
-          extraCost: origCp > 0 ? origCp.toFixed(2) : (firstItem?.cost_minor ? (firstItem.cost_minor / 100).toFixed(2) : '0'),
+          extraCost: origCp > 0 ? origCp.toFixed(2) : ((firstItem as any)?.cost_minor ? ((firstItem as any).cost_minor / 100).toFixed(2) : firstItem?.costMinor ? (firstItem.costMinor / 100).toFixed(2) : '0'),
           extraTaxRateBp: 500,
           size: firstVariant?.size || firstItem?.size || '',
           colour: firstVariant?.colour || firstItem?.colour || '',
@@ -285,7 +285,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
       extraClassification: 'FREE_REPLACEMENT',
       extraNotes: '',
       adjustedReturnLineId: '',
-      extraCost: origCp > 0 ? origCp.toFixed(2) : (firstItem?.cost_minor ? (firstItem.cost_minor / 100).toFixed(2) : '0'),
+      extraCost: origCp > 0 ? origCp.toFixed(2) : ((firstItem as any)?.cost_minor ? ((firstItem as any).cost_minor / 100).toFixed(2) : firstItem?.costMinor ? (firstItem.costMinor / 100).toFixed(2) : '0'),
       extraTaxRateBp: 500,
       size: firstVar?.size || firstItem?.size || '',
       colour: firstVar?.colour || firstItem?.colour || '',
@@ -328,7 +328,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
       colour: firstVar?.colour || selectedItem.colour || '',
       design: firstVar?.pattern || selectedItem.designPattern || '',
       fabricType: selectedItem.material || '',
-      extraCost: origCp > 0 ? origCp.toFixed(2) : (selectedItem.cost_minor ? (selectedItem.cost_minor / 100).toFixed(2) : '0'),
+      extraCost: origCp > 0 ? origCp.toFixed(2) : ((selectedItem as any)?.cost_minor ? ((selectedItem as any).cost_minor / 100).toFixed(2) : selectedItem?.costMinor ? (selectedItem.costMinor / 100).toFixed(2) : '0'),
       selectedVariantId: firstVar?.id || '',
     });
   };
