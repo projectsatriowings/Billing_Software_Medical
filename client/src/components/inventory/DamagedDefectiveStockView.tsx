@@ -271,18 +271,6 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
             }}
           />
         </div>
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '0.5rem 0.75rem',
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
-              fontSize: '0.875rem',
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
 
         <div>
           <select
