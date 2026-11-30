@@ -508,23 +508,6 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
             supplierConfirmationNotes: r.extraNotes.trim() || undefined,
           };
         });
-          pendingInspectionQty: r.pendingInspectionQty,
-          challanNo: challanNo.trim() || undefined,
-          supplierInvoiceNo: supplierInvoiceNo.trim() || undefined,
-          supplierInvoiceDate: supplierInvoiceDate || receivedDate,
-          receivedDate,
-          batchNo: r.batchNo.trim() || undefined,
-          rollNo: r.rollNo.trim() || undefined,
-          size: r.size.trim() || undefined,
-          colour: r.colour.trim() || undefined,
-          design: r.design.trim() || undefined,
-          fabricType: r.fabricType.trim() || undefined,
-          extraCostMinor: r.extraCost ? Math.round(parseFloat(r.extraCost) * 100) : undefined,
-          extraTaxRateBp: r.extraTaxRateBp,
-          adjustedReturnLineId: r.adjustedReturnLineId || undefined,
-          supplierConfirmationNotes: r.extraNotes.trim() || undefined,
-        };
-      });
 
       await createSupplierReplacement({
         returnId: supplierReturn.id,

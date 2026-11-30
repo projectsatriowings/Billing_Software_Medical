@@ -1088,7 +1088,7 @@ export function registerDamagedStock(r: Router): void {
         const totalSaleableQtyMilli = originalGoodQtyMilli + extraGoodQtyMilli;
         const totalDamagedQtyMilli = originalDamagedQtyMilli + extraDamagedQtyMilli;
 
-        // Rate separation: Same rate vs New rate
+        // Rate handling: Same rate vs New rate
         const rateMode = (item.rateMode || item.rate_mode || 'SAME_RATE').toUpperCase();
         let sameRateGoodQtyMilli = 0;
         let newRateGoodQtyMilli = 0;
@@ -1130,7 +1130,7 @@ export function registerDamagedStock(r: Router): void {
         let targetNewRateVariantId: string | null = null;
 
         if (newRateGoodQtyMilli > 0) {
-          // Check if an existing product with same name and new rate already exists (prevents duplicate products)
+          // Check if an existing product with same name and new rate already exists
           const existingMatch = await q.one<any>(
             `SELECT id, name, sku, barcode FROM items 
              WHERE tenant_id = ? 
@@ -1156,7 +1156,7 @@ export function registerDamagedStock(r: Router): void {
             ) || itemVariants[0];
             targetNewRateVariantId = matched?.id || null;
           } else {
-            // Create separate new product entry according to existing product creation logic
+            // Create separate new product entry for new rate
             const allDbSkus = await q.query<any>('SELECT lower(sku) as s FROM items WHERE tenant_id = ?', [tenantId]);
             const allDbBarcodes = await q.query<any>('SELECT barcode as b FROM items WHERE tenant_id = ? AND barcode IS NOT NULL', [tenantId]);
             const existingSkus = new Set<string>(allDbSkus.map((r: any) => r.s).filter(Boolean));
