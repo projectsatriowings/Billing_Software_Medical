@@ -1086,19 +1086,244 @@ body.theme-super-admin .inv-tab-btn.active {
 }
 
 /* Inventory Badges & Icons */
+.theme-super-admin .cat-icon-badge,
+body.theme-super-admin .cat-icon-badge,
 .theme-super-admin .cat-icon-badge.purple,
 body.theme-super-admin .cat-icon-badge.purple,
 .theme-super-admin .cat-icon-badge.indigo,
-body.theme-super-admin .cat-icon-badge.indigo {
+body.theme-super-admin .cat-icon-badge.indigo,
+.theme-super-admin .cat-icon-badge.green,
+body.theme-super-admin .cat-icon-badge.green,
+.theme-super-admin .cat-icon-badge.blue,
+body.theme-super-admin .cat-icon-badge.blue,
+.theme-super-admin .cat-icon-badge.amber,
+body.theme-super-admin .cat-icon-badge.amber,
+.theme-super-admin .cat-bento-icon-box,
+body.theme-super-admin .cat-bento-icon-box {
   background: #F3EDF3 !important;
+  color: #49364A !important;
+  border: 1px solid #D8CBD8 !important;
+}
+
+.theme-super-admin .kpi-sub-badge,
+body.theme-super-admin .kpi-sub-badge,
+.theme-super-admin .kpi-sub-badge.purple,
+body.theme-super-admin .kpi-sub-badge.purple,
+.theme-super-admin .kpi-sub-badge.green,
+body.theme-super-admin .kpi-sub-badge.green,
+.theme-super-admin .cat-badge-live-sync,
+body.theme-super-admin .cat-badge-live-sync,
+.theme-super-admin .cat-count-badge,
+body.theme-super-admin .cat-count-badge,
+.theme-super-admin .cat-hint-pill,
+body.theme-super-admin .cat-hint-pill {
+  background: #F3EDF3 !important;
+  color: #49364A !important;
+  border: 1px solid #D8CBD8 !important;
+}
+
+.theme-super-admin .live-indicator-dot,
+body.theme-super-admin .live-indicator-dot {
+  background: #49364A !important;
+  box-shadow: 0 0 0 2px rgba(73, 54, 74, 0.25) !important;
+}
+
+/* Category Buttons & Actions in Deep Plum */
+.theme-super-admin .cat-btn-primary,
+body.theme-super-admin .cat-btn-primary,
+.theme-super-admin .cat-submit-btn,
+body.theme-super-admin .cat-submit-btn {
+  background: linear-gradient(135deg, #604B61 0%, #49364A 100%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  box-shadow: 0 3px 10px rgba(73, 54, 74, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+.theme-super-admin .cat-btn-primary:hover,
+body.theme-super-admin .cat-btn-primary:hover,
+.theme-super-admin .cat-submit-btn:hover,
+body.theme-super-admin .cat-submit-btn:hover {
+  background: linear-gradient(135deg, #49364A 0%, #352638 100%) !important;
+  box-shadow: 0 6px 18px rgba(73, 54, 74, 0.45) !important;
+  transform: translateY(-2px) !important;
+}
+
+.theme-super-admin .cat-btn-outline,
+body.theme-super-admin .cat-btn-outline {
+  background: #FFFFFF !important;
+  border: 1px solid #D8CBD8 !important;
   color: #49364A !important;
 }
 
-.theme-super-admin .kpi-sub-badge.purple,
-body.theme-super-admin .kpi-sub-badge.purple {
+.theme-super-admin .cat-btn-outline:hover,
+body.theme-super-admin .cat-btn-outline:hover {
   background: #F3EDF3 !important;
+  border-color: #49364A !important;
+  color: #352638 !important;
+}
+
+.theme-super-admin .cat-guide-link-btn,
+body.theme-super-admin .cat-guide-link-btn {
+  background: #F3EDF3 !important;
+  border: 1px solid #D8CBD8 !important;
   color: #49364A !important;
+}
+
+.theme-super-admin .cat-guide-link-btn:hover,
+body.theme-super-admin .cat-guide-link-btn:hover {
+  background: #E9DFE9 !important;
+  border-color: #49364A !important;
+  color: #352638 !important;
+}
+
+/* Category KPI Numbers & Texts in Deep Plum */
+.theme-super-admin .cat-kpi-num,
+body.theme-super-admin .cat-kpi-num,
+.theme-super-admin .cat-kpi-num.text-green,
+body.theme-super-admin .cat-kpi-num.text-green,
+.theme-super-admin .cat-kpi-num.text-blue,
+body.theme-super-admin .cat-kpi-num.text-blue,
+.theme-super-admin .cat-kpi-num.text-amber,
+body.theme-super-admin .cat-kpi-num.text-amber {
+  color: #49364A !important;
+}
+
+.theme-super-admin .cat-kpi-title,
+body.theme-super-admin .cat-kpi-title {
+  color: #604B61 !important;
+}
+
+.theme-super-admin .cat-card-heading,
+body.theme-super-admin .cat-card-heading,
+.theme-super-admin .cat-table-title,
+body.theme-super-admin .cat-table-title {
+  color: #2D1822 !important;
+}
+
+.theme-super-admin .cat-card-subheading,
+body.theme-super-admin .cat-card-subheading,
+.theme-super-admin .cat-bento-subtitle,
+body.theme-super-admin .cat-bento-subtitle,
+.theme-super-admin .cat-kpi-footer,
+body.theme-super-admin .cat-kpi-footer,
+.theme-super-admin .cat-form-hint,
+body.theme-super-admin .cat-form-hint {
+  color: #645565 !important;
+}
+
+.theme-super-admin .cat-form-label,
+body.theme-super-admin .cat-form-label {
+  color: #49364A !important;
+}
+
+/* Bento KPI Stat Cards Active & Hover in Deep Plum */
+.theme-super-admin .cat-bento-kpi-card:hover,
+body.theme-super-admin .cat-bento-kpi-card:hover,
+.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-total:hover,
+body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-total:hover,
+.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-main:hover,
+body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-main:hover,
+.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-sub:hover,
+body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-sub:hover,
+.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-active:hover,
+body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-active:hover {
+  border-color: #604B61 !important;
+  box-shadow: 0 10px 25px -5px rgba(73, 54, 74, 0.2) !important;
+}
+
+.theme-super-admin .cat-bento-kpi-card.active-filter,
+body.theme-super-admin .cat-bento-kpi-card.active-filter,
+.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-total.active-filter,
+body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-total.active-filter,
+.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-main.active-filter,
+body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-main.active-filter,
+.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-sub.active-filter,
+body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-sub.active-filter,
+.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-active.active-filter,
+body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-active.active-filter {
+  border-color: #49364A !important;
+  box-shadow: 0 10px 25px -5px rgba(73, 54, 74, 0.25), 0 0 0 2px rgba(73, 54, 74, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAF6FA 50%, #F3EDF3 100%) !important;
+}
+
+/* Taxonomy Guide Card in Deep Plum */
+.theme-super-admin .cat-bento-card.cat-guide-card,
+body.theme-super-admin .cat-bento-card.cat-guide-card {
+  background: linear-gradient(145deg, #FFFFFF 0%, #FAF6FA 45%, #F3EDF3 100%) !important;
   border-color: #D8CBD8 !important;
+}
+
+.theme-super-admin .cat-guide-dot,
+body.theme-super-admin .cat-guide-dot,
+.theme-super-admin .cat-guide-dot.green,
+body.theme-super-admin .cat-guide-dot.green,
+.theme-super-admin .cat-guide-dot.blue,
+body.theme-super-admin .cat-guide-dot.blue,
+.theme-super-admin .cat-guide-dot.purple,
+body.theme-super-admin .cat-guide-dot.purple {
+  background: #49364A !important;
+  color: #49364A !important;
+  box-shadow: 0 0 6px rgba(73, 54, 74, 0.6) !important;
+}
+
+.theme-super-admin .cat-guide-item,
+body.theme-super-admin .cat-guide-item {
+  border-color: #EDE4ED !important;
+}
+
+.theme-super-admin .cat-guide-item:hover,
+body.theme-super-admin .cat-guide-item:hover {
+  border-color: #D8CBD8 !important;
+  box-shadow: 0 4px 12px rgba(73, 54, 74, 0.1) !important;
+}
+
+.theme-super-admin .cat-guide-item strong,
+body.theme-super-admin .cat-guide-item strong {
+  color: #2D1822 !important;
+}
+
+/* Table Toolbar, Filter Tabs & Search in Deep Plum */
+.theme-super-admin .cat-segmented-tabs,
+body.theme-super-admin .cat-segmented-tabs {
+  background: #F3EDF3 !important;
+  border: 1px solid #D8CBD8 !important;
+}
+
+.theme-super-admin .cat-segmented-slider,
+body.theme-super-admin .cat-segmented-slider {
+  background: #49364A !important;
+  box-shadow: 0 2px 6px rgba(73, 54, 74, 0.35) !important;
+}
+
+.theme-super-admin .cat-segment-btn.active,
+body.theme-super-admin .cat-segment-btn.active {
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+
+.theme-super-admin .cat-segment-btn,
+body.theme-super-admin .cat-segment-btn {
+  color: #645565 !important;
+}
+
+.theme-super-admin .cat-segment-btn:hover:not(.active),
+body.theme-super-admin .cat-segment-btn:hover:not(.active) {
+  color: #49364A !important;
+}
+
+.theme-super-admin .cat-search-box .cat-search-input:focus,
+body.theme-super-admin .cat-search-box .cat-search-input:focus,
+.theme-super-admin .cat-form-input:focus,
+body.theme-super-admin .cat-form-input:focus,
+.theme-super-admin .cat-form-select:focus,
+body.theme-super-admin .cat-form-select:focus {
+  border-color: #49364A !important;
+  box-shadow: 0 0 0 3px rgba(73, 54, 74, 0.16) !important;
+}
+
+.theme-super-admin .cat-search-icon,
+body.theme-super-admin .cat-search-icon {
+  color: #49364A !important;
 }
 
 .theme-super-admin .table-loading-spinner .spinner,
@@ -1284,6 +1509,27 @@ body.theme-super-admin .expense-modal-icon-badge {
 
 .theme-super-admin .expense-calc-pill-val,
 body.theme-super-admin .expense-calc-pill-val {
+  color: #49364A !important;
+}
+
+body.theme-super-admin .btn-record-expense:hover,
+.theme-super-admin .btn-record-expense:hover {
+  background: linear-gradient(135deg, #49364A 0%, #382939 100%) !important;
+  box-shadow: 0 6px 18px rgba(73, 54, 74, 0.45) !important;
+}
+
+body.theme-super-admin .expense-preset-btn.active,
+.theme-super-admin .expense-preset-btn.active {
+  background: #49364A !important;
+  border-color: #49364A !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 6px rgba(73, 54, 74, 0.3) !important;
+}
+
+body.theme-super-admin .expense-preset-btn:hover:not(.active),
+.theme-super-admin .expense-preset-btn:hover:not(.active) {
+  background: #F5EFF5 !important;
+  border-color: #E8E2E6 !important;
   color: #49364A !important;
 }
 

@@ -1,13 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import type { Invoice, Party, User, Shop } from '../../api.ts';
 import { downloadInvoicePdf, triggerBlobDownload } from '../../api.ts';
 import type { Branch } from '../../../../shared/types.ts';
+import { Pagination } from '../common/Pagination.tsx';
 import {
   ReceiptIcon,
   PrinterIcon,
   FileTextIcon,
   RotateCcwIcon,
-  Building2Icon,
   PhoneIcon,
   CalendarIcon,
   SearchIcon,
@@ -83,6 +83,15 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
   const [paymentFilter, setPaymentFilter] = useState<'all' | 'cash' | 'upi' | 'card'>('all');
   const [localPrintModalInvoiceId, setLocalPrintModalInvoiceId] = useState<string | null>(null);
 
+  // Pagination state (default limit 7)
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(7);
+
+  // Reset to page 1 whenever any filter or search changes
+  useEffect(() => {
+    setPage(1);
+  }, [invoiceFilterDate, paymentFilter, searchQuery]);
+
   const handleViewBill = (invId: string) => {
     if (openPrintModal) {
       openPrintModal(invId);
@@ -111,35 +120,14 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
 
   // Filter invoices
   const filteredInvoices = useMemo(() => {
-    const targetBranchCode = (currentBranchCode || 'MAIN').toUpperCase();
-    const targetBranchId = activeBranch?.id || user?.branchId || '';
-
     return invoices.filter((inv) => {
-      // 1. Branch Scope
-      if (isCashier) {
-        const invBranchCode = ((inv as any).location || '').toUpperCase();
-        const invBranchId = inv.branchId || '';
-        const matchCashier =
-          (invBranchId && invBranchId === targetBranchId) ||
-          (invBranchCode && invBranchCode === targetBranchCode) ||
-          (!invBranchId && !invBranchCode);
-        if (!matchCashier) return false;
-      } else {
-        if (invoiceBranchFilter && invoiceBranchFilter !== 'all') {
-          const matchAdmin =
-            inv.branchId === invoiceBranchFilter ||
-            (inv as any).location === invoiceBranchFilter;
-          if (!matchAdmin) return false;
-        }
-      }
-
-      // 2. Date Filter
+      // 1. Date Filter
       if (invoiceFilterDate) {
         const invDate = inv.bdate || (inv.createdAt ? inv.createdAt.split('T')[0] : '');
         if (invDate !== invoiceFilterDate) return false;
       }
 
-      // 3. Payment Method Filter
+      // 2. Payment Method Filter
       if (paymentFilter !== 'all') {
         const hasMethod = inv.payments?.some((p: any) =>
           (p.method || '').toLowerCase().includes(paymentFilter.toLowerCase())
@@ -147,7 +135,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
         if (!hasMethod) return false;
       }
 
-      // 4. Search Query (Number, Customer Name, Phone)
+      // 3. Search Query (Number, Customer Name, Phone)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const numMatch = (inv.number || '').toLowerCase().includes(q);
@@ -160,15 +148,18 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
     });
   }, [
     invoices,
-    isCashier,
-    currentBranchCode,
-    activeBranch,
-    user,
-    invoiceBranchFilter,
     invoiceFilterDate,
     paymentFilter,
     searchQuery,
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredInvoices.length / pageSize));
+  const safeCurrentPage = Math.min(Math.max(1, page), totalPages);
+
+  const paginatedInvoices = useMemo(() => {
+    const start = (safeCurrentPage - 1) * pageSize;
+    return filteredInvoices.slice(start, start + pageSize);
+  }, [filteredInvoices, safeCurrentPage, pageSize]);
 
   // Compute Bento KPI Metrics
   const metrics = useMemo(() => {
@@ -218,8 +209,8 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
     const thermalPrintUrl = isCreditNote
       ? `/api/credit-notes/${inv.id}/print?paper=thermal80&autoprint=true`
       : isWholesale
-      ? `/api/invoices/${inv.id}/print?paper=wholesale_a4&autoprint=true`
-      : `/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`;
+        ? `/api/invoices/${inv.id}/print?paper=wholesale_a4&autoprint=true`
+        : `/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`;
 
     return (
       <div className={`bento-act-group ${isMobileCard ? 'm-card-actions' : ''}`}>
@@ -251,39 +242,8 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
 
   return (
     <div className={`invoices-bento-root ${isCashier ? 'theme-cashier' : ''}`}>
-      {/* 1. Bento Top Context Strip */}
-      <div className="invoices-context-strip">
-        <div className="invoices-context-left">
-          <div className="invoices-branch-pill">
-            <Building2Icon size={14} className="invoices-branch-icon" />
-            <span className="invoices-branch-label">Branch:</span>
-            <span className="invoices-branch-name">{currentBranchName}</span>
-            <span className="invoices-branch-code">({currentBranchCode})</span>
-          </div>
-
-          <div className="invoices-status-pill">
-            <span className="invoices-live-dot" />
-            <span>
-              {isCashier ? 'Cashier Register Terminal' : 'Branch Sales Ledger'}
-            </span>
-          </div>
-        </div>
-
-        <div className="invoices-context-right" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button
-            type="button"
-            className="invoices-quick-pos-btn"
-            onClick={onNavigateToPos}
-            title="Switch back to POS Billing Counter (F1)"
-          >
-            <ShoppingCartIcon size={14} />
-            <span>POS Counter</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Top Bento KPI Summary Cards */}
-      <div className="invoices-kpi-grid">
+      {/* Top Bento KPI Summary Cards */}
+      <div className="invoices-kpi-grid" style={{ marginTop: '1.25rem' }}>
         {/* KPI 1: Total Bills */}
         <div className="invoices-kpi-card">
           <div className="invoices-kpi-top">
@@ -456,31 +416,6 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
             </button>
           </div>
         </div>
-
-        {/* Admin Multi-Branch Filter (Only for Super Admin / Store Manager) */}
-        {!isCashier && branches.length > 0 && (
-          <div className="invoices-controls-right">
-            <div className="invoices-admin-branch-select-wrap">
-              <Building2Icon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#475569' }}>Branch:</span>
-              <select
-                className="invoices-branch-dropdown"
-                value={invoiceBranchFilter}
-                onChange={(e) => {
-                  setInvoiceBranchFilter(e.target.value);
-                  handleGlobalBranchChange(e.target.value);
-                }}
-              >
-                <option value="all">All Branches</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name} ({b.code})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* 4. Bento Invoices Table Card */}
@@ -528,6 +463,15 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                 <span>Table</span>
               </button>
             </div>
+            <button
+              type="button"
+              className="invoices-quick-pos-btn"
+              onClick={onNavigateToPos}
+              title="Switch back to POS Billing Counter (F1)"
+            >
+              <ShoppingCartIcon size={14} />
+              <span>POS Counter</span>
+            </button>
           </div>
         </div>
 
@@ -556,15 +500,10 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
           <>
             {/* 4A. Mobile Responsive Cards View */}
             <div className={`invoices-mobile-cards-wrap ${viewMode === 'cards' ? 'active' : ''}`}>
-              {filteredInvoices.map((inv) => {
-                const branchCode =
-                  branches.find((b) => b.id === inv.branchId || b.code === (inv as any).location)?.code ||
-                  currentBranchCode ||
-                  'MAIN';
-
+              {paginatedInvoices.map((inv) => {
                 return (
                   <div key={inv.id} className="invoices-m-card">
-                    {/* Top Row: Bill Number + Status Tags + Branch + Date & Time */}
+                    {/* Top Row: Bill Number + Status Tags + Date & Time */}
                     <div className="invoices-m-top">
                       <div className="invoices-m-top-left">
                         <span className="bento-bill-text">
@@ -593,10 +532,6 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                             LATE SALE
                           </span>
                         )}
-                        <span className="invoices-branch-tag">
-                          <Building2Icon size={11} style={{ color: 'var(--primary, #0F766E)' }} />
-                          <span>{branchCode}</span>
-                        </span>
                       </div>
 
                       <div className="invoices-m-datetime">
@@ -739,7 +674,6 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                 <thead>
                   <tr>
                     <th className="col-sticky-invoice">Invoice No</th>
-                    <th>Branch</th>
                     <th>Date & Time</th>
                     <th>Customer / Contact</th>
                     <th style={{ textAlign: 'right' }}>Total Amount</th>
@@ -748,7 +682,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredInvoices.map((inv) => (
+                  {paginatedInvoices.map((inv) => (
                     <tr key={inv.id}>
                       {/* Invoice Number */}
                       <td className="col-sticky-invoice">
@@ -780,18 +714,6 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                             </span>
                           )}
                         </div>
-                      </td>
-
-                      {/* Branch */}
-                      <td>
-                        <span className="invoices-branch-tag">
-                          <Building2Icon size={12} style={{ color: 'var(--primary, #0F766E)' }} />
-                          <span>
-                            {branches.find((b) => b.id === inv.branchId || b.code === (inv as any).location)?.code ||
-                              currentBranchCode ||
-                              'MAIN'}
-                          </span>
-                        </span>
                       </td>
 
                       {/* Date & Time */}
@@ -910,6 +832,23 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination Controls */}
+            {filteredInvoices.length > 0 && (
+              <Pagination
+                currentPage={safeCurrentPage}
+                totalItems={filteredInvoices.length}
+                pageSize={pageSize}
+                onPageChange={(p) => setPage(p)}
+                onPageSizeChange={(sz) => {
+                  setPageSize(sz);
+                  setPage(1);
+                }}
+                pageSizeOptions={[7, 10, 15, 20, 25, 50, 100]}
+                limitLabel="Limit:"
+                itemLabel="bills"
+              />
+            )}
           </>
         )}
       </div>
@@ -922,18 +861,18 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
         const modalTitle = isCreditNote
           ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
           : isTargetWholesale
-          ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-          : 'Retail Thermal Receipt Preview';
+            ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
+            : 'Retail Thermal Receipt Preview';
         const previewUrl = isCreditNote
           ? `/api/credit-notes/${localPrintModalInvoiceId}/print?paper=thermal80`
           : isTargetWholesale
-          ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4`
-          : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80`;
+            ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4`
+            : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80`;
         const printUrl = isCreditNote
           ? `/api/credit-notes/${localPrintModalInvoiceId}/print?paper=thermal80&autoprint=true`
           : isTargetWholesale
-          ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
-          : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+            ? `/api/invoices/${localPrintModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
+            : `/api/invoices/${localPrintModalInvoiceId}/print?paper=thermal80&autoprint=true`;
 
         return (
           <div

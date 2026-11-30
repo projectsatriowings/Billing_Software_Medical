@@ -1757,9 +1757,6 @@ export function App() {
   const [selectedCounter, setSelectedCounter] = useState<string>(() => {
     try {
       const saved = sessionStorage.getItem('pos_selected_counter') || localStorage.getItem('pos_selected_counter') || '';
-      if (saved.toUpperCase().includes('ADMIN') || saved.toUpperCase().includes('MGR')) {
-        return '';
-      }
       return saved;
     } catch {
       return '';
@@ -1768,9 +1765,6 @@ export function App() {
   const [selectedCounterId, setSelectedCounterId] = useState<string>(() => {
     try {
       const saved = sessionStorage.getItem('pos_selected_counter_id') || localStorage.getItem('pos_selected_counter_id') || '';
-      if (saved.toUpperCase().includes('ADMIN') || saved.toUpperCase().includes('MGR')) {
-        return '';
-      }
       return saved;
     } catch {
       return '';
@@ -2004,33 +1998,46 @@ export function App() {
 
   // Synchronize and validate counter station selection strictly scoped by role
   useEffect(() => {
-    if (!activeBranch || !activeBranch.counterDetails || activeBranch.counterDetails.length === 0) return;
-    const activeList = activeBranch.counterDetails.filter((c: any) => c.status !== 'DISABLED');
-    if (activeList.length === 0) return;
-
-    // Super Admin: strictly locked to dedicated Admin Counter (never occupies cashier stations)
-    if (user?.role === 'owner') {
-      const adminMatch = activeList.find((c: any) => c.code.toUpperCase() === 'ADMIN-POS' || c.name.toLowerCase().includes('admin counter'));
+    // Super Admin / Admin: strictly locked to dedicated Admin Counter (never occupies cashier stations)
+    if (isSuperAdminUser || user?.role === 'owner' || user?.role === 'admin') {
+      const adminMatch = activeBranch?.counterDetails?.find((c: any) => c.code.toUpperCase() === 'ADMIN-POS' || c.name.toLowerCase().includes('admin counter'));
       const targetCode = adminMatch?.code || 'ADMIN-POS';
       const targetId = adminMatch?.id || 'ADMIN-POS';
       if (selectedCounter !== targetCode || selectedCounterId !== targetId) {
         setSelectedCounter(targetCode);
         setSelectedCounterId(targetId);
+        try {
+          sessionStorage.setItem('pos_selected_counter', targetCode);
+          sessionStorage.setItem('pos_selected_counter_id', targetId);
+          localStorage.setItem('pos_selected_counter', targetCode);
+          localStorage.setItem('pos_selected_counter_id', targetId);
+        } catch { }
       }
       return;
     }
 
     // Store Manager: strictly locked to dedicated Manager Counter for this branch (never occupies cashier stations)
-    if (user?.role === 'manager') {
-      const mgrMatch = activeList.find((c: any) => c.code.toUpperCase().includes('MGR') || c.name.toLowerCase().includes('manager counter'));
-      const targetCode = mgrMatch?.code || `${currentBranchCode}-MGR`;
-      const targetId = mgrMatch?.id || `${currentBranchCode}-MGR`;
+    if (user?.role === 'manager' || user?.role === 'store_manager') {
+      const mgrCode = `${currentBranchCode}-MGR`;
+      const mgrMatch = activeBranch?.counterDetails?.find((c: any) => c.code.toUpperCase().includes('MGR') || c.name.toLowerCase().includes('manager counter'));
+      const targetCode = mgrMatch?.code || mgrCode;
+      const targetId = mgrMatch?.id || mgrCode;
       if (selectedCounter !== targetCode || selectedCounterId !== targetId) {
         setSelectedCounter(targetCode);
         setSelectedCounterId(targetId);
+        try {
+          sessionStorage.setItem('pos_selected_counter', targetCode);
+          sessionStorage.setItem('pos_selected_counter_id', targetId);
+          localStorage.setItem('pos_selected_counter', targetCode);
+          localStorage.setItem('pos_selected_counter_id', targetId);
+        } catch { }
       }
       return;
     }
+
+    if (!activeBranch || !activeBranch.counterDetails || activeBranch.counterDetails.length === 0) return;
+    const activeList = activeBranch.counterDetails.filter((c: any) => c.status !== 'DISABLED');
+    if (activeList.length === 0) return;
 
     // Cashier role: strictly limited to cashier stations (exclude Admin & Manager counters)
     const cashierCounters = activeList.filter(
@@ -2655,6 +2662,8 @@ export function App() {
   const [customerFilterMaster, setCustomerFilterMaster] = useState('');
   const [supplierFilterMaster, setSupplierFilterMaster] = useState('');
   const [productMobileView, setProductMobileView] = useState<'cards' | 'table'>('cards');
+  const [productPage, setProductPage] = useState(1);
+  const [productPageLimit, setProductPageLimit] = useState(7);
 
   // Purchases & Stock Inward state
   const [purchases, setPurchases] = useState<Purchase[]>([]);
@@ -6509,16 +6518,55 @@ export function App() {
   const handleCheckout = async (isKot = false, confirmedLateSale = false) => {
     if (cart.length === 0) return;
 
-    if (!selectedCounter) {
-      setShowCounterModal(true);
-      showToast('Please select a billing counter before proceeding with billing.', 'error');
-      return;
+    const isAdminBilling = Boolean(isSuperAdminUser || user?.role === 'owner' || user?.role === 'admin');
+    const isManagerBilling = Boolean(user?.role === 'manager' || user?.role === 'store_manager');
+
+    let currentCounter = selectedCounter;
+    let checkoutCounterId = selectedCounterId;
+
+    if (isAdminBilling) {
+      if (!currentCounter || currentCounter.toUpperCase().includes('ADMIN')) {
+        currentCounter = 'ADMIN-POS';
+        checkoutCounterId = checkoutCounterId || 'ADMIN-POS';
+        if (selectedCounter !== 'ADMIN-POS') {
+          setSelectedCounter('ADMIN-POS');
+          setSelectedCounterId('ADMIN-POS');
+        }
+      }
+    } else if (isManagerBilling) {
+      const mgrCode = `${currentBranchCode}-MGR`;
+      if (!currentCounter || currentCounter.toUpperCase().includes('MGR')) {
+        currentCounter = mgrCode;
+        checkoutCounterId = checkoutCounterId || mgrCode;
+        if (selectedCounter !== mgrCode) {
+          setSelectedCounter(mgrCode);
+          setSelectedCounterId(mgrCode);
+        }
+      }
     }
 
-    let checkoutCounterId = selectedCounterId;
-    if (activeBranch?.counterDetails && activeBranch.counterDetails.length > 0) {
+    if (!currentCounter) {
+      const firstActive = activeBranch?.counterDetails?.find((c: any) => c.status === 'ACTIVE');
+      if (firstActive) {
+        currentCounter = firstActive.code;
+        checkoutCounterId = firstActive.id;
+        setSelectedCounter(firstActive.code);
+        setSelectedCounterId(firstActive.id);
+      } else if (isAdminBilling) {
+        currentCounter = 'ADMIN-POS';
+        checkoutCounterId = 'ADMIN-POS';
+        setSelectedCounter('ADMIN-POS');
+        setSelectedCounterId('ADMIN-POS');
+      } else {
+        setShowCounterModal(true);
+        showToast('Please select a billing counter before proceeding with billing.', 'error');
+        return;
+      }
+    }
+
+    if (!isAdminBilling && !isManagerBilling && activeBranch?.counterDetails && activeBranch.counterDetails.length > 0) {
       const match = activeBranch.counterDetails.find(
-        (c) => (selectedCounterId ? c.id === selectedCounterId : (c.code === selectedCounter || c.name === selectedCounter)) && c.status === 'ACTIVE'
+        (c) => (checkoutCounterId ? c.id === checkoutCounterId : (c.code === currentCounter || c.name === currentCounter)) && c.status === 'ACTIVE'
       );
       if (!match) {
         setShowCounterModal(true);
@@ -6601,7 +6649,7 @@ export function App() {
         const exchangeRes = await submitExchange({
           origInvoiceId: activeExchangeLines[0].origInvoiceId,
           branchId: activeBranch?.id || user?.branchId || undefined,
-          counter: selectedCounter,
+          counter: currentCounter || selectedCounter || 'ADMIN-POS',
           counterId: checkoutCounterId || selectedCounterId || undefined,
           returnLines: activeExchangeLines.map((l) => ({
             origLineId: l.origLineId,
@@ -6786,7 +6834,7 @@ export function App() {
           businessDate: lateSaleMode?.active ? lateSaleMode.businessDate : undefined,
           lateSaleReason: lateSaleMode?.active ? lateSaleMode.reason : undefined,
           location: user?.assignedLocation || currentBranchCode || undefined,
-          counter: selectedCounter,
+          counter: currentCounter || selectedCounter || 'ADMIN-POS',
           counterId: checkoutCounterId || selectedCounterId || undefined,
           branchId: activeBranch?.id || user?.branchId || undefined,
           billDiscountMinor: cartTotalMinor > 0
@@ -9597,7 +9645,7 @@ export function App() {
                     </span>
                     <span className="nav-text">Inventory Hub</span>
                     <span className="nav-right-slot">
-                      
+
                       <span className={`sidebar-chevron ${isInventoryOpen ? 'open' : ''}`} aria-hidden="true">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="6 9 12 15 18 9" />
@@ -11226,7 +11274,7 @@ export function App() {
                             onClick={() => setShowTemporaryProductModal(true)}
                             title="Add non-inventory product purchased from a supplier before stock import"
                           >
-                            📦 + Non-Inventory Product
+                            + Non-Inventory Product
                           </button>
                           {canAccessLateSale && (
                             <button
@@ -14597,6 +14645,13 @@ export function App() {
                 return matchesQ && matchesCat;
               });
 
+              const totalProductCount = filteredMasterItems.length;
+              const totalProductPages = Math.ceil(totalProductCount / productPageLimit) || 1;
+              const safeProductPage = Math.min(Math.max(1, productPage), totalProductPages);
+              const startIdx = (safeProductPage - 1) * productPageLimit;
+              const endIdx = Math.min(startIdx + productPageLimit, totalProductCount);
+              const paginatedMasterItems = filteredMasterItems.slice(startIdx, endIdx);
+
               const handlePrintSingleLabel = (item: Item) => {
                 setPrintBarcodeItem(item);
                 setShowPrintBarcodeModal(true);
@@ -14653,13 +14708,19 @@ export function App() {
                           className="form-input product-catalog-search-input"
                           placeholder="Search items, SKU, HSN, barcode..."
                           value={itemSearchMaster}
-                          onChange={(e) => setItemSearchMaster(e.target.value)}
+                          onChange={(e) => {
+                            setItemSearchMaster(e.target.value);
+                            setProductPage(1);
+                          }}
                         />
                         {itemSearchMaster && (
                           <button
                             type="button"
                             className="product-catalog-search-clear"
-                            onClick={() => setItemSearchMaster('')}
+                            onClick={() => {
+                              setItemSearchMaster('');
+                              setProductPage(1);
+                            }}
                             title="Clear search"
                           >
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -14675,7 +14736,10 @@ export function App() {
                         <select
                           className="form-input product-catalog-cat-select"
                           value={itemCatFilterMaster}
-                          onChange={(e) => setItemCatFilterMaster(e.target.value)}
+                          onChange={(e) => {
+                            setItemCatFilterMaster(e.target.value);
+                            setProductPage(1);
+                          }}
                         >
                           <option value="ALL">All Categories</option>
                           {categoriesList.filter((c) => c.active).map((c) => (
@@ -14768,12 +14832,8 @@ export function App() {
                     </div>
                   </div>
 
-                  {/* Meta Bar: Product counts, Horizontal Scroll Hint, View Toggle */}
+                  {/* Meta Bar: Horizontal Scroll Hint, View Toggle */}
                   <div className="product-catalog-meta-bar">
-                    <div className="product-catalog-count">
-                      Showing {filteredMasterItems.length} of {items.length} products
-                    </div>
-
                     <div className="product-catalog-view-toggle">
                       <button
                         type="button"
@@ -14811,13 +14871,13 @@ export function App() {
                         <polyline points="6 8 2 12 6 16" />
                         <line x1="2" y1="12" x2="22" y2="12" />
                       </svg>
-                      <span>Scroll horizontally to view all columns</span>
+                      <span></span>
                     </div>
                   </div>
 
                   {/* 1. Mobile Cards View (Visible on mobile <= 768px when Cards view is selected) */}
                   <div className={`products-mobile-cards-wrap ${productMobileView === 'cards' ? 'active' : ''}`}>
-                    {filteredMasterItems.map((i) => (
+                    {paginatedMasterItems.map((i) => (
                       <div key={`m-card-${i.id}`} className={`product-mobile-card ${i.active === false ? 'inactive' : ''}`}>
                         {/* Header: Title + Badges (No Image) */}
                         <div className="product-mobile-card-header" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
@@ -15096,7 +15156,7 @@ export function App() {
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredMasterItems.map((i) => (
+                          {paginatedMasterItems.map((i) => (
                             <React.Fragment key={i.id}>
                               <tr style={{ opacity: i.active === false ? 0.75 : 1 }}>
                                 <td className="col-product-name col-sticky-name" style={{ fontWeight: 600 }}>
@@ -15359,27 +15419,134 @@ export function App() {
                     </div>
                   </div>
                   <div
+                    className="product-pagination-strip"
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      padding: '0.75rem 0.25rem 0',
-                      fontSize: '0.8rem',
-                      color: '#64748b',
+                      padding: '0.85rem 0.25rem 0.25rem',
+                      fontSize: '0.82rem',
+                      color: '#475569',
                       flexWrap: 'wrap',
-                      gap: '0.5rem',
+                      gap: '0.75rem',
+                      borderTop: '1px solid #f1f5f9',
+                      marginTop: '0.5rem',
                     }}
                   >
-                    <div>
-                      Showing {filteredMasterItems.length} of {items.length} products
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <select
+                          aria-label="Products per page"
+                          value={productPageLimit}
+                          onChange={(e) => {
+                            setProductPageLimit(Number(e.target.value));
+                            setProductPage(1);
+                          }}
+                          style={{
+                            fontSize: '0.74rem',
+                            fontWeight: 600,
+                            color: '#49364A',
+                            background: '#fdf4ff',
+                            border: '1px solid #e9d5ff',
+                            borderRadius: '6px',
+                            padding: '0.2rem 0.5rem',
+                            cursor: 'pointer',
+                            outline: 'none',
+                          }}
+                        >
+                          <option value={7}>7 per page</option>
+                          <option value={10}>10 per page</option>
+                          <option value={25}>25 per page</option>
+                          <option value={50}>50 per page</option>
+                          <option value={100}>100 per page</option>
+                        </select>
+                      </div>
                     </div>
-                    <div style={{ color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        disabled={safeProductPage <= 1}
+                        onClick={() => setProductPage((p) => Math.max(1, p - 1))}
+                        style={{
+                          padding: '0.35rem 0.75rem',
+                          fontSize: '0.8rem',
+                          fontWeight: 600,
+                          borderRadius: '6px',
+                          border: '1px solid #cbd5e1',
+                          background: safeProductPage <= 1 ? '#f8fafc' : '#ffffff',
+                          color: safeProductPage <= 1 ? '#94a3b8' : '#334155',
+                          cursor: safeProductPage <= 1 ? 'not-allowed' : 'pointer',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        ← Previous
+                      </button>
+
+                      {/* Numbered page pills */}
+                      {Array.from({ length: totalProductPages }, (_, i) => i + 1)
+                        .filter((p) => p === 1 || p === totalProductPages || Math.abs(p - safeProductPage) <= 1)
+                        .reduce<(number | string)[]>((acc, p, idx, arr) => {
+                          if (idx > 0 && p - (arr[idx - 1] as number) > 1) {
+                            acc.push('...');
+                          }
+                          acc.push(p);
+                          return acc;
+                        }, [])
+                        .map((p, idx) => (
+                          typeof p === 'number' ? (
+                            <button
+                              key={`prod-p-${p}`}
+                              type="button"
+                              onClick={() => setProductPage(p)}
+                              style={{
+                                minWidth: '32px',
+                                height: '32px',
+                                padding: '0 0.5rem',
+                                fontSize: '0.8rem',
+                                fontWeight: p === safeProductPage ? 700 : 500,
+                                borderRadius: '6px',
+                                border: p === safeProductPage ? '1.5px solid #49364A' : '1px solid #cbd5e1',
+                                background: p === safeProductPage ? '#49364A' : '#ffffff',
+                                color: p === safeProductPage ? '#ffffff' : '#334155',
+                                cursor: 'pointer',
+                                transition: 'all 0.15s ease',
+                              }}
+                            >
+                              {p}
+                            </button>
+                          ) : (
+                            <span key={`prod-ellipsis-${idx}`} style={{ color: '#94a3b8', padding: '0 0.25rem', fontSize: '0.8rem' }}>…</span>
+                          )
+                        ))}
+
+                      <button
+                        type="button"
+                        disabled={safeProductPage >= totalProductPages}
+                        onClick={() => setProductPage((p) => Math.min(totalProductPages, p + 1))}
+                        style={{
+                          padding: '0.35rem 0.75rem',
+                          fontSize: '0.8rem',
+                          fontWeight: 600,
+                          borderRadius: '6px',
+                          border: '1px solid #cbd5e1',
+                          background: safeProductPage >= totalProductPages ? '#f8fafc' : '#ffffff',
+                          color: safeProductPage >= totalProductPages ? '#94a3b8' : '#334155',
+                          cursor: safeProductPage >= totalProductPages ? 'not-allowed' : 'pointer',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        Next →
+                      </button>
+                    </div>
+
+                    <div style={{ color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.76rem' }}>
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <polyline points="18 8 22 12 18 16" />
                         <polyline points="6 8 2 12 6 16" />
                         <line x1="2" y1="12" x2="22" y2="12" />
                       </svg>
-                      <span>Scroll horizontally to view all columns</span>
+                      <span></span>
                     </div>
                   </div>
                 </div>
@@ -19367,18 +19534,18 @@ export function App() {
           const modalTitle = isCreditNote
             ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
             : isTargetWholesale
-            ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-            : 'Retail Thermal Receipt Preview';
+              ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
+              : 'Retail Thermal Receipt Preview';
           const previewUrl = isCreditNote
             ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
             : isTargetWholesale
-            ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
-            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
+              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
           const printUrl = isCreditNote
             ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
             : isTargetWholesale
-            ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
-            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
 
           return (
             <div

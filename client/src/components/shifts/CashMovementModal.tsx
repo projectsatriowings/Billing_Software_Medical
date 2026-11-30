@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
-import React, { useState } from 'react';
-import { recordCashMovement, type CashMovement, type Shift, type ShiftSummary } from '../../api.ts';
+import React, { useState, useEffect } from 'react';
+import { recordCashMovement, STANDARD_EXPENSE_CATEGORIES, type CashMovement, type Shift, type ShiftSummary } from '../../api.ts';
 import { formatMoney } from '../../../../shared/shifts.ts';
 import {
   ArrowDownLeftIcon,
@@ -14,6 +14,7 @@ import {
   ClockIcon,
   MapPinIcon,
   UserIcon,
+  ReceiptIcon,
 } from '../inventory/InventoryIcons.tsx';
 
 interface CashMovementModalProps {
@@ -21,6 +22,7 @@ interface CashMovementModalProps {
   onClose: () => void;
   onSuccess: (movement: CashMovement, updatedSummary?: ShiftSummary) => void;
   activeShift: Shift;
+  initialType?: 'cash_in' | 'cash_out';
 }
 
 export const CashMovementModal: React.FC<CashMovementModalProps> = ({
@@ -28,16 +30,17 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
   onClose,
   onSuccess,
   activeShift,
+  initialType = 'cash_in',
 }) => {
-  const [movementType, setMovementType] = useState<'cash_in' | 'cash_out'>('cash_in');
+  const [movementType, setMovementType] = useState<'cash_in' | 'cash_out'>(initialType);
   const [amountRupees, setAmountRupees] = useState<string>('500');
-  const [reasonCategory, setReasonCategory] = useState<string>('Change Addition from Safe');
+  const [reasonCategory, setReasonCategory] = useState<string>(initialType === 'cash_out' ? 'Expenses' : 'Change Addition from Safe');
   const [customReason, setCustomReason] = useState<string>('');
+  const [expenseDetail, setExpenseDetail] = useState<string>('');
+  const [expenseCategory, setExpenseCategory] = useState<string>('other');
   const [notes, setNotes] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-
-  if (!isOpen) return null;
 
   const cashInReasons = [
     'Change Addition from Safe',
@@ -48,6 +51,7 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
   ];
 
   const cashOutReasons = [
+    'Expenses',
     'Petty Cash - Counter Receipt Roll & Stationery',
     'Owner Cash Draw',
     'Bank Cash Deposit',
@@ -58,12 +62,29 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
 
   const quickAmounts = [100, 200, 500, 1000, 2000, 5000];
 
+  useEffect(() => {
+    if (isOpen) {
+      const type = initialType || 'cash_in';
+      setMovementType(type);
+      if (type === 'cash_in') {
+        setReasonCategory(cashInReasons[0]);
+      } else {
+        setReasonCategory('Expenses');
+      }
+      setExpenseDetail('');
+      setExpenseCategory('other');
+      setError(null);
+    }
+  }, [isOpen, initialType]);
+
+  if (!isOpen) return null;
+
   const handleTypeToggle = (type: 'cash_in' | 'cash_out') => {
     setMovementType(type);
     if (type === 'cash_in') {
       setReasonCategory(cashInReasons[0]);
     } else {
-      setReasonCategory(cashOutReasons[0]);
+      setReasonCategory('Expenses');
     }
   };
 
@@ -86,9 +107,18 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
       return;
     }
 
-    const effectiveReason = reasonCategory.includes('Other') && customReason.trim()
-      ? customReason.trim()
-      : reasonCategory;
+    const isExpenseReason = movementType === 'cash_out' && reasonCategory === 'Expenses';
+
+    if (isExpenseReason && !expenseDetail.trim()) {
+      setError('Please provide the expense detail or purpose.');
+      return;
+    }
+
+    const effectiveReason = isExpenseReason
+      ? (expenseDetail.trim() ? `Expense: ${expenseDetail.trim()}` : 'Expenses')
+      : (reasonCategory.includes('Other') && customReason.trim()
+        ? customReason.trim()
+        : reasonCategory);
 
     if (!effectiveReason || effectiveReason.trim().length < 2) {
       setError('Please provide an authorized reason for this cash movement.');
@@ -113,8 +143,12 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
         amountMinor,
         reason: effectiveReason.trim(),
         notes: notes.trim() || undefined,
+        isExpense: isExpenseReason,
+        expenseCategory: isExpenseReason ? expenseCategory : undefined,
+        expenseDetail: isExpenseReason ? expenseDetail.trim() : undefined,
       });
       window.dispatchEvent(new CustomEvent('cash_movement_recorded', { detail: res }));
+      window.dispatchEvent(new Event('expenses_updated'));
       window.dispatchEvent(new Event('shift_status_changed'));
       onSuccess(res.movement, res.summary);
       onClose();
@@ -361,6 +395,50 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
                     </select>
                   </div>
                 </div>
+
+                {movementType === 'cash_out' && reasonCategory === 'Expenses' && (
+                  <div style={{ background: '#fdf4ff', border: '1.5px solid #f0abfc', borderRadius: '10px', padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#701a75', fontWeight: 700, fontSize: '0.82rem' }}>
+                      <ReceiptIcon size={16} style={{ color: '#a21caf' }} />
+                      <span>Direct Expense Ledger Integration</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.74rem', color: '#86198f', lineHeight: 1.4 }}>
+                      This cash-out will automatically post to the <strong>Expenses Table</strong> and update your business accounting.
+                    </p>
+                    
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label" style={{ fontSize: '0.76rem', color: '#4a044e' }}>
+                        <span>Expense Detail / Purpose</span>
+                        <span className="req">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="e.g. Office tea/snacks, Electricity bill, Cleaning items..."
+                        value={expenseDetail}
+                        onChange={(e) => setExpenseDetail(e.target.value)}
+                        required
+                        style={{ borderColor: '#f0abfc', background: '#ffffff' }}
+                      />
+                    </div>
+
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label" style={{ fontSize: '0.76rem', color: '#4a044e' }}>
+                        <span>Expense Category</span>
+                      </label>
+                      <select
+                        className="form-input form-select"
+                        value={expenseCategory}
+                        onChange={(e) => setExpenseCategory(e.target.value)}
+                        style={{ borderColor: '#f0abfc', background: '#ffffff' }}
+                      >
+                        {STANDARD_EXPENSE_CATEGORIES.map((cat) => (
+                          <option key={cat.id} value={cat.id}>{cat.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
 
                 {reasonCategory.includes('Other') && (
                   <div className="form-group" style={{ marginBottom: 0 }}>

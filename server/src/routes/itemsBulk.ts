@@ -50,6 +50,8 @@ export interface BulkImportRow {
 
   // Restock & matching fields
   isRestock?: boolean;
+  isNewVariant?: boolean;
+  status?: string;
   matchedItemId?: string | null;
   updatePrices?: boolean;
 }
@@ -153,8 +155,17 @@ function validateRow(raw: Record<string, unknown>, rowIndex: number): { errors: 
   const unit = toStr(raw.unit) || 'pcs';
   if (unit.length > 20) errors.push('Unit is too long (max 20 characters)');
 
-  const isRestock = Boolean(raw.isRestock || raw.matchedItemId);
-  const matchedItemId = toStr(raw.matchedItemId);
+  const isNewVariant = Boolean(raw.isNewVariant || raw.status === 'NEW_VARIANT');
+  const matchedItemId = toStr(raw.matchedItemId || raw.parentProductId);
+  let isRestock = false;
+  if (!isNewVariant) {
+    if (typeof raw.isRestock === 'boolean') {
+      isRestock = raw.isRestock;
+    } else if (matchedItemId && raw.isRestock !== false) {
+      isRestock = true;
+    }
+  }
+
   if (isRestock && !matchedItemId) {
     errors.push('Matched product ID is required for restock');
   }
@@ -222,7 +233,7 @@ function validateRow(raw: Record<string, unknown>, rowIndex: number): { errors: 
       subcategory,
       supplierId,
       supplier,
-      parentProductId,
+      parentProductId: toStr(raw.parentProductId || raw.matchedItemId) || parentProductId,
       purchaseDate: purchaseDate || null,
       hsn,
       unit,
@@ -235,11 +246,13 @@ function validateRow(raw: Record<string, unknown>, rowIndex: number): { errors: 
       openingQtyMilli: openingQtyRaw !== null ? Math.round(openingQtyRaw) : 0,
       reorderMilli: reorderRaw !== null ? Math.round(reorderRaw) : null,
       isRestock,
+      isNewVariant,
+      status: toStr(raw.status) ?? (isNewVariant ? 'NEW_VARIANT' : (isRestock ? 'RESTOCK' : 'NEW_PRODUCT')),
       matchedItemId,
       // The client sends isRestock:false explicitly when the user chose "Create New Product" for a
       // row that matched an existing product (or for any brand-new row). Undefined = legacy caller.
       userChoseNew: raw.isRestock === false && !matchedItemId,
-      updatePrices: Boolean(raw.updatePrices),
+      updatePrices: isRestock ? Boolean(raw.updatePrices) : false,
       imageUrl: imageUrl || null,
     },
   };
@@ -456,7 +469,11 @@ export function registerItemsBulk(r: Router) {
     for (const row of rowsReady) {
       const normName = row.name.trim().toLowerCase();
       const normSize = (row.size || '').trim().toLowerCase() || 'free size';
-      const varKey = `${normName}:${normSize}`;
+      const barcodePart = row.barcode ? row.barcode.trim() : '';
+      const pricePart = `${row.priceMinor}:${row.costMinor ?? 0}`;
+      const varKey = barcodePart
+        ? `${normName}:${normSize}:${barcodePart}`
+        : `${normName}:${normSize}:${pricePart}`;
 
       if (variantsInPayload.has(varKey)) {
         const first = variantsInPayload.get(varKey)!;
@@ -631,12 +648,15 @@ export function registerItemsBulk(r: Router) {
         )
       : [];
 
-    const variantsByParentAndSize = new Map<string, any>();
+    const variantsByParentAndSize = new Map<string, any[]>();
     const variantsByParentAndBarcode = new Map<string, any>();
     for (const v of existingVariantsUnderParents) {
       const pId = v.productId ?? v.product_id;
       const normSize = (v.size || 'free size').trim().toLowerCase();
-      variantsByParentAndSize.set(`${pId}:${normSize}`, v);
+      const sizeKey = `${pId}:${normSize}`;
+      const list = variantsByParentAndSize.get(sizeKey) || [];
+      list.push(v);
+      variantsByParentAndSize.set(sizeKey, list);
       if (v.barcode) {
         variantsByParentAndBarcode.set(`${pId}:${v.barcode.trim()}`, v);
       }
@@ -769,7 +789,7 @@ export function registerItemsBulk(r: Router) {
       if (parentInfo && !parentInfo.isNew) {
         const parentId = parentInfo.id;
         const prevUpdate = existingParentsToUpdate.get(parentId);
-        const updatePrices = Boolean(row.updatePrices) || Boolean(prevUpdate?.params?.[0]);
+        const updatePrices = !row.isNewVariant && isRestock && (Boolean(row.updatePrices) || Boolean(prevUpdate?.params?.[0]));
         existingParentsToUpdate.set(parentId, {
           sql: `UPDATE items
                 SET item_type = 'variant',
@@ -867,12 +887,29 @@ export function registerItemsBulk(r: Router) {
 
       // 2. Check if Variant exists under this Parent Product
       let existingVariant: any = null;
-      if (isRestock) {
+      if (isRestock && !row.isNewVariant) {
         if (row.barcode && row.barcode.trim()) {
           existingVariant = variantsByParentAndBarcode.get(`${parentId}:${row.barcode.trim()}`) || null;
         }
         if (!existingVariant) {
-          existingVariant = variantsByParentAndSize.get(`${parentId}:${normSize.toLowerCase()}`) || null;
+          const variantsOfSize = variantsByParentAndSize.get(`${parentId}:${normSize.toLowerCase()}`) || [];
+          for (const cand of variantsOfSize) {
+            const candBarcode = cand.barcode ? cand.barcode.trim() : '';
+            const incomingBarcode = row.barcode ? row.barcode.trim() : '';
+            // If both have barcodes and they don't match, do not match as same variant
+            if (candBarcode && incomingBarcode && candBarcode !== incomingBarcode) {
+              continue;
+            }
+            const candCost = Number(cand.costMinor ?? cand.cost_minor ?? 0);
+            const candPrice = Number(cand.priceMinor ?? cand.price_minor ?? 0);
+            const priceMatches = (row.costMinor === null || row.costMinor === undefined || candCost === row.costMinor) &&
+                                 (row.priceMinor === null || row.priceMinor === undefined || candPrice === row.priceMinor);
+
+            if (priceMatches || row.updatePrices) {
+              existingVariant = cand;
+              break;
+            }
+          }
         }
       }
 

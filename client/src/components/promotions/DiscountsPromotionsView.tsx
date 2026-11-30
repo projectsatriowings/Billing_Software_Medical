@@ -1755,7 +1755,7 @@ export function DiscountsPromotionsView({
           {/* d. Footer strip */}
           <footer className="promo-footer-strip">
             <span>
-              Showing {filteredPromotions.length}{' '}
+              {filteredPromotions.length}{' '}
               {statusFilter === 'active'
                 ? 'active'
                 : statusFilter === 'scheduled'

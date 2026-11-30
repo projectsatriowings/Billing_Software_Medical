@@ -1160,7 +1160,7 @@ export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> =
             </div>
 
             <div className="um-footer-strip">
-              <span>Showing {filteredCounters.length} of {counters.length} counters in {summary.branch.name || 'your branch'}</span>
+              <span>{counters.length} counters in {summary.branch.name || 'your branch'}</span>
             </div>
           </div>
         )}
@@ -1375,7 +1375,7 @@ export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> =
             </div>
 
             <div className="um-footer-strip">
-              <span>Showing {filteredCashiers.length} of {cashiers.length} cashiers in {summary.branch.name || 'your branch'}</span>
+              <span>{cashiers.length} cashiers in {summary.branch.name || 'your branch'}</span>
             </div>
           </div>
         )}

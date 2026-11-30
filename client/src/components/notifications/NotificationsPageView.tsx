@@ -59,6 +59,30 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
     });
   };
 
+  const cleanNotificationTitle = (title?: string) => {
+    if (!title) return '';
+    return title
+      .replace(/\s*·\s*.*$/, '')
+      .replace(/supermarket/gi, 'store')
+      .trim();
+  };
+
+  const cleanNotificationMessage = (msg?: string) => {
+    if (!msg) return '';
+    return msg
+      .replace(/\s+at\s+.*?\./gi, '.')
+      .replace(/\s*\([^)]*Branch[^)]*\)/gi, '')
+      .replace(/\s*\([^)]*Nagar[^)]*\)/gi, '')
+      .replace(/\s*\([^)]*Surat[^)]*\)/gi, '')
+      .replace(/\s*\([^)]*Store[^)]*\)/gi, '')
+      .replace(/\s*\([^)]*Supermarket[^)]*\)/gi, '')
+      .replace(/supermarket/gi, 'textile store')
+      .replace(/\s*\(\s*\)/g, '')
+      .replace(/\.\s*\./g, '.')
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+
   // Safe parse metadata helper
   const parseMeta = (notif: any) => {
     let m = notif.metadata;
@@ -114,14 +138,13 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
       }
 
       if (q) {
-        const titleMatch = String(n.title || '').toLowerCase().includes(q);
-        const msgMatch = String(n.message || '').toLowerCase().includes(q);
+        const titleMatch = cleanNotificationTitle(n.title).toLowerCase().includes(q);
+        const msgMatch = cleanNotificationMessage(n.message).toLowerCase().includes(q);
         const cashierMatch = String(n.cashierName || n.cashier_name || meta.cashierName || '').toLowerCase().includes(q);
         const shiftNumMatch = String(meta.shiftNumber || '').toLowerCase().includes(q);
-        const branchMatch = String(n.branchName || n.branch_name || meta.branchName || '').toLowerCase().includes(q);
         const counterMatch = String(meta.counter || '').toLowerCase().includes(q);
 
-        if (!titleMatch && !msgMatch && !cashierMatch && !shiftNumMatch && !branchMatch && !counterMatch) {
+        if (!titleMatch && !msgMatch && !cashierMatch && !shiftNumMatch && !counterMatch) {
           return false;
         }
       }
@@ -159,7 +182,7 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
               )}
             </h1>
             <p className="notif-header-subtitle">
-              Live cashier drawer opening float verifications, shift closing sales summaries &amp; store audit alerts for {activeBranchName}.
+              Live cashier drawer opening float verifications, shift closing sales summaries &amp; store audit alerts.
             </p>
           </div>
         </div>
@@ -356,7 +379,7 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
             </svg>
             <input
               type="text"
-              placeholder="Search cashier, shift #, counter, branch..."
+              placeholder="Search cashier, shift #, counter..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="notif-search-input"
@@ -465,7 +488,7 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
 
                     {isUnread && <span className="notif-unread-dot" title="Unread notification" />}
 
-                    <h3 className="notif-card-title">{n.title}</h3>
+                    <h3 className="notif-card-title">{cleanNotificationTitle(n.title)}</h3>
                   </div>
 
                   <span className={`notif-card-status-pill ${isShiftOpen ? 'open' : isVarianceWarning ? 'warn' : 'close'}`}>
@@ -481,18 +504,8 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
                   </span>
                 </div>
 
-                {/* Subrow (Branch, Counter, Cashier, Timestamp) */}
+                {/* Subrow (Counter, Cashier, Timestamp) */}
                 <div className="notif-card-meta-row">
-                  {branchName && (
-                    <span className="notif-branch-badge">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                      </svg>
-                      {branchName}
-                    </span>
-                  )}
-
                   {meta.counter && (
                     <span className="notif-counter-badge">
                       {meta.counter}
@@ -515,7 +528,7 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
                 </div>
 
                 {/* Description Message */}
-                <p className="notif-card-desc">{n.message}</p>
+                <p className="notif-card-desc">{cleanNotificationMessage(n.message)}</p>
 
                 {/* Structured Metrics Grid: Shift Open */}
                 {isShiftOpen && (

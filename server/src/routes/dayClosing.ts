@@ -3966,8 +3966,8 @@ export function registerDayClosing(r: Router) {
             ash.user_id,
             bdate,
             'shift_open',
-            `Shift #${shiftNum} Started · ${bName}`,
-            `Cashier ${cName} checked and verified drawer cash float of ₹${openFormatted} and started shift on ${counterDisp} (${bName}).`,
+            `Shift #${shiftNum} Started`,
+            `Cashier ${cName} checked and verified drawer cash float of ₹${openFormatted} and started shift on ${counterDisp}.`,
             'info',
             createdAt,
             JSON.stringify({
@@ -3976,8 +3976,8 @@ export function registerDayClosing(r: Router) {
               cashierId: ash.user_id,
               cashierName: cName,
               branchId: shiftBranchId,
-              branchName: bName,
-              branchCode: ash.branch_code || 'MAIN',
+              branchName: null,
+              branchCode: null,
               counter: counterDisp,
               counterId: ash.counter_id || null,
               openingCashMinor: openMinor,
@@ -4037,7 +4037,7 @@ export function registerDayClosing(r: Router) {
         const bdate = (csh.closed_at ? new Date(csh.closed_at).toISOString() : new Date().toISOString()).slice(0, 10);
         const createdAt = csh.closed_at ? new Date(csh.closed_at).toISOString() : new Date().toISOString();
         const severity = varianceMinor !== 0 ? 'warning' : 'success';
-        const closeMsg = `Cashier ${cName} closed Shift #${shiftNum} at ${bName}. Today's Sales: ₹${totalSalesFormatted} (${billsCount} bills) · Returns: ${returnsCount} (₹${refundsFormatted}) · Drawer Cash: ₹${countedFormatted} (${varianceText}).`;
+        const closeMsg = `Cashier ${cName} closed Shift #${shiftNum}. Today's Sales: ₹${totalSalesFormatted} (${billsCount} bills) · Returns: ${returnsCount} (₹${refundsFormatted}) · Drawer Cash: ₹${countedFormatted} (${varianceText}).`;
         const shiftBranchId = csh.branch_id || csh.branch_code || 'MAIN';
 
         await ctx.db.exec(
@@ -4054,7 +4054,7 @@ export function registerDayClosing(r: Router) {
             csh.user_id,
             bdate,
             'shift_close',
-            `Shift #${shiftNum} Closed · ${bName}`,
+            `Shift #${shiftNum} Closed`,
             closeMsg,
             severity,
             createdAt,
@@ -4064,8 +4064,8 @@ export function registerDayClosing(r: Router) {
               cashierId: csh.user_id,
               cashierName: cName,
               branchId: shiftBranchId,
-              branchName: bName,
-              branchCode: csh.branch_code || 'MAIN',
+              branchName: null,
+              branchCode: null,
               counter: counterDisp,
               counterId: csh.counter_id || null,
               totalSalesMinor,
@@ -4127,21 +4127,42 @@ export function registerDayClosing(r: Router) {
         try { meta = JSON.parse(meta); } catch {}
       }
       meta = meta || {};
+      delete meta.branchName;
+      delete meta.branch_name;
+      delete meta.branchCode;
+      delete meta.branch_code;
 
       const createdAt = n.createdAt || n.created_at || new Date().toISOString();
-      const branchName = n.branchName || n.branch_name || meta.branchName || 'Main Branch';
-      const branchCode = n.branchCode || n.branch_code || meta.branchCode || 'MAIN';
       const cashierName = n.cashierName || n.cashier_name || meta.cashierName || 'Cashier';
       const isRead = Boolean(n.isRead ?? n.is_read);
 
+      const cleanTitle = String(n.title || '')
+        .replace(/\s*·\s*.*$/, '')
+        .replace(/supermarket/gi, 'store')
+        .trim();
+      const cleanMsg = String(n.message || '')
+        .replace(/\s+at\s+.*?\./gi, '.')
+        .replace(/\s*\([^)]*Branch[^)]*\)/gi, '')
+        .replace(/\s*\([^)]*Nagar[^)]*\)/gi, '')
+        .replace(/\s*\([^)]*Surat[^)]*\)/gi, '')
+        .replace(/\s*\([^)]*Store[^)]*\)/gi, '')
+        .replace(/\s*\([^)]*Supermarket[^)]*\)/gi, '')
+        .replace(/supermarket/gi, 'textile store')
+        .replace(/\s*\(\s*\)/g, '')
+        .replace(/\.\s*\./g, '.')
+        .replace(/\s+/g, ' ')
+        .trim();
+
       return {
         ...n,
+        title: cleanTitle,
+        message: cleanMsg,
         createdAt,
         created_at: createdAt,
-        branchName,
-        branch_name: branchName,
-        branchCode,
-        branch_code: branchCode,
+        branchName: null,
+        branch_name: null,
+        branchCode: null,
+        branch_code: null,
         cashierName,
         cashier_name: cashierName,
         isRead,

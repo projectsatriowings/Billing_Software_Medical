@@ -1621,10 +1621,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
 
           {/* Meta Bar: Product count, View toggle, Scroll hint */}
           <div className="inv-meta-bar">
-            <div className="inv-meta-count">
-              Showing {tableItems.length} of {totalItems || tableItems.length} items
-            </div>
-
             <div className="inv-view-toggle">
               <button
                 type="button"
