@@ -16438,6 +16438,11 @@ export function App() {
                   onAddCustomer={() => openAddPartyModal('customer')}
                   onEditCustomer={(p) => openEditPartyModal(p)}
                   onToggleActive={(p) => handleTogglePartyActive(p)}
+                  onDeleteCustomer={async (c) => {
+                    await api(`/api/parties/${c.id}`, { method: 'DELETE' });
+                    showToast(`Customer "${c.name}" deleted from database.`);
+                    loadParties();
+                  }}
                   onUpdateLoyaltySettings={handleUpdateLoyaltySettings}
                   onRefresh={() => {
                     loadParties();

@@ -2736,4 +2736,11 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX IF NOT EXISTS idx_supplier_replacements_invoice ON supplier_replacements (tenant_id, UPPER(TRIM(supplier_invoice_no)))`,
     ],
   },
+  {
+    version: 98,
+    statements: [
+      `ALTER TABLE payment_allocations ALTER COLUMN customer_id DROP NOT NULL`,
+      `ALTER TABLE store_credits ALTER COLUMN party_id DROP NOT NULL`,
+    ],
+  },
 ];
