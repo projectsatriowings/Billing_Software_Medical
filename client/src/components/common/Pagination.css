@@ -63,7 +63,7 @@
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #3B1E36;
+  color: #153B50;
   cursor: pointer;
   outline: none;
   box-shadow: 0 1px 2px rgba(59, 30, 54, 0.03);
@@ -154,7 +154,7 @@
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #3B1E36;
+  color: #153B50;
   cursor: pointer;
   text-align: left;
   transition: all 0.12s ease;
@@ -296,14 +296,14 @@
 /* Cashier Theme ("Teal & Slate") Overrides */
 body.theme-cashier .app-pagination-limit-label,
 .theme-cashier .app-pagination-limit-label {
-  color: var(--primary, #0F766E);
+  color: var(--primary, #197C83);
 }
 
 body.theme-cashier .app-pagination-trigger-btn,
 .theme-cashier .app-pagination-trigger-btn {
   background: var(--primary-soft, #E6F4F3);
   border-color: #B7DFDC;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #153B50);
   box-shadow: 0 1px 2px rgba(15, 118, 110, 0.06);
 }
 
@@ -319,14 +319,14 @@ body.theme-cashier .app-pagination-trigger-btn.open,
 .theme-cashier .app-pagination-trigger-btn.open,
 body.theme-cashier .app-pagination-trigger-btn:focus-visible,
 .theme-cashier .app-pagination-trigger-btn:focus-visible {
-  border-color: var(--primary, #0F766E);
+  border-color: var(--primary, #197C83);
   box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.2);
   background: #ffffff;
 }
 
 body.theme-cashier .app-pagination-chevron,
 .theme-cashier .app-pagination-chevron {
-  color: var(--primary, #0F766E);
+  color: var(--primary, #197C83);
 }
 
 body.theme-cashier .app-pagination-popover-menu,
@@ -343,24 +343,24 @@ body.theme-cashier .app-pagination-popover-header,
 
 body.theme-cashier .app-pagination-option-item,
 .theme-cashier .app-pagination-option-item {
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #153B50);
 }
 
 body.theme-cashier .app-pagination-option-item:hover,
 .theme-cashier .app-pagination-option-item:hover {
   background: var(--primary-soft, #E6F4F3);
-  color: var(--primary, #0F766E);
+  color: var(--primary, #197C83);
 }
 
 body.theme-cashier .app-pagination-option-item.selected,
 .theme-cashier .app-pagination-option-item.selected {
-  background: var(--primary, #0F766E) !important;
+  background: var(--primary, #197C83) !important;
   color: #ffffff !important;
 }
 
 body.theme-cashier .app-pagination-select:focus,
 .theme-cashier .app-pagination-select:focus {
-  border-color: var(--primary, #0F766E);
+  border-color: var(--primary, #197C83);
   box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.18);
 }
 
@@ -373,8 +373,8 @@ body.theme-cashier .app-pagination-btn:hover:not(:disabled),
 
 body.theme-cashier .app-pagination-btn.active,
 .theme-cashier .app-pagination-btn.active {
-  background: var(--primary, #0F766E) !important;
-  border-color: var(--primary, #0F766E) !important;
+  background: var(--primary, #197C83) !important;
+  border-color: var(--primary, #197C83) !important;
   color: #ffffff !important;
   box-shadow: 0 2px 6px rgba(15, 118, 110, 0.28);
 }

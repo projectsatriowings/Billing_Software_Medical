@@ -1,9 +1,9 @@
 /* ==========================================================================
    MODERN FULL-SCREEN SPLIT LOGIN DESIGN (Matching Image 2 Reference)
    Role-Adaptive Themes:
-   - Super Admin: Deep Plum (#49364A, #382939, #F5EFF5)
-   - Store Manager: Deep Burgundy (#653B4B, #502D3A, #FAF4F6)
-   - Cashier Counter: Deep Emerald Teal (#0F766E, #115E59, #E6F4F3)
+   - Super Admin: Deep Plum (#197C83, #382939, #F5EFF5)
+   - Store Manager: Deep Burgundy (#197C83, #502D3A, #FAF4F6)
+   - Cashier Counter: Deep Emerald Teal (#197C83, #115E59, #E6F4F3)
    ========================================================================== */
 
 /* Full Screen Edge-to-Edge Container */
@@ -13,7 +13,7 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   color: #0F172A;
   background: #FFFFFF;
   overflow-x: hidden;
@@ -37,36 +37,36 @@
 
 /* Role-Specific Tokens */
 .modern-login-card.role-super-admin {
-  --role-primary: #49364A;
+  --role-primary: #197C83;
   --role-primary-hover: #382839;
   --role-primary-soft: #F5EFF5;
   --role-ring: #7E5F80;
   --role-ring-soft: rgba(73, 54, 74, 0.14);
   --role-shadow: rgba(73, 54, 74, 0.35);
   --role-border: #D8CCD9;
-  --role-banner-bg: linear-gradient(145deg, #49364A 0%, #221824 100%);
+  --role-banner-bg: linear-gradient(145deg, #197C83 0%, #221824 100%);
 }
 
 .modern-login-card.role-store-manager {
-  --role-primary: #653B4B;
+  --role-primary: #197C83;
   --role-primary-hover: #502D3A;
   --role-primary-soft: #FAF4F6;
   --role-ring: #945B6F;
   --role-ring-soft: rgba(101, 59, 75, 0.14);
   --role-shadow: rgba(101, 59, 75, 0.35);
   --role-border: #DEC7CF;
-  --role-banner-bg: linear-gradient(145deg, #653B4B 0%, #351C26 100%);
+  --role-banner-bg: linear-gradient(145deg, #197C83 0%, #351C26 100%);
 }
 
 .modern-login-card.role-cashier {
-  --role-primary: #0F766E;
+  --role-primary: #197C83;
   --role-primary-hover: #115E59;
   --role-primary-soft: #E6F4F3;
   --role-ring: #14B8A6;
   --role-ring-soft: rgba(15, 118, 110, 0.12);
   --role-shadow: rgba(15, 118, 110, 0.35);
   --role-border: #99F6E4;
-  --role-banner-bg: linear-gradient(145deg, #0F766E 0%, #0F2D2E 100%);
+  --role-banner-bg: linear-gradient(145deg, #197C83 0%, #153B50 100%);
 }
 
 /* --------------------------------------------------------------------------
@@ -838,15 +838,15 @@
 }
 
 .modern-role-tab.active.tab-super-admin {
-  color: #49364A;
+  color: #197C83;
 }
 
 .modern-role-tab.active.tab-store-manager {
-  color: #653B4B;
+  color: #197C83;
 }
 
 .modern-role-tab.active.tab-cashier {
-  color: #0F766E;
+  color: #197C83;
 }
 
 /* Form Title Header */
@@ -1162,7 +1162,7 @@
   font-size: 0.65rem;
   font-weight: 750;
   background: #EEF2FF;
-  color: #4F46E5;
+  color: #153B50;
   padding: 2px 8px;
   border-radius: 9999px;
   text-transform: uppercase;
@@ -1216,15 +1216,15 @@
 }
 
 .modern-demo-card-icon.role-admin {
-  color: #49364A;
+  color: #197C83;
 }
 
 .modern-demo-card-icon.role-manager {
-  color: #653B4B;
+  color: #197C83;
 }
 
 .modern-demo-card-icon.role-cashier {
-  color: #0F766E;
+  color: #197C83;
 }
 
 .modern-demo-card.active .modern-demo-card-icon {
@@ -1842,7 +1842,7 @@
   padding: 0;
   box-sizing: border-box;
   background: #ffffff;
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .rl-card {
@@ -1883,7 +1883,7 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: linear-gradient(145deg, #68516A 0%, #49364A 100%);
+  background: linear-gradient(145deg, #68516A 0%, #197C83 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1929,7 +1929,7 @@
   text-align: center;
   margin: 0.45rem 0 1.65rem;
   font-size: 0.85rem;
-  color: #604B61;
+  color: #38A6A0;
   font-weight: 500;
 }
 
@@ -1964,7 +1964,7 @@
   padding: 0;
   font-size: 0.78rem;
   font-weight: 600;
-  color: #49364A;
+  color: #197C83;
   cursor: pointer;
   font-family: inherit;
 }
@@ -1993,8 +1993,8 @@
   height: 46px;
   padding: 0 2.75rem 0 2.65rem;
   border-radius: 999px;
-  border: 1px solid #D8CBD8;
-  background: #FAF8FA;
+  border: 1px solid #DFE8EC;
+  background: #F4F7F9;
   font-size: 0.88rem;
   font-weight: 500;
   color: #1D151F;
@@ -2010,7 +2010,7 @@
 }
 
 .rl-input:focus {
-  border-color: #49364A;
+  border-color: #197C83;
   background: #FFFFFF;
   transform: translateY(-1px);
   box-shadow: 0 8px 20px -6px rgba(73, 54, 74, 0.2), 0 0 0 3px rgba(73, 54, 74, 0.14);
@@ -2029,7 +2029,7 @@
 }
 
 .rl-pwd-toggle:hover {
-  color: #49364A;
+  color: #197C83;
 }
 
 .rl-remember-row {
@@ -2044,13 +2044,13 @@
   align-items: center;
   gap: 0.45rem;
   font-size: 0.78rem;
-  color: #49364A;
+  color: #197C83;
   font-weight: 500;
   cursor: pointer;
 }
 
 .rl-remember-label input[type="checkbox"] {
-  accent-color: #49364A;
+  accent-color: #197C83;
   cursor: pointer;
 }
 
@@ -2060,7 +2060,7 @@
   border-radius: 999px;
   border: none;
   border-bottom: 3px solid #2D1F2F;
-  background: linear-gradient(180deg, #69526B 0%, #49364A 100%);
+  background: linear-gradient(180deg, #69526B 0%, #197C83 100%);
   color: #FFFFFF;
   font-size: 0.94rem;
   font-weight: 700;
@@ -2090,7 +2090,7 @@
 .rl-footer-links {
   text-align: center;
   font-size: 0.76rem;
-  color: #604B61;
+  color: #38A6A0;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -2103,7 +2103,7 @@
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
-  color: #49364A;
+  color: #197C83;
   text-decoration: underline;
 }
 
@@ -2140,7 +2140,7 @@
   font-size: 2.5rem;
   line-height: 1;
   font-weight: 900;
-  color: #604B61;
+  color: #38A6A0;
   font-family: Georgia, serif;
   display: block;
   margin-bottom: -0.3rem;
@@ -2171,7 +2171,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(145deg, #68516A 0%, #49364A 100%);
+  background: linear-gradient(145deg, #68516A 0%, #197C83 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2190,7 +2190,7 @@
 
 .rl-author-sub {
   font-size: 0.75rem;
-  color: #604B61;
+  color: #38A6A0;
 }
 
 .rl-illustration-wrap {

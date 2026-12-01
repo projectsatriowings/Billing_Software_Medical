@@ -23,8 +23,8 @@
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  border: 1px solid #4f46e5;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  border: 1px solid #153B50;
+  background: linear-gradient(135deg, #197C83 0%, #153B50 100%);
   color: #ffffff;
   box-shadow: 0 2px 5px rgba(79, 70, 229, 0.25), 0 1px 2px rgba(79, 70, 229, 0.15);
   transition: all 0.15s ease;
@@ -35,7 +35,7 @@
 }
 
 .branch-switcher-trigger:hover {
-  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  background: linear-gradient(135deg, #153B50 0%, #153B50 100%);
   transform: translateY(-1px);
   box-shadow: 0 5px 14px rgba(79, 70, 229, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
@@ -86,8 +86,8 @@
   display: inline-flex;
   align-items: center;
   background: #eef2ff;
-  color: #4f46e5;
-  border: 1px solid #c7d2fe;
+  color: #153B50;
+  border: 1px solid #DFE8EC;
   border-radius: 7px;
   padding: 0 0.65rem;
   height: 28px;
@@ -244,11 +244,11 @@
 
 .branch-switcher-option.is-selected {
   background: #f5f3ff;
-  border-left-color: #6366f1;
+  border-left-color: #197C83;
 }
 
 .branch-switcher-option.is-selected.is-highlighted {
-  background: #ede9fe;
+  background: #EAF4F4;
 }
 
 .branch-switcher-option-main {
@@ -290,7 +290,7 @@
 }
 
 .branch-switcher-option.is-selected .branch-switcher-option-name {
-  color: #4338ca;
+  color: #153B50;
 }
 
 .branch-switcher-option-sub {
@@ -336,16 +336,16 @@
 }
 
 .branch-switcher-pin-btn.is-pinned {
-  color: #6366f1;
+  color: #197C83;
 }
 
 .branch-switcher-pin-btn.is-pinned:hover {
-  background: #ede9fe;
-  color: #4f46e5;
+  background: #EAF4F4;
+  color: #153B50;
 }
 
 .branch-switcher-check-icon {
-  color: #6366f1;
+  color: #197C83;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -381,7 +381,7 @@
 .branch-switcher-manage-btn {
   border: none;
   background: transparent;
-  color: #6366f1;
+  color: #197C83;
   font-weight: 700;
   font-size: 0.72rem;
   cursor: pointer;
@@ -394,7 +394,7 @@
 }
 
 .branch-switcher-manage-btn:hover {
-  color: #4338ca;
+  color: #153B50;
   background: #eef2ff;
 }
 

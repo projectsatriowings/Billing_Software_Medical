@@ -15,7 +15,7 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #7A475B 0%, #653B4B 100%);
+  background: linear-gradient(135deg, #7A475B 0%, #197C83 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -25,7 +25,7 @@
 }
 
 .top-stock-transfer-title {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 1.35rem;
   font-weight: 700;
   color: #0f172a;
@@ -85,7 +85,7 @@
 .stock-transfer-btn-create {
   height: 38px;
   padding: 0 16px;
-  background: linear-gradient(135deg, #7A475B 0%, #653B4B 100%);
+  background: linear-gradient(135deg, #7A475B 0%, #197C83 100%);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -254,7 +254,7 @@
 }
 
 .stock-transfer-action-btn.dispatch-btn {
-  background: linear-gradient(135deg, #7A475B 0%, #653B4B 100%);
+  background: linear-gradient(135deg, #7A475B 0%, #197C83 100%);
   color: #ffffff;
   border: none;
   box-shadow: 0 2px 6px rgba(101, 59, 75, 0.3);
@@ -455,7 +455,7 @@
   }
 
   .route-arrow-wrap {
-    color: #653B4B;
+    color: #197C83;
     display: flex;
     align-items: center;
     justify-content: center;

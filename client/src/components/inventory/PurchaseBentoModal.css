@@ -37,8 +37,8 @@
   flex-direction: column;
   box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.05);
   overflow: hidden;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #1e1b4b;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #153B50;
 }
 
 /* ── 2. BENTO MODAL HEADER ── */
@@ -60,7 +60,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #6d4aff 0%, #8b5cf6 50%, #10b981 100%);
+  background: linear-gradient(90deg, #197C83 0%, #38A6A0 50%, #10b981 100%);
 }
 
 .pbm-header-left {
@@ -73,8 +73,8 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
-  color: #6d4aff;
+  background: linear-gradient(135deg, #f5f3ff 0%, #EAF4F4 100%);
+  color: #197C83;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -197,7 +197,7 @@
 
 .pbm-input:focus,
 .pbm-select:focus {
-  border-color: #6d4aff;
+  border-color: #197C83;
   box-shadow: 0 0 0 3px rgba(109, 74, 255, 0.12);
 }
 
@@ -412,7 +412,7 @@
 }
 
 .pbm-data-table tr:hover td {
-  background-color: #faf9ff;
+  background-color: #F0F6F7;
 }
 
 .pbm-btn-remove-line {
@@ -458,7 +458,7 @@
 
 .pbm-summary-tile {
   background: linear-gradient(145deg, #ffffff 0%, #faf8ff 60%, #f4f0ff 100%);
-  border: 1px solid #ede9fe;
+  border: 1px solid #EAF4F4;
   border-radius: 16px;
   padding: 1.1rem 1.25rem;
   display: flex;
@@ -488,7 +488,7 @@
 .pbm-grand-total-val {
   font-size: 1.55rem;
   font-weight: 800;
-  color: #1e1b4b;
+  color: #153B50;
   line-height: 1.1;
 }
 
@@ -547,7 +547,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, #6d4aff 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #197C83 0%, #197C83 100%);
   color: #ffffff;
   border: 1px solid #5b21b6;
   border-radius: 10px;
@@ -559,7 +559,7 @@
 }
 
 .pbm-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #5b21b6 0%, #6d4aff 100%);
+  background: linear-gradient(135deg, #5b21b6 0%, #197C83 100%);
   box-shadow: 0 6px 16px rgba(109, 74, 255, 0.35);
   transform: translateY(-1px);
 }

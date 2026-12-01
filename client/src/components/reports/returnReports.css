@@ -40,8 +40,8 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
-  color: #4f46e5;
+  background: linear-gradient(135deg, #eef2ff 0%, #EAF4F4 100%);
+  color: #153B50;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -121,7 +121,7 @@
 
 .returns-filter-btn.active {
   background: #ffffff;
-  color: #4f46e5;
+  color: #153B50;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
@@ -259,8 +259,8 @@
 }
 
 .returns-tab-pill.active {
-  background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
-  color: #4338ca;
+  background: linear-gradient(135deg, #eef2ff 0%, #EAF4F4 100%);
+  color: #153B50;
   box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.3);
 }
 
@@ -278,7 +278,7 @@
 }
 
 .returns-tab-pill.active .tab-badge-num {
-  background: #4f46e5;
+  background: #153B50;
   color: #ffffff;
 }
 
@@ -352,7 +352,7 @@
   font-weight: 800;
   color: #0f172a;
   letter-spacing: -0.02em;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
   line-height: 1.2;
 }
 
@@ -398,12 +398,12 @@
 }
 
 .returns-kpi-card.purple {
-  border-color: #ede9fe;
+  border-color: #EAF4F4;
   background: linear-gradient(180deg, #ffffff 0%, #faf8ff 100%);
 }
 .returns-kpi-card.purple .returns-kpi-icon {
   background: #f5f3ff;
-  color: #7c3aed;
+  color: #197C83;
 }
 
 /* --------------------------------------------------------------------------
@@ -623,13 +623,13 @@
   display: none;
   font-size: 0.72rem;
   font-weight: 700;
-  color: #4f46e5;
+  color: #153B50;
   background: #eef2ff;
   padding: 6px 12px;
   border-radius: 8px;
   margin-bottom: 0.5rem;
   text-align: center;
-  border: 1px dashed #c7d2fe;
+  border: 1px dashed #DFE8EC;
 }
 
 @media (max-width: 768px) {
@@ -744,7 +744,7 @@
     padding: 7px 10px;
     font-size: 0.825rem;
     font-weight: 700;
-    color: #1e1b4b;
+    color: #153B50;
     background: #f8fafc;
     outline: none;
     cursor: pointer;

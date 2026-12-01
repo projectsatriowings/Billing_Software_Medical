@@ -201,7 +201,7 @@
 .product-mobile-spec-val.price {
   font-size: 1rem;
   font-weight: 800;
-  color: #49364A;
+  color: #197C83;
 }
 
 .product-mobile-spec-val.stock {
@@ -324,7 +324,7 @@
 
 .product-catalog-table-wrapper tbody tr:hover td.col-sticky-img,
 .product-catalog-table-wrapper tbody tr:hover td.col-sticky-name {
-  background: #faf9ff !important;
+  background: #F0F6F7 !important;
 }
 
 .product-catalog-table-wrapper thead th {

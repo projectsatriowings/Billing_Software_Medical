@@ -1,10 +1,10 @@
 /* ==========================================================================
    SHARED BRANCH SELECTOR COMPONENT STYLES
-   Clean, minimal, professional executive Deep Plum (#3B1E36) theme
+   Clean, minimal, professional executive Deep Plum (#153B50) theme
    ========================================================================== */
 
 :root {
-  --branch-plum-primary: #3B1E36;
+  --branch-plum-primary: #153B50;
   --branch-plum-hover: #2E152A;
   --branch-plum-subtle: #FAF8F9;
   --branch-plum-badge: #F4EFF2;
@@ -40,7 +40,7 @@
 }
 
 .top-branch-selector-pill.is-dropdown-open {
-  border-color: #3B1E36;
+  border-color: #153B50;
   box-shadow: 0 3px 12px rgba(59, 30, 54, 0.08);
 }
 
@@ -68,7 +68,7 @@
   background-color: transparent !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
   padding: 0;
   margin: 0;
   flex-shrink: 0;
@@ -83,8 +83,8 @@
 .top-branch-icon {
   width: 18px;
   height: 18px;
-  color: #3B1E36 !important;
-  stroke: #3B1E36 !important;
+  color: #153B50 !important;
+  stroke: #153B50 !important;
   display: block;
   flex-shrink: 0;
 }
@@ -95,7 +95,7 @@
   align-items: center;
   font-size: 13.5px;
   font-weight: 600;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
   white-space: nowrap;
   cursor: pointer;
   margin: 0;
@@ -126,7 +126,7 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
   cursor: pointer;
   outline: none;
   max-width: 270px;
@@ -139,15 +139,15 @@
 .top-branch-select-trigger:hover {
   background: #F4EEF2;
   border-color: #D4C5D0;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
   box-shadow: 0 1px 4px rgba(59, 30, 54, 0.06);
 }
 
 .top-branch-select-trigger:focus-visible,
 .top-branch-selector-pill.is-dropdown-open .top-branch-select-trigger {
-  outline: 2px solid #3B1E36 !important;
+  outline: 2px solid #153B50 !important;
   outline-offset: 1px;
-  border-color: #3B1E36 !important;
+  border-color: #153B50 !important;
 }
 
 .top-branch-trigger-text {
@@ -155,7 +155,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 190px;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
   font-weight: 500;
 }
 
@@ -164,7 +164,7 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   background: #F0E8ED;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
   padding: 2px 6px;
   border-radius: 4px;
   flex-shrink: 0;
@@ -173,7 +173,7 @@
 
 /* Dropdown Arrow / Chevron */
 .top-branch-chevron {
-  color: #3B1E36 !important;
+  color: #153B50 !important;
   flex-shrink: 0;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
@@ -190,7 +190,7 @@
   justify-content: center;
   font-size: 12px;
   font-weight: 500;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
   background: #F8F6F7;
   border: 1px solid #E8E2E6;
   padding: 0 10px;
@@ -207,7 +207,7 @@
 .top-branch-count-pill:hover {
   background: #F0E9EE;
   border-color: #D4C5D0;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
 }
 
 /* ==========================================================================
@@ -343,22 +343,22 @@
   border-radius: 6px;
   flex-shrink: 0;
   background: #F5EEF3;
-  color: #3B1E36;
+  color: #153B50;
   transition: all 0.14s ease;
 }
 
 .top-branch-item-icon-tile.all-icon {
   background: #F5EEF3;
-  color: #3B1E36;
+  color: #153B50;
 }
 
 .top-branch-item-icon-tile.store-icon {
   background: #F5EEF3;
-  color: #3B1E36;
+  color: #153B50;
 }
 
 .top-branch-menu-item.active .top-branch-item-icon-tile {
-  background: #3B1E36;
+  background: #153B50;
   color: #ffffff;
 }
 
@@ -387,7 +387,7 @@
 }
 
 .top-branch-menu-item.active .top-branch-item-name {
-  color: #3B1E36;
+  color: #153B50;
   font-weight: 600;
 }
 
@@ -415,7 +415,7 @@
 
 .top-branch-badge-pill.overall {
   background: #F0E6EC;
-  color: #3B1E36;
+  color: #153B50;
   border: 1px solid #DFCED8;
 }
 
@@ -427,7 +427,7 @@
 
 .top-branch-menu-item.active .top-branch-badge-pill.branch-code {
   background: #E8DCE4;
-  color: #3B1E36;
+  color: #153B50;
   border-color: #CBB9C4;
 }
 
@@ -439,13 +439,13 @@
   height: 20px;
   border-radius: 50%;
   background: #EFE6EC;
-  color: #3B1E36;
+  color: #153B50;
   flex-shrink: 0;
 }
 
 /* ==========================================================================
    THEME CONSISTENCY OVERRIDES
-   Ensures Deep Plum (#3B1E36) remains uniform across all theme variants
+   Ensures Deep Plum (#153B50) remains uniform across all theme variants
    ========================================================================== */
 .theme-manager .top-branch-selector-pill,
 body.theme-manager .top-branch-selector-pill {
@@ -456,7 +456,7 @@ body.theme-manager .top-branch-selector-pill {
 .theme-manager .top-branch-selector-pill.is-dropdown-open,
 body.theme-manager .top-branch-selector-pill:hover,
 body.theme-manager .top-branch-selector-pill.is-dropdown-open {
-  border-color: #3B1E36;
+  border-color: #153B50;
   box-shadow: 0 3px 12px rgba(59, 30, 54, 0.08);
 }
 
@@ -464,48 +464,48 @@ body.theme-manager .top-branch-selector-pill.is-dropdown-open {
 body.theme-manager .top-branch-icon-tile {
   background: transparent !important;
   box-shadow: none !important;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
 }
 
 .theme-manager .top-branch-icon,
 body.theme-manager .top-branch-icon {
-  color: #3B1E36 !important;
-  stroke: #3B1E36 !important;
+  color: #153B50 !important;
+  stroke: #153B50 !important;
 }
 
 .theme-manager .top-branch-label,
 body.theme-manager .top-branch-label {
-  color: #3B1E36 !important;
+  color: #153B50 !important;
 }
 
 .theme-manager .top-branch-select-trigger,
 body.theme-manager .top-branch-select-trigger {
   background: #FAF8F9;
   border-color: #E8E2E6;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
 }
 
 .theme-manager .top-branch-select-trigger:hover,
 body.theme-manager .top-branch-select-trigger:hover {
   background: #F4EEF2;
   border-color: #D4C5D0;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
 }
 
 .theme-manager .top-branch-trigger-badge,
 body.theme-manager .top-branch-trigger-badge {
   background: #F0E8ED;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
 }
 
 .theme-manager .top-branch-chevron,
 body.theme-manager .top-branch-chevron {
-  color: #3B1E36 !important;
+  color: #153B50 !important;
 }
 
 .theme-manager .top-branch-count-pill,
 body.theme-manager .top-branch-count-pill {
-  color: #3B1E36 !important;
+  color: #153B50 !important;
   background: #F8F6F7;
   border-color: #E8E2E6;
 }
@@ -514,7 +514,7 @@ body.theme-manager .top-branch-count-pill {
 body.theme-manager .top-branch-count-pill:hover {
   background: #F0E9EE;
   border-color: #D4C5D0;
-  color: #3B1E36 !important;
+  color: #153B50 !important;
 }
 
 .theme-manager .top-branch-popover-menu,
@@ -539,7 +539,7 @@ body.theme-manager .top-branch-menu-item.active {
 
 .theme-manager .top-branch-menu-item.active .top-branch-item-icon-tile,
 body.theme-manager .top-branch-menu-item.active .top-branch-item-icon-tile {
-  background: #3B1E36;
+  background: #153B50;
   color: #ffffff;
 }
 
@@ -547,20 +547,20 @@ body.theme-manager .top-branch-menu-item.active .top-branch-item-icon-tile {
 body.theme-manager .top-branch-menu-item.active .top-branch-item-name,
 .theme-manager .top-branch-menu-item.active .top-branch-item-sub,
 body.theme-manager .top-branch-menu-item.active .top-branch-item-sub {
-  color: #3B1E36;
+  color: #153B50;
 }
 
 .theme-manager .top-branch-badge-pill.overall,
 body.theme-manager .top-branch-badge-pill.overall {
   background: #F0E6EC;
-  color: #3B1E36;
+  color: #153B50;
   border-color: #DFCED8;
 }
 
 .theme-manager .top-branch-item-check,
 body.theme-manager .top-branch-item-check {
   background: #EFE6EC;
-  color: #3B1E36;
+  color: #153B50;
 }
 
 /* ==========================================================================

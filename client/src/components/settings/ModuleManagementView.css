@@ -1,5 +1,5 @@
 /* client/src/components/settings/ModuleManagementView.css
-   Theme: Deep Plum (#49364A) exclusively for Super Admin Module Management
+   Theme: Deep Plum (#197C83) exclusively for Super Admin Module Management
 */
 
 .mm-container {
@@ -37,7 +37,7 @@
 
 .mm-breadcrumb a:hover,
 .mm-breadcrumb span.crumb-parent:hover {
-  color: #49364A;
+  color: #197C83;
 }
 
 .mm-breadcrumb span.crumb-separator {
@@ -45,7 +45,7 @@
 }
 
 .mm-breadcrumb span.crumb-current {
-  color: #49364A;
+  color: #197C83;
   font-weight: 700;
 }
 
@@ -64,7 +64,7 @@
   border-radius: 9px;
   border: 1px solid #ECE7EC;
   background: #FFFFFF;
-  color: #49364A;
+  color: #197C83;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -103,12 +103,12 @@
 }
 
 .mm-tab-item:hover {
-  color: #49364A;
+  color: #197C83;
 }
 
 .mm-tab-item.active {
-  color: #49364A;
-  border-bottom-color: #49364A;
+  color: #197C83;
+  border-bottom-color: #197C83;
   font-weight: 700;
 }
 
@@ -152,7 +152,7 @@
   border-radius: 9999px;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #49364A;
+  color: #197C83;
   animation: mmPillPulse 2s infinite ease-in-out;
 }
 
@@ -167,7 +167,7 @@
   border-radius: 10px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #49364A;
+  color: #197C83;
   background: #FFFFFF;
   border: 1px solid #D8CAD8;
   cursor: pointer;
@@ -179,7 +179,7 @@
 
 .mm-btn-outline:hover:not(:disabled) {
   background: #F2EDF2;
-  border-color: #49364A;
+  border-color: #197C83;
   color: #3D2C3E;
 }
 
@@ -195,7 +195,7 @@
   font-size: 0.85rem;
   font-weight: 600;
   color: #FFFFFF;
-  background: #49364A;
+  background: #197C83;
   border: 1px solid #302333;
   cursor: pointer;
   display: inline-flex;
@@ -224,7 +224,7 @@
 
 .mm-btn-primary:focus-visible,
 .mm-btn-outline:focus-visible {
-  outline: 2px solid #49364A;
+  outline: 2px solid #197C83;
   outline-offset: 2px;
 }
 
@@ -296,7 +296,7 @@
 
 .mm-search-input:focus {
   background: #FFFFFF;
-  border-color: #49364A;
+  border-color: #197C83;
   box-shadow: 0 0 0 2px rgba(73, 54, 74, 0.15);
 }
 
@@ -326,7 +326,7 @@
 }
 
 .mm-filter-btn.active {
-  background: #49364A;
+  background: #197C83;
   color: #FFFFFF;
   box-shadow: 0 1px 4px rgba(73, 54, 74, 0.25);
 }
@@ -364,7 +364,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #49364A;
+  background: #197C83;
   margin-right: 6px;
   vertical-align: 1px;
 }
@@ -407,7 +407,7 @@
 }
 
 .mm-chevron-btn:hover {
-  color: #49364A;
+  color: #197C83;
   background: #F2EDF2;
 }
 
@@ -426,7 +426,7 @@
   height: 34px;
   border-radius: 9px;
   background: #F2EDF2;
-  color: #49364A;
+  color: #197C83;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -460,7 +460,7 @@
   border: 1px solid #D8CAD8;
   font-size: 0.7rem;
   font-weight: 600;
-  color: #49364A;
+  color: #197C83;
 }
 
 .mm-toplevel-badge {
@@ -545,11 +545,11 @@
 }
 
 .mm-switch-track.on {
-  background: #49364A;
+  background: #197C83;
 }
 
 .mm-switch-track:focus-visible {
-  outline: 2px solid #49364A;
+  outline: 2px solid #197C83;
   outline-offset: 2px;
 }
 
@@ -578,7 +578,7 @@
 }
 
 .mm-switch-label.on {
-  color: #49364A;
+  color: #197C83;
 }
 
 .mm-switch-label.off {
@@ -587,17 +587,17 @@
 
 /* Super Admin Settings Lock */
 .mm-switch-track.locked-admin {
-  background: #49364A !important;
+  background: #197C83 !important;
   cursor: not-allowed;
   opacity: 0.95;
 }
 
 .mm-switch-knob.locked {
-  color: #49364A;
+  color: #197C83;
 }
 
 .mm-switch-label.locked {
-  color: #49364A;
+  color: #197C83;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -651,7 +651,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: #49364A;
+  color: #197C83;
   font-weight: 600;
 }
 

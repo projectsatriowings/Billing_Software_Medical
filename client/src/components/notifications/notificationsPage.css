@@ -8,11 +8,11 @@
   --notif-surface: var(--surface, #ffffff);
   --notif-surface-inner: var(--surface-inner, #f1f5f9);
   --notif-border: var(--border, #e2e8f0);
-  --notif-primary: var(--primary, #0F766E);
+  --notif-primary: var(--primary, #197C83);
   --notif-primary-hover: var(--primary-hover, #115E59);
   --notif-primary-soft: var(--primary-soft, #E6F4F3);
   --notif-ring: var(--ring, #14B8A6);
-  --notif-sidebar: var(--sidebar, #0F2D2E);
+  --notif-sidebar: var(--sidebar, #153B50);
   --notif-text: var(--text, #1E293B);
   --notif-text-muted: var(--text-muted, #5C584E);
 }
@@ -26,11 +26,11 @@ body.theme-cashier,
   --notif-surface: #ffffff !important;
   --notif-surface-inner: #f1f5f9 !important;
   --notif-border: #e2e8f0 !important;
-  --notif-primary: #0F766E !important;
+  --notif-primary: #197C83 !important;
   --notif-primary-hover: #115E59 !important;
   --notif-primary-soft: #E6F4F3 !important;
   --notif-ring: #14B8A6 !important;
-  --notif-sidebar: #0F2D2E !important;
+  --notif-sidebar: #153B50 !important;
   --notif-text: #0F172A !important;
   --notif-text-muted: #475569 !important;
 }
@@ -104,7 +104,7 @@ body.theme-cashier,
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, #0F2D2E 0%, #0F766E 50%, #14B8A6 100%) !important;
+  background: linear-gradient(90deg, #153B50 0%, #197C83 50%, #14B8A6 100%) !important;
   z-index: 5;
 }
 

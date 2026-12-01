@@ -1,8 +1,8 @@
 /* ==========================================================================
    BULK BARCODE LABEL PRINTING MODAL STYLES
    Role-Based Themes:
-   - Admin Theme: Deep Plum (#49364A / #3B1E36)
-   - Store Manager Theme: Deep Burgundy (#653B4B)
+   - Admin Theme: Deep Plum (#197C83 / #153B50)
+   - Store Manager Theme: Deep Burgundy (#197C83)
    Responsive Viewports:
    - Desktop (1440px, 1024px)
    - Tablet (768px, 600px)
@@ -14,12 +14,12 @@
    -------------------------------------------------------------------------- */
 .bulk-barcode-dialog {
   /* Default: Admin Deep Plum */
-  --bb-primary: #49364A;
+  --bb-primary: #197C83;
   --bb-primary-hover: #3B2B3C;
   --bb-primary-active: #2E212F;
   --bb-primary-soft: #F5EDF4;
   --bb-primary-light: #FBF7FA;
-  --bb-primary-border: #D8CBD8;
+  --bb-primary-border: #DFE8EC;
   --bb-primary-border-light: #EADFEA;
   --bb-primary-glow: rgba(73, 54, 74, 0.22);
   --bb-text-main: #1D151F;
@@ -33,7 +33,7 @@
 body.theme-manager .bulk-barcode-dialog,
 .theme-manager .bulk-barcode-dialog,
 .bulk-barcode-dialog.theme-manager {
-  --bb-primary: #653B4B;
+  --bb-primary: #197C83;
   --bb-primary-hover: #522E3C;
   --bb-primary-active: #432431;
   --bb-primary-soft: #F5ECF0;
@@ -54,12 +54,12 @@ body.theme-super-admin .bulk-barcode-dialog,
 body.theme-admin .bulk-barcode-dialog,
 .theme-admin .bulk-barcode-dialog,
 .bulk-barcode-dialog.theme-admin {
-  --bb-primary: #49364A;
+  --bb-primary: #197C83;
   --bb-primary-hover: #3B2B3C;
   --bb-primary-active: #2E212F;
   --bb-primary-soft: #F5EDF4;
   --bb-primary-light: #FBF7FA;
-  --bb-primary-border: #D8CBD8;
+  --bb-primary-border: #DFE8EC;
   --bb-primary-border-light: #EADFEA;
   --bb-primary-glow: rgba(73, 54, 74, 0.22);
   --bb-text-main: #1D151F;

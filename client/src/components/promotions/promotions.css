@@ -1,14 +1,14 @@
 /* ==========================================================================
    Discounts & Promotions Module - Clean, Accessible, Responsive
    Font: "Geist", "Geist Mono"
-   Palette: Background #F8F7FF, Cards #FFFFFF, Border #E6E4F0, Radius 16px
-   Accent: Deep Green var(--primary), Light Green Tint var(--primary-soft) (#4338CA)
+   Palette: Background #F4F7F9, Cards #FFFFFF, Border #E6E4F0, Radius 16px
+   Accent: Deep Green var(--primary), Light Green Tint var(--primary-soft) (#153B50)
    ========================================================================== */
 
 :root {
-  --primary:        #653B4B;   /* modern warm plum */
+  --primary:        #197C83;   /* modern warm plum */
   --primary-hover:  #522E3C;
-  --primary-grad:   linear-gradient(135deg, #7A475B 0%, #653B4B 100%);
+  --primary-grad:   linear-gradient(135deg, #7A475B 0%, #197C83 100%);
   --primary-soft:   #F5ECF0;   /* warm blush tint */
   --primary-border: #E8D7DF;
   --primary-glow:   rgba(101, 59, 75, 0.25);
@@ -44,10 +44,10 @@
   --status-draft-border:    #E2E8F0;
 
   --tag-chip-bg:            #F5ECF0;
-  --tag-chip-text:          #653B4B;
+  --tag-chip-text:          #197C83;
   --tag-chip-border:        #E8D7DF;
 
-  --promo-font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --promo-font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --promo-font-mono: 'JetBrains Mono', monospace;
   --promo-bg-page: transparent;
   --promo-bg-card: var(--card-bg);
@@ -81,9 +81,9 @@
 :is(.theme-manager, body.theme-manager) :is(.promo-page-wrapper, .promo-root),
 :is(.theme-manager, body.theme-manager).promo-page-wrapper,
 :is(.theme-manager, body.theme-manager).promo-root {
-  --primary: #653B4B !important;
+  --primary: #197C83 !important;
   --primary-hover: #522E3C !important;
-  --primary-grad: linear-gradient(135deg, #7A475B 0%, #653B4B 100%) !important;
+  --primary-grad: linear-gradient(135deg, #7A475B 0%, #197C83 100%) !important;
   --primary-soft: #F5ECF0 !important;
   --primary-border: #E8D7DF !important;
   --primary-glow: rgba(101, 59, 75, 0.25) !important;
@@ -95,22 +95,22 @@
   --promo-border-divider: #E8D7DF !important;
   --promo-border-dashed: #D4B8C7 !important;
   --tag-chip-bg: #F5ECF0 !important;
-  --tag-chip-text: #653B4B !important;
+  --tag-chip-text: #197C83 !important;
   --tag-chip-border: #E8D7DF !important;
-  --promo-green: #653B4B !important;
+  --promo-green: #197C83 !important;
   --promo-green-hover: #522E3C !important;
   --promo-green-tint: #F5ECF0 !important;
-  --promo-green-text: #653B4B !important;
+  --promo-green-text: #197C83 !important;
   --promo-bg-chip: #F5ECF0 !important;
 }
 
 :is(.theme-super-admin, body.theme-super-admin) :is(.promo-page-wrapper, .promo-root),
 :is(.theme-super-admin, body.theme-super-admin).promo-page-wrapper,
 :is(.theme-super-admin, body.theme-super-admin).promo-root {
-  --primary: #49364A !important;
-  --primary-hover: #604B61 !important;
-  --primary-grad: linear-gradient(135deg, #604B61 0%, #49364A 100%) !important;
-  --primary-soft: #F3EDF3 !important;
+  --primary: #197C83 !important;
+  --primary-hover: #38A6A0 !important;
+  --primary-grad: linear-gradient(135deg, #38A6A0 0%, #197C83 100%) !important;
+  --primary-soft: #EAF4F4 !important;
   --primary-border: #DDD1DD !important;
   --primary-glow: rgba(73, 54, 74, 0.25) !important;
   --page-bg: transparent !important;
@@ -120,14 +120,14 @@
   --promo-border-input: #DDD1DD !important;
   --promo-border-divider: #DDD1DD !important;
   --promo-border-dashed: #C9B6C9 !important;
-  --tag-chip-bg: #F3EDF3 !important;
-  --tag-chip-text: #49364A !important;
+  --tag-chip-bg: #EAF4F4 !important;
+  --tag-chip-text: #197C83 !important;
   --tag-chip-border: #DDD1DD !important;
-  --promo-green: #49364A !important;
-  --promo-green-hover: #604B61 !important;
-  --promo-green-tint: #F3EDF3 !important;
-  --promo-green-text: #49364A !important;
-  --promo-bg-chip: #F3EDF3 !important;
+  --promo-green: #197C83 !important;
+  --promo-green-hover: #38A6A0 !important;
+  --promo-green-tint: #EAF4F4 !important;
+  --promo-green-text: #197C83 !important;
+  --promo-bg-chip: #EAF4F4 !important;
 }
 
 /* Page Root Container */

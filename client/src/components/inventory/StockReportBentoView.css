@@ -13,8 +13,8 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #1e1b4b;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #153B50;
   padding: 0.25rem 0 2rem 0;
 }
 
@@ -41,7 +41,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #6d4aff 0%, #8b5cf6 50%, #10b981 100%);
+  background: linear-gradient(90deg, #197C83 0%, #38A6A0 50%, #10b981 100%);
 }
 
 .srb-header-left {
@@ -54,8 +54,8 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
-  color: #6d4aff;
+  background: linear-gradient(135deg, #f5f3ff 0%, #EAF4F4 100%);
+  color: #197C83;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -175,7 +175,7 @@
 .srb-date-label-btn:hover {
   background: #f1f5f9;
   border-color: #cbd5e1;
-  color: #1e1b4b;
+  color: #153B50;
   transform: translateY(-1px);
 }
 
@@ -193,7 +193,7 @@
 }
 
 .srb-input-date:focus {
-  border-color: #6d4aff;
+  border-color: #197C83;
   box-shadow: 0 0 0 2px rgba(109, 74, 255, 0.15);
 }
 
@@ -229,7 +229,7 @@
   font-size: 0.8rem;
   font-weight: 700;
   border: none;
-  background: linear-gradient(135deg, #6d4aff 0%, #5b36f5 100%);
+  background: linear-gradient(135deg, #197C83 0%, #5b36f5 100%);
   color: #ffffff;
   cursor: pointer;
   transition: all 0.18s ease;
@@ -456,7 +456,7 @@
 
 .srb-pulse-badge {
   background: #f5f3ff;
-  color: #6d4aff;
+  color: #197C83;
   border: 1px solid #ddd6fe;
   font-size: 0.68rem;
   font-weight: 700;
@@ -471,7 +471,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #6d4aff;
+  background: #197C83;
   box-shadow: 0 0 6px rgba(109, 74, 255, 0.4);
   display: inline-block;
   animation: srbDotPulse 2s infinite ease-in-out;
@@ -543,14 +543,14 @@
 .srb-pillar-fill {
   width: 100%;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #a78bfa 0%, #6d4aff 100%);
+  background: linear-gradient(180deg, #38A6A0 0%, #197C83 100%);
   box-shadow: 0 2px 6px rgba(109, 74, 255, 0.2);
   transition: height 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
   animation: srbPulseShimmer 3s ease-in-out infinite alternate;
 }
 
 .srb-pillar-col:hover .srb-pillar-fill {
-  background: linear-gradient(180deg, #c4b5fd 0%, #7c3aed 100%);
+  background: linear-gradient(180deg, #c4b5fd 0%, #197C83 100%);
 }
 
 /* Items Sold: real units-over-time chart (scales from 1 to lakhs) */
@@ -602,20 +602,20 @@
 .srb-sold-fill {
   width: 100%;
   border-radius: 4px 4px 1px 1px;
-  background: linear-gradient(180deg, #a78bfa 0%, #6d4aff 100%);
+  background: linear-gradient(180deg, #38A6A0 0%, #197C83 100%);
   transition: height 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .srb-sold-bars.dense .srb-sold-fill {
   border-radius: 2px 2px 0 0;
 }
 .srb-sold-fill.peak {
-  background: linear-gradient(180deg, #8b5cf6 0%, #5b21b6 100%);
+  background: linear-gradient(180deg, #38A6A0 0%, #5b21b6 100%);
 }
 .srb-sold-fill.zero {
   background: #e2e8f0;
 }
 .srb-sold-col:hover .srb-sold-fill {
-  background: linear-gradient(180deg, #c4b5fd 0%, #7c3aed 100%);
+  background: linear-gradient(180deg, #c4b5fd 0%, #197C83 100%);
 }
 /* Hover tooltip with the exact number */
 .srb-sold-col::after {
@@ -821,8 +821,8 @@
 
 .srb-metric-tile.violet:hover,
 .srb-metric-tile.violet.active {
-  border-color: #6d4aff;
-  box-shadow: 0 0 0 2px #6d4aff, 0 12px 28px -4px rgba(109, 74, 255, 0.2);
+  border-color: #197C83;
+  box-shadow: 0 0 0 2px #197C83, 0 12px 28px -4px rgba(109, 74, 255, 0.2);
 }
 
 /* Card Header Structure */
@@ -847,7 +847,7 @@
 .srb-tile-icon-box.green { background: #dcfce7; color: #15803d; }
 .srb-tile-icon-box.amber { background: #fef3c7; color: #b45309; }
 .srb-tile-icon-box.red { background: #fee2e2; color: #b91c1c; }
-.srb-tile-icon-box.purple { background: #ede9fe; color: #6d4aff; }
+.srb-tile-icon-box.purple { background: #EAF4F4; color: #197C83; }
 
 .srb-tile-label {
   font-size: 0.74rem;
@@ -885,7 +885,7 @@
 .srb-tile-big-num.green { color: #059669; }
 .srb-tile-big-num.amber { color: #d97706; }
 .srb-tile-big-num.red { color: #dc2626; }
-.srb-tile-big-num.purple { color: #4338ca; }
+.srb-tile-big-num.purple { color: #153B50; }
 
 .srb-tile-footer {
   display: flex;
@@ -968,7 +968,7 @@
 }
 
 .srb-icon-squircle.purple {
-  background: #ede9fe;
+  background: #EAF4F4;
   color: #6d28d9;
   border: 1px solid #ddd6fe;
 }
@@ -1122,7 +1122,7 @@
 
 .srb-micro-pill.sku {
   background: #eef2ff;
-  color: #4f46e5;
+  color: #153B50;
 }
 
 .srb-micro-pill.txns {
@@ -1150,7 +1150,7 @@
 .srb-leader-bar-fill-gradient {
   height: 100%;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #6d4aff 0%, #8b5cf6 55%, #ec4899 100%);
+  background: linear-gradient(90deg, #197C83 0%, #38A6A0 55%, #ec4899 100%);
   transition: width 0.95s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 1px 5px rgba(109, 74, 255, 0.35);
 }
@@ -1606,7 +1606,7 @@
 }
 
 .srb-search-input:focus {
-  border-color: #6d4aff;
+  border-color: #197C83;
   box-shadow: 0 0 0 3px rgba(109, 74, 255, 0.12);
 }
 
@@ -1627,7 +1627,7 @@
 }
 
 .srb-select:focus {
-  border-color: #6d4aff;
+  border-color: #197C83;
 }
 
 .srb-filter-status-pills {
@@ -1688,7 +1688,7 @@
 }
 
 .srb-master-table tr:hover td {
-  background-color: #faf9ff;
+  background-color: #F0F6F7;
 }
 
 .srb-table-product-name {
@@ -1770,14 +1770,14 @@
   font-weight: 700;
   background: #f5f3ff;
   border: 1px solid #ddd6fe;
-  color: #6d4aff;
+  color: #197C83;
   cursor: pointer;
   transition: all 0.15s ease;
   font-family: inherit;
 }
 
 .srb-btn-restock-action:hover {
-  background: #6d4aff;
+  background: #197C83;
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(109, 74, 255, 0.25);
 }
@@ -2288,7 +2288,7 @@
   }
 
   .srb-master-table tr:hover td.col-sticky-name {
-    background: #faf9ff !important;
+    background: #F0F6F7 !important;
   }
 
   .srb-master-table thead th.col-sticky-name {

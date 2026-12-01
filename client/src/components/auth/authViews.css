@@ -1,17 +1,17 @@
 /* ==========================================================================
    CHANGE PASSWORD & RESET PASSWORD VIEWS
-   Theme: Plus Jakarta Sans, JetBrains Mono, #5B3BE8, #F8F7FF
+   Theme: Plus Jakarta Sans, JetBrains Mono, #197C83, #F4F7F9
    ========================================================================== */
 
 .auth-view-page {
   min-height: 100vh;
-  background-color: #F8F7FF;
+  background-color: #F4F7F9;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 32px 20px;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   color: #1A1830;
   box-sizing: border-box;
 }
@@ -35,7 +35,7 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: #5B3BE8;
+  background: #197C83;
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -69,7 +69,7 @@
   gap: 6px;
   background: #F4F1FF;
   border: 1px solid #EFEBFF;
-  color: #5B3BE8;
+  color: #197C83;
   font-size: 12px;
   font-weight: 600;
   padding: 4px 10px;
@@ -149,7 +149,7 @@
 
 .auth-input:focus {
   outline: none;
-  border-color: #5B3BE8;
+  border-color: #197C83;
   box-shadow: 0 0 0 3px rgba(91, 59, 232, 0.15);
 }
 
@@ -291,7 +291,7 @@
 .auth-submit-btn {
   width: 100%;
   height: 48px;
-  background: #5B3BE8;
+  background: #197C83;
   color: #ffffff;
   border: none;
   border-radius: 10px;
@@ -344,7 +344,7 @@
 .auth-text-link {
   background: none;
   border: none;
-  color: #5B3BE8;
+  color: #197C83;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;

@@ -1,7 +1,7 @@
 /* ==========================================================================
    CONTENT-SHAPED SALES ANALYSIS LOADERS & DEEP PLUM THEME
    Plum-tint placeholders (#EADFE8), bars (#E2D2DF), borders (#EEE7EC)
-   Deep Plum Theme (#3B1E36)
+   Deep Plum Theme (#153B50)
    ========================================================================== */
 
 /* ── 1. PULSE BAR ── */
@@ -343,7 +343,7 @@
   left: 0;
   bottom: 0;
   width: 35%;
-  background-color: #3B1E36;
+  background-color: #153B50;
   border-radius: 2px;
   animation: salesIndeterminate 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
@@ -397,7 +397,7 @@
 .section-card-real-title {
   font-size: 15px;
   font-weight: 700;
-  color: #3B1E36;
+  color: #153B50;
   margin: 0;
   line-height: 1.3;
 }
@@ -711,7 +711,7 @@
 }
 
 .section-retry-btn {
-  background: #3B1E36;
+  background: #153B50;
   color: #ffffff;
   border: none;
   padding: 4px 12px;
@@ -733,7 +733,7 @@
   align-items: center;
   gap: 6px;
   background: rgba(124, 58, 237, 0.08);
-  color: #7C3AED;
+  color: #197C83;
   border: 1px solid rgba(124, 58, 237, 0.22);
   font-size: 0.74rem;
   font-weight: 700;
@@ -752,7 +752,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background-color: #7C3AED;
+  background-color: #197C83;
   display: inline-block;
   animation: salesSyncDotPulse 1.2s infinite ease-in-out;
 }
@@ -865,7 +865,7 @@
 .kpi-real-value {
   font-size: 1.45rem;
   font-weight: 800;
-  color: #3B1E36;
+  color: #153B50;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
@@ -901,7 +901,7 @@
 .payment-modes-center-total {
   font-size: 14px;
   font-weight: 800;
-  color: #3B1E36;
+  color: #153B50;
 }
 
 .payment-modes-center-sub {
@@ -948,7 +948,7 @@
 .payment-mode-real-val {
   font-size: 12px;
   font-weight: 700;
-  color: #3B1E36;
+  color: #153B50;
 }
 
 /* Top Cashiers Real Loaded */
@@ -971,7 +971,7 @@
   height: 34px;
   border-radius: 50%;
   background: #F3EDF1;
-  color: #3B1E36;
+  color: #153B50;
   font-size: 11px;
   font-weight: 700;
   display: flex;
@@ -999,7 +999,7 @@
 .cashier-real-name {
   font-size: 12px;
   font-weight: 700;
-  color: #3B1E36;
+  color: #153B50;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1020,7 +1020,7 @@
 
 .cashier-real-bar {
   height: 100%;
-  background-color: #3B1E36;
+  background-color: #153B50;
   border-radius: 9999px;
   transition: width 0.3s ease;
 }
@@ -1028,7 +1028,7 @@
 .cashier-real-amount {
   font-size: 12px;
   font-weight: 700;
-  color: #3B1E36;
+  color: #153B50;
   white-space: nowrap;
 }
 

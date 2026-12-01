@@ -8,11 +8,11 @@
   --dc-surface: var(--surface, #ffffff);
   --dc-surface-inner: var(--surface-inner, #f1f5f9);
   --dc-border: var(--border, #e2e8f0);
-  --dc-primary: var(--primary, #0F766E);
+  --dc-primary: var(--primary, #197C83);
   --dc-primary-hover: var(--primary-hover, #115E59);
   --dc-primary-soft: var(--primary-soft, #E6F4F3);
   --dc-ring: var(--ring, #14B8A6);
-  --dc-sidebar: var(--sidebar, #0F2D2E);
+  --dc-sidebar: var(--sidebar, #153B50);
   --dc-text: var(--text, #1E293B);
   --dc-text-muted: var(--text-muted, #5C584E);
 }
@@ -28,11 +28,11 @@ body.theme-cashier,
   --dc-surface: #ffffff !important;
   --dc-surface-inner: #f1f5f9 !important;
   --dc-border: #e2e8f0 !important;
-  --dc-primary: #0F766E !important;
+  --dc-primary: #197C83 !important;
   --dc-primary-hover: #115E59 !important;
   --dc-primary-soft: #E6F4F3 !important;
   --dc-ring: #14B8A6 !important;
-  --dc-sidebar: #0F2D2E !important;
+  --dc-sidebar: #153B50 !important;
   --dc-text: #0F172A !important;
   --dc-text-muted: #475569 !important;
 }
@@ -114,7 +114,7 @@ body.theme-cashier,
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, #0F2D2E 0%, #0F766E 50%, #14B8A6 100%) !important;
+  background: linear-gradient(90deg, #153B50 0%, #197C83 50%, #14B8A6 100%) !important;
   z-index: 5;
 }
 
@@ -1463,7 +1463,7 @@ body.theme-cashier .tender-kpi-card.credit,
 
 body.theme-cashier .tender-kpi-card.credit .tender-header,
 .theme-cashier .tender-kpi-card.credit .tender-header {
-  color: var(--dc-primary, #0F766E) !important;
+  color: var(--dc-primary, #197C83) !important;
 }
 
 .tender-header {
@@ -1523,7 +1523,7 @@ body.theme-cashier .detail-list-val.indigo,
 .theme-cashier .detail-list-val.indigo,
 body.theme-cashier .detail-list-val.purple,
 .theme-cashier .detail-list-val.purple {
-  color: var(--dc-primary, #0F766E) !important;
+  color: var(--dc-primary, #197C83) !important;
 }
 
 .detail-notice-box {
@@ -1580,7 +1580,7 @@ body.theme-cashier .detail-list-val.purple,
 
 /* Luxury Deep Slate & Teal Expected Cash Banner */
 .cash-rec-expected-box {
-  background: linear-gradient(135deg, #0F2D2E 0%, #153E3F 100%);
+  background: linear-gradient(135deg, #153B50 0%, #153E3F 100%);
   border: 1.5px solid #14B8A6;
   border-radius: 16px;
   padding: 1.1rem 1.35rem;
@@ -2456,7 +2456,7 @@ body.theme-cashier .detail-list-val.purple,
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, #0F2D2E 0%, #0F766E 50%, #14B8A6 100%);
+  background: linear-gradient(90deg, #153B50 0%, #197C83 50%, #14B8A6 100%);
 }
 
 .day-closing-modal-header {

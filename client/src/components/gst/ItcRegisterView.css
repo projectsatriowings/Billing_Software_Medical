@@ -42,7 +42,7 @@
   padding: 6px 13px;
   font-size: 0.785rem;
   font-weight: 700;
-  color: #653B4B;
+  color: #197C83;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: all 0.15s ease;
   cursor: pointer;
@@ -50,7 +50,7 @@
 
 .itc-nav-btn:hover {
   background: #FAF6F8;
-  border-color: #653B4B;
+  border-color: #197C83;
   transform: translateY(-1px);
 }
 
@@ -85,7 +85,7 @@
   background: transparent;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #1e1b4b;
+  color: #153B50;
   outline: none;
   padding: 2px 4px;
   cursor: pointer;
@@ -107,7 +107,7 @@
   font-size: 0.825rem;
   font-weight: 700;
   color: #ffffff;
-  background: linear-gradient(135deg, #7A475B 0%, #653B4B 100%);
+  background: linear-gradient(135deg, #7A475B 0%, #197C83 100%);
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: 0 4px 12px rgba(101, 59, 75, 0.25);
   cursor: pointer;
@@ -116,7 +116,7 @@
 }
 
 .itc-import-btn:hover {
-  background: linear-gradient(135deg, #653B4B 0%, #522E3C 100%);
+  background: linear-gradient(135deg, #197C83 0%, #522E3C 100%);
   box-shadow: 0 6px 16px rgba(101, 59, 75, 0.35);
   transform: translateY(-1px);
 }
@@ -238,7 +238,7 @@
 
 /* 3D Color Variants */
 .itc-bento-card.total-books::before {
-  background: linear-gradient(90deg, #6366f1, #4f46e5);
+  background: linear-gradient(90deg, #197C83, #153B50);
 }
 .itc-bento-card.total-books .itc-bento-badge {
   background: #f1f5f9;
@@ -317,18 +317,18 @@
   border-color: #D9C8D0;
 }
 .itc-bento-card.alignment-2b::before {
-  background: linear-gradient(90deg, #7A475B, #653B4B);
+  background: linear-gradient(90deg, #7A475B, #197C83);
 }
 .itc-bento-card.alignment-2b .itc-bento-title {
-  color: #653B4B;
+  color: #197C83;
 }
 .itc-bento-card.alignment-2b .itc-bento-badge {
   background: #F5ECF0;
-  color: #653B4B;
+  color: #197C83;
   border: 1px solid #D9C8D0;
 }
 .itc-bento-card.alignment-2b .itc-bento-sub {
-  color: #653B4B;
+  color: #197C83;
 }
 
 /* --------------------------------------------------------------------------
@@ -365,7 +365,7 @@
 }
 
 .itc-search-input:focus {
-  border-color: #653B4B;
+  border-color: #197C83;
   background: #ffffff;
   box-shadow: 0 0 0 3px rgba(101, 59, 75, 0.1);
 }
@@ -391,7 +391,7 @@
 }
 
 .itc-select:focus {
-  border-color: #653B4B;
+  border-color: #197C83;
   box-shadow: 0 0 0 2px rgba(101, 59, 75, 0.1);
 }
 
@@ -402,13 +402,13 @@
   display: none;
   font-size: 0.72rem;
   font-weight: 700;
-  color: #4f46e5;
+  color: #153B50;
   background: #eef2ff;
   padding: 6px 12px;
   border-radius: 8px;
   margin-bottom: 0.5rem;
   text-align: center;
-  border: 1px dashed #c7d2fe;
+  border: 1px dashed #DFE8EC;
 }
 
 .itc-table-container {

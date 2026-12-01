@@ -60,7 +60,7 @@
   padding: 0 0.95rem;
   background: #FAF6F8;
   border: 1.5px solid #D9C8D0;
-  color: #653B4B;
+  color: #197C83;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
@@ -73,7 +73,7 @@
 .btn-export-excel:hover:not(:disabled) {
   background: #F5ECF0;
   border-color: #BFA7B3;
-  color: #49364A;
+  color: #197C83;
 }
 
 .inv-selects-grid {
@@ -289,7 +289,7 @@
 }
 
 .inv-mobile-action-btn.adjust {
-  background: linear-gradient(135deg, #7A475B 0%, #653B4B 100%);
+  background: linear-gradient(135deg, #7A475B 0%, #197C83 100%);
   border: none;
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(101, 59, 75, 0.25);
@@ -508,7 +508,7 @@
   }
 
   .inventory-data-table tr:hover td.col-sticky-img {
-    background: #faf9ff !important;
+    background: #F0F6F7 !important;
   }
 
   .inventory-data-table thead th.col-sticky-img {

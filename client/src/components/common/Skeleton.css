@@ -1,6 +1,6 @@
 /* ==========================================================================
    REUSABLE SKELETON & LOADING SYSTEM STYLES
-   Executive, clean, minimal design matching Deep Plum (#3B1E36) Theme
+   Executive, clean, minimal design matching Deep Plum (#153B50) Theme
    ========================================================================== */
 
 /* ── 1. BASE SKELETON ── */
@@ -78,7 +78,7 @@
   left: 0;
   bottom: 0;
   width: 35%;
-  background-color: #3B1E36;
+  background-color: #153B50;
   border-radius: 2px;
   animation: indeterminateBar 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
@@ -378,7 +378,7 @@
 
 .inline-error-card-state .error-retry-btn {
   margin-top: 4px;
-  background: #3B1E36;
+  background: #153B50;
   color: #ffffff;
   border: none;
   border-radius: 8px;

@@ -404,25 +404,25 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     switch (chartMetric) {
       case 'profit':
         return {
-          color: '#10b981',
-          stopColor: '#10b981',
+          color: '#16865F',
+          stopColor: '#16865F',
           label: 'Gross Profit',
         };
       case 'bills':
         return {
-          color: '#0284c7',
-          stopColor: '#0ea5e9',
+          color: '#3979C6',
+          stopColor: '#3979C6',
           label: 'Bills',
         };
       case 'sales':
       default:
         return {
-          color: isStoreManager ? '#653B4B' : isSuperAdmin ? '#49364A' : '#6366f1',
-          stopColor: isStoreManager ? '#653B4B' : isSuperAdmin ? '#49364A' : '#6366f1',
+          color: '#197C83',
+          stopColor: '#38A6A0',
           label: 'Sales',
         };
     }
-  }, [chartMetric, isStoreManager, isSuperAdmin]);
+  }, [chartMetric]);
 
   const isOwnerOrManager = ['owner', 'manager'].includes(user.role);
   const firstName = user.name ? user.name.split(' ')[0] : 'User';
@@ -930,7 +930,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
       {isBilledEmpty && (
         <div className="today-empty-alert-banner">
           <div className="empty-alert-content">
-            <SparklesIcon size={20} className="empty-alert-icon" style={{ color: isStoreManager ? "#653B4B" : isSuperAdmin ? "#49364A" : "#6366f1" }} />
+            <SparklesIcon size={20} className="empty-alert-icon" style={{ color: "#197C83" }} />
             <div>
               <strong>No retail bills yet today</strong> — start billing from POS Counter to see live sales, hourly rush curves, and collections!
             </div>
@@ -956,7 +956,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         </div>
       </div>
 
-      <section className="today-kpi-grid">
+      <section className="today-kpi-grid today-kpi-grid-5">
         {/* CARD 1: TODAY'S RETAIL SALES (Highlighted Purple Card) */}
         <div className="today-kpi-card purple-highlight">
           <div className="kpi-card-header">
@@ -1067,24 +1067,6 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
             <span className="kpi-meta-text">units across {cards.itemsSold.distinctProductsCount} products</span>
           </div>
         </div>
-
-        {/* CARD 6: RETAIL RETURNS */}
-        <div className="today-kpi-card">
-          <div className="kpi-card-header">
-            <span className="kpi-label">RETAIL RETURNS</span>
-            <span className="kpi-icon-badge red"><RotateCcwIcon size={16} style={{ color: "#ef4444" }} /></span>
-          </div>
-          <div className="kpi-value-row">
-            <span className="kpi-value mono text-danger">
-              <AnimatedCounter value={cards.returns.returnsMinor} isRupees={true} animKey={chartAnimKey} />
-            </span>
-          </div>
-          <div className="kpi-footer-row">
-            <span className="kpi-meta-text text-danger">
-              {cards.returns.returnsCount} credit notes · {cards.returns.returnRatePct.toFixed(1)}%
-            </span>
-          </div>
-        </div>
       </section>
 
       {/* 3. MIDDLE SECTION: HOURLY CHART & PAYMENT MODES */}
@@ -1161,7 +1143,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                   <span className="legend-line today" style={{ background: metricTheme.color }}></span> Today
                 </span>
                 <span className="legend-item" title={!hasCompData ? 'No comparative transactions yesterday' : undefined}>
-                  <span className="legend-line last-week"></span> Yesterday ({nowKolkata.compWeekdayShort || nowKolkata.compWeekday || 'Prev'})
+                  <span className="legend-line last-week"></span> Yesterday
                 </span>
               </div>
             </div>
@@ -1410,7 +1392,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                     y1={paddingTop}
                     x2={activeTooltipPoint.x}
                     y2={baselineY}
-                    stroke={isStoreManager ? '#8C5E70' : isSuperAdmin ? '#604B61' : '#818cf8'}
+                    stroke="#38A6A0"
                     strokeWidth="1.2"
                     strokeDasharray="3 3"
                     opacity="0.8"
@@ -1421,7 +1403,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                     cy={activeTooltipPoint.todayY}
                     r="6.5"
                     fill="#ffffff"
-                    stroke={isStoreManager ? '#653B4B' : isSuperAdmin ? '#49364A' : '#6366f1'}
+                    stroke="#197C83"
                     strokeWidth="2.5"
                   />
                 </g>
