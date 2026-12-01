@@ -54,8 +54,6 @@ export interface BulkImportRow {
   status?: string;
   matchedItemId?: string | null;
   updatePrices?: boolean;
-  reconciledReplacementQtyMilli?: number | null;
-  replacementId?: string | null;
 }
 
 interface ValidatedRow extends Omit<BulkImportRow, 'additionalBarcodes'> {
@@ -255,8 +253,6 @@ function validateRow(raw: Record<string, unknown>, rowIndex: number): { errors: 
       // row that matched an existing product (or for any brand-new row). Undefined = legacy caller.
       userChoseNew: raw.isRestock === false && !matchedItemId,
       updatePrices: isRestock ? Boolean(raw.updatePrices) : false,
-      reconciledReplacementQtyMilli: toNum(raw.reconciledReplacementQtyMilli) !== null ? Math.round(toNum(raw.reconciledReplacementQtyMilli)!) : null,
-      replacementId: toStr(raw.replacementId) || null,
       imageUrl: imageUrl || null,
     },
   };
@@ -555,7 +551,6 @@ export function registerItemsBulk(r: Router) {
       variantsByBcResult,
       tempSalesResult,
       maxPurNumResult,
-      supplierReplacementsResult,
     ] = await Promise.all([
       skusToCheckList.length > 0
         ? ctx.db.query<{ sku: string }>(
@@ -630,22 +625,7 @@ export function registerItemsBulk(r: Router) {
          FROM purchases WHERE tenant_id = ? AND purchase_number LIKE 'PO-IMP-%'`,
         [tenantId],
       ),
-      supplierInvoiceNumber
-        ? ctx.db.query<any>(
-            `SELECT srep.*, i.name AS item_name
-             FROM supplier_replacements srep
-             LEFT JOIN items i ON i.id = srep.replacement_item_id AND i.tenant_id = srep.tenant_id
-             WHERE srep.tenant_id = ?
-               AND upper(trim(srep.supplier_invoice_no)) = upper(trim(?))
-               AND (srep.total_saleable_qty_milli - COALESCE(srep.reconciled_qty_milli, 0)) > 0
-             ORDER BY srep.created_at ASC`,
-            [tenantId, supplierInvoiceNumber],
-          )
-        : Promise.resolve([]),
     ]);
-
-    const pendingReplacements = [...(supplierReplacementsResult || [])];
-    const replacementsToUpdate: { sql: string; params: unknown[] }[] = [];
 
     const knownParentMapById = new Map<string, any>();
     const knownParentMapByName = new Map<string, any>();
@@ -980,69 +960,6 @@ export function registerItemsBulk(r: Router) {
         const importedQty = qtyMilli / 1000;
         const netQty = Math.max(0, importedQty - prevSoldQty);
         effectiveStockMilli = Math.round(netQty * 1000);
-      }
-
-      // Check supplier replacement reconciliation for this invoice
-      let replacementToReconcile: any = null;
-      let replacementReconciledMilli = 0;
-
-      if (row.reconciledReplacementQtyMilli !== undefined && row.reconciledReplacementQtyMilli !== null && row.reconciledReplacementQtyMilli > 0) {
-        replacementReconciledMilli = row.reconciledReplacementQtyMilli;
-        if (row.replacementId) {
-          replacementsToUpdate.push({
-            sql: `UPDATE supplier_replacements
-                  SET reconciled_qty_milli = COALESCE(reconciled_qty_milli, 0) + ?,
-                      import_batch_id = COALESCE(?, import_batch_id),
-                      reconciled_at = now(),
-                      updated_at = now()
-                  WHERE id = ? AND tenant_id = ?`,
-            params: [replacementReconciledMilli, importId, row.replacementId, tenantId],
-          });
-        }
-      } else if (pendingReplacements.length > 0) {
-        const repIdx = pendingReplacements.findIndex((rep: any) => {
-          const repNorm = (rep.itemName || rep.item_name || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-          const rowNorm = normParentName.replace(/[^a-z0-9]/g, '');
-          const idMatches = Boolean(parentId && rep.replacement_item_id && rep.replacement_item_id === parentId);
-          const nameMatches = Boolean(repNorm && rowNorm && (repNorm === rowNorm || rowNorm.includes(repNorm) || repNorm.includes(rowNorm)));
-          if (!idMatches && !nameMatches) return false;
-
-          const repSize = (rep.size || '').trim().toLowerCase();
-          const rowSize = normSize.trim().toLowerCase();
-          if (repSize && rowSize && repSize !== rowSize && repSize !== 'free size' && rowSize !== 'free size') {
-            return false;
-          }
-          return true;
-        });
-
-        if (repIdx !== -1) {
-          replacementToReconcile = pendingReplacements[repIdx];
-          const remainingReconcilableMilli = Number(
-            replacementToReconcile.remaining_reconcilable_qty_milli ??
-            (Number(replacementToReconcile.total_saleable_qty_milli || 0) - Number(replacementToReconcile.reconciled_qty_milli || 0))
-          );
-          replacementReconciledMilli = Math.min(effectiveStockMilli, Math.max(0, remainingReconcilableMilli));
-          effectiveStockMilli = Math.max(0, effectiveStockMilli - replacementReconciledMilli);
-
-          const newRemaining = remainingReconcilableMilli - replacementReconciledMilli;
-          replacementToReconcile.reconciled_qty_milli = Number(replacementToReconcile.reconciled_qty_milli || 0) + replacementReconciledMilli;
-          replacementToReconcile.remaining_reconcilable_qty_milli = newRemaining;
-          if (newRemaining <= 0) {
-            pendingReplacements.splice(repIdx, 1);
-          }
-
-          if (replacementReconciledMilli > 0) {
-            replacementsToUpdate.push({
-              sql: `UPDATE supplier_replacements
-                    SET reconciled_qty_milli = COALESCE(reconciled_qty_milli, 0) + ?,
-                        import_batch_id = COALESCE(?, import_batch_id),
-                        reconciled_at = now(),
-                        updated_at = now()
-                    WHERE id = ? AND tenant_id = ?`,
-              params: [replacementReconciledMilli, importId, replacementToReconcile.id, tenantId],
-            });
-          }
-        }
       }
 
       if (isRestock && existingVariant) {
@@ -1534,14 +1451,11 @@ export function registerItemsBulk(r: Router) {
         await batchInsert(q, 'stock_moves', stockMoveColumns, stockMovesToInsert);
       }
 
-      // 10. Execute temporary sales, invoice lines & supplier replacement updates
+      // 10. Execute temporary sales & invoice lines updates
       for (const u of tempSalesToUpdate) {
         await q.exec(u.sql, u.params);
       }
       for (const u of invoiceLinesToUpdate) {
-        await q.exec(u.sql, u.params);
-      }
-      for (const u of replacementsToUpdate) {
         await q.exec(u.sql, u.params);
       }
 
