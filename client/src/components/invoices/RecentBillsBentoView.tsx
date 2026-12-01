@@ -121,19 +121,35 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
     return `${y}-${m}-${d}`;
   }, []);
 
+  const getInvoiceDateYMD = (inv: Invoice): string => {
+    if (inv.isLateSale && inv.bdate) {
+      return String(inv.bdate).trim().slice(0, 10);
+    }
+    if (inv.createdAt) {
+      const d = new Date(inv.createdAt);
+      if (!isNaN(d.getTime())) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+    }
+    return inv.bdate ? String(inv.bdate).trim().slice(0, 10) : '';
+  };
+
   // Filter invoices
   const filteredInvoices = useMemo(() => {
     return invoices.filter((inv) => {
       // 1. Date Filter
-      const invDate = inv.bdate || (inv.createdAt ? inv.createdAt.split('T')[0] : '');
+      const invDate = getInvoiceDateYMD(inv);
       if (invoiceFilterDate) {
         if (invDate !== invoiceFilterDate) return false;
       }
       if (dateFrom) {
-        if (invDate < dateFrom) return false;
+        if (!invDate || invDate < dateFrom) return false;
       }
       if (dateTo) {
-        if (invDate > dateTo) return false;
+        if (!invDate || invDate > dateTo) return false;
       }
 
       // 2. Payment Method Filter
@@ -214,14 +230,11 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
 
   // Helper to render actions cleanly for both desktop table and mobile cards
   const renderActions = (inv: Invoice, isMobileCard = false) => {
-    const isWholesale = inv.invoiceType === 'wholesale' || (inv as any).invoice_type === 'wholesale';
     const isCreditNote = inv.kind === 'credit_note';
 
     const thermalPrintUrl = isCreditNote
       ? `/api/credit-notes/${inv.id}/print?paper=thermal80&autoprint=true`
-      : isWholesale
-        ? `/api/invoices/${inv.id}/print?paper=wholesale_a4&autoprint=true`
-        : `/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`;
+      : `/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`;
 
     return (
       <div className={`bento-act-group ${isMobileCard ? 'm-card-actions' : ''}`}>
@@ -242,7 +255,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
           target="_blank"
           rel="noreferrer"
           className="bento-act-btn thermal"
-          title={isWholesale ? 'Print wholesale invoice' : 'Print 80mm thermal bill'}
+          title="Print 80mm thermal bill"
         >
           <PrinterIcon size={13} />
           <span>Print</span>
@@ -404,6 +417,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                 type="date"
                 className="invoices-date-picker-input"
                 value={dateFrom}
+                max={dateTo || undefined}
                 title="Filter from date"
                 onChange={(e) => {
                   setInvoiceFilterDate('');
@@ -415,6 +429,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                 type="date"
                 className="invoices-date-picker-input"
                 value={dateTo}
+                min={dateFrom || undefined}
                 title="Filter to date"
                 onChange={(e) => {
                   setInvoiceFilterDate('');
@@ -548,7 +563,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
             </div>
             <h4 className="invoices-empty-title">No Bills Found</h4>
             <p className="invoices-empty-sub">
-              {searchQuery || invoiceFilterDate || paymentFilter !== 'all'
+              {searchQuery || invoiceFilterDate || dateFrom || dateTo || paymentFilter !== 'all'
                 ? 'No transactions matched the active filters. Try adjusting date or search query.'
                 : 'No sales recorded yet for this register station. Go to POS to start billing.'}
             </p>

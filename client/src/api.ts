@@ -1252,61 +1252,6 @@ export {
 } from '../../shared/gst.ts';
 
 // --------------------------------------------------------------------------
-// Expenses APIs
-// --------------------------------------------------------------------------
-export const fetchExpenses = (params: Record<string, string> = {}) => {
-  const query = new URLSearchParams(params).toString();
-  return api<{
-    expenses: import('../../shared/types.ts').Expense[];
-    totalCount: number;
-    summary: {
-      totalMinor: number;
-      taxableMinor: number;
-      totalGstMinor: number;
-      itcMinor: number;
-      paidMinor: number;
-      balanceMinor: number;
-    };
-    page: number;
-    limit: number;
-  }>(`/api/expenses${query ? '?' + query : ''}`);
-};
-
-export const fetchExpenseCategories = () =>
-  api<{ categories: typeof import('../../shared/gst.ts').STANDARD_EXPENSE_CATEGORIES }>('/api/expenses/categories');
-
-export const createExpense = (data: Partial<import('../../shared/types.ts').Expense>) =>
-  api<{ ok?: boolean; expense: import('../../shared/types.ts').Expense }>('/api/expenses', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-
-export const updateExpense = (id: string, data: Partial<import('../../shared/types.ts').Expense>) =>
-  api<{ ok?: boolean; expense: import('../../shared/types.ts').Expense }>(`/api/expenses/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  });
-
-export const voidExpense = (id: string, voidReason?: string) =>
-  api<{ ok: boolean; expense: import('../../shared/types.ts').Expense }>(`/api/expenses/${id}/void`, {
-    method: 'POST',
-    body: JSON.stringify({ voidReason }),
-  });
-
-export const fetchExpenseSummary = (params: Record<string, string> = {}) => {
-  const query = new URLSearchParams(params).toString();
-  return api<{
-    totalMinor: number;
-    taxableMinor: number;
-    totalGstMinor: number;
-    itcMinor: number;
-    paidMinor: number;
-    balanceMinor: number;
-    byCategory: { category: string; count: number; totalMinor: number }[];
-  }>(`/api/expenses/summary${query ? '?' + query : ''}`);
-};
-
-// --------------------------------------------------------------------------
 // GST Module APIs
 // --------------------------------------------------------------------------
 export const fetchGstOverview = (period?: string, gstin?: string) => {
@@ -1692,39 +1637,6 @@ export const deleteProduct = (id: string) =>
     method: 'DELETE',
   });
 
-export interface TodayWholesaleData {
-  totalSalesMinor: number;
-  grossSalesMinor?: number;
-  returnsMinor?: number;
-  invoicesCount: number;
-  totalUnitsSold: number;
-  distinctProductsCount: number;
-  taxableMinor: number;
-  cgstMinor: number;
-  sgstMinor: number;
-  igstMinor: number;
-  totalGstMinor: number;
-  outstandingCreditMinor: number;
-  paidMinor: number;
-  compTotalSalesMinor: number;
-  compInvoicesCount: number;
-  salesChangePct: number | null;
-  topItems: Array<{
-    itemId: string;
-    name: string;
-    unit: string;
-    quantity: number;
-    salesMinor: number;
-  }>;
-  paymentModes: Array<{
-    key: string;
-    name: string;
-    amountMinor: number;
-    percentage: number;
-    color: string;
-  }>;
-}
-
 export interface TodayDashboardData {
   serverTime: string;
   nowKolkata: {
@@ -1918,7 +1830,6 @@ export interface TodayDashboardData {
     totalMinor: number;
     formattedTotal: string;
   };
-  wholesale?: TodayWholesaleData;
 }
 
 export const fetchTodayDashboard = (branch?: string) =>
@@ -3243,28 +3154,6 @@ export const fetchDayClosingAudit = (params: {
   }>(`/api/day-closing/audit?${q.toString()}`);
 };
 
-export const fetchReturnReports = (params: {
-  reportType?: string;
-  filter?: string;
-  period?: string;
-  from?: string;
-  to?: string;
-  startDate?: string;
-  endDate?: string;
-  branchId?: string;
-}) => {
-  const q = new URLSearchParams();
-  q.set('reportType', params.reportType || 'daily_sales');
-  const filter = params.filter || params.period || 'this_month';
-  q.set('filter', filter);
-  const from = params.from || params.startDate;
-  const to = params.to || params.endDate;
-  if (from) q.set('from', from);
-  if (to) q.set('to', to);
-  if (params.branchId) q.set('branchId', params.branchId);
-  return api<any>(`/api/reports/returns-module?${q.toString()}`);
-};
-
 // ── Supplier Invoice to Excel Converter ───────────────────────────────────────
 export interface ExtractedSupplierInvoiceItem {
   id: string;
@@ -3620,32 +3509,6 @@ export const importInvoiceJobToInventory = (
 
 export const fetchSupplierInvoiceHistory = () =>
   api<{ ok: boolean; jobs: any[] }>('/api/supplier-invoices/history');
-
-export const fetchWholesaleCustomers = (params?: { search?: string; includeInactive?: boolean }) => {
-  const q = new URLSearchParams();
-  if (params?.search) q.set('search', params.search);
-  if (params?.includeInactive) q.set('includeInactive', '1');
-  q.set('limit', '500');
-  const qs = q.toString() ? `?${q.toString()}` : '';
-  return api<{ customers: WholesaleCustomer[] }>(`/api/wholesale-customers${qs}`);
-};
-
-export const createWholesaleCustomer = (payload: Partial<WholesaleCustomer>) =>
-  api<{ customer: WholesaleCustomer }>('/api/wholesale-customers', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-
-export const updateWholesaleCustomer = (id: string, payload: Partial<WholesaleCustomer>) =>
-  api<{ customer: WholesaleCustomer }>(`/api/wholesale-customers/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    body: JSON.stringify(payload),
-  });
-
-export const deleteWholesaleCustomer = (id: string) =>
-  api<{ ok: boolean; deleted: boolean }>(`/api/wholesale-customers/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  });
 
 export type { RoleModuleAccessConfig };
 

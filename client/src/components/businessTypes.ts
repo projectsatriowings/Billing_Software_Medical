@@ -71,16 +71,6 @@ export const BUSINESS_TYPES_META: BusinessTypeMeta[] = [
     features: ['Fractional quantities', 'Gauges & dimensions', 'Contractor tiered rates'],
   },
   {
-    id: 'wholesale',
-    title: 'Wholesale',
-    icon: '',
-    badgeColor: '#f59e0b',
-    shortDesc: 'Handle bulk orders, suppliers and pricing.',
-    details: 'Full A4 GST tax invoices, customer credit limits, PO numbers, vehicle numbers and route lists.',
-    defaultUnits: ['Boxes', 'Bags', 'Cases', 'Kg'],
-    features: ['A4 B2B GST tax bills', 'Customer credit limits', 'Vehicle & e-way transport'],
-  },
-  {
     id: 'service',
     title: 'Services',
     icon: '🎧',
