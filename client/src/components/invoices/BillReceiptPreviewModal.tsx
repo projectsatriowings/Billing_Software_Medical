@@ -24,20 +24,15 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
   const isCreditNote = Boolean(
     targetInv?.kind === 'credit_note' || (invoiceId && invoiceId.startsWith('cn_'))
   );
-  const isWholesale = (targetInv?.invoiceType || (targetInv as any)?.invoice_type) === 'wholesale';
   const billNumber = targetInv?.number || (isCreditNote ? 'Credit Note' : 'Invoice');
 
   const previewPath = isCreditNote
     ? `/api/credit-notes/${invoiceId}/print?paper=thermal80`
-    : isWholesale
-      ? `/api/invoices/${invoiceId}/print?paper=wholesale_a4`
-      : `/api/invoices/${invoiceId}/print?paper=thermal80`;
+    : `/api/invoices/${invoiceId}/print?paper=thermal80`;
 
   const printPath = isCreditNote
     ? `/api/credit-notes/${invoiceId}/print?paper=thermal80&autoprint=true`
-    : isWholesale
-      ? `/api/invoices/${invoiceId}/print?paper=wholesale_a4&autoprint=true`
-      : `/api/invoices/${invoiceId}/print?paper=thermal80&autoprint=true`;
+    : `/api/invoices/${invoiceId}/print?paper=thermal80&autoprint=true`;
 
   const fetchReceipt = async () => {
     if (!invoiceId) return;
@@ -112,8 +107,8 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
     if (!invoiceId) return;
     try {
       setIsPrinting(true);
-      const blob = await downloadInvoicePdf(invoiceId, isWholesale ? 'wholesale_a4' : 'thermal80');
-      triggerBlobDownload(blob, `${isWholesale ? 'Wholesale_Invoice' : 'Invoice'}_${targetInv?.number || invoiceId}.pdf`);
+      const blob = await downloadInvoicePdf(invoiceId, 'thermal80');
+      triggerBlobDownload(blob, `Invoice_${targetInv?.number || invoiceId}.pdf`);
       if (onToast) onToast('PDF downloaded successfully', 'success');
     } catch (err: any) {
       if (onToast) onToast(err.message || 'Failed to download PDF', 'error');
@@ -141,7 +136,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
       <div
         className="modal-content"
         style={{
-          maxWidth: isWholesale ? '940px' : '480px',
+          maxWidth: '480px',
           width: '95%',
           maxHeight: '92vh',
           display: 'flex',
@@ -167,22 +162,18 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '1.25rem' }}>
-              {isCreditNote ? '↩️' : isWholesale ? '📑' : '🧾'}
+              {isCreditNote ? '↩️' : '🧾'}
             </span>
             <div>
               <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
                 {isCreditNote
                   ? `Credit Note Preview: ${billNumber}`
-                  : isWholesale
-                    ? `Wholesale Tax Invoice: ${billNumber}`
-                    : `Retail Thermal Receipt: ${billNumber}`}
+                  : `Retail Thermal Receipt: ${billNumber}`}
               </h3>
               <p style={{ margin: '1px 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
                 {isCreditNote
                   ? 'Official return & credit note voucher'
-                  : isWholesale
-                    ? 'Standard A4 GST tax invoice with full tax breakup'
-                    : 'Customer thermal bill preview (80mm/58mm)'}
+                  : 'Customer thermal bill preview (80mm/58mm)'}
               </p>
             </div>
           </div>
@@ -308,7 +299,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
               srcDoc={receiptHtml}
               style={{
                 width: '100%',
-                height: isWholesale ? '70vh' : '520px',
+                height: '520px',
                 minHeight: '480px',
                 border: 'none',
                 borderRadius: '8px',
@@ -354,27 +345,8 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                 <rect x="6" y="14" width="12" height="8"></rect>
               </svg>
-              <span>{isWholesale ? 'Print A4 Invoice' : isCreditNote ? 'Print Credit Note' : 'Print Thermal Receipt'}</span>
+              <span>{isCreditNote ? 'Print Credit Note' : 'Print Thermal Receipt'}</span>
             </button>
-
-            {isWholesale && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={handleDownloadPdf}
-                disabled={loading || isPrinting || Boolean(error)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontWeight: 600,
-                  fontSize: '0.875rem',
-                  padding: '0.55rem 1rem',
-                }}
-              >
-                <span>📥 Download PDF</span>
-              </button>
-            )}
           </div>
 
           <button

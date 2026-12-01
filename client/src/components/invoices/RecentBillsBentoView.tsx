@@ -230,14 +230,11 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
 
   // Helper to render actions cleanly for both desktop table and mobile cards
   const renderActions = (inv: Invoice, isMobileCard = false) => {
-    const isWholesale = inv.invoiceType === 'wholesale' || (inv as any).invoice_type === 'wholesale';
     const isCreditNote = inv.kind === 'credit_note';
 
     const thermalPrintUrl = isCreditNote
       ? `/api/credit-notes/${inv.id}/print?paper=thermal80&autoprint=true`
-      : isWholesale
-        ? `/api/invoices/${inv.id}/print?paper=wholesale_a4&autoprint=true`
-        : `/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`;
+      : `/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`;
 
     return (
       <div className={`bento-act-group ${isMobileCard ? 'm-card-actions' : ''}`}>
@@ -258,7 +255,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
           target="_blank"
           rel="noreferrer"
           className="bento-act-btn thermal"
-          title={isWholesale ? 'Print wholesale invoice' : 'Print 80mm thermal bill'}
+          title="Print 80mm thermal bill"
         >
           <PrinterIcon size={13} />
           <span>Print</span>

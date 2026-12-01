@@ -522,24 +522,6 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                             />
                             <span>Retail Counter (Barcode & Thermal)</span>
                           </label>
-                          <label className="radio-label">
-                            <input
-                              type="radio"
-                              name="groceryModel"
-                              checked={businessModel === 'wholesale'}
-                              onChange={() => setBusinessModel('wholesale')}
-                            />
-                            <span>Wholesale Distribution</span>
-                          </label>
-                          <label className="radio-label">
-                            <input
-                              type="radio"
-                              name="groceryModel"
-                              checked={businessModel === 'both'}
-                              onChange={() => setBusinessModel('both')}
-                            />
-                            <span>Both (Retail + B2B Wholesale)</span>
-                          </label>
                         </div>
                       </div>
 
@@ -661,24 +643,6 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                               onChange={() => setBusinessModel('retail')}
                             />
                             <span>Retail Boutique</span>
-                          </label>
-                          <label className="radio-label">
-                            <input
-                              type="radio"
-                              name="clothingModel"
-                              checked={businessModel === 'wholesale'}
-                              onChange={() => setBusinessModel('wholesale')}
-                            />
-                            <span>Textile Wholesale</span>
-                          </label>
-                          <label className="radio-label">
-                            <input
-                              type="radio"
-                              name="clothingModel"
-                              checked={businessModel === 'both'}
-                              onChange={() => setBusinessModel('both')}
-                            />
-                            <span>Both</span>
                           </label>
                         </div>
                       </div>
@@ -823,31 +787,6 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                             onChange={(e) => setVehiclePoTracking(e.target.checked)}
                           />
                           <span>Vehicle Transport & E-Way Reference</span>
-                        </label>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* WHOLESALE */}
-                  {selectedType === 'wholesale' && (
-                    <div className="dynamic-module-box">
-                      <h4 className="module-title"> Wholesale B2B & Credit Ledger</h4>
-                      <div className="checkbox-option-row">
-                        <label className="checkbox-label">
-                          <input
-                            type="checkbox"
-                            checked={creditLimitEnforcement}
-                            onChange={(e) => setCreditLimitEnforcement(e.target.checked)}
-                          />
-                          <span>Buyer Credit Limits & Overdue Alerts</span>
-                        </label>
-                        <label className="checkbox-label">
-                          <input
-                            type="checkbox"
-                            checked={vehiclePoTracking}
-                            onChange={(e) => setVehiclePoTracking(e.target.checked)}
-                          />
-                          <span>Purchase Order (PO) & Lorry Receipt References</span>
                         </label>
                       </div>
                     </div>

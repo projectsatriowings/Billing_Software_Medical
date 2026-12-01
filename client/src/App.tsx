@@ -164,9 +164,7 @@ import { StoreManagerDashboard } from './components/dashboards/StoreManagerDashb
 import { fileToOptimizedDataUrl, resolveDriveImageUrl, isGoogleDriveUrl, handleProductImageError } from './imageUtils';
 import { BulkImportModal } from './components/BulkImportModal';
 import { SupplierInvoiceConverterModal } from './components/supplierInvoice/SupplierInvoiceConverterModal';
-import { WholesaleBillingView } from './components/wholesale/WholesaleBillingView';
 import {
-  Warehouse,
   LayoutDashboard,
   ShoppingCart,
   Clock,
@@ -199,7 +197,6 @@ import { LogoutShiftModal } from './components/shifts/LogoutShiftModal.tsx';
 import { RecentBillsBentoView } from './components/invoices/RecentBillsBentoView.tsx';
 import { TodayDashboardView, AnimatedCounter } from './components/dashboard/TodayDashboardView.tsx';
 import { PaymentsView } from './components/finance/PaymentsView.tsx';
-import { ExpensesView } from './components/finance/ExpensesView.tsx';
 import { ReceivablesView } from './components/finance/ReceivablesView.tsx';
 import { PayablesView } from './components/finance/PayablesView.tsx';
 import { GstOverviewView } from './components/gst/GstOverviewView.tsx';
@@ -216,12 +213,10 @@ import { DiscountsPromotionsView } from './components/promotions/DiscountsPromot
 import { evaluatePromotions, type Promotion, type PromotionEvalResult, type CartItemForEval } from '../../shared/promotions.ts';
 import { fetchPromotions } from './api';
 import { LoyaltySchemeModal } from './components/loyalty/LoyaltySchemeModal.tsx';
-import { PosReturnExchangeModal, type ReturnSelectedLine } from './components/pos/PosReturnExchangeModal.tsx';
 import { ConfirmModal } from './components/common/ConfirmModal.tsx';
 import { Tooltip } from './components/common/Tooltip';
 import { Pagination } from './components/common/Pagination.tsx';
 import { DayClosingView } from './components/shifts/DayClosingView.tsx';
-import { ReturnReportsView } from './components/reports/ReturnReportsView.tsx';
 import { NotificationsPageView } from './components/notifications/NotificationsPageView.tsx';
 import { submitExchange } from './api';
 import { ResponsiveNavbar } from './components/navigation/ResponsiveNavbar';
@@ -344,7 +339,6 @@ export const HIDE_BUSINESS_BAR_TABS = new Set([
   'invoices',
   'purchases',
   'payments',
-  'expenses',
   'payables',
   'receivables',
   'reports',
@@ -358,7 +352,6 @@ export const HIDE_BUSINESS_BAR_TABS = new Set([
   'gst-import-export',
   'gst-filing-history',
   'day-closing',
-  'return-reports',
   'notifications',
 ]);
 
@@ -377,17 +370,14 @@ export const PAGE_TITLES: Record<string, string> = {
   '/invoices': 'Accounts & Finance',
   '/purchases': 'Accounts & Finance',
   '/payments': 'Accounts & Finance',
-  '/expenses': 'Accounts & Finance',
   '/payables': 'Accounts & Finance',
   '/receivables': 'Accounts & Finance',
   '/reports': 'Accounts & Finance',
-  '/wholesale': 'Wholesale Billing & B2B Tax Invoices',
   '/settings': 'Business Configuration & Settings',
 };
 
 export const TAB_PAGE_TITLES: Record<string, string> = {
   'settings': 'Business Configuration & Settings',
-  'wholesale': 'Wholesale Billing & B2B Tax Invoices',
   'shifts': 'Cashier Shifts & Day-End Closing',
   'inventory': 'Inventory Hub',
   'items': 'Product Catalogue',
@@ -398,7 +388,6 @@ export const TAB_PAGE_TITLES: Record<string, string> = {
   'invoices': 'Sales & Invoicing',
   'purchases': 'Purchase Management',
   'payments': 'Payment Management',
-  'expenses': 'Expense Management',
   'payables': 'Accounts Payable',
   'receivables': 'Accounts Receivable',
   'reports': 'Management Reports',
@@ -411,7 +400,6 @@ export const TAB_PAGE_TITLES: Record<string, string> = {
   'gst-import-export': 'GST Import & Export',
   'gst-filing-history': 'GST Filing History',
   'day-closing': 'Day Closing & Register Reconciliation',
-  'return-reports': 'Returns, Exchanges & Profit Reports',
   'notifications': 'Notifications & Shift Activity',
 };
 
@@ -692,7 +680,6 @@ export const getBusinessIcon = (type?: string) => {
   switch (type) {
     case 'pharmacy': return '';
     case 'restaurant': return '';
-    case 'wholesale': return '';
     case 'service': return '';
     case 'retail': return '';
     default: return '';
@@ -703,7 +690,6 @@ export const getBusinessLabel = (type?: string) => {
   switch (type) {
     case 'pharmacy': return 'Pharmacy & Medicals';
     case 'restaurant': return 'Restaurant & Cafe';
-    case 'wholesale': return 'Wholesale & B2B';
     case 'service': return 'Professional Services';
     case 'retail': return 'Retail & Supermarket';
     default: return 'General Business';
@@ -759,7 +745,6 @@ export function App() {
   const [activeTabRaw, setActiveTabRaw] = useState<
     | 'dashboard'
     | 'pos'
-    | 'wholesale'
     | 'shifts'
     | 'items'
     | 'categories'
@@ -774,7 +759,6 @@ export function App() {
     | 'reports'
     | 'settings'
     | 'payments'
-    | 'expenses'
     | 'receivables'
     | 'payables'
     | 'gst-overview'
@@ -788,7 +772,6 @@ export function App() {
     | 'promotions'
     | 'user-management'
     | 'day-closing'
-    | 'return-reports'
     | 'notifications'
   >(() => {
     try {
@@ -805,7 +788,7 @@ export function App() {
         }
         return 'pos';
       }
-      if (savedTab && savedTab !== 'textile-reports') {
+      if (savedTab && savedTab !== 'textile-reports' && savedTab !== 'wholesale' && savedTab !== 'return-reports' && savedTab !== 'expenses') {
         return savedTab as any;
       }
     } catch { }
@@ -859,10 +842,8 @@ export function App() {
     'invoices',
     'purchases',
     'payments',
-    'expenses',
     'payables',
     'day-closing',
-    'return-reports',
     'reports',
   ].includes(activeTab);
   const isGstTabActive = [
@@ -1244,13 +1225,8 @@ export function App() {
     });
   }, [items]);
 
-  const [showReturnExchangeModal, setShowReturnExchangeModal] = useState<boolean>(false);
   const [showTemporaryProductModal, setShowTemporaryProductModal] = useState<boolean>(false);
-  const showReturnExchangeModalRef = useRef(showReturnExchangeModal);
-  useEffect(() => {
-    showReturnExchangeModalRef.current = showReturnExchangeModal;
-  }, [showReturnExchangeModal]);
-  const [activeExchangeLines, setActiveExchangeLines] = useState<ReturnSelectedLine[]>(() => {
+  const [activeExchangeLines, setActiveExchangeLines] = useState<any[]>(() => {
     try {
       const saved = localStorage.getItem('pos_active_exchange_lines');
       if (saved) {
@@ -1893,26 +1869,12 @@ export function App() {
   const [showCustomerPickerModal, setShowCustomerPickerModal] = useState(false);
   const [redeemPoints, setRedeemPoints] = useState(false);
   const [customFinalRupees, setCustomFinalRupees] = useState<string>('');
-  const [appliedDiscountPercent, setAppliedDiscountPercent] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem('pos_draft_discount');
-      if (saved) {
-        const num = Number(saved);
-        if (!isNaN(num) && num >= 0 && num <= 100) return num;
-      }
-    } catch { }
-    return 0;
-  });
+  const [appliedDiscountPercent, setAppliedDiscountPercent] = useState<number>(0);
   useEffect(() => {
     try {
-      if (appliedDiscountPercent > 0) {
-        localStorage.setItem('pos_draft_discount', String(appliedDiscountPercent));
-      } else {
-        localStorage.removeItem('pos_draft_discount');
-      }
+      localStorage.removeItem('pos_draft_discount');
     } catch { }
-  }, [appliedDiscountPercent]);
-  const [showDiscountPicker, setShowDiscountPicker] = useState(false);
+  }, []);
   const [showPosOpenShiftModal, setShowPosOpenShiftModal] = useState(false);
   const [showCounterModal, setShowCounterModal] = useState<boolean>(false);
   const [showLogoutShiftModal, setShowLogoutShiftModal] = useState<boolean>(false);
@@ -2190,9 +2152,6 @@ export function App() {
   const [restaurantOrderType, setRestaurantOrderType] = useState<'Dine-in' | 'Takeaway' | 'Delivery'>('Dine-in');
   // Pharmacy:
   const [doctorName, setDoctorName] = useState('Dr. M. Ramesh MBBS, MD');
-  // Wholesale:
-  const [poNumber, setPoNumber] = useState('');
-  const [vehicleNo, setVehicleNo] = useState('');
   // Service:
   const [jobRef, setJobRef] = useState('');
   const [paymentDueDate, setPaymentDueDate] = useState('');
@@ -2207,7 +2166,6 @@ export function App() {
 
   // Settings tab form state
   const [settingsName, setSettingsName] = useState('');
-  const [settingsWholesaleBusinessName, setSettingsWholesaleBusinessName] = useState('');
   const [settingsType, setSettingsType] = useState('retail');
   const [settingsGstEnabled, setSettingsGstEnabled] = useState(false);
   const [settingsGstin, setSettingsGstin] = useState('');
@@ -2470,7 +2428,6 @@ export function App() {
   const [itemFormCategory, setItemFormCategory] = useState('');
   const [itemFormCategoryId, setItemFormCategoryId] = useState('');
   const [itemFormSubcategoryId, setItemFormSubcategoryId] = useState('');
-  const [itemFormProductType, setItemFormProductType] = useState<'Retail' | 'Wholesale'>('Retail');
   const [itemFormSize, setItemFormSize] = useState('');
   const [itemFormMaterial, setItemFormMaterial] = useState('');
   const [itemFormDesignPattern, setItemFormDesignPattern] = useState('');
@@ -2478,8 +2435,6 @@ export function App() {
   const [itemFormPrice, setItemFormPrice] = useState('');
   const [itemFormMrp, setItemFormMrp] = useState('');
   const [itemFormOfferPercentage, setItemFormOfferPercentage] = useState('0');
-  const [itemFormWholesalePrice, setItemFormWholesalePrice] = useState('');
-  const [itemFormMinWholesaleQty, setItemFormMinWholesaleQty] = useState('');
   const [itemFormCost, setItemFormCost] = useState('');
   const [itemFormPurchaseDate, setItemFormPurchaseDate] = useState('');
   const [itemFormTax, setItemFormTax] = useState('500');
@@ -2823,10 +2778,6 @@ export function App() {
         setShowBulkImportModal(false);
         return;
       }
-      if (showReturnExchangeModal) {
-        setShowReturnExchangeModal(false);
-        return;
-      }
       if (categoryErrorModal.isOpen) {
         setCategoryErrorModal((prev) => ({ ...prev, isOpen: false }));
         return;
@@ -2877,7 +2828,6 @@ export function App() {
     showPartyModal,
     showItemModal,
     showBulkImportModal,
-    showReturnExchangeModal,
     categoryErrorModal.isOpen,
     paySupplierModal,
     voidPurchaseModal,
@@ -2993,7 +2943,6 @@ export function App() {
     dashboard: 'dashboard',
     pos: 'pos',
     shifts: 'shifts',
-    wholesale: 'wholesale',
     notifications: 'notifications',
     items: 'items',
     categories: 'categories',
@@ -3011,9 +2960,7 @@ export function App() {
     payments: 'accounts.payments',
     payables: 'accounts.payments',
     receivables: 'accounts.payments',
-    expenses: 'accounts.expenses',
     'day-closing': user?.role === 'cashier' ? 'day-closing' : 'accounts.day_closing',
-    'return-reports': 'accounts.return_reports',
     gst: 'gst',
     'gst-overview': 'gst.overview',
     'gst-gstr1': 'gst.gstr1',
@@ -3037,7 +2984,6 @@ export function App() {
         'dashboard',
         'notifications',
         'items',
-        'wholesale',
         'inventory',
         'sales-analysis',
         'promotions',
@@ -3262,7 +3208,6 @@ export function App() {
 
   const initSettingsForm = (s: Shop) => {
     setSettingsName(s.name || '');
-    setSettingsWholesaleBusinessName(s.wholesaleBusinessName || (s as any).wholesale_business_name || (s.invoiceProfiles?.wholesale?.displayName) || '');
     setSettingsType(s.businessType || 'retail');
     setSettingsGstEnabled(Boolean(s.gstEnabled));
     setSettingsGstin(s.gstin || '');
@@ -3299,9 +3244,6 @@ export function App() {
       }
     }
     if (!can(user.role as any, 'purchases') && activeTab === 'purchases') {
-      setActiveTab('pos');
-    }
-    if (!can(user.role as any, 'expenses') && activeTab === 'expenses') {
       setActiveTab('pos');
     }
     const rUpper = String(user?.role || '').toUpperCase();
@@ -4279,9 +4221,6 @@ export function App() {
       localStorage.removeItem('pos_draft_pay_mode');
       localStorage.removeItem('app_active_tab');
       sessionStorage.removeItem('app_active_tab');
-      localStorage.removeItem('wholesale_active_cart');
-      localStorage.removeItem('wholesale_selected_customer_id');
-      localStorage.removeItem('wholesale_bill_discount');
     } catch { }
     setCart([]);
     setActiveExchangeLines([]);
@@ -4366,14 +4305,12 @@ export function App() {
 
   const buildShopSettingsPayload = (logoOverride?: string | null) => {
     const trimmedName = settingsName.trim();
-    const trimmedWholesale = settingsWholesaleBusinessName.trim();
     const resolvedPrefix = (settingsPrefix.trim().toUpperCase() || 'INV').slice(0, 6);
     const resolvedLogo = logoOverride !== undefined ? logoOverride : (settingsLogoUrl || null);
     const existingProfiles = shop?.invoiceProfiles;
 
     return {
       name: settingsName,
-      wholesaleBusinessName: trimmedWholesale || null,
       businessType: settingsType,
       gstEnabled: settingsGstEnabled,
       gstin: settingsGstin || null,
@@ -4403,10 +4340,6 @@ export function App() {
             invoicePrefix: resolvedPrefix,
             email: settingsOwnerEmail.trim(),
             logoUrl: resolvedLogo,
-          },
-          wholesale: {
-            ...existingProfiles.wholesale,
-            displayName: trimmedWholesale || existingProfiles.wholesale.displayName || '',
           },
         }
         : undefined,
@@ -4850,20 +4783,6 @@ export function App() {
     const rawClean = (barcode || '').trim();
     if (!rawClean) return;
 
-    // 0. If POS Return & Exchange Modal is currently open, forward scan directly to it
-    if (showReturnExchangeModalRef.current) {
-      setExternalBarcodeScan({ barcode: rawClean, timestamp: Date.now() });
-      return;
-    }
-
-    // 0b. If barcode matches an invoice or credit note pattern (e.g. WH-1005, INV-1001, CN-1001), auto-launch Return & Exchange
-    if (/^(WH-|INV-|CN-)/i.test(rawClean)) {
-      setShowReturnExchangeModal(true);
-      setExternalBarcodeScan({ barcode: rawClean, timestamp: Date.now() });
-      showToast(`Opening Return & Exchange for ${rawClean}...`);
-      return;
-    }
-
     const clean = rawClean.replace(/[\s\-]/g, '');
     if (!clean) return;
 
@@ -5196,9 +5115,9 @@ export function App() {
     };
   }, []);
 
-  // Fetch local LAN network info when opening mobile scanner modal or return & exchange modal
+  // Fetch local LAN network info when opening mobile scanner modal
   useEffect(() => {
-    if (!showMobileScannerModal && !showReturnExchangeModal) return;
+    if (!showMobileScannerModal) return;
 
     const fetchInfo = () => {
       fetch('/api/scanner/network-info')
@@ -5221,7 +5140,7 @@ export function App() {
     fetchInfo();
     const timer = setInterval(fetchInfo, 3000);
     return () => clearInterval(timer);
-  }, [showMobileScannerModal, showReturnExchangeModal, customTunnelUrl]);
+  }, [showMobileScannerModal, customTunnelUrl]);
 
   // Real-time listener: receives barcodes scanned from mobile phone instantly
   useEffect(() => {
@@ -5260,11 +5179,7 @@ export function App() {
               lastScanId = ev.id;
               if (processedScanIdsRef.current.has(ev.id)) continue;
               processedScanIdsRef.current.add(ev.id);
-              if (showReturnExchangeModalRef.current) {
-                setExternalBarcodeScan({ barcode: ev.barcode, timestamp: Date.now() });
-              } else {
-                await handleBarcodeScanned(ev.barcode);
-              }
+              await handleBarcodeScanned(ev.barcode);
             }
           }
         } catch {
@@ -5734,8 +5649,7 @@ export function App() {
       showToast('No past bills available to reprint');
       return;
     }
-    const lastRetail = invoices.find(inv => (inv.invoiceType || (inv as any).invoice_type) !== 'wholesale') || invoices[0];
-    setPrintModalInvoiceId(lastRetail.id);
+    setPrintModalInvoiceId(invoices[0].id);
   };
 
   const handleAddCustomItem = (e: React.FormEvent) => {
@@ -5786,6 +5700,13 @@ export function App() {
     } else if (catalogSearchInputRef.current) {
       catalogSearchInputRef.current.focus();
       catalogSearchInputRef.current.select();
+    } else {
+      const findBtn = document.getElementById('pos-find-products-btn') as HTMLButtonElement | null;
+      if (findBtn) {
+        findBtn.focus();
+      } else {
+        focusProductSearch();
+      }
     }
   };
 
@@ -6623,8 +6544,6 @@ export function App() {
       custName = `${restaurantTable} (${restaurantOrderType}) ${custName ? '- ' + custName : ''}`;
     } else if (shop?.businessType === 'pharmacy' && doctorName) {
       custName = `${custName || 'Walk-in Patient'} [Prescribed by: ${doctorName}]`;
-    } else if (shop?.businessType === 'wholesale' && poNumber) {
-      custName = `${custName || 'B2B Buyer'} [PO: ${poNumber}]`;
     } else if (shop?.businessType === 'service' && jobRef) {
       custName = `${custName || 'Client'} [Ref: ${jobRef}]`;
     }
@@ -7095,11 +7014,6 @@ export function App() {
           setShowShortcutsModal(false);
           return;
         }
-        if (showDiscountPicker) {
-          e.preventDefault();
-          setShowDiscountPicker(false);
-          return;
-        }
       }
 
       // Handle F2 to toggle product catalog drawer
@@ -7128,13 +7042,12 @@ export function App() {
       // If any modal is open, let user interact with that modal cleanly
       if (
         showShortcutsModal ||
-        showDiscountPicker ||
         showHeldOrdersModal ||
         showCustomItemModal ||
         showPartyModal ||
         showCfdModal ||
+        showItemModal ||
         isVariantPickerOpen ||
-        showReturnExchangeModal ||
         showTailoringModal ||
         showSizeRatioModal ||
         showTemporaryProductModal ||
@@ -7154,19 +7067,46 @@ export function App() {
         const inDrawerSearch = activeId === 'pos-catalog-search-input';
         const input = inDrawerSearch ? (activeEl as HTMLInputElement) : null;
         const textLen = input?.value?.length || 0;
-        const selStart = input?.selectionStart ?? 0;
-        const selEnd = input?.selectionEnd ?? 0;
+
+        // Measure current rendered column count in the catalog grid (typically 2 cols)
+        const getGridColumnsCount = () => {
+          const gridEl = document.querySelector('.bento-drawer-grid');
+          if (!gridEl) return 1;
+          const tiles = Array.from(gridEl.querySelectorAll<HTMLElement>('.bento-product-tile'));
+          if (tiles.length <= 1) return 1;
+          const firstTop = tiles[0].offsetTop;
+          let count = 0;
+          for (const tile of tiles) {
+            if (Math.abs(tile.offsetTop - firstTop) <= 4) {
+              count++;
+            } else {
+              break;
+            }
+          }
+          return Math.max(1, count);
+        };
 
         const scrollSelectedTile = () => {
-          setTimeout(() => {
-            document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-          }, 20);
+          requestAnimationFrame(() => {
+            document.querySelector('.bento-product-tile.keyboard-selected')?.scrollIntoView({ block: 'nearest' });
+          });
+        };
+
+        const keepSearchFocusedAfterNav = () => {
+          if (activeTag === 'BUTTON' && catalogSearchInputRef.current) {
+            catalogSearchInputRef.current.focus();
+          }
         };
 
         if (e.key === 'ArrowDown') {
           e.preventDefault();
           if (visibleCount > 0) {
-            setCatalogSelectedIndex((prev) => (prev >= 0 && prev < visibleCount - 1 ? prev + 1 : 0));
+            const cols = getGridColumnsCount();
+            setCatalogSelectedIndex((prev) => {
+              const cur = prev >= 0 && prev < visibleCount ? prev : 0;
+              return cur + cols < visibleCount ? cur + cols : cur % cols;
+            });
+            keepSearchFocusedAfterNav();
             scrollSelectedTile();
           }
           return;
@@ -7175,30 +7115,45 @@ export function App() {
         if (e.key === 'ArrowUp') {
           e.preventDefault();
           if (visibleCount > 0) {
-            setCatalogSelectedIndex((prev) => (prev > 0 && prev < visibleCount ? prev - 1 : visibleCount - 1));
+            const cols = getGridColumnsCount();
+            setCatalogSelectedIndex((prev) => {
+              const cur = prev >= 0 && prev < visibleCount ? prev : 0;
+              if (cur - cols >= 0) return cur - cols;
+              const col = cur % cols;
+              let lastInCol = Math.floor((visibleCount - 1) / cols) * cols + col;
+              if (lastInCol >= visibleCount) {
+                lastInCol -= cols;
+              }
+              return Math.max(0, lastInCol);
+            });
+            keepSearchFocusedAfterNav();
             scrollSelectedTile();
           }
           return;
         }
 
         if (e.key === 'ArrowRight') {
-          if (!inDrawerSearch || selEnd === textLen || textLen === 0) {
-            e.preventDefault();
-            if (visibleCount > 0) {
-              setCatalogSelectedIndex((prev) => (prev >= 0 && prev < visibleCount - 1 ? prev + 1 : 0));
-              scrollSelectedTile();
-            }
+          e.preventDefault();
+          if (visibleCount > 0) {
+            setCatalogSelectedIndex((prev) => {
+              const cur = prev >= 0 && prev < visibleCount ? prev : 0;
+              return cur < visibleCount - 1 ? cur + 1 : 0;
+            });
+            keepSearchFocusedAfterNav();
+            scrollSelectedTile();
           }
           return;
         }
 
         if (e.key === 'ArrowLeft') {
-          if (!inDrawerSearch || (selStart === 0 && selEnd === 0) || textLen === 0) {
-            e.preventDefault();
-            if (visibleCount > 0) {
-              setCatalogSelectedIndex((prev) => (prev > 0 && prev < visibleCount ? prev - 1 : 0));
-              scrollSelectedTile();
-            }
+          e.preventDefault();
+          if (visibleCount > 0) {
+            setCatalogSelectedIndex((prev) => {
+              const cur = prev >= 0 && prev < visibleCount ? prev : 0;
+              return cur > 0 ? cur - 1 : visibleCount - 1;
+            });
+            keepSearchFocusedAfterNav();
+            scrollSelectedTile();
           }
           return;
         }
@@ -7230,6 +7185,9 @@ export function App() {
         }
 
         if (e.key === 'Enter') {
+          if (activeTag === 'BUTTON' && activeEl?.closest('.bento-drawer-header, .bento-drawer-footer, .bento-empty-catalog')) {
+            return;
+          }
           e.preventDefault();
           if (visibleCount > 0 && list[curIdx]) {
             addCatalogItemToCart(list[curIdx]);
@@ -7519,6 +7477,9 @@ export function App() {
           return;
         }
         if (e.key === 'Enter') {
+          if (activeTag === 'BUTTON') {
+            return;
+          }
           e.preventDefault();
           if (cart.length > 0) {
             triggerProceedPayment();
@@ -7546,15 +7507,14 @@ export function App() {
     selectedPayMode,
     isCheckingOut,
     showShortcutsModal,
-    showDiscountPicker,
     showHeldOrdersModal,
     showCustomItemModal,
     showPartyModal,
     showCfdModal,
+    showItemModal,
     showProductCatalogDrawer,
     showCustomerPickerModal,
     isVariantPickerOpen,
-    showReturnExchangeModal,
     showTailoringModal,
     showSizeRatioModal,
     showTemporaryProductModal,
@@ -7814,14 +7774,11 @@ export function App() {
     setItemFormSubcategoryId('');
     setItemFormItemType('simple');
     setItemFormVariants([]);
-    setItemFormProductType('Retail');
     setItemFormSize('');
     setItemFormMaterial('');
     setItemFormDesignPattern('');
     setItemFormDescription('');
     setItemFormPrice('');
-    setItemFormWholesalePrice('');
-    setItemFormMinWholesaleQty('');
     setItemFormCost('');
     setItemFormPurchaseDate(new Date().toISOString().slice(0, 10));
     setItemFormMrp('');
@@ -7849,7 +7806,6 @@ export function App() {
     setItemFormCategoryId(item.categoryId || '');
     setItemFormCategory(item.category || item.categoryName || '');
     setItemFormSubcategoryId(item.subcategoryId || '');
-    setItemFormProductType((item.productType as 'Retail' | 'Wholesale') || 'Retail');
     const isVar = (item.itemType as any) === 'variant';
     setItemFormItemType(isVar ? 'variant' : 'simple');
     if (isVar) {
@@ -7862,8 +7818,6 @@ export function App() {
     setItemFormDesignPattern(item.designPattern || '');
     setItemFormDescription(item.description || '');
     setItemFormPrice((item.priceMinor / 100).toFixed(2));
-    setItemFormWholesalePrice(item.wholesalePriceMinor != null ? (item.wholesalePriceMinor / 100).toFixed(2) : '');
-    setItemFormMinWholesaleQty(item.minWholesaleQtyMilli != null ? String(item.minWholesaleQtyMilli / 1000) : '');
     setItemFormCost(item.costMinor ? (item.costMinor / 100).toFixed(2) : '');
     setItemFormPurchaseDate(item.purchaseDate ? item.purchaseDate.slice(0, 10) : '');
     setItemFormMrp(item.mrpMinor ? (item.mrpMinor / 100).toFixed(2) : '');
@@ -7983,7 +7937,6 @@ export function App() {
         categoryId: itemFormCategoryId || null,
         category: categoryName || null,
         subcategoryId: itemFormSubcategoryId || null,
-        productType: itemFormProductType,
         size: itemFormSize.trim() || null,
         material: itemFormMaterial.trim() || null,
         designPattern: itemFormDesignPattern.trim() || null,
@@ -7991,8 +7944,6 @@ export function App() {
         priceMinor: Math.round(parseFloat(itemFormPrice) * 100),
         mrpMinor: itemFormMrp && !isNaN(parseFloat(itemFormMrp)) ? Math.round(parseFloat(itemFormMrp) * 100) : null,
         offerPercentage: itemFormOfferPercentage && !isNaN(parseFloat(itemFormOfferPercentage)) ? parseFloat(itemFormOfferPercentage) : 0,
-        wholesalePriceMinor: itemFormWholesalePrice && !isNaN(parseFloat(itemFormWholesalePrice)) ? Math.round(parseFloat(itemFormWholesalePrice) * 100) : null,
-        minWholesaleQtyMilli: itemFormMinWholesaleQty && !isNaN(parseFloat(itemFormMinWholesaleQty)) ? Math.max(0, Math.round(parseFloat(itemFormMinWholesaleQty) * 1000)) : null,
         costMinor: itemFormCost ? Math.round(parseFloat(itemFormCost) * 100) : 0,
         purchaseDate: itemFormPurchaseDate.trim() || null,
         taxRateBp: 0,
@@ -9697,21 +9648,6 @@ export function App() {
                 </button>
               )}
 
-              {/* 2b. Wholesale Billing (Traditional A4 Tax Invoices) - STRICTLY ADMIN ONLY */}
-              {user?.role !== 'cashier' && isModuleVisible('wholesale') && (
-                <button
-                  type="button"
-                  className={`sidebar-nav-item ${activeTab === 'wholesale' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('wholesale')}
-                  title="Wholesale Billing (B2B Tax Invoices)"
-                >
-                  <span className="nav-icon">
-                    <Warehouse size={20} strokeWidth={2.2} />
-                  </span>
-                  <span className="nav-text">Wholesale Billing</span>
-                </button>
-              )}
-
               {/* 3. Cashier Shifts: ONLY for Cashier */}
               {user?.role === 'cashier' && (
                 <button
@@ -9736,32 +9672,6 @@ export function App() {
                 </button>
               )}
 
-              {/* 3b. Notifications & Shift Alerts: Strictly Super Admin & Store Manager */}
-              {user.role !== 'cashier' && isModuleVisible('notifications') && (
-                <button
-                  type="button"
-                  className={`sidebar-nav-item ${activeTab === 'notifications' ? 'active' : ''} ${unreadShiftNotifCount > 0 ? 'has-badge' : ''}`}
-                  onClick={() => setActiveTab('notifications')}
-                  title={`Notifications & Shift Alerts (${unreadShiftNotifCount > 0 ? `${unreadShiftNotifCount} unread` : `${shiftNotifications.length} alerts`})`}
-                >
-                  <span className="nav-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                    </svg>
-                  </span>
-                  <span className="nav-text">Notifications</span>
-                  <span className="nav-right-slot">
-                    {unreadShiftNotifCount > 0 ? (
-                      <span className="nav-count-badge notif-alert-badge" style={{ background: 'var(--primary, #0F766E)', color: '#ffffff', fontWeight: 800 }}>
-                        {unreadShiftNotifCount}
-                      </span>
-                    ) : shiftNotifications.length > 0 ? (
-                      <span className="nav-count-badge">{shiftNotifications.length}</span>
-                    ) : null}
-                  </span>
-                </button>
-              )}
               {user.role !== 'cashier' && isModuleVisible('items') && (
                 <button
                   type="button"
@@ -10055,23 +9965,6 @@ export function App() {
                         </button>
                       )}
 
-                      {isModuleVisible('accounts.expenses') && (
-                        <button
-                          type="button"
-                          className={`sidebar-nav-item ${activeTab === 'expenses' ? 'active' : ''}`}
-                          onClick={() => setActiveTab('expenses')}
-                        >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
-                              <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
-                              <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">Expenses</span>
-                        </button>
-                      )}
-
                       {isModuleVisible('accounts.day_closing') && (
                         <button
                           type="button"
@@ -10085,22 +9978,6 @@ export function App() {
                             </svg>
                           </span>
                           <span className="nav-text">Day Closing</span>
-                        </button>
-                      )}
-
-                      {isModuleVisible('accounts.return_reports') && (
-                        <button
-                          type="button"
-                          className={`sidebar-nav-item ${activeTab === 'return-reports' ? 'active' : ''}`}
-                          onClick={() => setActiveTab('return-reports')}
-                        >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-                              <polyline points="17 6 23 6 23 12" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">Returns</span>
                         </button>
                       )}
 
@@ -10396,12 +10273,6 @@ export function App() {
                   style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
                 >
                   Stock Transfer
-                </h1>
-              </div>
-            ) : displayTab === 'wholesale' || activeTab === 'wholesale' ? (
-              <div className="top-wholesale-header-left">
-                <h1 className="top-wholesale-title" title="Wholesale Billing & B2B Tax Invoices">
-                  Wholesale Billing &amp; B2B Tax Invoices
                 </h1>
               </div>
             ) : displayTab === 'settings' || activeTab === 'settings' ? (
@@ -11167,7 +11038,7 @@ export function App() {
           {/* View Transition Stage (SPA Bento Transition) */}
           <div key={displayTab} className={`app-view-stage ${hideBusinessBar ? 'stage-business-bar-hidden' : ''}`}>
             {/* Tab Headers */}
-            {!hideBusinessBar && displayTab !== 'pos' && displayTab !== 'shifts' && displayTab !== 'sales-analysis' && displayTab !== 'dashboard' && displayTab !== 'stock-transfer' && displayTab !== 'wholesale' && activeTab !== 'wholesale' && displayTab !== 'user-management' && activeTab !== 'user-management' && displayTab !== 'settings' && activeTab !== 'settings' && (
+            {!hideBusinessBar && displayTab !== 'pos' && displayTab !== 'shifts' && displayTab !== 'sales-analysis' && displayTab !== 'dashboard' && displayTab !== 'stock-transfer' && displayTab !== 'user-management' && activeTab !== 'user-management' && displayTab !== 'settings' && activeTab !== 'settings' && (
               <header className="content-top-header">
                 <div className="content-header-left">
                   <h1 className="content-page-title">
@@ -11178,7 +11049,6 @@ export function App() {
                     {displayTab === 'suppliers' && 'Supplier Directory'}
                     {displayTab === 'reports' && 'Business Analytics & Reports'}
                     {displayTab === 'payments' && 'Supplier Payments & Disbursements'}
-                    {displayTab === 'expenses' && 'Business Operational Expenses'}
                     {displayTab === 'receivables' && 'Accounts Receivable & Customer Dues'}
                     {displayTab === 'payables' && 'Accounts Payable & Vendor Balances'}
                     {displayTab === 'gst-overview' && 'GST Compliance & Filing Overview'}
@@ -11198,7 +11068,6 @@ export function App() {
                     {displayTab === 'suppliers' && 'Manage vendors, purchase distributors, GSTIN verification, and credit limits'}
                     {displayTab === 'reports' && 'Real-time sales revenue, tax breakdown, and top selling items'}
                     {displayTab === 'payments' && 'Manage supplier payments, vendor disbursements, and payment vouchers'}
-                    {displayTab === 'expenses' && 'Record, categorize, track vendor GSTINs, and manage business overhead expenditures'}
                     {displayTab === 'receivables' && 'Outstanding customer credits, ageing analysis, and receivables'}
                     {displayTab === 'payables' && 'Outstanding supplier invoices, vendor dues, and settlement schedules'}
                     {displayTab === 'gst-overview' && 'Period sales, outward GST, purchases, potential vs reviewed ITC, and estimated net liability'}
@@ -11379,33 +11248,6 @@ export function App() {
                         <div className="terminal-actions">
                           <button
                             type="button"
-                            className="bento-exchange-btn"
-                            style={{
-                              background: user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#49364A' : '#4f46e5',
-                              color: '#ffffff',
-                              border: user?.role === 'cashier' ? '1px solid var(--primary-hover)' : isSuperAdminUser ? '1px solid #352638' : '1px solid #4338ca',
-                              padding: '0.36rem 0.75rem',
-                              borderRadius: '8px',
-                              fontSize: '0.8rem',
-                              fontWeight: 750,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              cursor: 'pointer',
-                              boxShadow: user?.role === 'cashier' ? '0 2px 4px rgba(15, 118, 110, 0.25)' : isSuperAdminUser ? '0 2px 4px rgba(73, 54, 74, 0.25)' : '0 2px 4px rgba(79, 70, 229, 0.2)',
-                            }}
-                            onClick={() => setShowReturnExchangeModal(true)}
-                            title="Scan bill barcode or search by phone to return/exchange items (F3)"
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
-                              <polyline points="23 4 23 10 17 10"></polyline>
-                              <polyline points="1 20 1 14 7 14"></polyline>
-                              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-                            </svg>
-                            <span>Return</span>
-                          </button>
-                          <button
-                            type="button"
                             className="bento-hold-cart-btn"
                             onClick={handleHoldOrder}
                             title="Hold or restore order"
@@ -11437,66 +11279,6 @@ export function App() {
                             <PackageIcon size={13} style={{ flexShrink: 0 }} />
                             <span>+ Non-Inventory Product</span>
                           </button>
-                          {canAccessLateSale && (
-                            <button
-                              type="button"
-                              style={{
-                                background: lateSaleMode?.active ? '#fef3c7' : '#ffffff',
-                                border: lateSaleMode?.active ? '1.5px solid #d97706' : '1px solid #cbd5e1',
-                                color: lateSaleMode?.active ? '#92400e' : '#334155',
-                                padding: '0 0.65rem',
-                                height: '28px',
-                                boxSizing: 'border-box',
-                                borderRadius: '8px',
-                                fontSize: '0.76rem',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '5px',
-                                whiteSpace: 'nowrap',
-                              }}
-                              onClick={() => {
-                                if (lateSaleMode?.active) {
-                                  handleExitLateSale();
-                                } else {
-                                  setLateSaleInitialDate(undefined);
-                                  setShowLateSaleModal(true);
-                                }
-                              }}
-                              title={lateSaleMode?.active ? 'Click to exit Late Sale Entry mode' : 'Enter a sale for a previously closed business date after day close'}
-                            >
-                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                                <circle cx="12" cy="12" r="10"></circle>
-                                <polyline points="12 6 12 12 16 14"></polyline>
-                              </svg>
-                              {lateSaleMode?.active ? (
-                                <>
-                                  <span>Late Sale ({lateSaleMode.businessDate})</span>
-                                  <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      width: '15px',
-                                      height: '15px',
-                                      borderRadius: '50%',
-                                      background: '#fde68a',
-                                      color: '#92400e',
-                                      fontSize: '0.7rem',
-                                      fontWeight: 800,
-                                      marginLeft: '2px',
-                                      lineHeight: 1,
-                                    }}
-                                  >
-                                    ✕
-                                  </span>
-                                </>
-                              ) : (
-                                <span>Late Sale Entry</span>
-                              )}
-                            </button>
-                          )}
                           <button
                             type="button"
                             className="bento-clear-cart-btn"
@@ -12114,118 +11896,6 @@ export function App() {
                             </div>
                           )}
 
-                          <div className="bento-summary-row" style={{ flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
-                            <span className="summary-label">Bill Discount</span>
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                              {[0, 5, 10, 15, 20].map((pct) => {
-                                const isActive = !hasCustomFinal && appliedDiscountPercent === pct;
-                                return (
-                                  <button
-                                    key={pct}
-                                    type="button"
-                                    disabled={cart.length === 0 && pct > 0}
-                                    onClick={() => {
-                                      setCustomFinalRupees('');
-                                      const next = isActive && pct > 0 ? 0 : pct;
-                                      setAppliedDiscountPercent(next);
-                                      showToast(next > 0 ? `${next}% bill discount applied!` : 'Discount cleared');
-                                    }}
-                                    style={{
-                                      padding: '0.22rem 0.58rem',
-                                      borderRadius: '7px',
-                                      fontSize: '0.76rem',
-                                      fontWeight: 700,
-                                      cursor: cart.length === 0 && pct > 0 ? 'not-allowed' : 'pointer',
-                                      border: isActive ? '1.5px solid #4f46e5' : '1px solid #cbd5e1',
-                                      background: isActive ? '#eef2ff' : '#ffffff',
-                                      color: isActive ? '#4338ca' : '#334155',
-                                      opacity: cart.length === 0 && pct > 0 ? 0.5 : 1,
-                                      transition: 'all 0.15s ease',
-                                    }}
-                                  >
-                                    {pct === 0 ? 'None' : `${pct}%`}
-                                  </button>
-                                );
-                              })}
-                              <button
-                                type="button"
-                                disabled={cart.length === 0}
-                                onClick={() => setShowDiscountPicker(true)}
-                                style={{
-                                  padding: '0.22rem 0.55rem',
-                                  borderRadius: '7px',
-                                  fontSize: '0.75rem',
-                                  fontWeight: 650,
-                                  cursor: cart.length === 0 ? 'not-allowed' : 'pointer',
-                                  border: '1px dashed #cbd5e1',
-                                  background: '#f8fafc',
-                                  color: '#475569',
-                                  opacity: cart.length === 0 ? 0.5 : 1,
-                                }}
-                                title="More discount options"
-                              >
-                                More…
-                              </button>
-                              {cart.length > 0 && !isExchangeActive && (
-                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginLeft: '0.2rem' }}>
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    step="1"
-                                    placeholder="Collect ₹"
-                                    value={customFinalRupees}
-                                    onChange={(e) => {
-                                      setCustomFinalRupees(e.target.value);
-                                    }}
-                                    title="Enter exact rounded final bill amount to collect (e.g. 250 or 240)"
-                                    style={{
-                                      width: '82px',
-                                      padding: '0.2rem 0.45rem',
-                                      borderRadius: '7px',
-                                      border: hasCustomFinal ? '1.5px solid #16a34a' : '1px solid #cbd5e1',
-                                      background: hasCustomFinal ? '#f0fdf4' : '#ffffff',
-                                      fontSize: '0.76rem',
-                                      fontWeight: 700,
-                                      color: '#0f172a',
-                                      textAlign: 'right',
-                                    }}
-                                  />
-                                  {(() => {
-                                    const curRs = Math.round(finalPayableMinor / 100);
-                                    if (curRs <= 0 || curRs % 10 === 0) return null;
-                                    const down10 = Math.floor(curRs / 10) * 10;
-                                    const up10 = Math.ceil(curRs / 10) * 10;
-                                    const maxRs = Math.floor(preBillDiscountMinor / 100);
-                                    const chips = [down10, up10].filter((v) => v > 0 && v <= maxRs && v !== curRs);
-                                    return chips.map((v) => (
-                                      <button
-                                        key={v}
-                                        type="button"
-                                        onClick={() => {
-                                          setCustomFinalRupees(String(v));
-                                          showToast(`Final bill adjusted to ₹${v}`);
-                                        }}
-                                        style={{
-                                          padding: '0.2rem 0.45rem',
-                                          borderRadius: '7px',
-                                          fontSize: '0.73rem',
-                                          fontWeight: 700,
-                                          cursor: 'pointer',
-                                          border: '1px solid #bbf7d0',
-                                          background: '#f0fdf4',
-                                          color: '#166534',
-                                        }}
-                                        title={`Round final bill to ₹${v}`}
-                                      >
-                                        ₹{v}
-                                      </button>
-                                    ));
-                                  })()}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
                           {effectiveBillDiscountMinor > 0 && (
                             <div className="bento-summary-row discount-row">
                               <span className="summary-label">
@@ -12322,230 +11992,23 @@ export function App() {
                     </div>
                   </div>
 
-                  {/* ================= RIGHT / SIDE BENTO COLUMN: Barcode Scanner ================= */}
+                  {/* ================= RIGHT / SIDE BENTO COLUMN: Find Products & Payment ================= */}
                   <div className="bento-side-col">
-                    <div className="bento-card bento-scanner-card">
-                      <div className="bento-card-header">
-                        <div className="bento-header-label">
-                          <span className="bento-icon-circle purple">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                              <path d="M3 5v14M8 5v14M12 5v14M17 5v14M21 5v14" />
-                            </svg>
-                          </span>
-                          <div>
-                            <h3 className="bento-card-title">Barcode Scanner</h3>
-                            <span className="bento-card-subtitle">Instant SKU & Barcode Lookup</span>
-                          </div>
-                        </div>
-                        <span className={`bento-status-pill ${isPosCameraActive ? 'emerald' : isPhoneScannerConnected ? 'emerald' : 'green'}`}>
-                          <span className={`scanner-ready-dot ${isPosCameraActive ? 'pulsing' : ''}`}></span>
-                          {isPosCameraActive ? 'Live Camera' : isPhoneScannerConnected ? 'Phone Active' : 'Ready'}
-                        </span>
-                      </div>
-
-                      <div className="bento-scanner-body">
-                        {/* Live In-Place Camera Scanner Viewfinder */}
-                        {isPosCameraActive && (
-                          <div
-                            className={`pos-inline-camera-container ${cameraScanFlash ? 'scan-flash' : ''}`}
-                            style={{
-                              aspectRatio: '16 / 9',
-                              width: '100%',
-                              minHeight: '175px',
-                              maxHeight: '220px',
-                              position: 'relative',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div className="pos-inline-camera-header">
-                              <div className="pos-cam-header-left">
-                                <span className="pos-cam-dot live"></span>
-                                <span className="pos-cam-label">Camera Active</span>
-                              </div>
-                              <div className="pos-cam-header-actions">
-                                {posCameraDevices.length > 1 && (
-                                  <button
-                                    type="button"
-                                    className="pos-cam-ctrl-btn"
-                                    onClick={switchPosCamera}
-                                    title="Switch camera (front/back)"
-                                  >
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                      <path d="M20 10c0-4.418-3.582-8-8-8s-8 3.582-8 8c0 3.03 1.688 5.67 4.17 7.05M4 14c0 4.418 3.582 8 8 8s8-3.582 8-8c0-3.03-1.688-5.67-4.17-7.05" />
-                                      <polyline points="20 4 20 10 14 10" />
-                                      <polyline points="4 20 4 14 10 14" />
-                                    </svg>
-                                    <span>Switch</span>
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  className="pos-cam-close-btn"
-                                  onClick={stopPosCamera}
-                                  title="Close camera"
-                                >
-                                  ✕
-                                </button>
-                              </div>
-                            </div>
-
-                            <div
-                              id="pos-inline-camera-view"
-                              className="pos-inline-camera-view"
-                              style={{
-                                position: 'absolute',
-                                inset: 0,
-                                width: '100%',
-                                height: '100%',
-                                maxHeight: '100%',
-                                overflow: 'hidden',
-                              }}
-                            />
-
-                            {isPosCameraStarting && (
-                              <div className="pos-cam-loading">
-                                <div className="pos-cam-spinner"></div>
-                                <span>Starting camera stream...</span>
-                              </div>
-                            )}
-
-                            {posCameraError && (
-                              <div className="pos-cam-error-banner">
-                                <span>{posCameraError}</span>
-                                <button type="button" onClick={() => startPosCamera()} className="pos-cam-retry-btn">
-                                  Retry
-                                </button>
-                              </div>
-                            )}
-
-                            <div className="pos-inline-laser-beam"></div>
-                            <div className="pos-inline-scan-target">
-                              <span className="corner top-left"></span>
-                              <span className="corner top-right"></span>
-                              <span className="corner bottom-left"></span>
-                              <span className="corner bottom-right"></span>
-                            </div>
-                            <div className="pos-inline-hint">
-                              Hold product barcode in front of camera
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="scanner-input-container">
-                          <span className="scanner-laser-icon">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                            </svg>
-                          </span>
-                          <input
-                            id="pos-product-search-input"
-                            type="text"
-                            className="bento-input scanner-input"
-                            placeholder="Scan barcode or enter product SKU..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                          />
-                          {searchQuery && (
-                            <button
-                              type="button"
-                              className="bento-input-clear-btn"
-                              onClick={() => setSearchQuery('')}
-                            >
-                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
-                                <line x1="18" y1="6" x2="6" y2="18"></line>
-                                <line x1="6" y1="6" x2="18" y2="18"></line>
-                              </svg>
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="scanner-action-row">
-                          <button
-                            type="button"
-                            className={`bento-trigger-scan-btn ${isPosCameraActive ? 'camera-active' : ''}`}
-                            onClick={isPosCameraActive ? stopPosCamera : () => startPosCamera()}
-                            title={isPosCameraActive ? 'Turn off camera stream' : 'Open live camera scanner in this card'}
-                          >
-                            {isPosCameraActive ? (
-                              <>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                  <line x1="1" y1="1" x2="23" y2="23"></line>
-                                  <path d="M21 21H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3m3-3h6l2 3h4a2 2 0 0 1 2 2v9.34"></path>
-                                  <circle cx="12" cy="13" r="4"></circle>
-                                </svg>
-                                <span>Stop Camera</span>
-                              </>
-                            ) : (
-                              <>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                                  <circle cx="12" cy="13" r="4"></circle>
-                                </svg>
-                                <span>Open Camera</span>
-                              </>
-                            )}
-                          </button>
-
-                          <button
-                            type="button"
-                            className={`bento-mobile-scanner-btn ${isPhoneScannerConnected ? 'connected' : ''}`}
-                            onClick={() => setShowMobileScannerModal(true)}
-                            title="Use your phone camera as a wireless barcode scanner"
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                              <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-                              <line x1="12" y1="18" x2="12.01" y2="18"></line>
-                            </svg>
-                            <span>{isPhoneScannerConnected ? 'Phone Active ✓' : 'Phone as Scanner'}</span>
-                          </button>
-                        </div>
-
-                        {/* Find Product / No Barcode Button */}
-                        <button
-                          type="button"
-                          className="bento-find-product-btn"
-                          onClick={() => focusProductSearch()}
-                          title="Search catalog or add items without barcode (F2)"
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                          </svg>
-                          <span>Find Product / No Barcode (F2)</span>
-                        </button>
-
-                        {/* Add Non-Inventory Product Button */}
-                        <button
-                          type="button"
-                          className="bento-non-inventory-btn"
-                          onClick={() => setShowTemporaryProductModal(true)}
-                          title="Sell products purchased from supplier before inventory import"
-                          style={{
-                            width: '100%',
-                            marginTop: '8px',
-                            padding: '0.62rem 0.85rem',
-                            background: '#fffbeb',
-                            border: '1.5px dashed #f59e0b',
-                            borderRadius: '10px',
-                            color: '#92400e',
-                            fontSize: '0.82rem',
-                            fontWeight: 750,
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '7px',
-                            transition: 'all 0.15s ease',
-                          }}
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                            <line x1="12" y1="5" x2="12" y2="19"></line>
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                          </svg>
-                          <span>Add Non-Inventory Product</span>
-                        </button>
-                      </div>
-                    </div>
+                    {/* Find Products Button */}
+                    <button
+                      type="button"
+                      id="pos-find-products-btn"
+                      className="bento-find-product-btn"
+                      style={{ marginTop: 0 }}
+                      onClick={() => focusProductSearch()}
+                      title="Search catalog or add items without barcode (F2)"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                      </svg>
+                      <span>Find Products (F2)</span>
+                    </button>
 
                     {/* Bento Payment & Checkout Hub */}
                     <div className="bento-card bento-checkout-panel-card">
@@ -14340,18 +13803,6 @@ export function App() {
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                          {can(user?.role as any, 'items.write') && (
-                            <button
-                              type="button"
-                              className="bento-add-btn"
-                              style={{ padding: '0.4rem 0.75rem', fontSize: '0.78rem' }}
-                              onClick={() => {
-                                openAddItemModal();
-                              }}
-                            >
-                              + New Item
-                            </button>
-                          )}
                           <button
                             type="button"
                             className="bento-drawer-close-btn"
@@ -14558,26 +14009,6 @@ export function App() {
                   </div>
                   , document.body)}
 
-              </div>
-            )}
-
-            {/* TAB: WHOLESALE BILLING & B2B TAX INVOICES - STRICTLY ADMIN ONLY */}
-            {displayTab === 'wholesale' && user && user.role !== 'cashier' && (
-              <div className="tab-content-wrapper" key={`wholesale-${selectedBranchScope}`}>
-                <WholesaleBillingView
-                  user={user}
-                  shop={shop}
-                  items={items}
-                  branches={branches}
-                  selectedBranch={selectedBranchScope}
-                  onRefreshData={async () => {
-                    loadParties();
-                    loadItems();
-                    loadInvoices();
-                  }}
-                  showToast={showToast}
-                  onNavigateToSettings={() => setActiveTab('settings')}
-                />
               </div>
             )}
 
@@ -16374,19 +15805,6 @@ export function App() {
               </div>
             )}
 
-            {/* TAB: RETURN, EXCHANGE & PROFIT REPORTS */}
-            {(activeTab === 'return-reports' || displayTab === 'return-reports') && (
-              <div className="tab-content-wrapper" key={`return-reports-${selectedBranchScope}`}>
-                <ReturnReportsView
-                  user={user}
-                  shop={shop}
-                  selectedBranch={selectedBranchScope}
-                  branches={branches}
-                />
-              </div>
-            )}
-
-
             {/* TAB: USER MANAGEMENT (SUPER ADMIN & STORE MANAGER) */}
             {(activeTab === 'user-management' || displayTab === 'user-management') && (
               (() => {
@@ -16458,6 +15876,7 @@ export function App() {
                 <SupplierDirectory
                   parties={parties}
                   purchases={purchases}
+                  items={items}
                   shop={shop}
                   canPayPurchases={can(user?.role as any, 'purchases.pay')}
                   canManagePurchases={can(user?.role as any, 'purchases')}
@@ -16480,7 +15899,9 @@ export function App() {
                   onRefresh={() => {
                     loadParties();
                     loadPurchases();
+                    loadItems();
                   }}
+                  showToast={showToast}
                 />
               </div>
             )}
@@ -17523,16 +16944,6 @@ export function App() {
                                   onChange={(e) => setSettingsName(e.target.value)}
                                 />
                               </div>
-                              <div className="form-group">
-                                <label className="form-label">Wholesale Business Name</label>
-                                <input
-                                  type="text"
-                                  className="form-input"
-                                  placeholder="Enter wholesale business name"
-                                  value={settingsWholesaleBusinessName}
-                                  onChange={(e) => setSettingsWholesaleBusinessName(e.target.value)}
-                                />
-                              </div>
                               <div className="form-group" style={{ gridColumn: 'span 2', background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0', margin: '0.5rem 0' }}>
                                 <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', margin: 0 }}>
                                   <div>
@@ -17594,7 +17005,6 @@ export function App() {
                                   <option value="retail">Retail / Kirana / Supermarket</option>
                                   <option value="pharmacy">Pharmacy & Healthcare</option>
                                   <option value="restaurant">Restaurant / Cafe / Bakery</option>
-                                  <option value="wholesale">Wholesale & Distribution</option>
                                   <option value="service">Professional & Technical Services</option>
                                   <option value="general">General Business</option>
                                 </select>
@@ -19226,20 +18636,6 @@ export function App() {
               </div>
             )}
 
-            {user?.role !== 'cashier' && displayTab === 'expenses' && (
-              <div className="tab-content-wrapper" style={{ padding: '1.5rem' }}>
-                <ExpensesView
-                  key={selectedBranchScope}
-                  userRole={user.role}
-                  userLocation={shop?.locations?.[0] || shop?.address}
-                  suppliers={parties.filter((p) => p.type === 'supplier').map((s) => ({ id: s.id, name: s.name, gstin: s.gstin }))}
-                  branches={branches}
-                  selectedBranch={selectedBranchScope}
-                  onBranchChange={handleGlobalBranchChange}
-                />
-              </div>
-            )}
-
             {user?.role !== 'cashier' && displayTab === 'receivables' && (
               <div className="tab-content-wrapper" style={{ padding: '1.5rem' }}>
                 <ReceivablesView
@@ -19328,23 +18724,16 @@ export function App() {
         {/* PRINT RECEIPT MODAL */}
         {printModalInvoiceId && (() => {
           const targetInv = invoices.find(i => i.id === printModalInvoiceId);
-          const isTargetWholesale = (targetInv?.invoiceType || (targetInv as any)?.invoice_type) === 'wholesale';
           const isCreditNote = targetInv?.kind === 'credit_note';
           const modalTitle = isCreditNote
             ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
-            : isTargetWholesale
-              ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-              : 'Retail Thermal Receipt Preview';
+            : 'Retail Thermal Receipt Preview';
           const previewUrl = isCreditNote
             ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
-            : isTargetWholesale
-              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
-              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
+            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
           const printUrl = isCreditNote
             ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
-            : isTargetWholesale
-              ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
-              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
 
           return (
             <div
@@ -19357,7 +18746,7 @@ export function App() {
               <div
                 className="modal-content"
                 style={{
-                  maxWidth: isTargetWholesale ? '920px' : '440px',
+                  maxWidth: '440px',
                   width: '95%',
                   background: '#ffffff',
                   color: '#111827',
@@ -19377,56 +18766,23 @@ export function App() {
                     ✕
                   </button>
                 </div>
-                <div style={{ padding: '0.5rem', maxHeight: isTargetWholesale ? '75vh' : '520px', overflowY: 'auto' }}>
+                <div style={{ padding: '0.5rem', maxHeight: '520px', overflowY: 'auto' }}>
                   <iframe
                     src={previewUrl}
-                    style={{ width: '100%', height: isTargetWholesale ? '680px' : '480px', border: 'none' }}
+                    style={{ width: '100%', height: '480px', border: 'none' }}
                     title={modalTitle}
                   />
                 </div>
                 <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', borderTop: '1px solid #e5e7eb' }}>
-                  {isTargetWholesale ? (
-                    <>
-                      <a
-                        href={printUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-primary"
-                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> Print A4 Invoice</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            const blob = await downloadInvoicePdf(printModalInvoiceId, 'wholesale_a4');
-                            triggerBlobDownload(blob, `Wholesale_Invoice_${printModalInvoiceId}.pdf`);
-                            showToast('Wholesale invoice PDF downloaded successfully', 'success');
-                          } catch (err: any) {
-                            showToast(err.message || 'Failed to download wholesale invoice PDF', 'error');
-                          }
-                        }}
-                        className="btn btn-secondary"
-                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
-                      >
-                        <FileTextIcon size={12} />
-                        <span>Download Invoice</span>
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <a
-                        href={printUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-primary"
-                        style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Thermal Receipt'}</span>
-                      </a>
-                    </>
-                  )}
+                  <a
+                    href={printUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-primary"
+                    style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Thermal Receipt'}</span>
+                  </a>
                   <button
                     className="btn btn-secondary"
                     onClick={() => setPrintModalInvoiceId(null)}
@@ -19612,49 +18968,6 @@ export function App() {
               <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.8rem', color: '#64748b' }}>💡 Pro tip: Ring up entire customer orders in seconds using only the 4 arrow keys and Enter!</span>
                 <button type="button" className="btn btn-primary" onClick={() => setShowShortcutsModal(false)}>Got It (Esc)</button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* BILL DISCOUNT PICKER MODAL */}
-        {showDiscountPicker && (
-          <div className="modal-overlay" onClick={() => setShowDiscountPicker(false)}>
-            <div className="modal-content" style={{ maxWidth: '440px' }} onClick={(e) => e.stopPropagation()}>
-              <div className="modal-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span className="modal-icon-badge amber">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
-                      <line x1="19" y1="5" x2="5" y2="19"></line>
-                      <circle cx="6.5" cy="6.5" r="2.5"></circle>
-                      <circle cx="17.5" cy="17.5" r="2.5"></circle>
-                    </svg>
-                  </span>
-                  <div>
-                    <h3 className="modal-title">Apply Bill Discount</h3>
-                    <span className="modal-subtitle">Quick percentage discount on this invoice</span>
-                  </div>
-                </div>
-                <button type="button" className="modal-close-btn" onClick={() => setShowDiscountPicker(false)}>✕</button>
-              </div>
-              <div className="modal-body" style={{ padding: '1.25rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.65rem', marginBottom: '1rem' }}>
-                  {[0, 5, 10, 15, 20, 25].map((pct) => (
-                    <button
-                      key={pct}
-                      type="button"
-                      className={`btn ${appliedDiscountPercent === pct ? 'btn-primary' : 'btn-secondary'}`}
-                      style={{ padding: '0.75rem', fontWeight: 700, fontSize: '0.95rem' }}
-                      onClick={() => {
-                        setAppliedDiscountPercent(pct);
-                        setShowDiscountPicker(false);
-                        showToast(pct > 0 ? `${pct}% bill discount applied!` : 'Discount cleared');
-                      }}
-                    >
-                      {pct === 0 ? '0% (None)' : `${pct}% OFF`}
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
           </div>
@@ -20695,35 +20008,21 @@ export function App() {
                         </div>
                       </div>
 
-                      {/* Product Type & UOM */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Product Type *</label>
-                          <select
-                            className="form-input"
-                            value={itemFormProductType}
-                            onChange={(e) => setItemFormProductType(e.target.value as 'Retail' | 'Wholesale')}
-                            required
-                          >
-                            <option value="Retail">Retail</option>
-                            <option value="Wholesale">Wholesale</option>
-                          </select>
-                        </div>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Unit of Measurement (UOM) *</label>
-                          <select
-                            className="form-input"
-                            value={itemFormUnit}
-                            onChange={(e) => setItemFormUnit(e.target.value)}
-                            required
-                          >
-                            {STANDARD_UNITS.map((u) => (
-                              <option key={u.code} value={u.code}>
-                                {u.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                      {/* Unit of Measurement (UOM) */}
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label">Unit of Measurement (UOM) *</label>
+                        <select
+                          className="form-input"
+                          value={itemFormUnit}
+                          onChange={(e) => setItemFormUnit(e.target.value)}
+                          required
+                        >
+                          {STANDARD_UNITS.map((u) => (
+                            <option key={u.code} value={u.code}>
+                              {u.name}
+                            </option>
+                          ))}
+                        </select>
                       </div>
 
                       {/* Material, Design / Pattern & Size */}
@@ -20862,36 +20161,6 @@ export function App() {
                         }
                         return null;
                       })()}
-
-                      {/* Wholesale Pricing Tier */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                            <label className="form-label" style={{ margin: 0 }}>Wholesale Price (₹)</label>
-                            <span style={{ fontSize: '0.68rem', color: '#6366f1', fontWeight: 600, background: '#eef2ff', padding: '1px 6px', borderRadius: '4px' }}>Wholesale</span>
-                          </div>
-                          <input
-                            type="number"
-                            step="0.01"
-                            className="form-input"
-                            value={itemFormWholesalePrice}
-                            onChange={(e) => setItemFormWholesalePrice(e.target.value)}
-                            placeholder="Optional (e.g. 650.00)"
-                          />
-                        </div>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Min Wholesale Qty ({itemFormUnit || 'pcs'})</label>
-                          <input
-                            type="number"
-                            step="1"
-                            min="0"
-                            className="form-input"
-                            value={itemFormMinWholesaleQty}
-                            onChange={(e) => setItemFormMinWholesaleQty(e.target.value)}
-                            placeholder="Optional (e.g. 10)"
-                          />
-                        </div>
-                      </div>
 
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Purchase Date (Optional)</label>
@@ -27265,51 +26534,6 @@ export function App() {
             </div>
           </div>
         )}
-
-        {/* POS RETURN & EXCHANGE MODAL */}
-        <PosReturnExchangeModal
-          isOpen={showReturnExchangeModal}
-          onClose={() => setShowReturnExchangeModal(false)}
-          isPhoneScannerConnected={isPhoneScannerConnected}
-          scannerPairingUrl={scannerPairingUrl}
-          externalBarcodeScan={externalBarcodeScan}
-          onOpenMobileScannerModal={() => setShowMobileScannerModal(true)}
-          onSelectForExchange={(lines, origInv) => {
-            setActiveExchangeLines(lines);
-            setActiveExchangeOrigBill(origInv);
-            const returnCartItems: PosCartItem[] = lines.map((l) => ({
-              item: {
-                id: `return-${l.origLineId}-${Date.now()}`,
-                name: l.name,
-                priceMinor: -Math.abs(l.priceMinor),
-                costMinor: 0,
-                taxRateBp: l.taxRateBp,
-                taxInclusive: l.inclusive,
-                unit: l.unit || 'pcs',
-                category: 'Return / Exchange',
-                active: true,
-                currentStockMilli: 0,
-                favorite: false,
-              },
-              qty: l.returnQtyMilli / 1000,
-              isReturn: true,
-              origInvoiceId: l.origInvoiceId,
-              origInvoiceNumber: l.origInvoiceNumber,
-              origLineId: l.origLineId,
-              restock: l.condition === 'resellable',
-              returnReason: l.reason,
-            }));
-            setCart((prev) => [...prev, ...returnCartItems]);
-            setShowReturnExchangeModal(false);
-            showToast(`Added ${lines.length} return item(s) from ${origInv} to exchange! Select new items to complete.`);
-          }}
-          onReturnCompleted={(_cnId, cnNumber) => {
-            showToast(`Return processed successfully! Credit Note: ${cnNumber}`);
-            setShowReturnExchangeModal(false);
-            loadParties();
-            loadInvoices();
-          }}
-        />
 
         {/* Super Admin & Store Manager Logout Confirmation Dialog */}
         <ConfirmModal

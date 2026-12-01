@@ -42,13 +42,6 @@ export const APP_MODULES: AppModule[] = [
     route: 'pos',
   },
   {
-    key: 'wholesale',
-    name: 'Wholesale Billing',
-    description: 'B2B tax invoices, bulk wholesale orders & settlement terms',
-    icon: 'Warehouse',
-    route: 'wholesale',
-  },
-  {
     key: 'notifications',
     name: 'Notifications',
     description: 'Cashier shift alerts, opening floats & store audit notifications',
@@ -156,25 +149,11 @@ export const APP_MODULES: AppModule[] = [
         route: 'payments',
       },
       {
-        key: 'accounts.expenses',
-        parentKey: 'accounts',
-        name: 'Expenses',
-        description: 'Operational business expenditures, vendor GST vouchers & petty cash',
-        route: 'expenses',
-      },
-      {
         key: 'accounts.day_closing',
         parentKey: 'accounts',
         name: 'Day Closing',
         description: 'Daily cash register reconciliation, cash drawer counts & shift closing',
         route: 'day-closing',
-      },
-      {
-        key: 'accounts.return_reports',
-        parentKey: 'accounts',
-        name: 'Returns & Profit Report',
-        description: 'Sales return audit, credit notes log & net profit margin analytics',
-        route: 'return-reports',
       },
     ],
   },
@@ -232,11 +211,11 @@ export const APP_MODULES: AppModule[] = [
   },
 ];
 
-export const TOTAL_PARENT_MODULES = APP_MODULES.length; // 15
+export const TOTAL_PARENT_MODULES = APP_MODULES.length; // 14
 export const TOTAL_SUB_MODULES = APP_MODULES.reduce(
   (acc, mod) => acc + (mod.subModules ? mod.subModules.length : 0),
   0
-); // 13
+); // 12
 
 export type ModuleAccessMap = Record<string, boolean>;
 export type RoleModuleAccessConfig = Record<'owner' | 'manager' | 'cashier', ModuleAccessMap>;
@@ -245,7 +224,6 @@ export const DEFAULT_ROLE_MODULE_ACCESS: RoleModuleAccessConfig = {
   owner: {
     dashboard: true,
     pos: true,
-    wholesale: true,
     notifications: true,
     items: true,
     categories: true,
@@ -262,9 +240,7 @@ export const DEFAULT_ROLE_MODULE_ACCESS: RoleModuleAccessConfig = {
     'accounts.invoices': true,
     'accounts.purchases': true,
     'accounts.payments': true,
-    'accounts.expenses': true,
     'accounts.day_closing': true,
-    'accounts.return_reports': true,
     'accounts.sales_invoices': true,
     gst: true,
     'gst.overview': true,
@@ -279,7 +255,6 @@ export const DEFAULT_ROLE_MODULE_ACCESS: RoleModuleAccessConfig = {
   manager: {
     dashboard: true,
     pos: true,
-    wholesale: true,
     notifications: true,
     items: true,
     categories: true,
@@ -296,9 +271,7 @@ export const DEFAULT_ROLE_MODULE_ACCESS: RoleModuleAccessConfig = {
     'accounts.invoices': true,
     'accounts.purchases': true,
     'accounts.payments': true,
-    'accounts.expenses': true,
     'accounts.day_closing': true,
-    'accounts.return_reports': true,
     'accounts.sales_invoices': true,
     gst: true,
     'gst.overview': true,
@@ -316,7 +289,6 @@ export const DEFAULT_ROLE_MODULE_ACCESS: RoleModuleAccessConfig = {
     shifts: true,
     'recent-bills': true,
     'day-closing': true,
-    wholesale: false,
     notifications: true,
     items: false,
     categories: false,
@@ -333,9 +305,7 @@ export const DEFAULT_ROLE_MODULE_ACCESS: RoleModuleAccessConfig = {
     'accounts.invoices': false,
     'accounts.purchases': false,
     'accounts.payments': false,
-    'accounts.expenses': false,
     'accounts.day_closing': false,
-    'accounts.return_reports': false,
     'accounts.sales_invoices': false,
     gst: false,
     'gst.overview': false,
@@ -355,7 +325,6 @@ const KEY_ALIASES: Record<string, string[]> = {
   'accounts.invoices': ['accounts.sales_invoices', 'accounts.payments'],
   'accounts.purchases': ['accounts.payments'],
   'accounts.day_closing': ['accounts'],
-  'accounts.return_reports': ['accounts'],
   'gst.overview': ['gst'],
   'gst.itc': ['gst.hsn'],
   'gst.hsn': ['gst.itc'],
