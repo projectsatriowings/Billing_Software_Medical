@@ -71,7 +71,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#f8fafc',
+          background: '#f6faf9',
           padding: '24px',
           fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
           boxSizing: 'border-box',
@@ -81,8 +81,8 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
             width: '100%',
             background: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04)',
+            border: '1px solid #dde9e6',
+            boxShadow: '0 10px 25px -5px rgba(16, 48, 44, 0.08), 0 8px 10px -6px rgba(16, 48, 44, 0.04)',
             padding: '32px 28px',
             textAlign: 'center',
           }}>
@@ -108,7 +108,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
             <h2 style={{
               fontSize: '20px',
               fontWeight: 700,
-              color: '#0f172a',
+              color: '#10302c',
               margin: '0 0 8px 0',
               letterSpacing: '-0.02em',
             }}>
@@ -117,7 +117,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
 
             <p style={{
               fontSize: '14px',
-              color: '#64748b',
+              color: '#647a77',
               lineHeight: 1.55,
               margin: '0 0 24px 0',
             }}>
@@ -160,9 +160,9 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                   type="button"
                   onClick={this.handleGoDashboard}
                   style={{
-                    background: '#f8fafc',
-                    color: '#334155',
-                    border: '1px solid #cbd5e1',
+                    background: '#f6faf9',
+                    color: '#2b4a46',
+                    border: '1px solid #c9dad6',
                     padding: '11px 20px',
                     borderRadius: '10px',
                     fontSize: '14px',

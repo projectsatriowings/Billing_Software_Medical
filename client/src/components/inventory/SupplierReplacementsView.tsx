@@ -187,7 +187,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
           </span>
         );
       default:
-        return <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>None (Exact Claim)</span>;
+        return <span style={{ color: '#94a9a5', fontSize: '0.75rem' }}>None (Exact Claim)</span>;
     }
   };
 
@@ -205,14 +205,14 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
   };
 
   return (
-    <div style={{ padding: '1.5rem', backgroundColor: '#f8fafc', minHeight: '100%' }}>
+    <div style={{ padding: '1.5rem', backgroundColor: '#f6faf9', minHeight: '100%' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#10302c', margin: 0 }}>
             Supplier Replacement Register
           </h2>
-          <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.875rem' }}>
+          <p style={{ margin: '0.25rem 0 0', color: '#647a77', fontSize: '0.875rem' }}>
             Comprehensive audit log of replacement goods received from vendors with extra quantity tracking
           </p>
         </div>
@@ -277,9 +277,9 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
             style={{
               padding: '0.45rem 0.85rem',
               borderRadius: '6px',
-              border: statusFilter === tab.id ? '2px solid #2563eb' : '1px solid #cbd5e1',
+              border: statusFilter === tab.id ? '2px solid #2563eb' : '1px solid #c9dad6',
               backgroundColor: statusFilter === tab.id ? '#eff6ff' : '#fff',
-              color: statusFilter === tab.id ? '#1e40af' : '#475569',
+              color: statusFilter === tab.id ? '#1e40af' : '#4a625f',
               fontWeight: statusFilter === tab.id ? 700 : 500,
               fontSize: '0.8rem',
               cursor: 'pointer',
@@ -296,7 +296,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
           backgroundColor: '#fff',
           padding: '1rem 1.25rem',
           borderRadius: '10px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #dde9e6',
           marginBottom: '1.25rem',
           display: 'grid',
           gridTemplateColumns: '2fr 1.2fr 1.2fr 1fr 1fr auto',
@@ -313,7 +313,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
             style={{
               width: '100%',
               padding: '0.5rem 0.75rem',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #c9dad6',
               borderRadius: '6px',
               fontSize: '0.85rem',
               boxSizing: 'border-box',
@@ -325,7 +325,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
           <select
             value={supplierIdFilter}
             onChange={(e) => setSupplierIdFilter(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem' }}
+            style={{ width: '100%', padding: '0.5rem 0.75rem', border: '1px solid #c9dad6', borderRadius: '6px', fontSize: '0.85rem' }}
           >
             <option value="">All Suppliers</option>
             {suppliers.map((s) => (
@@ -338,7 +338,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
           <select
             value={itemIdFilter}
             onChange={(e) => setItemIdFilter(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem' }}
+            style={{ width: '100%', padding: '0.5rem 0.75rem', border: '1px solid #c9dad6', borderRadius: '6px', fontSize: '0.85rem' }}
           >
             <option value="">All Products</option>
             {items.map((it) => (
@@ -353,7 +353,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
             placeholder="From Date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            style={{ width: '100%', padding: '0.45rem', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.8rem' }}
+            style={{ width: '100%', padding: '0.45rem', border: '1px solid #c9dad6', borderRadius: '6px', fontSize: '0.8rem' }}
           />
         </div>
 
@@ -363,7 +363,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
             placeholder="To Date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            style={{ width: '100%', padding: '0.45rem', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.8rem' }}
+            style={{ width: '100%', padding: '0.45rem', border: '1px solid #c9dad6', borderRadius: '6px', fontSize: '0.8rem' }}
           />
         </div>
 
@@ -371,8 +371,8 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
           onClick={loadData}
           style={{
             padding: '0.5rem 1rem',
-            backgroundColor: '#f1f5f9',
-            border: '1px solid #cbd5e1',
+            backgroundColor: '#eef5f3',
+            border: '1px solid #c9dad6',
             borderRadius: '6px',
             fontSize: '0.85rem',
             fontWeight: 600,
@@ -388,34 +388,34 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
         style={{
           backgroundColor: '#fff',
           borderRadius: '10px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #dde9e6',
           overflowX: 'auto',
           boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
         }}
       >
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.825rem' }}>
           <thead>
-            <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#475569' }}>Ref & Date</th>
-              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#475569' }}>Supplier & References</th>
-              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#475569' }}>Product & Variant</th>
-              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#475569' }}>Claim vs Delivered</th>
-              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#475569' }}>Additional Qty & Classification</th>
-              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#475569' }}>Inventory Breakdown</th>
-              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#475569' }}>Status & Receiver</th>
-              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#475569', textAlign: 'center' }}>Actions</th>
+            <tr style={{ backgroundColor: '#f6faf9', borderBottom: '1px solid #dde9e6' }}>
+              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#4a625f' }}>Ref & Date</th>
+              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#4a625f' }}>Supplier & References</th>
+              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#4a625f' }}>Product & Variant</th>
+              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#4a625f' }}>Claim vs Delivered</th>
+              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#4a625f' }}>Additional Qty & Classification</th>
+              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#4a625f' }}>Inventory Breakdown</th>
+              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#4a625f' }}>Status & Receiver</th>
+              <th style={{ padding: '0.75rem 0.85rem', fontWeight: 700, color: '#4a625f', textAlign: 'center' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={8} style={{ padding: '3rem', textAlign: 'center', color: '#94a9a5' }}>
                   Loading supplier replacement records...
                 </td>
               </tr>
             ) : replacements.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={8} style={{ padding: '3rem', textAlign: 'center', color: '#94a9a5' }}>
                   No supplier replacements match the selected filters.
                 </td>
               </tr>
@@ -442,24 +442,24 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                 const isUnverified = Number(unverifiedQty) > 0 || extraCls === 'UNVERIFIED' || rep.supplierConfirmationStatus === 'PENDING_CONFIRMATION' || rep.supplier_confirmation_status === 'PENDING_CONFIRMATION';
 
                 return (
-                  <tr key={rep.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <tr key={rep.id} style={{ borderBottom: '1px solid #eef5f3' }}>
                     {/* Ref & Date */}
                     <td style={{ padding: '0.85rem', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{repNum}</div>
+                      <div style={{ fontWeight: 700, color: '#10302c' }}>{repNum}</div>
                       <div style={{ fontSize: '0.725rem', color: '#059669', fontWeight: 600 }}>{formatDate(recDate)}</div>
-                      <div style={{ fontSize: '0.725rem', color: '#64748b', marginTop: '0.15rem' }}>
+                      <div style={{ fontSize: '0.725rem', color: '#647a77', marginTop: '0.15rem' }}>
                         Challan: {rep.challanNo || rep.challan_no || 'N/A'}
                       </div>
                     </td>
 
                     {/* Supplier & References */}
                     <td style={{ padding: '0.85rem', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 600, color: '#1e293b' }}>{suppName || 'Vendor'}</div>
+                      <div style={{ fontWeight: 600, color: '#173a36' }}>{suppName || 'Vendor'}</div>
                       <div style={{ fontSize: '0.725rem', color: '#2563eb', fontWeight: 600 }}>
                         Return Ref: {retNum}
                       </div>
                       {origPurNum && (
-                        <div style={{ fontSize: '0.725rem', color: '#64748b' }}>
+                        <div style={{ fontSize: '0.725rem', color: '#647a77' }}>
                           Orig Purchase: {origPurNum}
                         </div>
                       )}
@@ -467,11 +467,11 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
 
                     {/* Product & Variant */}
                     <td style={{ padding: '0.85rem', verticalAlign: 'top' }}>
-                      <strong style={{ color: '#0f172a' }}>{itemName}</strong>
-                      <div style={{ fontSize: '0.725rem', color: '#64748b' }}>
+                      <strong style={{ color: '#10302c' }}>{itemName}</strong>
+                      <div style={{ fontSize: '0.725rem', color: '#647a77' }}>
                         SKU: {rep.replacementSku || rep.replacement_sku || rep.originalSku || rep.original_sku || 'N/A'}
                       </div>
-                      <div style={{ fontSize: '0.725rem', color: '#475569', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
+                      <div style={{ fontSize: '0.725rem', color: '#4a625f', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
                         {rep.size && <span>Size: {rep.size}</span>}
                         {rep.colour && <span>Color: {rep.colour}</span>}
                         {rep.rollNo || rep.roll_no ? <span>Roll: {rep.rollNo || rep.roll_no}</span> : null}
@@ -482,8 +482,8 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                     {/* Claim vs Delivered */}
                     <td style={{ padding: '0.85rem', verticalAlign: 'top' }}>
                       <div>
-                        <span style={{ color: '#64748b', fontSize: '0.725rem' }}>Delivered: </span>
-                        <strong style={{ color: '#0f172a' }}>{deliveredQty} {rep.unit}</strong>
+                        <span style={{ color: '#647a77', fontSize: '0.725rem' }}>Delivered: </span>
+                        <strong style={{ color: '#10302c' }}>{deliveredQty} {rep.unit}</strong>
                       </div>
                       <div style={{ fontSize: '0.725rem', color: '#16a34a' }}>
                         Claim Accepted: {claimedQty} {rep.unit}
@@ -513,7 +513,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                           )}
                         </div>
                       ) : (
-                        <span style={{ color: '#94a3b8' }}>—</span>
+                        <span style={{ color: '#94a9a5' }}>—</span>
                       )}
                     </td>
 
@@ -539,7 +539,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                     {/* Status & Receiver */}
                     <td style={{ padding: '0.85rem', verticalAlign: 'top' }}>
                       <div>{getConfirmationBadge(rep.supplierConfirmationStatus || rep.supplier_confirmation_status)}</div>
-                      <div style={{ fontSize: '0.725rem', color: '#64748b', marginTop: '0.2rem' }}>
+                      <div style={{ fontSize: '0.725rem', color: '#647a77', marginTop: '0.2rem' }}>
                         Rec: {rep.receiverName || rep.receiver_name || 'Staff'}
                       </div>
                       {(rep.approverName || rep.approver_name) && (
@@ -555,12 +555,12 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                         onClick={() => handleOpenDetails(rep)}
                         style={{
                           padding: '0.35rem 0.65rem',
-                          backgroundColor: '#f1f5f9',
-                          border: '1px solid #cbd5e1',
+                          backgroundColor: '#eef5f3',
+                          border: '1px solid #c9dad6',
                           borderRadius: '6px',
                           fontSize: '0.75rem',
                           fontWeight: 600,
-                          color: '#334155',
+                          color: '#2b4a46',
                           cursor: 'pointer',
                           display: 'block',
                           width: '100%',
@@ -620,7 +620,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
+            backgroundColor: 'rgba(16, 48, 44, 0.65)',
             backdropFilter: 'blur(3px)',
             display: 'flex',
             alignItems: 'center',
@@ -641,51 +641,51 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
               padding: '1.75rem',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #dde9e6', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#10302c' }}>
                   Replacement Receipt Details: {selectedReplacement.replacementNumber || selectedReplacement.replacement_number}
                 </h3>
-                <p style={{ margin: '0.2rem 0 0', color: '#64748b', fontSize: '0.85rem' }}>
+                <p style={{ margin: '0.2rem 0 0', color: '#647a77', fontSize: '0.85rem' }}>
                   Supplier: {selectedReplacement.supplierName || selectedReplacement.supplier_name} | Received: {formatDate(selectedReplacement.receivedDate || selectedReplacement.received_date)}
                 </p>
               </div>
               <button
                 onClick={() => setSelectedReplacement(null)}
-                style={{ background: '#f1f5f9', border: 'none', borderRadius: '8px', width: '32px', height: '32px', fontSize: '1.2rem', cursor: 'pointer' }}
+                style={{ background: '#eef5f3', border: 'none', borderRadius: '8px', width: '32px', height: '32px', fontSize: '1.2rem', cursor: 'pointer' }}
               >
                 ×
               </button>
             </div>
 
             {/* Receipt Summary Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '1.5rem', backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '0.85rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '1.5rem', backgroundColor: '#f6faf9', padding: '1rem', borderRadius: '10px', border: '1px solid #dde9e6', fontSize: '0.85rem' }}>
               <div>
-                <span style={{ color: '#64748b', display: 'block', fontSize: '0.75rem' }}>Return Reference</span>
+                <span style={{ color: '#647a77', display: 'block', fontSize: '0.75rem' }}>Return Reference</span>
                 <strong style={{ color: '#2563eb' }}>{selectedReplacement.returnNumber || selectedReplacement.return_number}</strong>
               </div>
               <div>
-                <span style={{ color: '#64748b', display: 'block', fontSize: '0.75rem' }}>Challan / LR #</span>
+                <span style={{ color: '#647a77', display: 'block', fontSize: '0.75rem' }}>Challan / LR #</span>
                 <strong>{selectedReplacement.challanNo || selectedReplacement.challan_no || 'N/A'}</strong>
               </div>
               <div>
-                <span style={{ color: '#64748b', display: 'block', fontSize: '0.75rem' }}>Original Purchase Ref</span>
+                <span style={{ color: '#647a77', display: 'block', fontSize: '0.75rem' }}>Original Purchase Ref</span>
                 <span>{selectedReplacement.originalPurchaseNumber || selectedReplacement.original_purchase_number || 'Direct Defect'}</span>
               </div>
               <div>
-                <span style={{ color: '#64748b', display: 'block', fontSize: '0.75rem' }}>Physical Quantity Delivered</span>
-                <strong style={{ fontSize: '1rem', color: '#0f172a' }}>
+                <span style={{ color: '#647a77', display: 'block', fontSize: '0.75rem' }}>Physical Quantity Delivered</span>
+                <strong style={{ fontSize: '1rem', color: '#10302c' }}>
                   {((selectedReplacement.deliveredQtyMilli ?? selectedReplacement.delivered_qty_milli ?? selectedReplacement.qtyMilli ?? selectedReplacement.qty_milli ?? 0) / 1000).toFixed(1)} {selectedReplacement.unit}
                 </strong>
               </div>
               <div>
-                <span style={{ color: '#64748b', display: 'block', fontSize: '0.75rem' }}>Claim Allocation</span>
+                <span style={{ color: '#647a77', display: 'block', fontSize: '0.75rem' }}>Claim Allocation</span>
                 <strong style={{ color: '#059669' }}>
                   {((selectedReplacement.claimedQtyMilli ?? selectedReplacement.claimed_qty_milli ?? selectedReplacement.qtyMilli ?? selectedReplacement.qty_milli ?? 0) / 1000).toFixed(1)} {selectedReplacement.unit}
                 </strong>
               </div>
               <div>
-                <span style={{ color: '#64748b', display: 'block', fontSize: '0.75rem' }}>Additional Quantity</span>
+                <span style={{ color: '#647a77', display: 'block', fontSize: '0.75rem' }}>Additional Quantity</span>
                 <strong style={{ color: '#b45309' }}>
                   +{((selectedReplacement.extraQtyMilli ?? selectedReplacement.extra_qty_milli ?? 0) / 1000).toFixed(1)} {selectedReplacement.unit}
                 </strong>
@@ -719,20 +719,20 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
 
             {/* Associated Stock Movement Audit Trail */}
             <div>
-              <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 700, color: '#1e293b' }}>
+              <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 700, color: '#173a36' }}>
                 Linked Stock Movements & Inventory Ledger
               </h4>
               {loadingMovements ? (
-                <div style={{ padding: '1.5rem', textAlign: 'center', color: '#64748b' }}>Loading stock movements...</div>
+                <div style={{ padding: '1.5rem', textAlign: 'center', color: '#647a77' }}>Loading stock movements...</div>
               ) : movements.length === 0 ? (
-                <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', color: '#64748b', textAlign: 'center', fontSize: '0.85rem' }}>
+                <div style={{ padding: '1rem', backgroundColor: '#f6faf9', borderRadius: '8px', color: '#647a77', textAlign: 'center', fontSize: '0.85rem' }}>
                   No saleable stock moves recorded (goods may be damaged, unverified, or quarantined).
                 </div>
               ) : (
-                <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
+                <div style={{ border: '1px solid #dde9e6', borderRadius: '8px', overflow: 'hidden' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
                     <thead>
-                      <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #e2e8f0' }}>
+                      <tr style={{ backgroundColor: '#eef5f3', borderBottom: '1px solid #dde9e6' }}>
                         <th style={{ padding: '0.6rem 0.75rem', textAlign: 'left' }}>Movement Reason</th>
                         <th style={{ padding: '0.6rem 0.75rem', textAlign: 'left' }}>Item</th>
                         <th style={{ padding: '0.6rem 0.75rem', textAlign: 'right' }}>Qty Added</th>
@@ -742,8 +742,8 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                     </thead>
                     <tbody>
                       {movements.map((sm) => (
-                        <tr key={sm.id} style={{ borderBottom: '1px solid #f8fafc' }}>
-                          <td style={{ padding: '0.6rem 0.75rem', fontWeight: 600, color: '#0f172a' }}>
+                        <tr key={sm.id} style={{ borderBottom: '1px solid #f6faf9' }}>
+                          <td style={{ padding: '0.6rem 0.75rem', fontWeight: 600, color: '#10302c' }}>
                             {sm.reason || sm.kind}
                           </td>
                           <td style={{ padding: '0.6rem 0.75rem' }}>{sm.itemName || sm.item_name}</td>
@@ -751,7 +751,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                             +{(Number(sm.qtyMilli ?? sm.qty_milli ?? 0) / 1000).toFixed(1)}
                           </td>
                           <td style={{ padding: '0.6rem 0.75rem' }}>{sm.location || 'MAIN'}</td>
-                          <td style={{ padding: '0.6rem 0.75rem', color: '#64748b' }}>{sm.notes || '—'}</td>
+                          <td style={{ padding: '0.6rem 0.75rem', color: '#647a77' }}>{sm.notes || '—'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -763,7 +763,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
             <div style={{ marginTop: '1.5rem', textAlign: 'right' }}>
               <button
                 onClick={() => setSelectedReplacement(null)}
-                style={{ padding: '0.5rem 1.25rem', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '0.5rem 1.25rem', backgroundColor: '#eef5f3', border: '1px solid #c9dad6', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Close
               </button>
@@ -781,7 +781,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.7)',
+            backgroundColor: 'rgba(16, 48, 44, 0.7)',
             backdropFilter: 'blur(3px)',
             display: 'flex',
             alignItems: 'center',
@@ -800,18 +800,18 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #dde9e6', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#10302c' }}>
                   Resolve Unverified Stock (+{((resolvingRep.extraUnverifiedQtyMilli ?? resolvingRep.extra_unverified_qty_milli ?? resolvingRep.extraQtyMilli ?? resolvingRep.extra_qty_milli ?? 0) / 1000).toFixed(1)} {resolvingRep.unit})
                 </h3>
-                <p style={{ margin: '0.2rem 0 0', color: '#64748b', fontSize: '0.85rem' }}>
+                <p style={{ margin: '0.2rem 0 0', color: '#647a77', fontSize: '0.85rem' }}>
                   Replacement: {resolvingRep.replacementNumber || resolvingRep.replacement_number} | Supplier: {resolvingRep.supplierName || resolvingRep.supplier_name}
                 </p>
               </div>
               <button
                 onClick={() => setResolvingRep(null)}
-                style={{ background: '#f1f5f9', border: 'none', borderRadius: '8px', width: '32px', height: '32px', fontSize: '1.2rem', cursor: 'pointer' }}
+                style={{ background: '#eef5f3', border: 'none', borderRadius: '8px', width: '32px', height: '32px', fontSize: '1.2rem', cursor: 'pointer' }}
               >
                 ×
               </button>
@@ -834,7 +834,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                       style={{
                         padding: '0.6rem 0.75rem',
                         borderRadius: '6px',
-                        border: targetClassification === opt.id ? '2px solid #2563eb' : '1px solid #cbd5e1',
+                        border: targetClassification === opt.id ? '2px solid #2563eb' : '1px solid #c9dad6',
                         backgroundColor: targetClassification === opt.id ? '#eff6ff' : '#fff',
                         cursor: 'pointer',
                         fontSize: '0.8rem',
@@ -865,7 +865,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                   <select
                     value={selectedAdjustedLineId}
                     onChange={(e) => setSelectedAdjustedLineId(e.target.value)}
-                    style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
+                    style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #c9dad6', fontSize: '0.85rem' }}
                   >
                     {pendingClaims.map((c) => (
                       <option key={c.line_id} value={c.line_id}>
@@ -887,7 +887,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                       required
                       value={resolutionCostStr}
                       onChange={(e) => setResolutionCostStr(e.target.value)}
-                      style={{ width: '100%', padding: '0.45rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
+                      style={{ width: '100%', padding: '0.45rem', borderRadius: '6px', border: '1px solid #c9dad6', fontSize: '0.85rem' }}
                     />
                   </div>
                   <div>
@@ -895,7 +895,7 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                     <select
                       value={resolutionTaxRateBp}
                       onChange={(e) => setResolutionTaxRateBp(Number(e.target.value))}
-                      style={{ width: '100%', padding: '0.45rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
+                      style={{ width: '100%', padding: '0.45rem', borderRadius: '6px', border: '1px solid #c9dad6', fontSize: '0.85rem' }}
                     >
                       <option value={0}>0%</option>
                       <option value={500}>5%</option>
@@ -916,16 +916,16 @@ export const SupplierReplacementsView: React.FC<SupplierReplacementsViewProps> =
                   placeholder="e.g. Supplier confirmed via call that 3 extra pieces are promotional goodwill"
                   value={resolutionReason}
                   onChange={(e) => setResolutionReason(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '6px', border: '1px solid #c9dad6', fontSize: '0.85rem', boxSizing: 'border-box' }}
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid #e2e8f0', paddingTop: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid #dde9e6', paddingTop: '1rem' }}>
                 <button
                   type="button"
                   onClick={() => setResolvingRep(null)}
                   disabled={submittingResolution}
-                  style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}
+                  style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid #c9dad6', background: '#fff', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>

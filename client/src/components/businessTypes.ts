@@ -54,7 +54,7 @@ export const BUSINESS_TYPES_META: BusinessTypeMeta[] = [
     id: 'electronics',
     title: 'Electronics',
     icon: '💻',
-    badgeColor: '#0d9488',
+    badgeColor: '#17897d',
     shortDesc: 'Track serial numbers, warranty and models.',
     details: 'Serial number and IMEI tracking, brand models, warranty period printed on bills.',
     defaultUnits: ['Units', 'Pieces', 'Sets'],

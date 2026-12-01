@@ -1552,7 +1552,7 @@ export function DiscountsPromotionsView({
             label="DRAFTS & PAUSED"
             statusPill={{ text: "Not live", variant: "draft" }}
             count={counts.draftPaused}
-            countColor="#475569"
+            countColor="#4a625f"
             hint="Not live"
             isSelected={statusFilter === 'draft_paused'}
             onClick={() => setStatusFilter('draft_paused')}

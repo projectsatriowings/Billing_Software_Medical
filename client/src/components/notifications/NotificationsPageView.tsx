@@ -373,7 +373,7 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <div className="notif-search-box">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#647a77" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
@@ -388,7 +388,7 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', fontSize: '0.8rem' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a9a5', fontSize: '0.8rem' }}
               >
                 ✕
               </button>
@@ -512,8 +512,8 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
                     </span>
                   )}
 
-                  <span style={{ fontWeight: 600, color: '#475569' }}>
-                    Cashier: <strong style={{ color: '#0f172a' }}>{cashierName}</strong>
+                  <span style={{ fontWeight: 600, color: '#4a625f' }}>
+                    Cashier: <strong style={{ color: '#10302c' }}>{cashierName}</strong>
                   </span>
 
                   <span className="notif-timestamp">
@@ -522,8 +522,8 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
                       <polyline points="12 6 12 12 16 14"></polyline>
                     </svg>
                     <span>{formatTimeAgo(createdAt)}</span>
-                    <span style={{ color: '#94a3b8' }}>•</span>
-                    <span style={{ color: '#94a3b8' }}>{formatFullDate(createdAt)}</span>
+                    <span style={{ color: '#94a9a5' }}>•</span>
+                    <span style={{ color: '#94a9a5' }}>{formatFullDate(createdAt)}</span>
                   </span>
                 </div>
 

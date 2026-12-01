@@ -200,7 +200,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
               <div className="shift-bento-ribbon-tile">
                 <div className="ribbon-tile-label">
                   <span>Opening Float</span>
-                  <WalletIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                  <WalletIcon size={13} style={{ color: 'var(--primary, #0E5E55)' }} />
                 </div>
                 <div className="ribbon-tile-val">{formatMoney(activeSummary.openingCashMinor)}</div>
                 <div className="ribbon-tile-sub">Shift starting cash</div>
@@ -233,9 +233,9 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
               <div className="shift-bento-ribbon-tile highlight">
                 <div className="ribbon-tile-label">
                   <span>Authoritative Expected</span>
-                  <ScaleIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                  <ScaleIcon size={13} style={{ color: 'var(--primary, #0E5E55)' }} />
                 </div>
-                <div className="ribbon-tile-val" style={{ color: 'var(--primary, #0F766E)' }}>
+                <div className="ribbon-tile-val" style={{ color: 'var(--primary, #0E5E55)' }}>
                   {formatMoney(expectedMinor)}
                 </div>
                 <div className="ribbon-tile-sub">
@@ -339,7 +339,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
               <div className="shift-bento-panel">
                 <div className="shift-bento-panel-header">
                   <div className="panel-header-title-box">
-                    <ScaleIcon size={16} style={{ color: 'var(--primary, #0F766E)' }} />
+                    <ScaleIcon size={16} style={{ color: 'var(--primary, #0E5E55)' }} />
                     <h4 className="panel-header-title">Variance Reconciliation</h4>
                   </div>
                   <span
@@ -395,7 +395,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                 </div>
 
                 {/* Shift Financial Verification Guarantee */}
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.75rem 0.9rem', display: 'flex', gap: '0.65rem', alignItems: 'center', marginTop: 'auto', fontSize: '0.75rem', color: '#64748b' }}>
+                <div style={{ background: '#f6faf9', border: '1px solid #dde9e6', borderRadius: '10px', padding: '0.75rem 0.9rem', display: 'flex', gap: '0.65rem', alignItems: 'center', marginTop: 'auto', fontSize: '0.75rem', color: '#647a77' }}>
                   <ShieldCheckIcon size={16} style={{ color: '#059669', flexShrink: 0 }} />
                   <span>Permanent audit trail generated with variance classification and shift closing report.</span>
                 </div>

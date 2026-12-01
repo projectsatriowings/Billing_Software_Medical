@@ -452,11 +452,11 @@ export const GstImportExportView: React.FC<GstImportExportViewProps> = ({ onNavi
                     <span className="gst-register-stat-val">{reg.statValue}</span>
                   </div>
                   <div className="gst-register-stat-sub">
-                    <span style={{ fontWeight: 700, color: '#475569' }} className="inline-flex items-center gap-1">
+                    <span style={{ fontWeight: 700, color: '#4a625f' }} className="inline-flex items-center gap-1">
                       <ClockIcon className="h-3.5 w-3.5" />
                       <span>{reg.filingDeadline}</span>
                     </span>
-                    <span style={{ fontWeight: 600, color: '#0f172a' }}>{reg.statSub}</span>
+                    <span style={{ fontWeight: 600, color: '#10302c' }}>{reg.statSub}</span>
                   </div>
                 </div>
               </div>

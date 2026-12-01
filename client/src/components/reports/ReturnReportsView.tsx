@@ -121,7 +121,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
         limitLabel="Limit:"
         itemLabel={itemLabel}
         style={{
-          borderTop: '1px solid #e2e8f0',
+          borderTop: '1px solid #dde9e6',
           marginTop: '0.75rem',
           padding: '0.85rem 0.5rem 0.25rem 0.5rem',
           background: 'transparent',
@@ -306,8 +306,8 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
       {loading ? (
         <div className="returns-loading-state">
           <RefreshCwIcon size={32} className="animate-spin text-indigo-600" style={{ margin: '0 auto 12px auto' }} />
-          <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>Generating Report...</div>
-          <p style={{ fontSize: '13px', color: '#64748b', marginTop: '4px' }}>
+          <div style={{ fontSize: '15px', fontWeight: 700, color: '#10302c' }}>Generating Report...</div>
+          <p style={{ fontSize: '13px', color: '#647a77', marginTop: '4px' }}>
             Fetching and calculating transaction records for the selected period.
           </p>
         </div>
@@ -370,7 +370,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                     </div>
                   </div>
                   <div className="returns-kpi-val" style={{ fontSize: '1.35rem' }}>
-                    {reportSummary?.totalSalesCount ?? reportRows.reduce((a, r) => a + Number(r.salesCount ?? r.sales_count ?? r.invoices_count ?? 0), 0)} bills <span style={{ fontSize: '1rem', color: '#64748b', fontWeight: 600 }}>/ {reportSummary?.totalReturnsCount ?? reportRows.reduce((a, r) => a + Number(r.returnsCount ?? r.returns_count ?? 0), 0)} ret</span>
+                    {reportSummary?.totalSalesCount ?? reportRows.reduce((a, r) => a + Number(r.salesCount ?? r.sales_count ?? r.invoices_count ?? 0), 0)} bills <span style={{ fontSize: '1rem', color: '#647a77', fontWeight: 600 }}>/ {reportSummary?.totalReturnsCount ?? reportRows.reduce((a, r) => a + Number(r.returnsCount ?? r.returns_count ?? 0), 0)} ret</span>
                   </div>
                   <div className="returns-kpi-sub">Total audited transaction count</div>
                 </div>
@@ -425,13 +425,13 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                           const returns = Number(row.returnsCount ?? row.returns_count ?? row.return_count ?? 0);
                           return (
                             <tr key={idx}>
-                              <td className="col-sticky-report" style={{ fontWeight: 700, color: '#0f172a' }}>{row.bdate || row.date}</td>
-                              <td className="num-col" style={{ color: '#0f172a', fontWeight: 600 }}>{fmt(gross)}</td>
+                              <td className="col-sticky-report" style={{ fontWeight: 700, color: '#10302c' }}>{row.bdate || row.date}</td>
+                              <td className="num-col" style={{ color: '#10302c', fontWeight: 600 }}>{fmt(gross)}</td>
                               <td className="num-col">
                                 {ret > 0 ? (
                                   <span style={{ color: '#e11d48', fontWeight: 700 }}>-{fmt(ret)}</span>
                                 ) : (
-                                  <span style={{ color: '#94a3b8' }}>{fmt(0)}</span>
+                                  <span style={{ color: '#94a9a5' }}>{fmt(0)}</span>
                                 )}
                               </td>
                               <td className="num-col" style={{ color: '#059669', fontWeight: 800 }}>{fmt(net)}</td>
@@ -442,7 +442,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                                 {returns > 0 ? (
                                   <span className="badge-pill defective">{returns} ret</span>
                                 ) : (
-                                  <span style={{ color: '#94a3b8', fontSize: '12px' }}>0</span>
+                                  <span style={{ color: '#94a9a5', fontSize: '12px' }}>0</span>
                                 )}
                               </td>
                             </tr>
@@ -452,7 +452,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                       <tfoot>
                         <tr>
                           <td className="col-sticky-report" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>Consolidated Total</td>
-                          <td className="num-col" style={{ color: '#0f172a' }}>
+                          <td className="num-col" style={{ color: '#10302c' }}>
                             {fmt(reportRows.reduce((a, r) => a + Number(r.grossSalesMinor ?? r.gross_sales_minor ?? 0), 0))}
                           </td>
                           <td className="num-col">
@@ -461,7 +461,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                               return totRet > 0 ? (
                                 <span style={{ color: '#e11d48', fontWeight: 800 }}>-{fmt(totRet)}</span>
                               ) : (
-                                <span style={{ color: '#94a3b8' }}>{fmt(0)}</span>
+                                <span style={{ color: '#94a9a5' }}>{fmt(0)}</span>
                               );
                             })()}
                           </td>
@@ -552,15 +552,15 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                           return (
                             <tr key={idx}>
                               <td className="col-sticky-report" style={{ fontFamily: 'JetBrains Mono', fontWeight: 800, color: '#4f46e5' }}>{cnNum}</td>
-                              <td style={{ fontFamily: 'JetBrains Mono', color: '#475569' }}>{origInv}</td>
-                              <td style={{ color: '#64748b' }}>{origDate}</td>
-                              <td style={{ fontWeight: 600, color: '#0f172a' }}>{retDate}</td>
+                              <td style={{ fontFamily: 'JetBrains Mono', color: '#4a625f' }}>{origInv}</td>
+                              <td style={{ color: '#647a77' }}>{origDate}</td>
+                              <td style={{ fontWeight: 600, color: '#10302c' }}>{retDate}</td>
                               <td>{cust}</td>
                               <td style={{ maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={prod}>{prod}</td>
                               <td className="num-col">{qty}</td>
                               <td className="num-col" style={{ color: '#e11d48', fontWeight: 700 }}>{fmt(amt)}</td>
                               <td>
-                                <span style={{ padding: '2px 8px', borderRadius: '6px', background: '#f1f5f9', color: '#475569', fontSize: '11px', fontWeight: 600 }}>
+                                <span style={{ padding: '2px 8px', borderRadius: '6px', background: '#eef5f3', color: '#4a625f', fontSize: '11px', fontWeight: 600 }}>
                                   {reason}
                                 </span>
                               </td>
@@ -569,7 +569,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                                   {cond}
                                 </span>
                               </td>
-                              <td style={{ color: '#64748b' }}>{cashier}</td>
+                              <td style={{ color: '#647a77' }}>{cashier}</td>
                             </tr>
                           );
                         })}
@@ -637,12 +637,12 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                           return (
                             <tr key={idx}>
                               <td className="col-sticky-report" style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, color: '#4f46e5' }}>{exId ? `${exId.slice(0, 10)}...` : '—'}</td>
-                              <td style={{ color: '#0f172a', fontWeight: 600 }}>{row.bdate || row.date}</td>
-                              <td style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, color: '#0f172a' }}>{newInv}</td>
-                              <td className="num-col" style={{ fontWeight: 700, color: '#0f172a' }}>{fmt(newPurch)}</td>
+                              <td style={{ color: '#10302c', fontWeight: 600 }}>{row.bdate || row.date}</td>
+                              <td style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, color: '#10302c' }}>{newInv}</td>
+                              <td className="num-col" style={{ fontWeight: 700, color: '#10302c' }}>{fmt(newPurch)}</td>
                               <td className="num-col" style={{ fontWeight: 700, color: '#4f46e5' }}>{fmt(adjusted)}</td>
                               <td className="num-col" style={{ fontWeight: 700, color: '#059669' }}>{fmt(paid)}</td>
-                              <td className="num-col" style={{ fontWeight: 700, color: refund > 0 ? '#e11d48' : '#94a3b8' }}>
+                              <td className="num-col" style={{ fontWeight: 700, color: refund > 0 ? '#e11d48' : '#94a9a5' }}>
                                 {refund > 0 ? `-${fmt(refund)}` : fmt(0)}
                               </td>
                             </tr>
@@ -713,16 +713,16 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                           return (
                             <tr key={idx}>
                               <td className="col-sticky-report" style={{ fontFamily: 'JetBrains Mono', color: '#4f46e5', fontWeight: 700 }}>{refId ? `${refId.slice(0, 10)}...` : '—'}</td>
-                              <td style={{ fontWeight: 600, color: '#0f172a' }}>{bdate}</td>
+                              <td style={{ fontWeight: 600, color: '#10302c' }}>{bdate}</td>
                               <td>
-                                <span style={{ padding: '3px 8px', borderRadius: '6px', background: '#f1f5f9', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase', color: '#334155' }}>
+                                <span style={{ padding: '3px 8px', borderRadius: '6px', background: '#eef5f3', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase', color: '#2b4a46' }}>
                                   {method}
                                 </span>
                               </td>
                               <td className="num-col" style={{ color: '#e11d48', fontWeight: 700 }}>{fmt(amt)}</td>
-                              <td style={{ fontFamily: 'JetBrains Mono', color: '#64748b' }}>{ref}</td>
+                              <td style={{ fontFamily: 'JetBrains Mono', color: '#647a77' }}>{ref}</td>
                               <td>{cust}</td>
-                              <td style={{ color: '#64748b' }}>{cashier}</td>
+                              <td style={{ color: '#647a77' }}>{cashier}</td>
                             </tr>
                           );
                         })}
@@ -844,8 +844,8 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                           const margin = netSales > 0 ? ((profit / netSales) * 100).toFixed(1) : '0.0';
                           return (
                             <tr key={idx}>
-                              <td className="col-sticky-report" style={{ fontWeight: 700, color: '#0f172a' }}>{row.bdate || row.date}</td>
-                              <td className="num-col" style={{ color: '#0f172a', fontWeight: 600 }}>{fmt(netSales)}</td>
+                              <td className="col-sticky-report" style={{ fontWeight: 700, color: '#10302c' }}>{row.bdate || row.date}</td>
+                              <td className="num-col" style={{ color: '#10302c', fontWeight: 600 }}>{fmt(netSales)}</td>
                               <td className="num-col" style={{ color: '#e11d48', fontWeight: 600 }}>{fmt(cogs)}</td>
                               <td className="num-col" style={{ color: '#059669', fontWeight: 800 }}>{fmt(profit)}</td>
                               <td className="num-col" style={{ color: '#7c3aed', fontWeight: 800 }}>{margin}%</td>
@@ -856,7 +856,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                       <tfoot>
                         <tr>
                           <td className="col-sticky-report" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>Consolidated Total</td>
-                          <td className="num-col" style={{ color: '#0f172a' }}>
+                          <td className="num-col" style={{ color: '#10302c' }}>
                             {fmt(reportRows.reduce((a, r) => a + Number(r.netSalesMinor ?? r.net_sales_minor ?? 0), 0))}
                           </td>
                           <td className="num-col" style={{ color: '#e11d48' }}>
@@ -938,8 +938,8 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                                 </span>
                               </td>
                               <td style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, color: '#4f46e5' }}>{loc}</td>
-                              <td className="num-col" style={{ fontWeight: 700, color: '#0f172a' }}>{qty} units</td>
-                              <td className="num-col" style={{ fontWeight: 700, color: '#0f172a' }}>{fmt(cost)}</td>
+                              <td className="num-col" style={{ fontWeight: 700, color: '#10302c' }}>{qty} units</td>
+                              <td className="num-col" style={{ fontWeight: 700, color: '#10302c' }}>{fmt(cost)}</td>
                               <td>
                                 {cond === 'resellable' ? (
                                   <span className="badge-pill resellable">
@@ -1016,10 +1016,10 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                           const status = row.status || 'active';
                           return (
                             <tr key={idx}>
-                              <td className="col-sticky-report" style={{ fontWeight: 700, color: '#0f172a' }}>{cust}</td>
-                              <td style={{ fontFamily: 'JetBrains Mono', color: '#64748b' }}>{phone}</td>
+                              <td className="col-sticky-report" style={{ fontWeight: 700, color: '#10302c' }}>{cust}</td>
+                              <td style={{ fontFamily: 'JetBrains Mono', color: '#647a77' }}>{phone}</td>
                               <td className="num-col">{fmt(issued)}</td>
-                              <td className="num-col" style={{ color: '#64748b' }}>{fmt(used)}</td>
+                              <td className="num-col" style={{ color: '#647a77' }}>{fmt(used)}</td>
                               <td className="num-col" style={{ color: '#7c3aed', fontWeight: 800 }}>{fmt(bal)}</td>
                               <td>
                                 <span className={`badge-pill ${status === 'active' ? 'active' : 'used'}`}>
@@ -1091,23 +1091,23 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                           const net = Number(row.net_sales_minor ?? row.netSalesMinor ?? row.net_minor ?? (gross - retAmt));
                           return (
                             <tr key={idx}>
-                              <td className="col-sticky-report" style={{ fontWeight: 700, color: '#0f172a' }}>{cashier}</td>
+                              <td className="col-sticky-report" style={{ fontWeight: 700, color: '#10302c' }}>{cashier}</td>
                               <td style={{ textAlign: 'center' }}>
                                 <span className="badge-pill bill-count">{invCount} {invCount === 1 ? 'bill' : 'bills'}</span>
                               </td>
-                              <td className="num-col" style={{ color: '#0f172a', fontWeight: 600 }}>{fmt(gross)}</td>
+                              <td className="num-col" style={{ color: '#10302c', fontWeight: 600 }}>{fmt(gross)}</td>
                               <td style={{ textAlign: 'center' }}>
                                 {retCount > 0 ? (
                                   <span className="badge-pill defective">{retCount}</span>
                                 ) : (
-                                  <span style={{ color: '#94a3b8' }}>0</span>
+                                  <span style={{ color: '#94a9a5' }}>0</span>
                                 )}
                               </td>
                               <td className="num-col">
                                 {retAmt > 0 ? (
                                   <span style={{ color: '#e11d48', fontWeight: 700 }}>-{fmt(retAmt)}</span>
                                 ) : (
-                                  <span style={{ color: '#94a3b8' }}>{fmt(0)}</span>
+                                  <span style={{ color: '#94a9a5' }}>{fmt(0)}</span>
                                 )}
                               </td>
                               <td className="num-col" style={{ color: '#059669', fontWeight: 800 }}>{fmt(net)}</td>
@@ -1123,7 +1123,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                             {reportRows.reduce((a, r) => a + Number(r.sales_count ?? r.salesCount ?? r.invoices_count ?? 0), 0)} bills
                           </span>
                         </td>
-                        <td className="num-col" style={{ color: '#0f172a' }}>
+                        <td className="num-col" style={{ color: '#10302c' }}>
                           {fmt(reportRows.reduce((a, r) => a + Number(r.gross_sales_minor ?? r.grossSalesMinor ?? 0), 0))}
                         </td>
                         <td style={{ textAlign: 'center' }}>
@@ -1137,7 +1137,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                             return totRet > 0 ? (
                               <span style={{ color: '#e11d48', fontWeight: 800 }}>-{fmt(totRet)}</span>
                             ) : (
-                              <span style={{ color: '#94a3b8' }}>{fmt(0)}</span>
+                              <span style={{ color: '#94a9a5' }}>{fmt(0)}</span>
                             );
                           })()}
                         </td>

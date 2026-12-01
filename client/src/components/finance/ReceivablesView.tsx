@@ -60,17 +60,17 @@ export function ReceivablesView({ onCollectPayment }: ReceivablesViewProps) {
         <div style={{
           background: '#ffffff',
           borderRadius: '14px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #dde9e6',
           padding: '1.25rem',
           boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
         }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4a625f', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Customers with Overdue Balance
           </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1e293b', marginTop: '0.35rem' }}>
+          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#173a36', marginTop: '0.35rem' }}>
             {data?.customersCount ?? (customers.length || 0)}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+          <div style={{ fontSize: '0.75rem', color: '#647a77', marginTop: '0.25rem' }}>
             Active debtors with balance dues
           </div>
         </div>
@@ -107,9 +107,9 @@ export function ReceivablesView({ onCollectPayment }: ReceivablesViewProps) {
             padding: '0.6rem 0.9rem',
             fontSize: '0.82rem',
             borderRadius: '10px',
-            border: '1px solid #cbd5e1',
+            border: '1px solid #c9dad6',
             background: '#ffffff',
-            color: '#1e293b',
+            color: '#173a36',
             outline: 'none',
           }}
         />
@@ -127,21 +127,21 @@ export function ReceivablesView({ onCollectPayment }: ReceivablesViewProps) {
       <div style={{
         background: '#ffffff',
         borderRadius: '14px',
-        border: '1px solid #e2e8f0',
+        border: '1px solid #dde9e6',
         overflow: 'hidden',
         boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
       }}>
         {loading ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
+          <div style={{ padding: '3rem', textAlign: 'center', color: '#647a77', fontSize: '0.9rem' }}>
             ⏳ Loading receivables ledger...
           </div>
         ) : customers.length === 0 ? (
-          <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', color: '#64748b' }}>
+          <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', color: '#647a77' }}>
             <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>🎉</div>
-            <div style={{ fontSize: '1rem', fontWeight: 700, color: '#1e293b' }}>
+            <div style={{ fontSize: '1rem', fontWeight: 700, color: '#173a36' }}>
               All customer accounts are clear!
             </div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.25rem' }}>
+            <div style={{ fontSize: '0.8rem', color: '#647a77', marginTop: '0.25rem' }}>
               No outstanding balances or overdue customer invoices found.
             </div>
           </div>
@@ -149,7 +149,7 @@ export function ReceivablesView({ onCollectPayment }: ReceivablesViewProps) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.84rem' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 700 }}>
+                <tr style={{ background: '#f6faf9', borderBottom: '1px solid #dde9e6', color: '#4a625f', fontWeight: 700 }}>
                   <th style={{ padding: '0.85rem 1rem' }}>Customer Name</th>
                   <th style={{ padding: '0.85rem 1rem' }}>Phone Number</th>
                   <th style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>Unpaid Invoices</th>
@@ -162,21 +162,21 @@ export function ReceivablesView({ onCollectPayment }: ReceivablesViewProps) {
                 {customers.map((c: any) => (
                   <tr
                     key={c.customerId}
-                    style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s' }}
+                    style={{ borderBottom: '1px solid #eef5f3', transition: 'background 0.15s' }}
                     onMouseEnter={(e) => (e.currentTarget.style.background = '#f8faff')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                   >
-                    <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: '#0f172a' }}>
+                    <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: '#10302c' }}>
                       {c.customerName || 'Counter Customer'}
                     </td>
-                    <td style={{ padding: '0.85rem 1rem', fontFamily: 'monospace', color: '#475569' }}>
-                      {c.customerPhone || <span style={{ color: '#94a3b8', fontStyle: 'italic', fontFamily: 'inherit' }}>No Phone</span>}
+                    <td style={{ padding: '0.85rem 1rem', fontFamily: 'monospace', color: '#4a625f' }}>
+                      {c.customerPhone || <span style={{ color: '#94a9a5', fontStyle: 'italic', fontFamily: 'inherit' }}>No Phone</span>}
                     </td>
                     <td style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>
                       <span style={{
                         display: 'inline-block',
-                        background: '#f1f5f9',
-                        color: '#334155',
+                        background: '#eef5f3',
+                        color: '#2b4a46',
                         padding: '0.2rem 0.6rem',
                         borderRadius: '999px',
                         fontWeight: 700,
@@ -185,7 +185,7 @@ export function ReceivablesView({ onCollectPayment }: ReceivablesViewProps) {
                         {c.openInvoicesCount}
                       </span>
                     </td>
-                    <td style={{ padding: '0.85rem 1rem', color: '#64748b' }}>
+                    <td style={{ padding: '0.85rem 1rem', color: '#647a77' }}>
                       {c.oldestInvoiceDate || '—'}
                     </td>
                     <td style={{ padding: '0.85rem 1rem', textAlign: 'right', fontWeight: 800, color: '#e11d48', fontFamily: 'monospace', fontSize: '0.9rem' }}>

@@ -1,10 +1,10 @@
 /* client/src/components/settings/ModuleManagementView.css
-   Theme: Deep Plum (#197C83) exclusively for Super Admin Module Management
+   Theme: Deep Plum (#0E3F3A) exclusively for Super Admin Module Management
 */
 
 .mm-container {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  color: #1F1A20;
+  color: #0D2D29;
   background-color: transparent;
   min-height: auto;
   padding: 0 0 5rem 0;
@@ -37,7 +37,7 @@
 
 .mm-breadcrumb a:hover,
 .mm-breadcrumb span.crumb-parent:hover {
-  color: #197C83;
+  color: #0E3F3A;
 }
 
 .mm-breadcrumb span.crumb-separator {
@@ -45,7 +45,7 @@
 }
 
 .mm-breadcrumb span.crumb-current {
-  color: #197C83;
+  color: #0E3F3A;
   font-weight: 700;
 }
 
@@ -62,17 +62,17 @@
   width: 36px;
   height: 36px;
   border-radius: 9px;
-  border: 1px solid #ECE7EC;
+  border: 1px solid #E7ECEB;
   background: #FFFFFF;
-  color: #197C83;
+  color: #0E3F3A;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .mm-icon-btn:hover {
-  background: #F2EDF2;
-  border-color: #D8CAD8;
-  color: #3D2C3E;
+  background: #EDF2F1;
+  border-color: #CAD8D6;
+  color: #18524A;
 }
 
 /* 2. Settings Subnavigation Tabs */
@@ -84,7 +84,7 @@
   background: #FFFFFF;
   padding: 0 1.25rem;
   border-radius: 12px;
-  border: 1px solid #ECE7EC;
+  border: 1px solid #E7ECEB;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
   overflow-x: auto;
 }
@@ -103,12 +103,12 @@
 }
 
 .mm-tab-item:hover {
-  color: #197C83;
+  color: #0E3F3A;
 }
 
 .mm-tab-item.active {
-  color: #197C83;
-  border-bottom-color: #197C83;
+  color: #0E3F3A;
+  border-bottom-color: #0E3F3A;
   font-weight: 700;
 }
 
@@ -125,7 +125,7 @@
 .mm-header-title {
   font-size: 1.55rem;
   font-weight: 800;
-  color: #1F1A20;
+  color: #0D2D29;
   letter-spacing: -0.02em;
   margin: 0 0 0.35rem 0;
 }
@@ -147,12 +147,12 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.35rem 0.85rem;
-  background: #F2EDF2;
-  border: 1px solid #D8CAD8;
+  background: #EDF2F1;
+  border: 1px solid #CAD8D6;
   border-radius: 9999px;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #197C83;
+  color: #0E3F3A;
   animation: mmPillPulse 2s infinite ease-in-out;
 }
 
@@ -167,9 +167,9 @@
   border-radius: 10px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #197C83;
+  color: #0E3F3A;
   background: #FFFFFF;
-  border: 1px solid #D8CAD8;
+  border: 1px solid #CAD8D6;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -178,9 +178,9 @@
 }
 
 .mm-btn-outline:hover:not(:disabled) {
-  background: #F2EDF2;
-  border-color: #197C83;
-  color: #3D2C3E;
+  background: #EDF2F1;
+  border-color: #0E3F3A;
+  color: #18524A;
 }
 
 .mm-btn-outline:disabled {
@@ -195,25 +195,25 @@
   font-size: 0.85rem;
   font-weight: 600;
   color: #FFFFFF;
-  background: #197C83;
-  border: 1px solid #302333;
+  background: #0E3F3A;
+  border: 1px solid #13433c;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  box-shadow: 0 2px 8px rgba(73, 54, 74, 0.28);
+  box-shadow: 0 2px 8px rgba(16, 48, 44, 0.28);
   transition: all 0.15s ease;
 }
 
 .mm-btn-primary:hover:not(:disabled) {
-  background: #3D2C3E;
-  border-color: #241A26;
+  background: #18524A;
+  border-color: #0E322D;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(73, 54, 74, 0.35);
+  box-shadow: 0 4px 12px rgba(16, 48, 44, 0.35);
 }
 
 .mm-btn-primary:active:not(:disabled) {
-  background: #302333;
+  background: #13433c;
   transform: translateY(0);
 }
 
@@ -224,22 +224,22 @@
 
 .mm-btn-primary:focus-visible,
 .mm-btn-outline:focus-visible {
-  outline: 2px solid #197C83;
+  outline: 2px solid #0E3F3A;
   outline-offset: 2px;
 }
 
 /* Module Access Configuration Card */
 .mm-config-card {
   background: #FFFFFF;
-  border: 1px solid #ECE7EC;
+  border: 1px solid #E7ECEB;
   border-radius: 16px;
-  box-shadow: 0 2px 12px rgba(73, 54, 74, 0.05);
+  box-shadow: 0 2px 12px rgba(16, 48, 44, 0.05);
   overflow: hidden;
 }
 
 .mm-config-header {
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #ECE7EC;
+  border-bottom: 1px solid #E7ECEB;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -250,7 +250,7 @@
 .mm-config-title {
   font-size: 1.12rem;
   font-weight: 700;
-  color: #1F1A20;
+  color: #0D2D29;
   margin: 0 0 0.25rem 0;
 }
 
@@ -286,26 +286,26 @@
   height: 36px;
   padding: 0 10px 0 32px;
   border-radius: 9px;
-  border: 1px solid #ECE7EC;
-  background: #FAF9FA;
+  border: 1px solid #E7ECEB;
+  background: #F9FAFA;
   font-size: 0.82rem;
-  color: #1F1A20;
+  color: #0D2D29;
   outline: none;
   transition: all 0.15s ease;
 }
 
 .mm-search-input:focus {
   background: #FFFFFF;
-  border-color: #197C83;
-  box-shadow: 0 0 0 2px rgba(73, 54, 74, 0.15);
+  border-color: #0E3F3A;
+  box-shadow: 0 0 0 2px rgba(16, 48, 44, 0.15);
 }
 
 .mm-segmented-filter {
   display: inline-flex;
-  background: #F2EDF2;
+  background: #EDF2F1;
   padding: 3px;
   border-radius: 10px;
-  border: 1px solid #ECE7EC;
+  border: 1px solid #E7ECEB;
 }
 
 .mm-filter-btn {
@@ -322,13 +322,13 @@
 }
 
 .mm-filter-btn:hover:not(.active) {
-  color: #1F1A20;
+  color: #0D2D29;
 }
 
 .mm-filter-btn.active {
-  background: #197C83;
+  background: #0E3F3A;
   color: #FFFFFF;
-  box-shadow: 0 1px 4px rgba(73, 54, 74, 0.25);
+  box-shadow: 0 1px 4px rgba(16, 48, 44, 0.25);
 }
 
 /* 6. Configuration Table */
@@ -345,11 +345,11 @@
 
 .mm-table th {
   padding: 0.85rem 1.25rem;
-  background: #FAF9FA;
+  background: #F9FAFA;
   font-size: 0.8rem;
   font-weight: 700;
   color: #5E5862;
-  border-bottom: 1px solid #ECE7EC;
+  border-bottom: 1px solid #E7ECEB;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
@@ -364,14 +364,14 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #197C83;
+  background: #0E3F3A;
   margin-right: 6px;
   vertical-align: 1px;
 }
 
 .mm-table td {
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid #F2EDF2;
+  border-bottom: 1px solid #EDF2F1;
   vertical-align: middle;
 }
 
@@ -381,7 +381,7 @@
 }
 
 .mm-row-parent:hover {
-  background: #FAF9FA;
+  background: #F9FAFA;
 }
 
 .mm-module-col {
@@ -407,8 +407,8 @@
 }
 
 .mm-chevron-btn:hover {
-  color: #197C83;
-  background: #F2EDF2;
+  color: #0E3F3A;
+  background: #EDF2F1;
 }
 
 .mm-chevron-btn.open {
@@ -425,8 +425,8 @@
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: #F2EDF2;
-  color: #197C83;
+  background: #EDF2F1;
+  color: #0E3F3A;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -448,7 +448,7 @@
 .mm-module-name {
   font-size: 0.9rem;
   font-weight: 700;
-  color: #1F1A20;
+  color: #0D2D29;
 }
 
 .mm-submodule-badge {
@@ -456,11 +456,11 @@
   align-items: center;
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
-  background: #F2EDF2;
-  border: 1px solid #D8CAD8;
+  background: #EDF2F1;
+  border: 1px solid #CAD8D6;
   font-size: 0.7rem;
   font-weight: 600;
-  color: #197C83;
+  color: #0E3F3A;
 }
 
 .mm-toplevel-badge {
@@ -469,7 +469,7 @@
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
   background: #F8F7F8;
-  border: 1px solid #ECE7EC;
+  border: 1px solid #E7ECEB;
   font-size: 0.7rem;
   font-weight: 500;
   color: #7D7782;
@@ -484,12 +484,12 @@
 
 /* Sub-Module Row */
 .mm-row-sub {
-  background: #FDFCFD;
+  background: #FCFDFD;
   transition: background 0.12s ease;
 }
 
 .mm-row-sub:hover {
-  background: #F8F5F8;
+  background: #F5F8F8;
 }
 
 .mm-submodule-col {
@@ -512,7 +512,7 @@
 .mm-submodule-name {
   font-size: 0.84rem;
   font-weight: 600;
-  color: #1F1A20;
+  color: #0D2D29;
 }
 
 .mm-submodule-desc {
@@ -545,11 +545,11 @@
 }
 
 .mm-switch-track.on {
-  background: #197C83;
+  background: #0E3F3A;
 }
 
 .mm-switch-track:focus-visible {
-  outline: 2px solid #197C83;
+  outline: 2px solid #0E3F3A;
   outline-offset: 2px;
 }
 
@@ -578,7 +578,7 @@
 }
 
 .mm-switch-label.on {
-  color: #197C83;
+  color: #0E3F3A;
 }
 
 .mm-switch-label.off {
@@ -587,17 +587,17 @@
 
 /* Super Admin Settings Lock */
 .mm-switch-track.locked-admin {
-  background: #197C83 !important;
+  background: #0E3F3A !important;
   cursor: not-allowed;
   opacity: 0.95;
 }
 
 .mm-switch-knob.locked {
-  color: #197C83;
+  color: #0E3F3A;
 }
 
 .mm-switch-label.locked {
-  color: #197C83;
+  color: #0E3F3A;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -632,8 +632,8 @@
 /* Table Footer */
 .mm-table-footer {
   padding: 1rem 1.5rem;
-  background: #FAF9FA;
-  border-top: 1px solid #ECE7EC;
+  background: #F9FAFA;
+  border-top: 1px solid #E7ECEB;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -651,7 +651,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: #197C83;
+  color: #0E3F3A;
   font-weight: 600;
 }
 
@@ -661,14 +661,14 @@
   bottom: 1.25rem;
   left: calc(260px + 2rem);
   right: 2rem;
-  background: #302333;
+  background: #13433c;
   color: #FFFFFF;
   border-radius: 14px;
   padding: 0.85rem 1.4rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 10px 28px rgba(48, 35, 51, 0.45);
+  box-shadow: 0 10px 28px rgba(17, 69, 62, 0.45);
   z-index: 999;
   animation: mmSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -704,8 +704,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #F2EDF2;
-  box-shadow: 0 0 0 3px rgba(242, 237, 242, 0.25);
+  background: #EDF2F1;
+  box-shadow: 0 0 0 3px rgba(236, 243, 242, 0.25);
 }
 
 .mm-savebar-actions {
@@ -738,7 +738,7 @@
   border-radius: 9px;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #302333;
+  color: #13433c;
   background: #FFFFFF;
   border: none;
   cursor: pointer;
@@ -750,7 +750,7 @@
 }
 
 .mm-btn-savebar-save:hover:not(:disabled) {
-  background: #F2EDF2;
+  background: #EDF2F1;
   transform: translateY(-1px);
 }
 
@@ -762,7 +762,7 @@
 /* Skeleton Loading */
 .mm-skeleton-row {
   height: 52px;
-  background: linear-gradient(90deg, #F2EDF2 25%, #EAE3EA 50%, #F2EDF2 75%);
+  background: linear-gradient(90deg, #EDF2F1 25%, #E3EAE9 50%, #EDF2F1 75%);
   background-size: 200% 100%;
   animation: mmShimmer 1.5s infinite;
   border-radius: 8px;

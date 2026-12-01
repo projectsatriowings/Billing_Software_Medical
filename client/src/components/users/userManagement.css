@@ -1,9 +1,9 @@
 /* ==========================================================================
    User Management Module - Responsive, Clean, Accessible
    Colors:
-     Page bg: #F4F7F9
-     Text primary: #1A1830, secondary: #5F5B76, muted: #4A4760
-     Primary purple: #197C83 (hover #482BC2), light tint: #EFEBFF / #F4F1FF, text #4A2FC4
+     Page bg: #E8F3F1
+     Text primary: #1A1830, secondary: #5F7672, muted: #4A4760
+     Primary purple: #0E3F3A (hover #482BC2), light tint: #EFEBFF / #F4F1FF, text #4A2FC4
      Cards: #FFFFFF, border: #E6E4F0, radius: 16px
      Table header: #FCFBFF, divider: #ECEAF4
      Inputs: height 44-46px, border #DAD8E6, radius 10px, search bg #FCFBFF
@@ -73,7 +73,7 @@
 
 .um-header-titles p {
   font-size: 14.5px;
-  color: #5F5B76;
+  color: #5F7672;
   margin: 0;
 }
 
@@ -102,15 +102,15 @@
 }
 
 .um-btn-base:focus-visible {
-  outline: 2px solid #197C83;
+  outline: 2px solid #0E3F3A;
   outline-offset: 2px;
 }
 
 .um-btn-primary {
   padding: 0 20px;
-  background-color: #197C83;
+  background-color: #0E3F3A;
   color: #FFFFFF;
-  border: 1px solid #197C83;
+  border: 1px solid #0E3F3A;
 }
 
 .um-btn-primary:hover:not(:disabled) {
@@ -150,7 +150,7 @@
 
 .um-btn-purple-tint:hover {
   background-color: #EFEBFF;
-  border-color: #197C83;
+  border-color: #0E3F3A;
 }
 
 /* ==========================================================================
@@ -203,7 +203,7 @@
 
 .um-stat-icon-tile.purple {
   background-color: #F4F1FF;
-  color: #197C83;
+  color: #0E3F3A;
 }
 
 .um-stat-icon-tile.blue {
@@ -226,7 +226,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #5F5B76;
+  color: #5F7672;
 }
 
 .um-stat-value {
@@ -238,7 +238,7 @@
 
 .um-stat-hint {
   font-size: 13px;
-  color: #5F5B76;
+  color: #5F7672;
 }
 
 /* ==========================================================================
@@ -259,7 +259,7 @@
   font-family: 'Inter', sans-serif;
   font-size: 15px;
   font-weight: 500;
-  color: #5F5B76;
+  color: #5F7672;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -273,7 +273,7 @@
 }
 
 .um-tab-btn.active {
-  color: #197C83;
+  color: #0E3F3A;
   font-weight: 700;
 }
 
@@ -284,7 +284,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background-color: #197C83;
+  background-color: #0E3F3A;
   border-radius: 2px 2px 0 0;
 }
 
@@ -335,7 +335,7 @@
 .um-search-icon {
   position: absolute;
   left: 14px;
-  color: #5F5B76;
+  color: #5F7672;
   pointer-events: none;
 }
 
@@ -355,7 +355,7 @@
 
 .um-search-input:focus {
   outline: none;
-  border-color: #197C83;
+  border-color: #0E3F3A;
 }
 
 .um-search-input::placeholder {
@@ -382,7 +382,7 @@
 
 .um-select:focus {
   outline: none;
-  border-color: #197C83;
+  border-color: #0E3F3A;
 }
 
 /* ==========================================================================
@@ -408,7 +408,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #5F5B76;
+  color: #5F7672;
   white-space: nowrap;
 }
 
@@ -469,12 +469,12 @@
 
 .um-user-sub {
   font-size: 13px;
-  color: #5F5B76;
+  color: #5F7672;
 }
 
 .um-user-handle {
   font-family: 'JetBrains Mono', monospace;
-  color: #197C83;
+  color: #0E3F3A;
   font-weight: 500;
   font-size: 12.5px;
 }
@@ -585,7 +585,7 @@
   border-radius: 8px;
   background-color: #FFFFFF;
   border: 1px solid #DAD8E6;
-  color: #5F5B76;
+  color: #5F7672;
   cursor: pointer;
   transition: all 0.15s ease;
   display: inline-flex;
@@ -602,13 +602,13 @@
 
 .um-action-btn:hover {
   background-color: #F4F1FF;
-  border-color: #197C83;
-  color: #197C83;
-  box-shadow: 0 2px 6px rgba(91, 59, 232, 0.12);
+  border-color: #0E3F3A;
+  color: #0E3F3A;
+  box-shadow: 0 2px 6px rgba(67, 224, 203, 0.12);
 }
 
 .um-action-btn:focus-visible {
-  outline: 2px solid #197C83;
+  outline: 2px solid #0E3F3A;
   outline-offset: 2px;
 }
 
@@ -616,8 +616,8 @@
 .um-action-btn.view:hover,
 .um-action-btn.manager:hover {
   background-color: #F4F1FF;
-  border-color: #197C83;
-  color: #197C83;
+  border-color: #0E3F3A;
+  color: #0E3F3A;
 }
 
 .um-action-btn.key:hover {
@@ -725,7 +725,7 @@
 
 .um-empty-sub {
   font-size: 14px;
-  color: #5F5B76;
+  color: #5F7672;
   margin: 0;
 }
 
@@ -734,7 +734,7 @@
   border-top: 1px solid #ECEAF4;
   background-color: #FCFBFF;
   font-size: 13px;
-  color: #5F5B76;
+  color: #5F7672;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -804,7 +804,7 @@
 
 .um-drawer-title-group p {
   font-size: 13.5px;
-  color: #5F5B76;
+  color: #5F7672;
   margin: 0;
   line-height: 1.4;
 }
@@ -815,7 +815,7 @@
   background: none;
   border: none;
   font-size: 22px;
-  color: #5F5B76;
+  color: #5F7672;
   cursor: pointer;
   border-radius: 8px;
   display: flex;
@@ -869,7 +869,7 @@
 
 .um-form-input:focus {
   outline: none;
-  border-color: #197C83;
+  border-color: #0E3F3A;
 }
 
 .um-form-input::placeholder {
@@ -902,7 +902,7 @@
 
 .um-signin-group-sub {
   font-size: 12.5px;
-  color: #5F5B76;
+  color: #5F7672;
   margin: -4px 0 0 0;
   line-height: 1.4;
 }
@@ -919,7 +919,7 @@
   font-family: 'JetBrains Mono', monospace;
   font-size: 14px;
   font-weight: 600;
-  color: #5F5B76;
+  color: #5F7672;
   pointer-events: none;
 }
 
@@ -960,7 +960,7 @@
 .um-field-helper {
   font-size: 12px;
   margin-top: 3px;
-  color: #5F5B76;
+  color: #5F7672;
 }
 
 .um-field-helper.error {
@@ -1024,7 +1024,7 @@
   height: 32px;
   background: none;
   border: none;
-  color: #5F5B76;
+  color: #5F7672;
   cursor: pointer;
   border-radius: 6px;
   display: flex;
@@ -1055,7 +1055,7 @@
   font-size: 12px;
   font-weight: 600;
   margin-top: 4px;
-  color: #5F5B76;
+  color: #5F7672;
 }
 
 .um-pw-checklist {
@@ -1070,7 +1070,7 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #5F5B76;
+  color: #5F7672;
 }
 
 .um-pw-check-item.met {
@@ -1100,7 +1100,7 @@
 .um-checkbox-input {
   width: 18px;
   height: 18px;
-  accent-color: #197C83;
+  accent-color: #0E3F3A;
   cursor: pointer;
   margin-top: 2px;
 }
@@ -1119,7 +1119,7 @@
 
 .um-checkbox-hint {
   font-size: 12px;
-  color: #5F5B76;
+  color: #5F7672;
   line-height: 1.4;
 }
 
@@ -1209,7 +1209,7 @@
   flex-direction: column;
   gap: 16px;
   font-size: 14px;
-  color: #5F5B76;
+  color: #5F7672;
 }
 
 .um-modal-footer {
@@ -1445,7 +1445,7 @@
 }
 .um-delete-title-area p {
   font-size: 13.5px;
-  color: #5F5B76;
+  color: #5F7672;
   margin: 0;
 }
 .um-delete-impact-box {
@@ -1496,13 +1496,13 @@
 }
 .um-delete-alt-link {
   font-size: 13px;
-  color: #5F5B76;
+  color: #5F7672;
   margin-bottom: 22px;
 }
 .um-delete-alt-link button {
   background: none;
   border: none;
-  color: #197C83;
+  color: #0E3F3A;
   font-weight: 600;
   cursor: pointer;
   padding: 0;

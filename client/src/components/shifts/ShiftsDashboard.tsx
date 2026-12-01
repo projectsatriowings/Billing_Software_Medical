@@ -219,8 +219,8 @@ export const ShiftsDashboard: React.FC<ShiftsDashboardProps> = ({
                     ACTIVE CASHIER SHIFT
                   </span>
                 ) : (
-                  <span className="cat-badge-live-sync" style={{ background: '#f1f5f9', color: '#64748b', borderColor: '#cbd5e1' }}>
-                    <span className="live-indicator-dot" style={{ background: '#94a3b8', boxShadow: 'none' }}></span>
+                  <span className="cat-badge-live-sync" style={{ background: '#eef5f3', color: '#647a77', borderColor: '#c9dad6' }}>
+                    <span className="live-indicator-dot" style={{ background: '#94a9a5', boxShadow: 'none' }}></span>
                     REGISTER CLOSED
                   </span>
                 )}

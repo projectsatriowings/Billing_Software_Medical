@@ -70,15 +70,15 @@
 
   .daywise-meta-count {
     font-size: 0.8rem !important;
-    color: #64748b !important;
+    color: #647a77 !important;
     font-weight: 600 !important;
   }
 
   .daywise-view-toggle {
     display: inline-flex !important;
     align-items: center !important;
-    background: #f1f5f9 !important;
-    border: 1px solid #cbd5e1 !important;
+    background: #eef5f3 !important;
+    border: 1px solid #c9dad6 !important;
     border-radius: 8px !important;
     padding: 2px !important;
     gap: 2px !important;
@@ -95,14 +95,14 @@
     border: none !important;
     border-radius: 6px !important;
     background: transparent !important;
-    color: #64748b !important;
+    color: #647a77 !important;
     cursor: pointer !important;
     transition: all 0.15s ease !important;
   }
 
   .daywise-toggle-btn.active {
     background: #ffffff !important;
-    color: #1e293b !important;
+    color: #173a36 !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
     font-weight: 700 !important;
   }
@@ -111,7 +111,7 @@
     display: inline-flex !important;
     align-items: center !important;
     gap: 0.35rem !important;
-    color: #94a3b8 !important;
+    color: #94a9a5 !important;
     font-size: 0.74rem !important;
     width: 100% !important;
     margin-top: 0.25rem !important;
@@ -128,10 +128,10 @@
 
   .daywise-mobile-card {
     background: #ffffff !important;
-    border: 1.5px solid #e2e8f0 !important;
+    border: 1.5px solid #dde9e6 !important;
     border-radius: 14px !important;
     padding: 0.85rem !important;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+    box-shadow: 0 2px 6px rgba(16, 48, 44, 0.04) !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 0.65rem !important;
@@ -143,7 +143,7 @@
 
   .daywise-mobile-card:active {
     transform: scale(0.99) !important;
-    background: #f8fafc !important;
+    background: #f6faf9 !important;
   }
 
   .daywise-m-header {
@@ -162,7 +162,7 @@
   .daywise-m-date {
     font-size: 0.95rem !important;
     font-weight: 800 !important;
-    color: #0f172a !important;
+    color: #10302c !important;
     line-height: 1.25 !important;
   }
 
@@ -172,8 +172,8 @@
     gap: 4px !important;
     font-size: 0.74rem !important;
     font-weight: 600 !important;
-    color: #64748b !important;
-    background: #f1f5f9 !important;
+    color: #647a77 !important;
+    background: #eef5f3 !important;
     padding: 2px 8px !important;
     border-radius: 6px !important;
     width: fit-content !important;
@@ -189,7 +189,7 @@
   .daywise-m-net-sales {
     font-size: 1.1rem !important;
     font-weight: 800 !important;
-    color: #153B50 !important;
+    color: #0E3F3A !important;
     font-family: inherit !important;
   }
 
@@ -198,7 +198,7 @@
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 0.45rem !important;
-    background: #f8fafc !important;
+    background: #f6faf9 !important;
     border: 1px solid #edf2f7 !important;
     border-radius: 10px !important;
     padding: 0.6rem 0.75rem !important;
@@ -215,7 +215,7 @@
   .daywise-m-spec-label {
     font-size: 0.65rem !important;
     font-weight: 700 !important;
-    color: #94a3b8 !important;
+    color: #94a9a5 !important;
     text-transform: uppercase !important;
     letter-spacing: 0.03em !important;
   }
@@ -223,7 +223,7 @@
   .daywise-m-spec-val {
     font-size: 0.85rem !important;
     font-weight: 700 !important;
-    color: #1e293b !important;
+    color: #173a36 !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
@@ -238,7 +238,7 @@
   }
 
   .daywise-m-spec-val.muted {
-    color: #64748b !important;
+    color: #647a77 !important;
     font-weight: 600 !important;
   }
 
@@ -247,9 +247,9 @@
     align-items: center !important;
     justify-content: space-between !important;
     padding-top: 0.4rem !important;
-    border-top: 1px solid #f1f5f9 !important;
+    border-top: 1px solid #eef5f3 !important;
     font-size: 0.75rem !important;
-    color: #197C83 !important;
+    color: #0E3F3A !important;
     font-weight: 600 !important;
   }
 
@@ -282,7 +282,7 @@
   }
 
   .daywise-table thead th.col-sticky-date {
-    background: #f8fafc !important;
+    background: #f6faf9 !important;
     z-index: 15 !important;
   }
 

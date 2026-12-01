@@ -248,7 +248,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.7)',
+        backgroundColor: 'rgba(16, 48, 44, 0.7)',
         backdropFilter: 'blur(4px)',
         zIndex: 9999,
         display: 'flex',
@@ -272,7 +272,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
           borderRadius: '16px',
           overflow: 'hidden',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #dde9e6',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -363,11 +363,11 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
           {/* Section 1: Compact Calendar Date Selector */}
           <div style={{ position: 'relative' }} ref={calendarRef}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <label style={{ fontSize: '0.86rem', fontWeight: 700, color: '#1e293b' }}>
+              <label style={{ fontSize: '0.86rem', fontWeight: 700, color: '#173a36' }}>
                 Select Closed Business Date:
               </label>
               {closedDatesList.length > 0 && (
-                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                <span style={{ fontSize: '0.78rem', color: '#647a77' }}>
                   {closedDatesList.length} closed date(s) recorded
                 </span>
               )}
@@ -385,9 +385,9 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                   gap: '10px',
                   padding: '0.65rem 1.15rem',
                   backgroundColor: selectedBdate ? '#fffbeb' : '#ffffff',
-                  border: selectedBdate ? '2px solid #d97706' : '1px solid #cbd5e1',
+                  border: selectedBdate ? '2px solid #d97706' : '1px solid #c9dad6',
                   borderRadius: '10px',
-                  color: selectedBdate ? '#92400e' : '#334155',
+                  color: selectedBdate ? '#92400e' : '#2b4a46',
                   fontWeight: 700,
                   fontSize: '0.9rem',
                   cursor: loadingDates ? 'wait' : 'pointer',
@@ -395,7 +395,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                   transition: 'all 0.15s ease',
                 }}
               >
-                <CalendarIcon size={18} style={{ color: selectedBdate ? '#d97706' : '#64748b' }} />
+                <CalendarIcon size={18} style={{ color: selectedBdate ? '#d97706' : '#647a77' }} />
                 <span>
                   {loadingDates
                     ? 'Loading closed dates...'
@@ -408,7 +408,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                   style={{
                     transform: isCalendarOpen ? 'rotate(180deg)' : 'none',
                     transition: 'transform 0.2s ease',
-                    color: selectedBdate ? '#d97706' : '#64748b',
+                    color: selectedBdate ? '#d97706' : '#647a77',
                   }}
                 />
               </button>
@@ -445,7 +445,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                   width: '320px',
                   backgroundColor: '#ffffff',
                   borderRadius: '14px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #dde9e6',
                   boxShadow: '0 16px 36px -4px rgba(0, 0, 0, 0.2), 0 6px 16px -2px rgba(0, 0, 0, 0.1)',
                   padding: '1rem',
                   animation: 'fadeIn 0.15s ease',
@@ -459,28 +459,28 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                     justifyContent: 'space-between',
                     marginBottom: '12px',
                     paddingBottom: '8px',
-                    borderBottom: '1px solid #f1f5f9',
+                    borderBottom: '1px solid #eef5f3',
                   }}
                 >
                   <button
                     type="button"
                     onClick={handlePrevMonth}
                     style={{
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
+                      background: '#f6faf9',
+                      border: '1px solid #dde9e6',
                       borderRadius: '8px',
                       padding: '4px 8px',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
-                      color: '#475569',
+                      color: '#4a625f',
                     }}
                     title="Previous Month"
                   >
                     <ChevronLeftIcon size={16} />
                   </button>
 
-                  <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#0f172a' }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#10302c' }}>
                     {MONTH_NAMES[viewMonth]} {viewYear}
                   </div>
 
@@ -488,14 +488,14 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                     type="button"
                     onClick={handleNextMonth}
                     style={{
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
+                      background: '#f6faf9',
+                      border: '1px solid #dde9e6',
                       borderRadius: '8px',
                       padding: '4px 8px',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
-                      color: '#475569',
+                      color: '#4a625f',
                     }}
                     title="Next Month"
                   >
@@ -518,7 +518,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                       style={{
                         fontSize: '0.72rem',
                         fontWeight: 700,
-                        color: i === 0 ? '#ef4444' : '#64748b',
+                        color: i === 0 ? '#ef4444' : '#647a77',
                         padding: '2px 0',
                       }}
                     >
@@ -574,8 +574,8 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                           color: isSelected
                             ? '#ffffff'
                             : isClosed
-                            ? '#0f172a'
-                            : '#cbd5e1',
+                            ? '#10302c'
+                            : '#c9dad6',
                           fontWeight: isSelected ? 800 : isClosed ? 600 : 400,
                           fontSize: '0.82rem',
                           cursor: isClosed ? 'pointer' : 'not-allowed',
@@ -608,9 +608,9 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                   style={{
                     marginTop: '12px',
                     paddingTop: '8px',
-                    borderTop: '1px solid #f1f5f9',
+                    borderTop: '1px solid #eef5f3',
                     fontSize: '0.72rem',
-                    color: '#64748b',
+                    color: '#647a77',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -640,10 +640,10 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
               style={{
                 padding: '2.5rem 1.5rem',
                 textAlign: 'center',
-                backgroundColor: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                backgroundColor: '#f6faf9',
+                border: '1px solid #dde9e6',
                 borderRadius: '12px',
-                color: '#64748b',
+                color: '#647a77',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -654,7 +654,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                 style={{
                   width: '28px',
                   height: '28px',
-                  border: '3px solid #cbd5e1',
+                  border: '3px solid #c9dad6',
                   borderTopColor: '#d97706',
                   borderRadius: '50%',
                   animation: 'spin 0.8s linear infinite',
@@ -670,10 +670,10 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
               style={{
                 padding: '2.5rem 1.5rem',
                 textAlign: 'center',
-                backgroundColor: '#f8fafc',
-                border: '1.5px dashed #cbd5e1',
+                backgroundColor: '#f6faf9',
+                border: '1.5px dashed #c9dad6',
                 borderRadius: '12px',
-                color: '#64748b',
+                color: '#647a77',
               }}
             >
               <div
@@ -681,20 +681,20 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                   width: '48px',
                   height: '48px',
                   borderRadius: '12px',
-                  backgroundColor: '#f1f5f9',
+                  backgroundColor: '#eef5f3',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#94a3b8',
+                  color: '#94a9a5',
                   marginBottom: '10px',
                 }}
               >
                 <CalendarIcon size={24} />
               </div>
-              <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 700, color: '#334155' }}>
+              <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 700, color: '#2b4a46' }}>
                 No Business Date Selected
               </h3>
-              <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: '#64748b', maxWidth: '380px', marginInline: 'auto' }}>
+              <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: '#647a77', maxWidth: '380px', marginInline: 'auto' }}>
                 Click the <strong>Select Closed Date</strong> button above to pick a closed business date from the calendar and inspect Day Close figures.
               </p>
             </div>
@@ -721,7 +721,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
             <div
               style={{
                 backgroundColor: '#ffffff',
-                border: '1.5px solid #e2e8f0',
+                border: '1.5px solid #dde9e6',
                 borderRadius: '14px',
                 padding: '1.25rem 1.4rem',
                 boxShadow: '0 4px 14px rgba(0, 0, 0, 0.04)',
@@ -737,14 +737,14 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                   alignItems: 'flex-start',
                   justifyContent: 'space-between',
                   paddingBottom: '0.85rem',
-                  borderBottom: '1px solid #f1f5f9',
+                  borderBottom: '1px solid #eef5f3',
                   flexWrap: 'wrap',
                   gap: '8px',
                 }}
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#10302c' }}>
                       {formatWeekdayDate(selectedDetail.bdate)}
                     </h3>
                     <span
@@ -766,7 +766,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                       {selectedDetail.status || 'CLOSED'}
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '3px' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#647a77', marginTop: '3px' }}>
                     Business Date ID: <strong>{selectedDetail.bdate}</strong>
                     {selectedDetail.closedAt && (
                       <span style={{ marginLeft: '10px' }}>
@@ -782,14 +782,14 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                     alignItems: 'center',
                     gap: '6px',
                     fontSize: '0.82rem',
-                    color: '#334155',
-                    backgroundColor: '#f8fafc',
+                    color: '#2b4a46',
+                    backgroundColor: '#f6faf9',
                     padding: '4px 10px',
                     borderRadius: '8px',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid #dde9e6',
                   }}
                 >
-                  <UserIcon size={15} style={{ color: '#64748b' }} />
+                  <UserIcon size={15} style={{ color: '#647a77' }} />
                   <span>
                     Closed by: <strong>{selectedDetail.closedByName || 'Store Manager'}</strong>
                   </span>
@@ -807,19 +807,19 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                 {/* 1. Original Gross Sales */}
                 <div
                   style={{
-                    backgroundColor: '#f8fafc',
+                    backgroundColor: '#f6faf9',
                     padding: '0.75rem 0.9rem',
                     borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid #dde9e6',
                   }}
                 >
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.74rem', color: '#647a77', fontWeight: 600 }}>
                     Original Gross Sales
                   </div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#10302c', marginTop: '2px' }}>
                     {formatRupees(selectedDetail.originalSalesTotalMinor)}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
                     Total {selectedDetail.invoicesCount} invoices
                   </div>
                 </div>
@@ -827,19 +827,19 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                 {/* 2. Cash Sales */}
                 <div
                   style={{
-                    backgroundColor: '#f8fafc',
+                    backgroundColor: '#f6faf9',
                     padding: '0.75rem 0.9rem',
                     borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid #dde9e6',
                   }}
                 >
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.74rem', color: '#647a77', fontWeight: 600 }}>
                     Cash Sales
                   </div>
                   <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#16a34a', marginTop: '2px' }}>
                     {formatRupees(selectedDetail.cashSalesMinor || 0)}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
                     Direct cash collected
                   </div>
                 </div>
@@ -847,19 +847,19 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                 {/* 3. UPI Sales */}
                 <div
                   style={{
-                    backgroundColor: '#f8fafc',
+                    backgroundColor: '#f6faf9',
                     padding: '0.75rem 0.9rem',
                     borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid #dde9e6',
                   }}
                 >
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.74rem', color: '#647a77', fontWeight: 600 }}>
                     UPI Sales
                   </div>
                   <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#2563eb', marginTop: '2px' }}>
                     {formatRupees(selectedDetail.upiSalesMinor || 0)}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
                     Digital UPI collections
                   </div>
                 </div>
@@ -867,19 +867,19 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                 {/* 4. Cash Expenses */}
                 <div
                   style={{
-                    backgroundColor: '#f8fafc',
+                    backgroundColor: '#f6faf9',
                     padding: '0.75rem 0.9rem',
                     borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid #dde9e6',
                   }}
                 >
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.74rem', color: '#647a77', fontWeight: 600 }}>
                     Cash Expenses
                   </div>
                   <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#dc2626', marginTop: '2px' }}>
                     {formatRupees(selectedDetail.cashExpensesMinor || 0)}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
                     Petty cash & payouts
                   </div>
                 </div>
@@ -887,19 +887,19 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                 {/* 5. Expected Closing Cash */}
                 <div
                   style={{
-                    backgroundColor: '#f8fafc',
+                    backgroundColor: '#f6faf9',
                     padding: '0.75rem 0.9rem',
                     borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid #dde9e6',
                   }}
                 >
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.74rem', color: '#647a77', fontWeight: 600 }}>
                     Expected Closing Cash
                   </div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#10302c', marginTop: '2px' }}>
                     {formatRupees(selectedDetail.expectedCashMinor || selectedDetail.originalCashMinor || 0)}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
                     Calculated drawer balance
                   </div>
                 </div>
@@ -907,19 +907,19 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                 {/* 6. Actual Closing Cash */}
                 <div
                   style={{
-                    backgroundColor: '#f8fafc',
+                    backgroundColor: '#f6faf9',
                     padding: '0.75rem 0.9rem',
                     borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid #dde9e6',
                   }}
                 >
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.74rem', color: '#647a77', fontWeight: 600 }}>
                     Actual Closing Cash Sealed
                   </div>
                   <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#d97706', marginTop: '2px' }}>
                     {formatRupees(selectedDetail.actualCashMinor || selectedDetail.originalCashMinor || 0)}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
                     Physical cash count
                   </div>
                 </div>
@@ -1018,7 +1018,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                       <div style={{ fontSize: '0.72rem', color: '#78350f', fontWeight: 600 }}>
                         Original Sales Total
                       </div>
-                      <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#475569', marginTop: '2px' }}>
+                      <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#4a625f', marginTop: '2px' }}>
                         {formatRupees(selectedDetail.originalSalesTotalMinor)}
                       </div>
                     </div>
@@ -1051,14 +1051,14 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                 <div
                   style={{
                     padding: '0.65rem 0.9rem',
-                    backgroundColor: '#f8fafc',
-                    border: '1px solid #e2e8f0',
+                    backgroundColor: '#f6faf9',
+                    border: '1px solid #dde9e6',
                     borderRadius: '8px',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
                     fontSize: '0.8rem',
-                    color: '#64748b',
+                    color: '#647a77',
                   }}
                 >
                   <InfoIcon size={16} style={{ color: '#0284c7', flexShrink: 0 }} />
@@ -1072,7 +1072,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
 
           {/* Section 4: Reason / Audit Note Field (Preserved) */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#1e293b', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#173a36', marginBottom: '6px' }}>
               Reason / Audit Note:
             </label>
             <input
@@ -1084,14 +1084,14 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                 width: '100%',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #c9dad6',
                 fontSize: '0.9rem',
                 outline: 'none',
                 boxSizing: 'border-box',
               }}
               required
             />
-            <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px', display: 'block' }}>
+            <span style={{ fontSize: '0.75rem', color: '#647a77', marginTop: '4px', display: 'block' }}>
               This note will be attached to the invoice and displayed in the Day Close late sales reconciliation report.
             </span>
           </div>
@@ -1103,7 +1103,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
               justifyContent: 'flex-end',
               gap: '0.75rem',
               paddingTop: '1rem',
-              borderTop: '1px solid #e2e8f0',
+              borderTop: '1px solid #dde9e6',
               marginTop: '0.25rem',
             }}
           >
@@ -1113,9 +1113,9 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
               style={{
                 padding: '0.65rem 1.25rem',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #c9dad6',
                 backgroundColor: '#ffffff',
-                color: '#475569',
+                color: '#4a625f',
                 fontWeight: 600,
                 fontSize: '0.88rem',
                 cursor: 'pointer',
@@ -1131,7 +1131,7 @@ export const LateSaleModal: React.FC<LateSaleModalProps> = ({
                 borderRadius: '8px',
                 border: 'none',
                 backgroundColor:
-                  loadingDates || detailLoading || !selectedBdate || !selectedDetail ? '#cbd5e1' : '#d97706',
+                  loadingDates || detailLoading || !selectedBdate || !selectedDetail ? '#c9dad6' : '#d97706',
                 color: '#ffffff',
                 fontWeight: 700,
                 fontSize: '0.88rem',

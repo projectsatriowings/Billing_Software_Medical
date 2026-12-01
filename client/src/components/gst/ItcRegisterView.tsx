@@ -152,8 +152,8 @@ export const ItcRegisterView: React.FC<ItcRegisterViewProps> = ({ onNavigate }) 
         );
       case 'missing_in_books':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border" style={{ background: '#F5ECF0', color: '#522E3C', borderColor: '#D9C8D0' }}>
-            <AlertTriangleIcon className="h-3 w-3" style={{ color: '#653B4B' }} /> Not in Books
+          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border" style={{ background: '#EEF5F3', color: '#1D635A', borderColor: '#D6E6E2' }}>
+            <AlertTriangleIcon className="h-3 w-3" style={{ color: '#0E3F3A' }} /> Not in Books
           </span>
         );
       default:
@@ -495,8 +495,8 @@ export const ItcRegisterView: React.FC<ItcRegisterViewProps> = ({ onNavigate }) 
                     <td className="py-3 px-3 text-center">
                       <button
                         onClick={() => openReviewModal(item)}
-                        className="rounded-lg border border-[#D9C8D0] bg-white px-2.5 py-1 text-xs font-semibold shadow-sm hover:bg-[#FAF6F8] hover:border-[#653B4B] dark:border-slate-700 dark:bg-slate-800"
-                        style={{ color: '#653B4B' }}
+                        className="rounded-lg border border-[#D6E6E2] bg-white px-2.5 py-1 text-xs font-semibold shadow-sm hover:bg-[#F6FAF9] hover:border-[#0E3F3A] dark:border-slate-700 dark:bg-slate-800"
+                        style={{ color: '#0E3F3A' }}
                       >
                         Review
                       </button>
@@ -538,7 +538,7 @@ export const ItcRegisterView: React.FC<ItcRegisterViewProps> = ({ onNavigate }) 
                 </div>
                 <div className="flex justify-between font-bold border-t border-slate-200 pt-1 mt-1 dark:border-slate-700">
                   <span>Original GST in Books:</span>
-                  <span className="font-mono" style={{ color: '#653B4B' }}>
+                  <span className="font-mono" style={{ color: '#0E3F3A' }}>
                     ₹{(selectedItemForReview.totalGstMinor / 100).toFixed(2)}
                   </span>
                 </div>
@@ -563,7 +563,7 @@ export const ItcRegisterView: React.FC<ItcRegisterViewProps> = ({ onNavigate }) 
                       setCustomEligibleAmount('0.00');
                     }
                   }}
-                  className="w-full rounded-lg border border-[#D9C8D0] bg-white px-3 py-2 text-sm focus:border-[#653B4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-[#D6E6E2] bg-white px-3 py-2 text-sm focus:border-[#0E3F3A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 >
                   <option value="eligible_reviewed">Eligible — Full ITC Claim</option>
                   <option value="partially_eligible_reviewed">Partially Eligible — Specific Amount</option>
@@ -584,7 +584,7 @@ export const ItcRegisterView: React.FC<ItcRegisterViewProps> = ({ onNavigate }) 
                     value={customEligibleAmount}
                     onChange={(e) => setCustomEligibleAmount(e.target.value)}
                     max={(selectedItemForReview.totalGstMinor / 100).toFixed(2)}
-                    className="w-full rounded-lg border border-[#D9C8D0] bg-white px-3 py-2 text-sm font-mono focus:border-[#653B4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-lg border border-[#D6E6E2] bg-white px-3 py-2 text-sm font-mono focus:border-[#0E3F3A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                   <p className="mt-1 text-[11px] text-slate-500">
                     Cannot exceed total tax of ₹{(selectedItemForReview.totalGstMinor / 100).toFixed(2)}
@@ -601,7 +601,7 @@ export const ItcRegisterView: React.FC<ItcRegisterViewProps> = ({ onNavigate }) 
                   value={reviewReason}
                   onChange={(e) => setReviewReason(e.target.value)}
                   placeholder="e.g. Verified with 2B; inputs used exclusively for taxable retail garment sales."
-                  className="w-full rounded-lg border border-[#D9C8D0] bg-white px-3 py-2 text-sm focus:border-[#653B4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-[#D6E6E2] bg-white px-3 py-2 text-sm focus:border-[#0E3F3A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
             </div>
@@ -618,7 +618,7 @@ export const ItcRegisterView: React.FC<ItcRegisterViewProps> = ({ onNavigate }) 
                 onClick={handleSaveReview}
                 disabled={submittingReview}
                 className="rounded-lg px-5 py-2 text-sm font-semibold text-white shadow-sm transition-all disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)' }}
+                style={{ background: 'linear-gradient(135deg, #477A73 0%, #0E3F3A 100%)' }}
               >
                 {submittingReview ? 'Saving Review...' : 'Save Decision'}
               </button>

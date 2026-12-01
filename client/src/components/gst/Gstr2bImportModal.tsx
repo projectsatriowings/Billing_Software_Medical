@@ -212,7 +212,7 @@ export const Gstr2bImportModal: React.FC<Gstr2bImportModalProps> = ({
                     value={gstin}
                     onChange={(e) => setGstin(e.target.value.toUpperCase())}
                     placeholder="e.g. 33AAAAA0000A1Z5"
-                    className="w-full rounded-lg border border-[#D9C8D0] bg-white px-3 py-2 text-sm font-mono uppercase focus:border-[#653B4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-lg border border-[#D6E6E2] bg-white px-3 py-2 text-sm font-mono uppercase focus:border-[#0E3F3A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div>
@@ -223,7 +223,7 @@ export const Gstr2bImportModal: React.FC<Gstr2bImportModalProps> = ({
                     type="month"
                     value={returnPeriod}
                     onChange={(e) => setReturnPeriod(e.target.value)}
-                    className="w-full rounded-lg border border-[#D9C8D0] bg-white px-3 py-2 text-sm focus:border-[#653B4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-lg border border-[#D6E6E2] bg-white px-3 py-2 text-sm focus:border-[#0E3F3A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
               </div>
@@ -232,7 +232,7 @@ export const Gstr2bImportModal: React.FC<Gstr2bImportModalProps> = ({
                 <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Select Statement File (GSTR-2B JSON / CSV)
                 </label>
-                <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#D9C8D0] p-6 text-center hover:border-[#653B4B] dark:border-slate-700">
+                <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#D6E6E2] p-6 text-center hover:border-[#0E3F3A] dark:border-slate-700">
                   <input
                     type="file"
                     accept=".json,.csv"
@@ -243,7 +243,7 @@ export const Gstr2bImportModal: React.FC<Gstr2bImportModalProps> = ({
                   <label
                     htmlFor="gstr2b-file-upload"
                     className="cursor-pointer font-medium hover:underline"
-                    style={{ color: '#653B4B' }}
+                    style={{ color: '#0E3F3A' }}
                   >
                     {file ? file.name : 'Click to select GSTR-2B JSON or CSV file'}
                   </label>
@@ -264,7 +264,7 @@ export const Gstr2bImportModal: React.FC<Gstr2bImportModalProps> = ({
                 <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/40">
                   <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <span>Parsed Content Preview</span>
-                    <span className="rounded-full px-2 py-0.5" style={{ background: '#F5ECF0', color: '#653B4B' }}>
+                    <span className="rounded-full px-2 py-0.5" style={{ background: '#EEF5F3', color: '#0E3F3A' }}>
                       {parsedPreview.recordCount} items detected
                     </span>
                   </div>
@@ -292,7 +292,7 @@ export const Gstr2bImportModal: React.FC<Gstr2bImportModalProps> = ({
               onClick={() => handleImport(false)}
               disabled={!parsedPreview || isSubmitting}
               className="rounded-lg px-5 py-2 text-sm font-semibold text-white shadow-sm transition-all disabled:opacity-50"
-              style={{ background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)' }}
+              style={{ background: 'linear-gradient(135deg, #477A73 0%, #0E3F3A 100%)' }}
             >
               {isSubmitting ? 'Importing & Reconciling...' : 'Confirm & Reconcile'}
             </button>

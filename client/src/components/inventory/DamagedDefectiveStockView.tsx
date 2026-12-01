@@ -128,17 +128,17 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
   };
 
   return (
-    <div style={{ padding: '1.5rem', backgroundColor: '#f8fafc', minHeight: '100%' }}>
+    <div style={{ padding: '1.5rem', backgroundColor: '#f6faf9', minHeight: '100%' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <AlertOctagonIcon size={24} color="#dc2626" />
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#10302c', margin: 0 }}>
               Damaged & Defective Stock
             </h2>
           </div>
-          <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.875rem' }}>
+          <p style={{ margin: '0.25rem 0 0', color: '#647a77', fontSize: '0.875rem' }}>
             Textile damage tracking, defect isolation, scrap write-offs, and supplier return initiation
           </p>
         </div>
@@ -247,7 +247,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
           backgroundColor: '#fff',
           padding: '1rem 1.25rem',
           borderRadius: '10px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #dde9e6',
           marginBottom: '1rem',
           display: 'flex',
           gap: '1rem',
@@ -257,7 +257,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
       >
         <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
           <div style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
-            <SearchIcon size={16} color="#94a3b8" />
+            <SearchIcon size={16} color="#94a9a5" />
           </div>
           <input
             type="text"
@@ -267,7 +267,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
             style={{
               width: '100%',
               padding: '0.5rem 0.75rem 0.5rem 2.2rem',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #c9dad6',
               borderRadius: '6px',
               fontSize: '0.875rem',
               boxSizing: 'border-box',
@@ -281,7 +281,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
             onChange={(e) => setClassificationFilter(e.target.value)}
             style={{
               padding: '0.5rem 0.75rem',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #c9dad6',
               borderRadius: '6px',
               fontSize: '0.875rem',
               backgroundColor: '#fff',
@@ -299,7 +299,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
             onChange={(e) => setStatusFilter(e.target.value)}
             style={{
               padding: '0.5rem 0.75rem',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #c9dad6',
               borderRadius: '6px',
               fontSize: '0.875rem',
               backgroundColor: '#fff',
@@ -320,8 +320,8 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
           onClick={loadData}
           style={{
             padding: '0.5rem 1rem',
-            backgroundColor: '#f1f5f9',
-            border: '1px solid #cbd5e1',
+            backgroundColor: '#eef5f3',
+            border: '1px solid #c9dad6',
             borderRadius: '6px',
             fontSize: '0.875rem',
             cursor: 'pointer',
@@ -337,33 +337,33 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
         style={{
           backgroundColor: '#fff',
           borderRadius: '10px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #dde9e6',
           overflowX: 'auto',
           boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
         }}
       >
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
           <thead>
-            <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#475569' }}>Damage Ref</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#475569' }}>Product & Attributes</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#475569' }}>Affected Qty</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#475569' }}>Reason / Defect</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#475569' }}>Supplier</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#475569' }}>Status</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#475569', textAlign: 'right' }}>Actions</th>
+            <tr style={{ backgroundColor: '#f6faf9', borderBottom: '1px solid #dde9e6' }}>
+              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Damage Ref</th>
+              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Product & Attributes</th>
+              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Affected Qty</th>
+              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Reason / Defect</th>
+              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Supplier</th>
+              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Status</th>
+              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f', textAlign: 'right' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={7} style={{ padding: '2rem', textAlign: 'center', color: '#94a9a5' }}>
                   Loading damaged stock records...
                 </td>
               </tr>
             ) : damagedItems.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: '2.5rem', textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={7} style={{ padding: '2.5rem', textAlign: 'center', color: '#94a9a5' }}>
                   No damaged or defective stock found matching current filters.
                 </td>
               </tr>
@@ -372,17 +372,17 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
                 const startIdx = (page - 1) * pageSize;
                 const paginatedItems = damagedItems.slice(startIdx, startIdx + pageSize);
                 return paginatedItems.map((item) => (
-                  <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <tr key={item.id} style={{ borderBottom: '1px solid #eef5f3' }}>
                     <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.damageNumber || item.damage_number}</div>
+                      <div style={{ fontWeight: 700, color: '#10302c' }}>{item.damageNumber || item.damage_number}</div>
                       <div style={{ fontSize: '0.75rem', color: '#b45309', fontWeight: 600 }}>Cust Return: {formatDate(item.damageDate || item.damage_date)}</div>
                     </td>
                     <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 600, color: '#0f172a' }}>{item.itemName || item.item_name}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
+                      <div style={{ fontWeight: 600, color: '#10302c' }}>{item.itemName || item.item_name}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#647a77', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
                         {item.sku && <span>SKU: {item.sku}</span>}
-                        {(item.rollNo || item.roll_no) && <span style={{ backgroundColor: '#f1f5f9', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Roll: {item.rollNo || item.roll_no}</span>}
-                        {(item.batchNo || item.batch_no) && <span style={{ backgroundColor: '#f1f5f9', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Batch: {item.batchNo || item.batch_no}</span>}
+                        {(item.rollNo || item.roll_no) && <span style={{ backgroundColor: '#eef5f3', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Roll: {item.rollNo || item.roll_no}</span>}
+                        {(item.batchNo || item.batch_no) && <span style={{ backgroundColor: '#eef5f3', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Batch: {item.batchNo || item.batch_no}</span>}
                         {item.size && <span>Size: {item.size}</span>}
                         {item.colour && <span>Color: {item.colour}</span>}
                       </div>
@@ -393,11 +393,11 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
                       </strong>
                     </td>
                     <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 500, color: '#334155' }}>{item.damageReason || item.damage_reason}</div>
-                      {item.notes && <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>{item.notes}</div>}
+                      <div style={{ fontWeight: 500, color: '#2b4a46' }}>{item.damageReason || item.damage_reason}</div>
+                      {item.notes && <div style={{ fontSize: '0.75rem', color: '#647a77', marginTop: '0.2rem' }}>{item.notes}</div>}
                     </td>
                     <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                      <div style={{ color: '#334155', fontWeight: 600 }}>{item.supplierName || item.supplier_name || '—'}</div>
+                      <div style={{ color: '#2b4a46', fontWeight: 600 }}>{item.supplierName || item.supplier_name || '—'}</div>
                       {(item.supplierReturnDate || item.supplier_return_date) && (
                         <div style={{ fontSize: '0.75rem', color: '#2563eb' }}>
                           Shop Return: {formatDate(item.supplierReturnDate || item.supplier_return_date)} ({item.supplierReturnNumber || item.supplier_return_number})
@@ -414,7 +414,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
                         </div>
                       )}
                       {(item.originalPurchaseNumber || item.original_purchase_number) && (
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Pur: {item.originalPurchaseNumber || item.original_purchase_number}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#647a77' }}>Pur: {item.originalPurchaseNumber || item.original_purchase_number}</div>
                       )}
                     </td>
                     <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
@@ -469,9 +469,9 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
                             onClick={onNavigateToReturns}
                             style={{
                               padding: '0.35rem 0.75rem',
-                              backgroundColor: '#f8fafc',
-                              color: '#475569',
-                              border: '1px solid #cbd5e1',
+                              backgroundColor: '#f6faf9',
+                              color: '#4a625f',
+                              border: '1px solid #c9dad6',
                               borderRadius: '6px',
                               fontSize: '0.75rem',
                               fontWeight: 500,
@@ -481,7 +481,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
                               gap: '5px',
                             }}
                           >
-                            <EyeIcon size={13} color="#475569" /> View Return
+                            <EyeIcon size={13} color="#4a625f" /> View Return
                           </button>
                         )}
                       </div>

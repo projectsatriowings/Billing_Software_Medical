@@ -368,7 +368,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
             borderRadius: '14px',
             padding: '12px 14px',
             color: '#ffffff',
-            boxShadow: '0 4px 16px rgba(79, 70, 229, 0.4)',
+            boxShadow: '0 4px 16px rgba(74, 225, 205, 0.4)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -527,8 +527,8 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: 'rgba(15, 23, 42, 0.94)',
-                    color: '#f8fafc',
+                    background: 'rgba(16, 48, 44, 0.94)',
+                    color: '#f6faf9',
                     zIndex: 20,
                     gap: '12px',
                     padding: '20px',
@@ -540,7 +540,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                     <path d="M12 2a10 10 0 0 1 10 10" />
                   </svg>
                   <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Opening Live Camera...</div>
-                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', maxWidth: '240px' }}>
+                  <div style={{ fontSize: '0.76rem', color: '#94a9a5', maxWidth: '240px' }}>
                     Tap &quot;Allow&quot; if your phone browser asks for camera permission.
                   </div>
                 </div>
@@ -556,8 +556,8 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: 'rgba(15, 23, 42, 0.96)',
-                    color: '#f8fafc',
+                    background: 'rgba(16, 48, 44, 0.96)',
+                    color: '#f6faf9',
                     zIndex: 25,
                     gap: '10px',
                     padding: '24px',
@@ -572,7 +572,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                     </svg>
                   </div>
                   <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#fca5a5' }}>Camera Not Opening</div>
-                  <div style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.45, maxWidth: '280px' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#c9dad6', lineHeight: 1.45, maxWidth: '280px' }}>
                     {cameraError}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', maxWidth: '240px', marginTop: '6px' }}>
@@ -597,7 +597,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: '6px',
-                        boxShadow: '0 4px 12px rgba(79, 70, 229, 0.4)',
+                        boxShadow: '0 4px 12px rgba(74, 225, 205, 0.4)',
                       }}
                     >
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -611,9 +611,9 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                       style={{
                         padding: '8px 14px',
                         borderRadius: '10px',
-                        border: '1px solid #334155',
+                        border: '1px solid #2b4a46',
                         background: 'rgba(255, 255, 255, 0.08)',
-                        color: '#cbd5e1',
+                        color: '#c9dad6',
                         fontWeight: 600,
                         fontSize: '0.78rem',
                         cursor: 'pointer',

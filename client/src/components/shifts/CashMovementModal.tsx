@@ -248,7 +248,7 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
               <div className="shift-bento-ribbon-tile">
                 <div className="ribbon-tile-label">
                   <span>Current Drawer Cash</span>
-                  <WalletIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                  <WalletIcon size={13} style={{ color: 'var(--primary, #0E5E55)' }} />
                 </div>
                 <div className="ribbon-tile-val">{formatMoney(currentDrawerMinor)}</div>
                 <div className="ribbon-tile-sub">Live recorded balance</div>
@@ -275,11 +275,11 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
               <div className="shift-bento-ribbon-tile highlight">
                 <div className="ribbon-tile-label">
                   <span>Projected Drawer Balance</span>
-                  <ScaleIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                  <ScaleIcon size={13} style={{ color: 'var(--primary, #0E5E55)' }} />
                 </div>
                 <div
                   className="ribbon-tile-val"
-                  style={{ color: isOverdraw ? '#dc2626' : 'var(--primary, #0F766E)' }}
+                  style={{ color: isOverdraw ? '#dc2626' : 'var(--primary, #0E5E55)' }}
                 >
                   {formatMoney(projectedDrawerMinor)}
                 </div>
@@ -306,7 +306,7 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
               <div className="shift-bento-panel">
                 <div className="shift-bento-panel-header">
                   <div className="panel-header-title-box">
-                    <WalletIcon size={16} style={{ color: 'var(--primary, #0F766E)' }} />
+                    <WalletIcon size={16} style={{ color: 'var(--primary, #0E5E55)' }} />
                     <h4 className="panel-header-title">Movement Specification</h4>
                   </div>
                   <span className="bento-pill-badge info" style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem' }}>
@@ -499,7 +499,7 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
                   <div className={`live-calc-result-box ${isOverdraw ? 'amber' : ''}`}>
                     <div>
                       <div className="calc-result-title">Projected Balance</div>
-                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Post-operation drawer cash</div>
+                      <div style={{ fontSize: '0.72rem', color: '#647a77' }}>Post-operation drawer cash</div>
                     </div>
                     <div className={`calc-result-amount ${isOverdraw ? 'text-amber' : ''}`}>
                       {formatMoney(projectedDrawerMinor)}
@@ -508,18 +508,18 @@ export const CashMovementModal: React.FC<CashMovementModalProps> = ({
                 </div>
 
                 {/* Active Shift Context */}
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.75rem 0.9rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.78rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                <div style={{ background: '#f6faf9', border: '1px solid #dde9e6', borderRadius: '10px', padding: '0.75rem 0.9rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.78rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
                     <span>Active Cashier Shift:</span>
-                    <strong style={{ color: '#0f172a' }}>#{activeShift.shiftNumber}</strong>
+                    <strong style={{ color: '#10302c' }}>#{activeShift.shiftNumber}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
                     <span>Assigned Register:</span>
-                    <strong style={{ color: '#0f172a' }}>{activeShift.counter || 'COUNTER-1'} ({activeShift.location || 'MAIN'})</strong>
+                    <strong style={{ color: '#10302c' }}>{activeShift.counter || 'COUNTER-1'} ({activeShift.location || 'MAIN'})</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
                     <span>Cashier Identity:</span>
-                    <strong style={{ color: '#0f172a' }}>{activeShift.userName || 'Demo Cashier'}</strong>
+                    <strong style={{ color: '#10302c' }}>{activeShift.userName || 'Demo Cashier'}</strong>
                   </div>
                 </div>
 

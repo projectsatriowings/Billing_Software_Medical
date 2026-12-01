@@ -412,7 +412,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
       }}
       style={{
         zIndex: 99999,
-        background: 'rgba(15, 23, 42, 0.65)',
+        background: 'rgba(16, 48, 44, 0.65)',
         backdropFilter: 'blur(8px)',
         display: 'flex',
         alignItems: 'center',
@@ -429,19 +429,19 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
           background: 'var(--surface, #ffffff)',
           borderRadius: '20px',
           overflow: 'hidden',
-          boxShadow: '0 25px 60px -15px rgba(15, 45, 46, 0.28), 0 10px 24px -5px rgba(15, 45, 46, 0.08)',
-          border: '1.5px solid var(--border, #e2e8f0)',
+          boxShadow: '0 25px 60px -15px rgba(11, 43, 39, 0.28), 0 10px 24px -5px rgba(11, 43, 39, 0.08)',
+          border: '1.5px solid var(--border, #dde9e6)',
         }}
       >
         {/* Top Accent Gradient Bar */}
-        <div className="modal-top-accent green-accent" style={{ height: '4px', background: 'linear-gradient(90deg, var(--sidebar, #0F2D2E) 0%, var(--primary, #0F766E) 50%, var(--ring, #14B8A6) 100%)' }}></div>
+        <div className="modal-top-accent green-accent" style={{ height: '4px', background: 'linear-gradient(90deg, var(--sidebar, #0B2B27) 0%, var(--primary, #0E5E55) 50%, var(--ring, #1BA394) 100%)' }}></div>
 
         {/* 1. Bento Header */}
         <div
           className="shift-bento-header select-counter-header"
           style={{
             padding: '1.1rem 1.6rem',
-            borderBottom: '1px solid var(--border, #e2e8f0)',
+            borderBottom: '1px solid var(--border, #dde9e6)',
             background: 'var(--surface, #ffffff)',
             display: 'flex',
             alignItems: 'flex-start',
@@ -466,13 +466,13 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                 width: '44px',
                 height: '44px',
                 borderRadius: '12px',
-                background: 'var(--primary-soft, #E6F4F3)',
-                color: 'var(--primary, #0F766E)',
-                border: '1.2px solid rgba(20, 184, 166, 0.4)',
+                background: 'var(--primary-soft, #E3F2EF)',
+                color: 'var(--primary, #0E5E55)',
+                border: '1.2px solid rgba(27, 163, 148, 0.4)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 2px 8px rgba(15, 118, 110, 0.15)',
+                boxShadow: '0 2px 8px rgba(14, 63, 58, 0.15)',
                 flexShrink: 0,
               }}
             >
@@ -484,7 +484,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
             </div>
             <div className="shift-bento-title-wrap" style={{ flex: '1 1 auto', minWidth: 0 }}>
               <div className="select-counter-title-row" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)', lineHeight: 1.25 }}>
+                <h3 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: 'var(--sidebar, #0B2B27)', lineHeight: 1.25 }}>
                   {isLocked ? 'Billing Counter Station' : 'Select Billing Counter'}
                 </h3>
                 <span
@@ -494,9 +494,9 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                     fontWeight: 700,
                     padding: '2px 8px',
                     borderRadius: '20px',
-                    background: isLocked ? '#ecfdf5' : 'var(--primary-soft, #E6F4F3)',
-                    color: isLocked ? '#047857' : 'var(--primary, #0F766E)',
-                    border: isLocked ? '1px solid #a7f3d0' : '1px solid rgba(20, 184, 166, 0.35)',
+                    background: isLocked ? '#ecfdf5' : 'var(--primary-soft, #E3F2EF)',
+                    color: isLocked ? '#047857' : 'var(--primary, #0E5E55)',
+                    border: isLocked ? '1px solid #a7f3d0' : '1px solid rgba(27, 163, 148, 0.35)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '4px',
@@ -512,7 +512,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                 style={{
                   margin: '0.25rem 0 0 0',
                   fontSize: '0.78rem',
-                  color: 'var(--text-muted, #475569)',
+                  color: 'var(--text-muted, #4a625f)',
                   lineHeight: 1.35,
                   wordBreak: 'break-word',
                 }}
@@ -543,14 +543,14 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                 padding: '0.25rem 0.65rem',
                 borderRadius: '20px',
                 background: 'var(--surface, #ffffff)',
-                border: '1px solid var(--border, #e2e8f0)',
+                border: '1px solid var(--border, #dde9e6)',
                 fontSize: '0.74rem',
                 fontWeight: 700,
-                color: 'var(--text-muted, #475569)',
+                color: 'var(--text-muted, #4a625f)',
               }}
               title={`Branch: ${branchName} (${branchCode})`}
             >
-              <MapPinIcon size={12} style={{ color: 'var(--primary, #0F766E)' }} />
+              <MapPinIcon size={12} style={{ color: 'var(--primary, #0E5E55)' }} />
               <span>{branchName || 'Main Store'}</span>
             </div>
 
@@ -563,7 +563,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                 title="Close"
                 style={{
                   background: 'var(--surface, #ffffff)',
-                  border: '1px solid var(--border, #e2e8f0)',
+                  border: '1px solid var(--border, #dde9e6)',
                   borderRadius: '10px',
                   width: '40px',
                   height: '40px',
@@ -573,7 +573,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  color: 'var(--text-muted, #475569)',
+                  color: 'var(--text-muted, #4a625f)',
                   transition: 'all 0.15s ease',
                   flexShrink: 0,
                 }}
@@ -592,7 +592,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
           className="shift-bento-body select-counter-body"
           style={{
             padding: '1.2rem 1.6rem',
-            background: 'var(--bg, #f8fafc)',
+            background: 'var(--bg, #f6faf9)',
             flex: '1 1 auto',
             minHeight: 0,
             overflowY: 'auto',
@@ -604,12 +604,12 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
             <div className="shift-bento-ribbon-tile select-counter-ribbon-tile branch-tile">
               <div className="ribbon-tile-label">
                 <span>Active Branch</span>
-                <StoreIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                <StoreIcon size={13} style={{ color: 'var(--primary, #0E5E55)' }} />
               </div>
               <div
                 className="ribbon-tile-val branch-name-val"
                 style={{
-                  color: 'var(--sidebar, #0F2D2E)',
+                  color: 'var(--sidebar, #0B2B27)',
                   fontSize: '1.05rem',
                   fontWeight: 800,
                   lineHeight: 1.25,
@@ -626,7 +626,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                 style={{
                   fontSize: '0.72rem',
                   lineHeight: 1.3,
-                  color: 'var(--text-muted, #475569)',
+                  color: 'var(--text-muted, #4a625f)',
                   whiteSpace: 'normal',
                   wordBreak: 'break-word',
                 }}
@@ -649,7 +649,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
               >
                 <span className="station-tile-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                   <span>Station Availability</span>
-                  <LayersIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                  <LayersIcon size={13} style={{ color: 'var(--primary, #0E5E55)' }} />
                 </span>
                 <button
                   type="button"
@@ -663,7 +663,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                     background: 'transparent',
                     border: 'none',
                     cursor: 'pointer',
-                    color: loadingOccupied ? 'var(--primary, #0F766E)' : 'var(--text-muted, #475569)',
+                    color: loadingOccupied ? 'var(--primary, #0E5E55)' : 'var(--text-muted, #4a625f)',
                     padding: '2px 4px',
                     borderRadius: '4px',
                     display: 'inline-flex',
@@ -697,7 +697,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
               <div
                 className="ribbon-tile-val station-count-val"
                 style={{
-                  color: availableCount > 0 ? 'var(--primary, #0F766E)' : '#b91c1c',
+                  color: availableCount > 0 ? 'var(--primary, #0E5E55)' : '#b91c1c',
                   fontSize: '1.05rem',
                   fontWeight: 800,
                   lineHeight: 1.25,
@@ -714,7 +714,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                 style={{
                   fontSize: '0.72rem',
                   lineHeight: 1.3,
-                  color: 'var(--text-muted, #475569)',
+                  color: 'var(--text-muted, #4a625f)',
                   whiteSpace: 'normal',
                   wordBreak: 'break-word',
                 }}
@@ -728,12 +728,12 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
             <div className="shift-bento-ribbon-tile highlight select-counter-ribbon-tile dest-tile">
               <div className="ribbon-tile-label">
                 <span>Selected Destination</span>
-                <SparklesIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                <SparklesIcon size={13} style={{ color: 'var(--primary, #0E5E55)' }} />
               </div>
               <div
                 className="ribbon-tile-val dest-name-val"
                 style={{
-                  color: 'var(--primary, #0F766E)',
+                  color: 'var(--primary, #0E5E55)',
                   fontSize: '1.05rem',
                   fontWeight: 800,
                   lineHeight: 1.25,
@@ -750,7 +750,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                 style={{
                   fontSize: '0.72rem',
                   lineHeight: 1.3,
-                  color: 'var(--text-muted, #475569)',
+                  color: 'var(--text-muted, #4a625f)',
                   whiteSpace: 'normal',
                   wordBreak: 'break-word',
                 }}
@@ -828,10 +828,10 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
 
           {/* Section Heading */}
           <div className="select-counter-stations-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-            <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--sidebar, #0B2B27)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Checkout Stations Created in {branchCode}
             </span>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #475569)' }}>
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #4a625f)' }}>
               {isLocked ? 'Counter locked for active session' : 'Click an available station to assign'}
             </span>
           </div>
@@ -891,15 +891,15 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                   }
                   style={{
                     background: isOccupied || isLockedCard
-                      ? 'var(--surface-muted, #f1f5f9)'
+                      ? 'var(--surface-muted, #eef5f3)'
                       : isCardActive
-                        ? 'linear-gradient(135deg, var(--primary-soft, #E6F4F3) 0%, var(--surface, #ffffff) 100%)'
+                        ? 'linear-gradient(135deg, var(--primary-soft, #E3F2EF) 0%, var(--surface, #ffffff) 100%)'
                         : 'var(--surface, #ffffff)',
                     border: isOccupied || isLockedCard
-                      ? '1.5px dashed #e2e8f0'
+                      ? '1.5px dashed #dde9e6'
                       : isCardActive
-                        ? '2px solid var(--primary, #0F766E)'
-                        : '1.5px solid var(--border, #e2e8f0)',
+                        ? '2px solid var(--primary, #0E5E55)'
+                        : '1.5px solid var(--border, #dde9e6)',
                     borderRadius: '14px',
                     padding: '1.05rem',
                     cursor: isLockedCard || isOccupied ? 'not-allowed' : 'pointer',
@@ -910,8 +910,8 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                     justifyContent: 'space-between',
                     gap: '0.65rem',
                     boxShadow: isCardActive && !isOccupied
-                      ? '0 8px 20px -3px rgba(15, 118, 110, 0.25), 0 2px 6px rgba(15, 118, 110, 0.1)'
-                      : '0 2px 5px rgba(15, 45, 46, 0.04)',
+                      ? '0 8px 20px -3px rgba(14, 63, 58, 0.25), 0 2px 6px rgba(14, 63, 58, 0.1)'
+                      : '0 2px 5px rgba(11, 43, 39, 0.04)',
                     transform: isCardActive && !isOccupied ? 'translateY(-2px)' : 'none',
                     position: 'relative',
                   }}
@@ -924,15 +924,15 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                         height: '38px',
                         borderRadius: '10px',
                         background: isOccupied || isLockedCard
-                          ? (isOccupied ? '#fee2e2' : '#f1f5f9')
+                          ? (isOccupied ? '#fee2e2' : '#eef5f3')
                           : isCardActive
-                            ? 'var(--primary, #0F766E)'
-                            : 'var(--primary-soft, #E6F4F3)',
+                            ? 'var(--primary, #0E5E55)'
+                            : 'var(--primary-soft, #E3F2EF)',
                         color: isOccupied || isLockedCard
-                          ? (isOccupied ? '#b91c1c' : '#64748b')
+                          ? (isOccupied ? '#b91c1c' : '#647a77')
                           : isCardActive
                             ? '#ffffff'
-                            : 'var(--primary, #0F766E)',
+                            : 'var(--primary, #0E5E55)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -982,9 +982,9 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                             textTransform: 'uppercase',
                             padding: '3px 8px',
                             borderRadius: '12px',
-                            background: '#f1f5f9',
-                            color: '#64748b',
-                            border: '1px solid #cbd5e1',
+                            background: '#eef5f3',
+                            color: '#647a77',
+                            border: '1px solid #c9dad6',
                             letterSpacing: '0.03em',
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -1024,8 +1024,8 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                             textTransform: 'uppercase',
                             padding: '2px 7px',
                             borderRadius: '12px',
-                            background: isCardActive ? 'var(--primary, #0F766E)' : c.isExpress ? '#fef3c7' : 'rgba(15, 118, 110, 0.12)',
-                            color: isCardActive ? '#ffffff' : c.isExpress ? '#92400e' : 'var(--primary, #0F766E)',
+                            background: isCardActive ? 'var(--primary, #0E5E55)' : c.isExpress ? '#fef3c7' : 'rgba(14, 63, 58, 0.12)',
+                            color: isCardActive ? '#ffffff' : c.isExpress ? '#92400e' : 'var(--primary, #0E5E55)',
                             letterSpacing: '0.03em',
                           }}
                         >
@@ -1037,7 +1037,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
 
                   <div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '0.2rem' }}>
-                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: isOccupied || isLockedCard ? 'var(--text-muted, #64748b)' : 'var(--sidebar, #0F2D2E)' }}>
+                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: isOccupied || isLockedCard ? 'var(--text-muted, #647a77)' : 'var(--sidebar, #0B2B27)' }}>
                         {c.name}
                       </span>
                       <span
@@ -1046,24 +1046,24 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                           fontWeight: 700,
                           fontFamily: 'monospace',
                           color: isOccupied || isLockedCard
-                            ? '#94a3b8'
+                            ? '#94a9a5'
                             : isCardActive
-                              ? 'var(--primary, #0F766E)'
-                              : 'var(--text-muted, #475569)',
+                              ? 'var(--primary, #0E5E55)'
+                              : 'var(--text-muted, #4a625f)',
                           background: isOccupied || isLockedCard
                             ? 'rgba(0, 0, 0, 0.05)'
                             : isCardActive
-                              ? 'var(--primary-soft, #E6F4F3)'
+                              ? 'var(--primary-soft, #E3F2EF)'
                               : 'rgba(0, 0, 0, 0.04)',
                           padding: '1px 5px',
                           borderRadius: '4px',
-                          border: isCardActive && !isOccupied ? '1px solid rgba(20, 184, 166, 0.35)' : '1px solid transparent',
+                          border: isCardActive && !isOccupied ? '1px solid rgba(27, 163, 148, 0.35)' : '1px solid transparent',
                         }}
                       >
                         {c.code}
                       </span>
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: isOccupied || isLockedCard ? '#94a3b8' : 'var(--text-muted, #475569)', lineHeight: 1.35 }}>
+                    <div style={{ fontSize: '0.74rem', color: isOccupied || isLockedCard ? '#94a9a5' : 'var(--text-muted, #4a625f)', lineHeight: 1.35 }}>
                       {isOccupied
                         ? `Currently active under ${(occupant?.userName || '').trim() || 'another cashier'}`
                         : isLockedCard
@@ -1079,8 +1079,8 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                       justifyContent: 'space-between',
                       paddingTop: '0.55rem',
                       borderTop: isCardActive && !isOccupied
-                        ? '1px solid rgba(15, 118, 110, 0.25)'
-                        : '1px solid var(--border, #e2e8f0)',
+                        ? '1px solid rgba(14, 63, 58, 0.25)'
+                        : '1px solid var(--border, #dde9e6)',
                     }}
                   >
                     <span
@@ -1090,10 +1090,10 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                         color: isOccupied
                           ? '#b91c1c'
                           : isLockedCard
-                            ? '#94a3b8'
+                            ? '#94a9a5'
                             : isCardActive
-                              ? 'var(--primary, #0F766E)'
-                              : 'var(--text-muted, #475569)',
+                              ? 'var(--primary, #0E5E55)'
+                              : 'var(--text-muted, #4a625f)',
                       }}
                     >
                       {isOccupied
@@ -1113,21 +1113,21 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
                         border: isOccupied
                           ? '1.5px solid #fca5a5'
                           : isLockedCard
-                            ? '1.5px solid #cbd5e1'
+                            ? '1.5px solid #c9dad6'
                             : isCardActive
-                              ? '2px solid var(--primary, #0F766E)'
-                              : '1.5px solid var(--border, #e2e8f0)',
+                              ? '2px solid var(--primary, #0E5E55)'
+                              : '1.5px solid var(--border, #dde9e6)',
                         background: isOccupied
                           ? '#fee2e2'
                           : isLockedCard
-                            ? '#f1f5f9'
+                            ? '#eef5f3'
                             : isCardActive
-                              ? 'var(--primary, #0F766E)'
+                              ? 'var(--primary, #0E5E55)'
                               : 'var(--surface, #ffffff)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: isOccupied ? '#b91c1c' : isLockedCard ? '#64748b' : '#ffffff',
+                        color: isOccupied ? '#b91c1c' : isLockedCard ? '#647a77' : '#ffffff',
                       }}
                     >
                       {isOccupied || isLockedCard ? (
@@ -1146,20 +1146,20 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
           <div
             className="select-counter-analytics-notice"
             style={{
-              background: 'var(--primary-soft, #E6F4F3)',
-              border: '1px solid rgba(20, 184, 166, 0.35)',
+              background: 'var(--primary-soft, #E3F2EF)',
+              border: '1px solid rgba(27, 163, 148, 0.35)',
               borderRadius: '12px',
               padding: '0.75rem 1rem',
               display: 'flex',
               alignItems: 'center',
               gap: '0.65rem',
-              color: 'var(--sidebar, #0F2D2E)',
+              color: 'var(--sidebar, #0B2B27)',
               fontSize: '0.78rem',
               lineHeight: 1.4,
               marginBottom: '0.75rem',
             }}
           >
-            <InfoIcon size={16} style={{ flexShrink: 0, color: 'var(--primary, #0F766E)' }} />
+            <InfoIcon size={16} style={{ flexShrink: 0, color: 'var(--primary, #0E5E55)' }} />
             <span>
               <strong>Counter Analytics Notice:</strong> All bills, sales performance graphs, and drawer collections will be aggregated under this selected branch counter (<code>{displaySelectedLabel}</code>).
             </span>
@@ -1171,7 +1171,7 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
           className="shift-bento-footer select-counter-footer"
           style={{
             padding: '1rem 1.6rem',
-            borderTop: '1px solid var(--border, #e2e8f0)',
+            borderTop: '1px solid var(--border, #dde9e6)',
             background: 'var(--surface, #ffffff)',
             display: 'flex',
             alignItems: 'center',
@@ -1181,17 +1181,17 @@ export const SelectCounterModal: React.FC<SelectCounterModalProps> = ({
             flexShrink: 0,
           }}
         >
-          <div className="select-counter-footer-counter-info" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.84rem', color: 'var(--text-muted, #475569)', minWidth: 0 }}>
+          <div className="select-counter-footer-counter-info" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.84rem', color: 'var(--text-muted, #4a625f)', minWidth: 0 }}>
             <span style={{ flexShrink: 0 }}>Active Counter:</span>
             <span
               className="shift-ref-pill select-counter-footer-pill"
               style={{
                 fontWeight: 800,
-                color: 'var(--primary, #0F766E)',
-                background: 'var(--primary-soft, #E6F4F3)',
+                color: 'var(--primary, #0E5E55)',
+                background: 'var(--primary-soft, #E3F2EF)',
                 padding: '4px 10px',
                 borderRadius: '8px',
-                border: '1px solid rgba(20, 184, 166, 0.35)',
+                border: '1px solid rgba(27, 163, 148, 0.35)',
                 fontSize: '0.88rem',
                 wordBreak: 'break-word',
               }}

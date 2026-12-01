@@ -898,7 +898,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                 <span className="cat-kpi-title" style={{ display: 'block', fontSize: '13px', fontWeight: 600, letterSpacing: '0.5px' }}>
                   PORTFOLIO VALUATION
                 </span>
-                <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
+                <span style={{ fontSize: '12px', color: '#647A77', fontWeight: 500 }}>
                   Real-time inventory worth
                 </span>
               </div>
@@ -914,7 +914,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
               fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
               fontSize: '32px',
               fontWeight: 700,
-              color: '#0F172A',
+              color: '#10302C',
               lineHeight: 1.2,
               fontVariantNumeric: 'tabular-nums',
               margin: '0.25rem 0 1rem',
@@ -931,7 +931,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                 />
               )
             ) : (
-              <span style={{ fontSize: '1rem', color: '#64748B' }}>Restricted (Staff)</span>
+              <span style={{ fontSize: '1rem', color: '#647A77' }}>Restricted (Staff)</span>
             )}
           </div>
 
@@ -954,7 +954,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                   height: '8px',
                   borderRadius: '9999px',
                   overflow: 'hidden',
-                  backgroundColor: '#F1F5F9',
+                  backgroundColor: '#EEF5F3',
                   gap: '2px',
                   marginBottom: '10px',
                 }}
@@ -979,18 +979,18 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                 )}
               </div>
             )}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', fontSize: '12px', color: '#64748B' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', fontSize: '12px', color: '#647A77' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22C55E' }}></span>
-                In-Stock: <strong style={{ color: totalProducts > 0 && inStockCount > 0 ? '#15803D' : '#0F172A', fontWeight: 600 }}>{totalProducts > 0 ? inStockPct : 0}%</strong> (<AnimatedCounter value={inStockCount} triggerKey={inStockCount} />)
+                In-Stock: <strong style={{ color: totalProducts > 0 && inStockCount > 0 ? '#15803D' : '#10302C', fontWeight: 600 }}>{totalProducts > 0 ? inStockPct : 0}%</strong> (<AnimatedCounter value={inStockCount} triggerKey={inStockCount} />)
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#F59E0B' }}></span>
-                Low: <strong style={{ color: totalProducts > 0 && lowStockCount > 0 ? '#B45309' : '#0F172A', fontWeight: 600 }}>{totalProducts > 0 ? lowStockPct : 0}%</strong> (<AnimatedCounter value={lowStockCount} triggerKey={lowStockCount} />)
+                Low: <strong style={{ color: totalProducts > 0 && lowStockCount > 0 ? '#B45309' : '#10302C', fontWeight: 600 }}>{totalProducts > 0 ? lowStockPct : 0}%</strong> (<AnimatedCounter value={lowStockCount} triggerKey={lowStockCount} />)
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444' }}></span>
-                Out: <strong style={{ color: totalProducts > 0 && outOfStockCount > 0 ? '#B91C1C' : '#0F172A', fontWeight: 600 }}>{totalProducts > 0 ? outOfStockPct : 0}%</strong> (<AnimatedCounter value={outOfStockCount} triggerKey={outOfStockCount} />)
+                Out: <strong style={{ color: totalProducts > 0 && outOfStockCount > 0 ? '#B91C1C' : '#10302C', fontWeight: 600 }}>{totalProducts > 0 ? outOfStockPct : 0}%</strong> (<AnimatedCounter value={outOfStockCount} triggerKey={outOfStockCount} />)
               </span>
             </div>
           </div>
@@ -1008,7 +1008,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                   <span className="cat-kpi-title" style={{ display: 'block', fontSize: '13px', fontWeight: 600, letterSpacing: '0.5px' }}>
                     RESTOCK STATUS
                   </span>
-                  <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
+                  <span style={{ fontSize: '12px', color: '#647A77', fontWeight: 500 }}>
                     Monitoring inventory levels
                   </span>
                 </div>
@@ -1028,7 +1028,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                   <span className="cat-kpi-title" style={{ display: 'block', fontSize: '13px', fontWeight: 600, letterSpacing: '0.5px' }}>
                     RESTOCK STATUS
                   </span>
-                  <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
+                  <span style={{ fontSize: '12px', color: '#647A77', fontWeight: 500 }}>
                     Catalog status
                   </span>
                 </div>
@@ -1040,7 +1040,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                 fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
                 fontSize: '22px',
                 fontWeight: 700,
-                color: '#64748B',
+                color: '#647A77',
                 lineHeight: 1.2,
                 margin: '0.25rem 0 0.5rem',
               }}
@@ -1048,7 +1048,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
               No inventory data
             </div>
             <div className="cat-kpi-footer" style={{ marginTop: 'auto', borderTop: 'none', paddingTop: 0 }}>
-              <span style={{ color: '#64748B', fontSize: '13px' }}>
+              <span style={{ color: '#647A77', fontSize: '13px' }}>
                 Add products to begin tracking stock levels
               </span>
             </div>
@@ -1064,7 +1064,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                   <span className="cat-kpi-title" style={{ display: 'block', fontSize: '13px', fontWeight: 600, letterSpacing: '0.5px' }}>
                     RESTOCK STATUS
                   </span>
-                  <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
+                  <span style={{ fontSize: '12px', color: '#647A77', fontWeight: 500 }}>
                     {outOfStockCount > 0 ? 'Supply replenishment required' : 'Low stock alert'}
                   </span>
                 </div>
@@ -1081,7 +1081,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                 </span>
               )}
               {outOfStockCount > 0 && lowStockCount > 0 && (
-                <span style={{ color: '#CBD5E1' }}>•</span>
+                <span style={{ color: '#C9DAD6' }}>•</span>
               )}
               {lowStockCount > 0 && (
                 <span style={{ color: '#B45309' }}>
@@ -1140,7 +1140,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                   <span className="cat-kpi-title" style={{ display: 'block', fontSize: '13px', fontWeight: 600, letterSpacing: '0.5px' }}>
                     RESTOCK STATUS
                   </span>
-                  <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
+                  <span style={{ fontSize: '12px', color: '#647A77', fontWeight: 500 }}>
                     Healthy inventory posture
                   </span>
                 </div>
@@ -1153,7 +1153,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                 fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
                 fontSize: '22px',
                 fontWeight: 700,
-                color: '#0F172A',
+                color: '#10302C',
                 lineHeight: 1.2,
                 margin: '0.25rem 0 0.5rem',
               }}
@@ -1162,7 +1162,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
             </div>
 
             <div className="cat-kpi-footer" style={{ marginTop: 'auto', borderTop: 'none', paddingTop: 0 }}>
-              <span style={{ color: '#64748B', fontSize: '13px' }}>
+              <span style={{ color: '#647A77', fontSize: '13px' }}>
                 Zero critical stockout alerts across catalog
               </span>
             </div>
@@ -1179,7 +1179,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
           label="ACTIVE ITEMS"
           statusPill={{ text: `${distinctCategoryCount} Cats`, variant: 'purple' }}
           count={statsLoading ? <span className="skeleton-line" style={{ display: 'inline-block', width: '48px', height: '24px', borderRadius: '4px' }} /> : <AnimatedCounter value={totalProducts} triggerKey={totalProducts} />}
-          countColor="#0F172A"
+          countColor="#10302C"
           hint={
             statusFilter === 'all' && categoryFilter === 'ALL' && !searchQuery
               ? (unconfiguredCount > 0 ? `${unconfiguredCount} without reorder level` : '✓ Showing all items')
@@ -1204,7 +1204,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
           label="IN-STOCK"
           statusPill={{ text: `${inStockPct}%`, variant: 'green' }}
           count={statsLoading ? <span className="skeleton-line" style={{ display: 'inline-block', width: '48px', height: '24px', borderRadius: '4px' }} /> : <AnimatedCounter value={inStockCount} triggerKey={inStockCount} />}
-          countColor={inStockCount > 0 ? '#15803D' : '#0F172A'}
+          countColor={inStockCount > 0 ? '#15803D' : '#10302C'}
           hint={
             statusFilter === 'in_stock'
               ? '✓ Filter active (Click to reset)'
@@ -1227,7 +1227,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
           label="LOW STOCK"
           statusPill={lowStockCount > 0 ? { text: 'Alert', variant: 'amber' } : { text: 'OK', variant: 'green' }}
           count={statsLoading ? <span className="skeleton-line" style={{ display: 'inline-block', width: '48px', height: '24px', borderRadius: '4px' }} /> : <AnimatedCounter value={lowStockCount} triggerKey={lowStockCount} />}
-          countColor={lowStockCount > 0 ? '#B45309' : '#0F172A'}
+          countColor={lowStockCount > 0 ? '#B45309' : '#10302C'}
           hint={statusFilter === 'low_stock' ? '✓ Filter active (Click to reset)' : 'At or below reorder'}
           isSelected={statusFilter === 'low_stock'}
           useSansFont={true}
@@ -1252,7 +1252,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                 : { text: 'OK', variant: 'green' }
           }
           count={statsLoading ? <span className="skeleton-line" style={{ display: 'inline-block', width: '48px', height: '24px', borderRadius: '4px' }} /> : <AnimatedCounter value={outOfStockCount} triggerKey={outOfStockCount} />}
-          countColor={outOfStockCount > 0 ? '#B91C1C' : '#0F172A'}
+          countColor={outOfStockCount > 0 ? '#B91C1C' : '#10302C'}
           hint={
             statusFilter === 'out_of_stock' || statusFilter === 'zero_stock' || statusFilter === 'negative_stock'
               ? '✓ Filter active (Click to reset)'
@@ -1438,38 +1438,38 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                       fontSize: '13px',
                       fontWeight: 600,
                       padding: '0 16px',
-                      background: isSuperAdmin ? '#49364A' : '#5B4CF5',
+                      background: isSuperAdmin ? '#10302C' : '#5B4CF5',
                       color: '#FFFFFF',
-                      border: isSuperAdmin ? '1px solid #352638' : 'none',
+                      border: isSuperAdmin ? '1px solid #154942' : 'none',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
                       whiteSpace: 'nowrap',
                       cursor: showOverviewSkeleton ? 'not-allowed' : 'pointer',
-                      boxShadow: isSuperAdmin ? '0 2px 6px rgba(73, 54, 74, 0.25)' : 'none',
+                      boxShadow: isSuperAdmin ? '0 2px 6px rgba(16, 48, 44, 0.25)' : 'none',
                       transition: 'all 0.15s ease',
                       opacity: showOverviewSkeleton ? 0.65 : 1,
                     }}
                     onMouseEnter={(e) => {
                       if (isSuperAdmin && !showOverviewSkeleton) {
-                        e.currentTarget.style.background = '#604B61';
-                        e.currentTarget.style.borderColor = '#49364A';
+                        e.currentTarget.style.background = '#416C66';
+                        e.currentTarget.style.borderColor = '#10302C';
                       }
                     }}
                     onMouseLeave={(e) => {
                       if (isSuperAdmin && !showOverviewSkeleton) {
-                        e.currentTarget.style.background = '#49364A';
-                        e.currentTarget.style.borderColor = '#352638';
+                        e.currentTarget.style.background = '#10302C';
+                        e.currentTarget.style.borderColor = '#154942';
                       }
                     }}
                     onMouseDown={(e) => {
                       if (isSuperAdmin && !showOverviewSkeleton) {
-                        e.currentTarget.style.background = '#352638';
+                        e.currentTarget.style.background = '#154942';
                       }
                     }}
                     onMouseUp={(e) => {
                       if (isSuperAdmin && !showOverviewSkeleton) {
-                        e.currentTarget.style.background = '#604B61';
+                        e.currentTarget.style.background = '#416C66';
                       }
                     }}
                   >
@@ -1488,32 +1488,32 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                     fontSize: '13px',
                     fontWeight: 600,
                     padding: '0 14px',
-                    background: '#FAF6F8',
-                    color: '#653B4B',
-                    border: '1.5px solid #D9C8D0',
+                    background: '#F6FAF9',
+                    color: '#0E3F3A',
+                    border: '1.5px solid #D6E6E2',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
                     whiteSpace: 'nowrap',
                     cursor: showOverviewSkeleton || isExporting ? 'not-allowed' : 'pointer',
-                    boxShadow: '0 1px 3px rgba(101, 59, 75, 0.08)',
+                    boxShadow: '0 1px 3px rgba(14, 63, 58, 0.08)',
                     transition: 'all 0.15s ease',
                     opacity: showOverviewSkeleton || isExporting ? 0.65 : 1,
                   }}
                   onMouseEnter={(e) => {
                     if (!showOverviewSkeleton && !isExporting) {
-                      e.currentTarget.style.background = '#F5ECF0';
-                      e.currentTarget.style.borderColor = '#BFA7B3';
+                      e.currentTarget.style.background = '#EEF5F3';
+                      e.currentTarget.style.borderColor = '#A0C6C1';
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (!showOverviewSkeleton && !isExporting) {
-                      e.currentTarget.style.background = '#FAF6F8';
-                      e.currentTarget.style.borderColor = '#D9C8D0';
+                      e.currentTarget.style.background = '#F6FAF9';
+                      e.currentTarget.style.borderColor = '#D6E6E2';
                     }
                   }}
                 >
-                  <DownloadIcon size={14} style={{ color: '#653B4B' }} />
+                  <DownloadIcon size={14} style={{ color: '#0E3F3A' }} />
                   <span>{isExporting ? 'Exporting...' : 'Export Excel'}</span>
                 </button>
                 {isOwnerOrManager && onOpenSupplierInvoiceConverter && !isSuperAdmin && (
@@ -1807,14 +1807,14 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                     {item.preferredSupplierName ? (
                       <div className="inv-mobile-spec-item">
                         <span className="inv-mobile-spec-label">Supplier</span>
-                        <span className="inv-mobile-spec-val" style={{ fontSize: '0.78rem', color: '#475569' }}>
+                        <span className="inv-mobile-spec-val" style={{ fontSize: '0.78rem', color: '#4a625f' }}>
                           {item.preferredSupplierName}
                         </span>
                       </div>
                     ) : isAuthorizedForCost ? (
                       <div className="inv-mobile-spec-item">
                         <span className="inv-mobile-spec-label">Unit Cost</span>
-                        <span className="inv-mobile-spec-val" style={{ fontSize: '0.8rem', color: '#475569' }}>
+                        <span className="inv-mobile-spec-val" style={{ fontSize: '0.8rem', color: '#4a625f' }}>
                           {formatIndianCurrency(item.costMinor / 100)}
                         </span>
                       </div>
@@ -1828,19 +1828,19 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                       : ((matchedGlobal?.variants && matchedGlobal.variants.length > 0) ? matchedGlobal.variants : []);
                     if (!expandedProductIds.has(item.id) || itemVariants.length === 0) return null;
                     return (
-                      <div style={{ margin: '0.65rem 0', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.6rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.3rem' }}>
-                          <div style={{ fontWeight: 700, fontSize: '0.78rem', color: '#1e293b' }}>
+                      <div style={{ margin: '0.65rem 0', background: '#f6faf9', border: '1px solid #c9dad6', borderRadius: '8px', padding: '0.6rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem', borderBottom: '1px solid #dde9e6', paddingBottom: '0.3rem' }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.78rem', color: '#173a36' }}>
                             Variants Matrix for &ldquo;{item.name}&rdquo; ({itemVariants.length})
                           </div>
-                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                          <div style={{ fontSize: '0.72rem', color: '#647a77' }}>
                             Total Stock: <strong>{currentUnits} {unit}</strong>
                           </div>
                         </div>
                         <div style={{ overflowX: 'auto' }}>
                           <table style={{ width: '100%', fontSize: '0.74rem', borderCollapse: 'collapse' }}>
                             <thead>
-                              <tr style={{ background: '#f1f5f9', color: '#475569', textAlign: 'left', borderBottom: '1px solid #cbd5e1' }}>
+                              <tr style={{ background: '#eef5f3', color: '#4a625f', textAlign: 'left', borderBottom: '1px solid #c9dad6' }}>
                                 <th style={{ padding: '0.3rem 0.45rem' }}>Size</th>
                                 <th style={{ padding: '0.3rem 0.45rem' }}>SKU</th>
                                 <th style={{ padding: '0.3rem 0.45rem' }}>Barcode</th>
@@ -1856,21 +1856,21 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                               {itemVariants.map((v: any, vIdx: number) => {
                                 const vStockUnits = (v.stockMilli ?? 0) / 1000;
                                 return (
-                                  <tr key={v.id || vIdx} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                                  <tr key={v.id || vIdx} style={{ borderBottom: '1px solid #dde9e6' }}>
                                     <td style={{ padding: '0.3rem 0.45rem', fontWeight: 600 }}>
                                       <span className="badge badge-slate" style={{ fontSize: '0.68rem' }}>{v.size || 'Free Size'}</span>
                                     </td>
-                                    <td style={{ padding: '0.3rem 0.45rem', fontFamily: 'monospace', color: '#475569' }}>{v.sku || '—'}</td>
-                                    <td style={{ padding: '0.3rem 0.45rem', fontFamily: 'monospace', color: '#475569' }}>{v.barcode || '—'}</td>
+                                    <td style={{ padding: '0.3rem 0.45rem', fontFamily: 'monospace', color: '#4a625f' }}>{v.sku || '—'}</td>
+                                    <td style={{ padding: '0.3rem 0.45rem', fontFamily: 'monospace', color: '#4a625f' }}>{v.barcode || '—'}</td>
                                     {isAuthorizedForCost && (
-                                      <td style={{ padding: '0.3rem 0.45rem', fontFamily: 'monospace', fontWeight: 600, color: '#334155' }}>
+                                      <td style={{ padding: '0.3rem 0.45rem', fontFamily: 'monospace', fontWeight: 600, color: '#2b4a46' }}>
                                         {v.costMinor ? formatIndianCurrency(v.costMinor / 100) : (item.costMinor ? formatIndianCurrency(item.costMinor / 100) : '—')}
                                       </td>
                                     )}
                                     <td style={{ padding: '0.3rem 0.45rem', fontWeight: 700, color: '#4338ca' }}>
                                       {formatIndianCurrency((v.priceMinor ?? item.priceMinor ?? 0) / 100)}
                                     </td>
-                                    <td style={{ padding: '0.3rem 0.45rem', color: '#64748b' }}>
+                                    <td style={{ padding: '0.3rem 0.45rem', color: '#647a77' }}>
                                       {v.mrpMinor ? formatIndianCurrency(v.mrpMinor / 100) : '—'}
                                     </td>
                                     <td style={{ padding: '0.3rem 0.45rem' }}>
@@ -1893,7 +1893,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                                             e.stopPropagation();
                                             handleOpenVariantLedger(item.id, v.id);
                                           }}
-                                          style={{ padding: '2px 6px', fontSize: '0.68rem', borderRadius: '4px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}
+                                          style={{ padding: '2px 6px', fontSize: '0.68rem', borderRadius: '4px', border: '1px solid #c9dad6', background: '#fff', cursor: 'pointer' }}
                                         >
                                           Ledger
                                         </button>
@@ -1904,7 +1904,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                                             e.stopPropagation();
                                             handleOpenVariantAdjustment(item, v.id);
                                           }}
-                                          style={{ padding: '2px 6px', fontSize: '0.68rem', borderRadius: '4px', border: '1px solid #582C4D', background: '#582C4D', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                                          style={{ padding: '2px 6px', fontSize: '0.68rem', borderRadius: '4px', border: '1px solid #1E665D', background: '#1E665D', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
                                         >
                                           Adjust
                                         </button>
@@ -1950,7 +1950,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
               );
             })}
             {tableItems.length === 0 && !showOverviewSkeleton && !overviewError && (
-              <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94a3b8' }}>
+              <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94a9a5' }}>
                 No items match your search or filter criteria.
               </div>
             )}
@@ -2103,7 +2103,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                                 <span style={{ fontSize: '0.65rem' }}>{expandedProductIds.has(item.id) ? '▲' : '▼'}</span>
                               </button>
                             ) : (
-                              <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>—</span>
+                              <span style={{ color: '#94a9a5', fontSize: '0.75rem' }}>—</span>
                             )}
                           </td>
                           <td style={{ textAlign: 'right' }}>
@@ -2170,12 +2170,12 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                         </td>
 
                         {isAuthorizedForCost && (
-                          <td style={{ textAlign: 'right', color: '#475569', fontVariantNumeric: 'tabular-nums' }}>
+                          <td style={{ textAlign: 'right', color: '#4a625f', fontVariantNumeric: 'tabular-nums' }}>
                             {formatIndianCurrency(item.costMinor / 100)}
                           </td>
                         )}
                         {isAuthorizedForCost && (
-                          <td style={{ textAlign: 'right', fontWeight: 600, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+                          <td style={{ textAlign: 'right', fontWeight: 600, color: '#10302C', fontVariantNumeric: 'tabular-nums' }}>
                             {formatIndianCurrency((item.stockValueMinor || 0) / 100)}
                           </td>
                         )}
@@ -2221,22 +2221,22 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                         </td>
                       </tr>
                       {expandedProductIds.has(item.id) && itemVariants.length > 0 && (
-                        <tr key={`variants-subtable-${item.id}`} style={{ background: '#f8fafc' }}>
+                        <tr key={`variants-subtable-${item.id}`} style={{ background: '#f6faf9' }}>
                           <td colSpan={isAuthorizedForCost ? 10 : 8} style={{ padding: '0.65rem 1rem 0.85rem 2.2rem' }}>
-                            <div style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.75rem', boxShadow: '0 2px 4px rgba(0,0,0,0.04)' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.4rem' }}>
-                                <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            <div style={{ background: '#ffffff', border: '1px solid #c9dad6', borderRadius: '8px', padding: '0.75rem', boxShadow: '0 2px 4px rgba(0,0,0,0.04)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem', borderBottom: '1px solid #dde9e6', paddingBottom: '0.4rem' }}>
+                                <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#173a36', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                                   <span> Variants Matrix for &ldquo;{item.name}&rdquo;</span>
-                                  <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#64748b' }}>({itemVariants.length} Variants)</span>
+                                  <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#647a77' }}>({itemVariants.length} Variants)</span>
                                 </div>
-                                <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+                                <div style={{ fontSize: '0.75rem', color: '#4a625f' }}>
                                   Total Stock: <strong>{currentUnits} {unit}</strong>
                                 </div>
                               </div>
                               <div style={{ overflowX: 'auto' }}>
                                 <table style={{ width: '100%', fontSize: '0.78rem', borderCollapse: 'collapse' }}>
                                   <thead>
-                                    <tr style={{ background: '#f1f5f9', color: '#475569', textAlign: 'left', borderBottom: '1px solid #cbd5e1' }}>
+                                    <tr style={{ background: '#eef5f3', color: '#4a625f', textAlign: 'left', borderBottom: '1px solid #c9dad6' }}>
                                       <th style={{ padding: '0.35rem 0.55rem' }}>Size</th>
                                       <th style={{ padding: '0.35rem 0.55rem' }}>SKU</th>
                                       <th style={{ padding: '0.35rem 0.55rem' }}>Barcode</th>
@@ -2252,21 +2252,21 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                                     {itemVariants.map((v: any, vIdx: number) => {
                                       const vStockUnits = (v.stockMilli ?? 0) / 1000;
                                       return (
-                                        <tr key={v.id || vIdx} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                        <tr key={v.id || vIdx} style={{ borderBottom: '1px solid #eef5f3' }}>
                                           <td style={{ padding: '0.35rem 0.55rem', fontWeight: 600 }}>
                                             <span className="badge badge-slate" style={{ fontSize: '0.72rem' }}>{v.size || 'Free Size'}</span>
                                           </td>
-                                          <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', color: '#475569' }}>{v.sku || '—'}</td>
-                                          <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', color: '#475569' }}>{v.barcode || '—'}</td>
+                                          <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', color: '#4a625f' }}>{v.sku || '—'}</td>
+                                          <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', color: '#4a625f' }}>{v.barcode || '—'}</td>
                                           {isAuthorizedForCost && (
-                                            <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', fontWeight: 600, color: '#334155' }}>
+                                            <td style={{ padding: '0.35rem 0.55rem', fontFamily: 'monospace', fontWeight: 600, color: '#2b4a46' }}>
                                               {v.costMinor ? formatIndianCurrency(v.costMinor / 100) : (item.costMinor ? formatIndianCurrency(item.costMinor / 100) : '—')}
                                             </td>
                                           )}
                                           <td style={{ padding: '0.35rem 0.55rem', fontWeight: 700, color: '#4338ca' }}>
                                             {formatIndianCurrency((v.priceMinor ?? item.priceMinor ?? 0) / 100)}
                                           </td>
-                                          <td style={{ padding: '0.35rem 0.55rem', color: '#64748b' }}>
+                                          <td style={{ padding: '0.35rem 0.55rem', color: '#647a77' }}>
                                             {v.mrpMinor ? formatIndianCurrency(v.mrpMinor / 100) : '—'}
                                           </td>
                                           <td style={{ padding: '0.35rem 0.55rem' }}>
@@ -2293,7 +2293,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                                                   padding: '3px 8px',
                                                   fontSize: '0.72rem',
                                                   borderRadius: '5px',
-                                                  border: '1px solid #cbd5e1',
+                                                  border: '1px solid #c9dad6',
                                                   background: '#ffffff',
                                                   cursor: 'pointer',
                                                 }}
@@ -2311,8 +2311,8 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                                                   padding: '3px 8px',
                                                   fontSize: '0.72rem',
                                                   borderRadius: '5px',
-                                                  border: '1px solid #582C4D',
-                                                  background: '#582C4D',
+                                                  border: '1px solid #1E665D',
+                                                  background: '#1E665D',
                                                   color: '#ffffff',
                                                   fontWeight: 600,
                                                   cursor: 'pointer',
@@ -2375,8 +2375,8 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
               </table>
             )}
             {isOverviewRefreshing && tableItems.length > 0 && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '10px 0', color: '#64748b', fontSize: '13px' }}>
-                <div className="slow-load-spinner" style={{ width: 14, height: 14, borderTopColor: '#3B1E36', borderColor: '#E2E8F0' }} />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '10px 0', color: '#647a77', fontSize: '13px' }}>
+                <div className="slow-load-spinner" style={{ width: 14, height: 14, borderTopColor: '#14453E', borderColor: '#DDE9E6' }} />
                 <span>Loading 25 more…</span>
               </div>
             )}
@@ -2678,7 +2678,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                             key={item.itemId}
                             style={{
                               padding: '0.75rem 0.9rem',
-                              background: '#f8fafc',
+                              background: '#f6faf9',
                               border: '1px solid var(--border)',
                               borderRadius: '6px',
                               display: 'flex',
@@ -2752,7 +2752,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                             key={item.itemId}
                             style={{
                               padding: '0.75rem 0.9rem',
-                              background: '#f8fafc',
+                              background: '#f6faf9',
                               border: '1px solid var(--border)',
                               borderRadius: '6px',
                               display: 'flex',
@@ -2896,7 +2896,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
               <div className="insights-panel-card">
                 <div className="insights-panel-header">
                   <h3>
-                    <BarChart3Icon size={18} style={{ color: isSuperAdmin ? "#49364A" : "#6366f1", display: "inline", marginRight: "6px", verticalAlign: "middle" }} />Physical Count Audit Accuracy & Shrinkage Analytics
+                    <BarChart3Icon size={18} style={{ color: isSuperAdmin ? "#10302C" : "#6366f1", display: "inline", marginRight: "6px", verticalAlign: "middle" }} />Physical Count Audit Accuracy & Shrinkage Analytics
                   </h3>
                   <span className="badge-live-sync">Audit Trail History</span>
                 </div>
@@ -2968,7 +2968,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                       </table>
 
                       {insights.auditVariance.adjustmentReasons.length > 0 && (
-                        <div style={{ marginTop: '0.5rem', background: '#f8fafc', padding: '0.85rem', borderRadius: '6px', border: '1px solid var(--border)' }}>
+                        <div style={{ marginTop: '0.5rem', background: '#f6faf9', padding: '0.85rem', borderRadius: '6px', border: '1px solid var(--border)' }}>
                           <div style={{ fontWeight: 700, fontSize: '0.82rem', marginBottom: '0.5rem', color: 'var(--text-main)' }}>
                             Top Adjustment Reasons (Last 90 Days):
                           </div>

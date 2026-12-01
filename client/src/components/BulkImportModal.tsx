@@ -2846,7 +2846,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
           position: 'fixed',
           inset: 0,
           zIndex: 1300,
-          backgroundColor: isScanModalOpen ? 'transparent' : 'rgba(15, 23, 42, 0.65)',
+          backgroundColor: isScanModalOpen ? 'transparent' : 'rgba(16, 48, 44, 0.65)',
           backdropFilter: isScanModalOpen ? 'none' : 'blur(3px)',
           padding: 'clamp(0.25rem, 0.75vw, 0.5rem)',
           display: isScanModalOpen ? 'none' : 'flex',
@@ -2891,11 +2891,11 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                   width: 42,
                   height: 42,
                   borderRadius: '10px',
-                  background: 'var(--primary, #3B1E36)',
+                  background: 'var(--primary, #14453E)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: '0 4px 12px var(--primary-glow, rgba(59, 30, 54, 0.25))',
+                  boxShadow: '0 4px 12px var(--primary-glow, rgba(18, 71, 64, 0.25))',
                   color: '#ffffff',
                   flexShrink: 0,
                 }}
@@ -2973,7 +2973,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                               width: 17,
                               height: 17,
                               borderRadius: '50%',
-                              background: isCurrent ? 'var(--primary)' : (isPast ? '#16a34a' : '#cbd5e1'),
+                              background: isCurrent ? 'var(--primary)' : (isPast ? '#16a34a' : '#c9dad6'),
                               color: '#ffffff',
                               fontSize: '0.65rem',
                               fontWeight: 800,
@@ -2987,7 +2987,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                           <span>{s.label}</span>
                         </div>
                         {idx < arr.length - 1 && (
-                          <ChevronRightIcon size={12} color="#cbd5e1" />
+                          <ChevronRightIcon size={12} color="#c9dad6" />
                         )}
                       </React.Fragment>
                     );
@@ -2998,7 +2998,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
             <button
               id="bulk-import-close-btn"
               style={{
-                background: '#f8fafc',
+                background: '#f6faf9',
                 border: '1px solid var(--border)',
                 color: 'var(--text-muted)',
                 cursor: 'pointer',
@@ -3019,7 +3019,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                 e.currentTarget.style.borderColor = '#fca5a5';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = '#f8fafc';
+                e.currentTarget.style.background = '#f6faf9';
                 e.currentTarget.style.color = 'var(--text-muted)';
                 e.currentTarget.style.borderColor = 'var(--border)';
               }}
@@ -3055,8 +3055,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
               }
             }
             .bulk-table-input:focus {
-              border-color: var(--primary, #3B1E36) !important;
-              box-shadow: 0 0 0 2px var(--primary-glow, rgba(59, 30, 54, 0.18)) !important;
+              border-color: var(--primary, #14453E) !important;
+              box-shadow: 0 0 0 2px var(--primary-glow, rgba(18, 71, 64, 0.18)) !important;
               outline: none !important;
             }
           `}</style>
@@ -3260,8 +3260,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                               <div
                                 className="bulk-template-download-btn"
                                 style={{
-                                  background: 'var(--primary, #3B1E36)',
-                                  borderColor: 'var(--primary, #3B1E36)',
+                                  background: 'var(--primary, #14453E)',
+                                  borderColor: 'var(--primary, #14453E)',
                                   color: '#ffffff',
                                   display: 'flex',
                                   alignItems: 'center',
@@ -3356,7 +3356,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         style={{
                           width: '100%', minHeight: '190px', padding: '0.75rem',
                           borderRadius: '8px', border: '1px solid var(--border)',
-                          background: '#f8fafc', color: 'var(--text-main)',
+                          background: '#f6faf9', color: 'var(--text-main)',
                           fontSize: '0.82rem', fontFamily: 'monospace',
                           resize: 'none', boxSizing: 'border-box',
                         }}
@@ -3547,15 +3547,15 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer',
                         display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
                         transition: 'all 0.15s ease',
-                        boxShadow: filter === 'all' ? '0 1px 4px rgba(109,74,255,0.15)' : 'none',
+                        boxShadow: filter === 'all' ? '0 1px 4px rgba(99, 230, 212,0.15)' : 'none',
                       }}
                     >
-                      <LayersIcon size={13} color={filter === 'all' ? 'var(--primary)' : '#64748b'} />
+                      <LayersIcon size={13} color={filter === 'all' ? 'var(--primary)' : '#647a77'} />
                       <span>All Rows</span>
                       <span style={{
                         padding: '1px 6px', borderRadius: '10px',
-                        background: filter === 'all' ? 'var(--primary)' : '#f1f5f9',
-                        color: filter === 'all' ? '#ffffff' : '#475569',
+                        background: filter === 'all' ? 'var(--primary)' : '#eef5f3',
+                        color: filter === 'all' ? '#ffffff' : '#4a625f',
                         fontSize: '0.72rem', fontWeight: 700,
                       }}>
                         {validatedRows.length}
@@ -3734,9 +3734,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                           borderRadius: '8px',
                           border: selectedSupplier
                             ? '1.5px solid #10b981'
-                            : '1.5px solid #cbd5e1',
-                          background: selectedSupplier ? '#f0fdf4' : '#f8fafc',
-                          color: selectedSupplier ? '#065f46' : '#475569',
+                            : '1.5px solid #c9dad6',
+                          background: selectedSupplier ? '#f0fdf4' : '#f6faf9',
+                          color: selectedSupplier ? '#065f46' : '#4a625f',
                           fontWeight: 600,
                           cursor: 'pointer',
                           transition: 'all 0.15s ease',
@@ -3744,7 +3744,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         }}
                         title={selectedSupplier ? `Selected Supplier: ${selectedSupplier.name}` : 'Supplier selection is optional'}
                       >
-                        <TruckIcon size={14} color={selectedSupplier ? '#059669' : '#64748b'} />
+                        <TruckIcon size={14} color={selectedSupplier ? '#059669' : '#647a77'} />
                         <span style={{ maxWidth: '170px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {selectedSupplier ? (
                             <span>Supplier: <strong>{selectedSupplier.name}</strong></span>
@@ -3752,7 +3752,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                             <span>Supplier: <strong>None (Optional)</strong></span>
                           )}
                         </span>
-                        <ChevronDownIcon size={12} color={selectedSupplier ? '#059669' : '#64748b'} />
+                        <ChevronDownIcon size={12} color={selectedSupplier ? '#059669' : '#647a77'} />
                       </button>
 
                       {isSupplierDropdownOpen && (
@@ -3766,7 +3766,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                             width: '320px',
                             maxWidth: 'calc(100vw - 32px)',
                             background: '#ffffff',
-                            border: '1px solid #cbd5e1',
+                            border: '1px solid #c9dad6',
                             borderRadius: '10px',
                             boxShadow: '0 12px 28px -4px rgba(0, 0, 0, 0.2), 0 8px 12px -6px rgba(0, 0, 0, 0.12)',
                             padding: '0.55rem',
@@ -3775,9 +3775,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                             gap: '0.45rem',
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.2rem 0.35rem 0.35rem', borderBottom: '1px solid #f1f5f9' }}>
-                            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                              Import Supplier <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 500 }}>(Optional)</span>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.2rem 0.35rem 0.35rem', borderBottom: '1px solid #eef5f3' }}>
+                            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4a625f', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                              Import Supplier <span style={{ fontSize: '0.72rem', color: '#647a77', fontWeight: 500 }}>(Optional)</span>
                             </span>
                             {selectedSupplier && (
                               <button
@@ -3814,9 +3814,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                 padding: '0.35rem 0.55rem',
                                 fontSize: '0.8rem',
                                 borderRadius: '6px',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid #c9dad6',
                                 outline: 'none',
-                                background: '#f8fafc',
+                                background: '#f6faf9',
                                 boxSizing: 'border-box',
                               }}
                               onClick={(e) => e.stopPropagation()}
@@ -3825,12 +3825,12 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
 
                           <div style={{ maxHeight: '200px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
                             {loadingSuppliers ? (
-                              <div style={{ padding: '0.75rem', textAlign: 'center', fontSize: '0.78rem', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}>
+                              <div style={{ padding: '0.75rem', textAlign: 'center', fontSize: '0.78rem', color: '#647a77', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}>
                                 <RefreshCwIcon size={13} color="var(--primary)" spinning />
                                 <span>Loading suppliers...</span>
                               </div>
                             ) : filteredSuppliers.length === 0 ? (
-                              <div style={{ padding: '0.75rem', textAlign: 'center', fontSize: '0.78rem', color: '#94a3b8' }}>
+                              <div style={{ padding: '0.75rem', textAlign: 'center', fontSize: '0.78rem', color: '#94a9a5' }}>
                                 {supplierSearchText.trim() ? 'No matching suppliers' : 'No active suppliers found in directory'}
                               </div>
                             ) : (
@@ -3859,18 +3859,18 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                       width: '100%',
                                     }}
                                     onMouseEnter={(e) => {
-                                      if (!isSelected) e.currentTarget.style.background = '#f1f5f9';
+                                      if (!isSelected) e.currentTarget.style.background = '#eef5f3';
                                     }}
                                     onMouseLeave={(e) => {
                                       if (!isSelected) e.currentTarget.style.background = 'transparent';
                                     }}
                                   >
                                     <div style={{ minWidth: 0, flex: 1 }}>
-                                      <div style={{ fontSize: '0.82rem', fontWeight: 600, color: isSelected ? '#065f46' : '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                      <div style={{ fontSize: '0.82rem', fontWeight: 600, color: isSelected ? '#065f46' : '#173a36', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                         {s.name}
                                       </div>
                                       {(s.phone || s.gstin) && (
-                                        <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '1px' }}>
+                                        <div style={{ fontSize: '0.7rem', color: '#647a77', marginTop: '1px' }}>
                                           {s.phone && <span>{s.phone}</span>}
                                           {s.phone && s.gstin && <span> • </span>}
                                           {s.gstin && <span>GST: {s.gstin}</span>}
@@ -3895,17 +3895,17 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.45rem',
-                        background: supplierInvoiceNumber.trim() ? '#f0f9ff' : '#f8fafc',
+                        background: supplierInvoiceNumber.trim() ? '#f0f9ff' : '#f6faf9',
                         padding: '0.3rem 0.65rem',
                         minHeight: '32px',
                         borderRadius: '8px',
-                        border: supplierInvoiceNumber.trim() ? '1.5px solid #0284c7' : '1.5px solid #cbd5e1',
+                        border: supplierInvoiceNumber.trim() ? '1.5px solid #0284c7' : '1.5px solid #c9dad6',
                         boxShadow: supplierInvoiceNumber.trim() ? '0 1px 2px rgba(2, 132, 199, 0.1)' : 'none',
                         transition: 'all 0.15s ease',
                         boxSizing: 'border-box',
                       }}
                     >
-                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: supplierInvoiceNumber.trim() ? '#0369a1' : '#475569', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: supplierInvoiceNumber.trim() ? '#0369a1' : '#4a625f', whiteSpace: 'nowrap' }}>
                         Supplier Inv #:
                       </span>
                       <input
@@ -3931,7 +3931,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                           fontSize: '0.8rem',
                           fontWeight: 700,
                           fontFamily: "'JetBrains Mono', monospace",
-                          color: '#0f172a',
+                          color: '#10302c',
                           lineHeight: '1.2',
                         }}
                         title="Enter supplier invoice number to automatically reconcile previously billed temporary products"
@@ -3967,17 +3967,17 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.45rem',
-                        background: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '#f0f9ff' : '#f8fafc',
+                        background: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '#f0f9ff' : '#f6faf9',
                         padding: '0.3rem 0.65rem',
                         minHeight: '32px',
                         borderRadius: '8px',
-                        border: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '1.5px solid #0284c7' : '1.5px solid #cbd5e1',
+                        border: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '1.5px solid #0284c7' : '1.5px solid #c9dad6',
                         boxShadow: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '0 1px 2px rgba(2, 132, 199, 0.1)' : 'none',
                         transition: 'all 0.15s ease',
                         boxSizing: 'border-box',
                       }}
                     >
-                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '#0369a1' : '#475569', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: gstAmountRupees && parseFloat(gstAmountRupees) > 0 ? '#0369a1' : '#4a625f', whiteSpace: 'nowrap' }}>
                         GST Amount (₹):
                       </span>
                       <input
@@ -4009,7 +4009,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                           fontSize: '0.8rem',
                           fontWeight: 700,
                           fontFamily: "'JetBrains Mono', monospace",
-                          color: '#0f172a',
+                          color: '#10302c',
                           lineHeight: '1.2',
                         }}
                         title="Enter GST amount mentioned in the supplier invoice"
@@ -4045,11 +4045,11 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.45rem',
-                        background: '#f8fafc',
+                        background: '#f6faf9',
                         padding: '0.3rem 0.65rem',
                         minHeight: '32px',
                         borderRadius: '8px',
-                        border: '1.5px solid #cbd5e1',
+                        border: '1.5px solid #c9dad6',
                         boxSizing: 'border-box',
                       }}
                     >
@@ -4071,7 +4071,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                           fontWeight: 700,
                           textAlign: 'center',
                           borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
+                          border: '1px solid #c9dad6',
                           background: '#ffffff',
                           outline: 'none',
                           color: 'var(--text-main)',
@@ -4090,11 +4090,11 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                           borderRadius: '6px',
                           cursor: selectedRowIds.size === 0 ? 'not-allowed' : 'pointer',
                           whiteSpace: 'nowrap',
-                          background: selectedRowIds.size > 0 ? 'var(--primary)' : '#f1f5f9',
-                          color: selectedRowIds.size > 0 ? '#ffffff' : '#94a3b8',
-                          border: selectedRowIds.size > 0 ? '1px solid var(--primary)' : '1px solid #cbd5e1',
+                          background: selectedRowIds.size > 0 ? 'var(--primary)' : '#eef5f3',
+                          color: selectedRowIds.size > 0 ? '#ffffff' : '#94a9a5',
+                          border: selectedRowIds.size > 0 ? '1px solid var(--primary)' : '1px solid #c9dad6',
                           transition: 'all 0.15s ease',
-                          boxShadow: selectedRowIds.size > 0 ? '0 1px 3px var(--primary-glow, rgba(59, 30, 54, 0.25))' : 'none',
+                          boxShadow: selectedRowIds.size > 0 ? '0 1px 3px var(--primary-glow, rgba(18, 71, 64, 0.25))' : 'none',
                         }}
                         title={
                           selectedRowIds.size === 0
@@ -4109,8 +4109,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         style={{
                           fontSize: '0.74rem',
                           fontWeight: 700,
-                          color: selectedRowIds.size > 0 ? 'var(--primary)' : '#94a3b8',
-                          background: selectedRowIds.size > 0 ? 'var(--primary-soft, #eef2ff)' : '#f1f5f9',
+                          color: selectedRowIds.size > 0 ? 'var(--primary)' : '#94a9a5',
+                          background: selectedRowIds.size > 0 ? 'var(--primary-soft, #eef2ff)' : '#eef5f3',
                           padding: '2px 7px',
                           borderRadius: '10px',
                           whiteSpace: 'nowrap',
@@ -4120,14 +4120,14 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       </span>
                     </div>
 
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: '#f8fafc', padding: '0.2rem 0.5rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-                      <CalendarIcon size={13} color="#475569" />
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: '#f6faf9', padding: '0.2rem 0.5rem', borderRadius: '8px', border: '1px solid #c9dad6' }}>
+                      <CalendarIcon size={13} color="#4a625f" />
                       <span style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-muted)' }}>Purchase Date:</span>
                       <input
                         type="date"
                         id="bulk-global-purchase-date"
                         defaultValue={new Date().toISOString().split('T')[0]}
-                        style={{ fontSize: '0.75rem', padding: '0.15rem 0.35rem', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                        style={{ fontSize: '0.75rem', padding: '0.15rem 0.35rem', borderRadius: '4px', border: '1px solid #c9dad6' }}
                       />
                       <button
                         type="button"
@@ -4161,7 +4161,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       }}
                       title="Reload latest categories from the database and re-apply suggestions"
                     >
-                      <RefreshCwIcon size={13} color="#475569" spinning={isRefreshingCats} />
+                      <RefreshCwIcon size={13} color="#4a625f" spinning={isRefreshingCats} />
                       <span>{isRefreshingCats ? 'Loading...' : 'Refresh Categories'}</span>
                     </button>
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', cursor: 'pointer', fontWeight: 600, color: 'var(--text-main)' }}>
@@ -4177,7 +4177,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       Update prices on restock
                     </label>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <FileSpreadsheetIcon size={13} color="#64748b" />
+                      <FileSpreadsheetIcon size={13} color="#647a77" />
                       <span>Source: <strong>{importSource}</strong></span>
                     </span>
                   </div>
@@ -4210,8 +4210,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                 {/* ── BARCODE WORKFLOW SELECTOR & BULK CONTROLS ── */}
                 <div
                   style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
+                    background: '#f6faf9',
+                    border: '1px solid #dde9e6',
                     borderRadius: '10px',
                     padding: '0.5rem 0.9rem',
                     display: 'flex',
@@ -4259,9 +4259,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       style={{
                         padding: '0.45rem 1.05rem',
                         borderRadius: '20px',
-                        border: '1.5px solid #0d9488',
+                        border: '1.5px solid #17897d',
                         background: '#f0fdfa',
-                        color: '#0f766e',
+                        color: '#0e5e55',
                         fontWeight: 700,
                         fontSize: '0.82rem',
                         cursor: 'pointer',
@@ -4272,7 +4272,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         transition: 'all 0.15s ease',
                       }}
                     >
-                      <CameraIcon size={14} color="#0f766e" />
+                      <CameraIcon size={14} color="#0e5e55" />
                       <span>Scan Manufacturer Barcodes</span>
                     </button>
 
@@ -4656,7 +4656,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                                 padding: '1px 5px',
                                                 borderRadius: '4px',
                                                 background: '#ccfbf1',
-                                                color: '#0f766e',
+                                                color: '#0e5e55',
                                                 border: '1px solid #99f6e4',
                                                 display: 'inline-flex',
                                                 alignItems: 'center',
@@ -4664,7 +4664,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                               }}
                                               title="Manufacturer Barcode (MBC)"
                                             >
-                                              <CameraIcon size={10} color="#0f766e" />
+                                              <CameraIcon size={10} color="#0e5e55" />
                                               <span>MBC</span>
                                             </span>
                                           );
@@ -4919,7 +4919,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                         background: row.errors.some((err) => err.field === 'reorderLevel') ? '#fff1f2' : '#ffffff',
                                       }}
                                     />
-                                    <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
+                                    <span style={{ fontSize: '0.74rem', color: '#647a77', fontWeight: 600 }}>
                                       {row.unit}
                                     </span>
                                   </div>
@@ -4932,7 +4932,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                     style={{
                                       background: 'none',
                                       border: 'none',
-                                      color: '#94a3b8',
+                                      color: '#94a9a5',
                                       cursor: 'pointer',
                                       padding: '4px',
                                       borderRadius: '4px',
@@ -4942,7 +4942,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                       transition: 'color 0.15s ease',
                                     }}
                                     onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')}
-                                    onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
+                                    onMouseLeave={(e) => (e.currentTarget.style.color = '#94a9a5')}
                                     title="Remove row"
                                   >
                                     <Trash2Icon size={14} />
@@ -4962,8 +4962,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                       return (
                                         <div
                                           style={{
-                                            background: '#f8fafc',
-                                            border: '1px solid #e2e8f0',
+                                            background: '#f6faf9',
+                                            border: '1px solid #dde9e6',
                                             borderRadius: '6px',
                                             padding: '0.35rem 0.65rem',
                                             margin: '0.2rem 0',
@@ -4976,7 +4976,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                         >
                                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                                             <CheckCircleIcon size={14} color="#16a34a" />
-                                            <strong style={{ fontSize: '0.8rem', color: '#1e293b' }}>
+                                            <strong style={{ fontSize: '0.8rem', color: '#173a36' }}>
                                               Matched Existing Catalog Product
                                             </strong>
                                           </div>
@@ -4997,7 +4997,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                                 display: 'inline-flex',
                                                 alignItems: 'center',
                                                 gap: '5px',
-                                                boxShadow: isNewChosen ? '0 1px 3px rgba(79, 70, 229, 0.25)' : 'none',
+                                                boxShadow: isNewChosen ? '0 1px 3px rgba(74, 225, 205, 0.25)' : 'none',
                                                 transition: 'all 0.15s ease',
                                               }}
                                             >
@@ -5068,7 +5068,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                               fontSize: '0.78rem',
                                               fontWeight: 700,
                                               cursor: 'pointer',
-                                              boxShadow: '0 1px 3px var(--primary-glow, rgba(59, 30, 54, 0.15))',
+                                              boxShadow: '0 1px 3px var(--primary-glow, rgba(18, 71, 64, 0.15))',
                                               display: 'inline-flex',
                                               alignItems: 'center',
                                               gap: '0.35rem',
@@ -5098,25 +5098,25 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                             <tbody>
                                               {row.candidates.map((cand) => (
                                                 <tr key={cand.id} style={{ borderBottom: '1px solid #fef3c7' }}>
-                                                  <td style={{ padding: '0.4rem 0.6rem', fontWeight: 600, color: '#1e293b' }}>
+                                                  <td style={{ padding: '0.4rem 0.6rem', fontWeight: 600, color: '#173a36' }}>
                                                     {cand.name}
                                                   </td>
-                                                  <td style={{ padding: '0.4rem 0.6rem', fontFamily: 'monospace', color: '#475569' }}>
+                                                  <td style={{ padding: '0.4rem 0.6rem', fontFamily: 'monospace', color: '#4a625f' }}>
                                                     {cand.sku || '—'}
                                                   </td>
-                                                  <td style={{ padding: '0.4rem 0.6rem', fontFamily: 'monospace', color: '#475569' }}>
+                                                  <td style={{ padding: '0.4rem 0.6rem', fontFamily: 'monospace', color: '#4a625f' }}>
                                                     {cand.barcode || '—'}
                                                   </td>
-                                                  <td style={{ padding: '0.4rem 0.6rem', color: '#475569' }}>
+                                                  <td style={{ padding: '0.4rem 0.6rem', color: '#4a625f' }}>
                                                     {cand.category || '—'}
                                                   </td>
-                                                  <td style={{ padding: '0.4rem 0.6rem', color: '#475569' }}>
+                                                  <td style={{ padding: '0.4rem 0.6rem', color: '#4a625f' }}>
                                                     {cand.unit || '—'}
                                                   </td>
-                                                  <td style={{ padding: '0.4rem 0.6rem', color: '#475569' }}>
+                                                  <td style={{ padding: '0.4rem 0.6rem', color: '#4a625f' }}>
                                                     {cand.packSize || extractPackSize(cand.name)?.raw || '—'}
                                                   </td>
-                                                  <td style={{ padding: '0.4rem 0.6rem', fontWeight: 600, color: '#1e293b' }}>
+                                                  <td style={{ padding: '0.4rem 0.6rem', fontWeight: 600, color: '#173a36' }}>
                                                     {cand.currentStockMilli / 1000} {cand.unit}
                                                   </td>
                                                   <td style={{ padding: '0.4rem 0.6rem', color: '#b45309', fontStyle: 'italic' }}>
@@ -5189,12 +5189,12 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                           onClick={() => resetAmbiguityResolution(row._id)}
                                           style={{
                                             background: 'none',
-                                            border: '1px solid #cbd5e1',
+                                            border: '1px solid #c9dad6',
                                             borderRadius: '4px',
                                             padding: '2px 8px',
                                             fontSize: '0.72rem',
                                             cursor: 'pointer',
-                                            color: '#475569',
+                                            color: '#4a625f',
                                           }}
                                         >
                                           Change / Re-choose
@@ -5235,8 +5235,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                           </div>
                                         </div>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', fontSize: '0.76rem' }}>
-                                          <span style={{ color: '#475569' }}>
-                                            Invoice Excel Qty: <strong style={{ color: '#0f172a' }}>{recon.excelQty}</strong>
+                                          <span style={{ color: '#4a625f' }}>
+                                            Invoice Excel Qty: <strong style={{ color: '#10302c' }}>{recon.excelQty}</strong>
                                           </span>
                                           <span style={{ color: '#16a34a', fontWeight: 600 }}>
                                             Pre-received: <strong>-{recon.reconciledQty}</strong>
@@ -5245,10 +5245,10 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                             style={{
                                               padding: '0.2rem 0.55rem',
                                               borderRadius: '4px',
-                                              background: recon.remainingImportQty > 0 ? '#dbeafe' : '#f1f5f9',
-                                              color: recon.remainingImportQty > 0 ? '#1e40af' : '#475569',
+                                              background: recon.remainingImportQty > 0 ? '#dbeafe' : '#eef5f3',
+                                              color: recon.remainingImportQty > 0 ? '#1e40af' : '#4a625f',
                                               fontWeight: 700,
-                                              border: '1px solid ' + (recon.remainingImportQty > 0 ? '#bfdbfe' : '#e2e8f0'),
+                                              border: '1px solid ' + (recon.remainingImportQty > 0 ? '#bfdbfe' : '#dde9e6'),
                                             }}
                                           >
                                             {recon.remainingImportQty === 0
@@ -5365,7 +5365,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         width: '38px',
                         height: '38px',
                         borderRadius: '10px',
-                        background: 'var(--primary-soft, rgba(59, 30, 54, 0.1))',
+                        background: 'var(--primary-soft, rgba(18, 71, 64, 0.1))',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -5392,13 +5392,13 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       gap: '0.5rem',
                       padding: '0.45rem 0.85rem',
                       borderRadius: '8px',
-                      background: selectedSupplier ? '#fef3c7' : '#f1f5f9',
-                      border: `1px solid ${selectedSupplier ? '#fde68a' : '#e2e8f0'}`,
+                      background: selectedSupplier ? '#fef3c7' : '#eef5f3',
+                      border: `1px solid ${selectedSupplier ? '#fde68a' : '#dde9e6'}`,
                       fontSize: '0.82rem',
                     }}
                   >
-                    <TruckIcon size={15} color={selectedSupplier ? '#d97706' : '#64748b'} />
-                    <span style={{ fontWeight: 600, color: selectedSupplier ? '#b45309' : '#475569' }}>
+                    <TruckIcon size={15} color={selectedSupplier ? '#d97706' : '#647a77'} />
+                    <span style={{ fontWeight: 600, color: selectedSupplier ? '#b45309' : '#4a625f' }}>
                       {selectedSupplier ? selectedSupplier.name : 'Direct Import (No Supplier)'}
                     </span>
                     {selectedSupplier && selectedSupplier.gstin && (
@@ -5422,19 +5422,19 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
 
                   {/* New Products to Create */}
                   <div style={{ ...statCardStyle, background: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: newProductsCount > 0 ? '#ede9fe' : '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.4rem' }}>
-                      <SparklesIcon size={16} color={newProductsCount > 0 ? '#5b21b6' : '#94a3b8'} />
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: newProductsCount > 0 ? '#ede9fe' : '#eef5f3', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.4rem' }}>
+                      <SparklesIcon size={16} color={newProductsCount > 0 ? '#5b21b6' : '#94a9a5'} />
                     </div>
-                    <div style={{ fontSize: '1.6rem', fontWeight: 800, color: newProductsCount > 0 ? '#5b21b6' : '#64748b' }}>{newProductsCount}</div>
+                    <div style={{ fontSize: '1.6rem', fontWeight: 800, color: newProductsCount > 0 ? '#5b21b6' : '#647a77' }}>{newProductsCount}</div>
                     <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>New Products to Create</div>
                   </div>
 
                   {/* New Variants to Create */}
                   <div style={{ ...statCardStyle, background: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: newVariantsCount > 0 ? '#e0f2fe' : '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.4rem' }}>
-                      <TagIcon size={15} color={newVariantsCount > 0 ? '#0284c7' : '#94a3b8'} />
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: newVariantsCount > 0 ? '#e0f2fe' : '#eef5f3', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.4rem' }}>
+                      <TagIcon size={15} color={newVariantsCount > 0 ? '#0284c7' : '#94a9a5'} />
                     </div>
-                    <div style={{ fontSize: '1.6rem', fontWeight: 800, color: newVariantsCount > 0 ? '#0284c7' : '#64748b' }}>{newVariantsCount}</div>
+                    <div style={{ fontSize: '1.6rem', fontWeight: 800, color: newVariantsCount > 0 ? '#0284c7' : '#647a77' }}>{newVariantsCount}</div>
                     <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>New Variants to Create</div>
                   </div>
 
@@ -5471,7 +5471,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                   id="bulk-purchase-financial-summary"
                   style={{
                     background: '#ffffff',
-                    border: '1.5px solid #e2e8f0',
+                    border: '1.5px solid #dde9e6',
                     borderRadius: '12px',
                     padding: '1rem 1.25rem',
                     display: 'flex',
@@ -5482,11 +5482,11 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#f5ecf0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <TruckIcon size={16} color="#653B4B" />
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#eef5f3', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <TruckIcon size={16} color="#0E3F3A" />
                     </div>
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#653B4B' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#0E3F3A' }}>
                         {selectedSupplier ? selectedSupplier.name : 'Stock Import / Purchase'}
                       </div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
@@ -5502,8 +5502,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#653B4B', textTransform: 'uppercase' }}>GST Amount (ITC)</div>
-                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#653B4B', fontFamily: 'monospace' }}>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#0E3F3A', textTransform: 'uppercase' }}>GST Amount (ITC)</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0E3F3A', fontFamily: 'monospace' }}>
                         ₹{(parseFloat(gstAmountRupees) || 0).toFixed(2)}
                       </div>
                     </div>
@@ -5634,7 +5634,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: '8px' }}>
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
                         <thead>
-                          <tr style={{ background: 'var(--bg-subtle, #f8fafc)', borderBottom: '1px solid var(--border)', color: 'var(--text-main)' }}>
+                          <tr style={{ background: 'var(--bg-subtle, #f6faf9)', borderBottom: '1px solid var(--border)', color: 'var(--text-main)' }}>
                             <th style={{ padding: '0.65rem 0.85rem', textAlign: 'left', fontWeight: 700 }}>Product Name</th>
                             <th style={{ padding: '0.65rem 0.85rem', textAlign: 'left', fontWeight: 700 }}>Variant</th>
                             <th style={{ padding: '0.65rem 0.85rem', textAlign: 'right', fontWeight: 700 }}>Existing Stock</th>
@@ -5648,7 +5648,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                             <tr
                               key={item.rowId || idx}
                               style={{
-                                borderBottom: idx < restockDetailsList.length - 1 ? '1px solid #f1f5f9' : 'none',
+                                borderBottom: idx < restockDetailsList.length - 1 ? '1px solid #eef5f3' : 'none',
                                 background: idx % 2 === 0 ? '#ffffff' : '#fafafa',
                               }}
                             >
@@ -5656,7 +5656,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                 {item.productName}
                               </td>
                               <td style={{ padding: '0.65rem 0.85rem', color: 'var(--text-muted)' }}>
-                                <span style={{ padding: '0.15rem 0.45rem', borderRadius: '4px', background: '#f1f5f9', border: '1px solid #e2e8f0', fontSize: '0.78rem', fontWeight: 500 }}>
+                                <span style={{ padding: '0.15rem 0.45rem', borderRadius: '4px', background: '#eef5f3', border: '1px solid #dde9e6', fontSize: '0.78rem', fontWeight: 500 }}>
                                   {item.variant}
                                 </span>
                               </td>
@@ -5789,15 +5789,15 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                 ) : (
                   <div
                     style={{
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
+                      background: '#f6faf9',
+                      border: '1px solid #dde9e6',
                       borderRadius: '10px',
                       padding: '0.85rem 1.15rem',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.65rem',
                       fontSize: '0.84rem',
-                      color: '#475569',
+                      color: '#4a625f',
                     }}
                   >
                     <CheckCircleIcon size={16} color="#16a34a" />
@@ -5849,7 +5849,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       </li>
                     ) : (
                       <li>
-                        All <strong style={{ color: 'var(--primary)' }}>{eligibleRows.length} imported product rows</strong> and opening stock movements will be imported (<strong style={{ color: '#475569' }}>Supplier is not selected</strong>).
+                        All <strong style={{ color: 'var(--primary)' }}>{eligibleRows.length} imported product rows</strong> and opening stock movements will be imported (<strong style={{ color: '#4a625f' }}>Supplier is not selected</strong>).
                       </li>
                     )}
                     {globalUpdatePrices && (
@@ -5919,7 +5919,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
                   <div style={{ ...statCardStyle, background: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.45rem' }}>
+                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#eef5f3', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.45rem' }}>
                       <LayersIcon size={18} color="var(--primary)" />
                     </div>
                     <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--primary)' }}>{importResult.totalRows}</div>
@@ -5947,7 +5947,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Barcodes Saved</div>
                   </div>
                   <div style={{ ...statCardStyle, background: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: importResult.skipped > 0 ? '#fee2e2' : '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.45rem' }}>
+                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: importResult.skipped > 0 ? '#fee2e2' : '#eef5f3', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.45rem' }}>
                       <AlertTriangleIcon size={18} color={importResult.skipped > 0 ? '#dc2626' : '#9ca3af'} />
                     </div>
                     <div style={{ fontSize: '1.75rem', fontWeight: 800, color: importResult.skipped > 0 ? '#dc2626' : 'var(--text-muted)' }}>{importResult.skipped}</div>
@@ -6162,9 +6162,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                           gap: '0.45rem',
                           padding: '0.35rem 0.85rem',
                           borderRadius: '20px',
-                          background: '#f8fafc',
-                          border: '1px solid #cbd5e1',
-                          color: '#475569',
+                          background: '#f6faf9',
+                          border: '1px solid #c9dad6',
+                          color: '#4a625f',
                           fontSize: '0.82rem',
                           fontWeight: 600,
                         }}
@@ -6215,7 +6215,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     }}
                     disabled={eligibleRows.length === 0}
                     style={{
-                      background: eligibleRows.length > 0 ? 'var(--primary)' : '#cbd5e1',
+                      background: eligibleRows.length > 0 ? 'var(--primary)' : '#c9dad6',
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '10px',
@@ -6223,7 +6223,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       fontWeight: 700,
                       fontSize: '0.9rem',
                       cursor: eligibleRows.length > 0 ? 'pointer' : 'not-allowed',
-                      boxShadow: eligibleRows.length > 0 ? '0 4px 14px var(--primary-glow, rgba(59, 30, 54, 0.25))' : 'none',
+                      boxShadow: eligibleRows.length > 0 ? '0 4px 14px var(--primary-glow, rgba(18, 71, 64, 0.25))' : 'none',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.5rem',
@@ -6257,14 +6257,14 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       gap: '0.45rem',
                       padding: '0.35rem 0.85rem',
                       borderRadius: '20px',
-                      background: '#f8fafc',
-                      border: '1px solid #cbd5e1',
-                      color: '#475569',
+                      background: '#f6faf9',
+                      border: '1px solid #c9dad6',
+                      color: '#4a625f',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                     }}
                   >
-                    <TruckIcon size={14} color="#64748b" />
+                    <TruckIcon size={14} color="#647a77" />
                     <span style={{ color: 'red' }}>Supplier is not selected</span>
                   </span>
                 )}
@@ -6274,7 +6274,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                   onClick={handleExecuteImport}
                   disabled={isSubmitting || eligibleRows.length === 0}
                   style={{
-                    background: isSubmitting || eligibleRows.length === 0 ? '#cbd5e1' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                    background: isSubmitting || eligibleRows.length === 0 ? '#c9dad6' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '10px',
@@ -6330,7 +6330,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     fontWeight: 700,
                     fontSize: '0.9rem',
                     cursor: 'pointer',
-                    boxShadow: '0 4px 14px var(--primary-glow, rgba(59, 30, 54, 0.25))',
+                    boxShadow: '0 4px 14px var(--primary-glow, rgba(18, 71, 64, 0.25))',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.45rem',
@@ -6367,7 +6367,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
             position: 'fixed',
             inset: 0,
             zIndex: 1450,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
+            backgroundColor: 'rgba(16, 48, 44, 0.65)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -6383,9 +6383,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
               width: '100%',
               borderRadius: '16px',
               overflow: 'hidden',
-              boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.4)',
+              boxShadow: '0 25px 60px -15px rgba(16, 48, 44, 0.4)',
               background: '#ffffff',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #dde9e6',
               display: 'flex',
               flexDirection: 'column',
             }}
@@ -6395,7 +6395,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
             <div
               style={{
                 padding: '1rem 1.25rem',
-                borderBottom: '1px solid #e2e8f0',
+                borderBottom: '1px solid #dde9e6',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -6418,13 +6418,13 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                   <CameraIcon size={18} />
                 </div>
                 <div>
-                  <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#0f172a' }}>
+                  <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#10302c' }}>
                     Product Photo
                   </h4>
                   <div
                     style={{
                       fontSize: '0.78rem',
-                      color: '#64748b',
+                      color: '#647a77',
                       maxWidth: '280px',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -6440,9 +6440,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                 type="button"
                 onClick={() => setEditingImageRow(null)}
                 style={{
-                  background: '#f1f5f9',
+                  background: '#eef5f3',
                   border: 'none',
-                  color: '#64748b',
+                  color: '#647a77',
                   width: '30px',
                   height: '30px',
                   borderRadius: '8px',
@@ -6467,8 +6467,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                   width: '100%',
                   height: '180px',
                   borderRadius: '12px',
-                  border: tempRowImageUrl ? '2px solid #818cf8' : '2px dashed #cbd5e1',
-                  background: tempRowImageUrl ? '#ffffff' : '#f8fafc',
+                  border: tempRowImageUrl ? '2px solid #818cf8' : '2px dashed #c9dad6',
+                  background: tempRowImageUrl ? '#ffffff' : '#f6faf9',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -6500,10 +6500,10 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     onError={(e) => handleProductImageError(e, tempRowImageUrl)}
                   />
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', color: '#94a3b8' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', color: '#94a9a5' }}>
                     <CameraIcon size={32} />
                     <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Drag and drop photo here</span>
-                    <span style={{ fontSize: '0.72rem', color: '#cbd5e1' }}>Supports JPG, PNG, WebP (auto-optimized)</span>
+                    <span style={{ fontSize: '0.72rem', color: '#c9dad6' }}>Supports JPG, PNG, WebP (auto-optimized)</span>
                   </div>
                 )}
 
@@ -6542,7 +6542,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     fontSize: '0.82rem',
                     fontWeight: 600,
                     cursor: 'pointer',
-                    boxShadow: '0 1px 3px var(--primary-glow, rgba(59, 30, 54, 0.25))',
+                    boxShadow: '0 1px 3px var(--primary-glow, rgba(18, 71, 64, 0.25))',
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -6599,7 +6599,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
               {/* Paste Google Drive / Web URL Input */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                  <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#334155' }}>
+                  <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#2b4a46' }}>
                     Google Drive Link or Web Image URL:
                   </label>
                   {isGoogleDriveUrl(tempRowImageUrl) && (
@@ -6620,7 +6620,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     padding: '0.45rem 0.65rem',
                   }}
                 />
-                <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '0.3rem' }}>
+                <div style={{ fontSize: '0.7rem', color: '#647a77', marginTop: '0.3rem' }}>
                   Paste any Google Drive share link (ensure link sharing is set to &quot;Anyone with the link can view&quot;).
                 </div>
               </div>
@@ -6630,8 +6630,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
             <div
               style={{
                 padding: '0.85rem 1.25rem',
-                borderTop: '1px solid #e2e8f0',
-                background: '#f8fafc',
+                borderTop: '1px solid #dde9e6',
+                background: '#f6faf9',
                 display: 'flex',
                 justifyContent: 'flex-end',
                 gap: '0.65rem',

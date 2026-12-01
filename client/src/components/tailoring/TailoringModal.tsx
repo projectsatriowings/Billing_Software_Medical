@@ -181,7 +181,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backgroundColor: 'rgba(16, 48, 44, 0.65)',
         backdropFilter: 'blur(4px)',
         zIndex: 99999,
         display: 'flex',
@@ -209,11 +209,11 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
         <div
           style={{
             padding: '1.25rem 1.5rem',
-            borderBottom: '1px solid #e2e8f0',
+            borderBottom: '1px solid #dde9e6',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: '#f8fafc',
+            background: '#f6faf9',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -233,10 +233,10 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
               ✂️
             </span>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#1e293b' }}>
+              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#173a36' }}>
                 Tailoring, Stitching &amp; Measurement Master
               </h3>
-              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+              <div style={{ fontSize: '0.8rem', color: '#647a77' }}>
                 Record customer body measurements and manage stitching orders with advance &amp; due date
               </div>
             </div>
@@ -248,7 +248,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
               background: 'transparent',
               border: 'none',
               fontSize: '1.4rem',
-              color: '#94a3b8',
+              color: '#94a9a5',
               cursor: 'pointer',
             }}
           >
@@ -257,7 +257,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
         </div>
 
         {/* Sub Tabs */}
-        <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', background: '#ffffff', padding: '0 1.5rem' }}>
+        <div style={{ display: 'flex', borderBottom: '1px solid #dde9e6', background: '#ffffff', padding: '0 1.5rem' }}>
           <button
             type="button"
             onClick={() => setActiveSubTab('new_order')}
@@ -268,7 +268,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
               border: 'none',
               borderBottom: activeSubTab === 'new_order' ? '3px solid #4f46e5' : '3px solid transparent',
               background: 'transparent',
-              color: activeSubTab === 'new_order' ? '#4f46e5' : '#64748b',
+              color: activeSubTab === 'new_order' ? '#4f46e5' : '#647a77',
               cursor: 'pointer',
             }}
           >
@@ -284,7 +284,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
               border: 'none',
               borderBottom: activeSubTab === 'active_orders' ? '3px solid #4f46e5' : '3px solid transparent',
               background: 'transparent',
-              color: activeSubTab === 'active_orders' ? '#4f46e5' : '#64748b',
+              color: activeSubTab === 'active_orders' ? '#4f46e5' : '#647a77',
               cursor: 'pointer',
             }}
           >
@@ -299,19 +299,19 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
               {/* Customer Info Card */}
               <div
                 style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: '#f6faf9',
+                  border: '1px solid #dde9e6',
                   borderRadius: '12px',
                   padding: '1.2rem',
                   marginBottom: '1.25rem',
                 }}
               >
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1e293b', marginBottom: '0.75rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#173a36', marginBottom: '0.75rem' }}>
                   1. Customer Details (Auto-Loads Saved Measurements)
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#4a625f', marginBottom: '4px' }}>
                       Customer Mobile Number *
                     </label>
                     <input
@@ -324,7 +324,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#4a625f', marginBottom: '4px' }}>
                       Customer Name *
                     </label>
                     <input
@@ -348,22 +348,22 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
               <div
                 style={{
                   background: '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #dde9e6',
                   borderRadius: '12px',
                   padding: '1.2rem',
                   marginBottom: '1.25rem',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1e293b' }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#173a36' }}>
                     2. Body Measurement Profile (Inches)
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Re-used automatically for future orders</span>
+                  <span style={{ fontSize: '0.75rem', color: '#647a77' }}>Re-used automatically for future orders</span>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem' }}>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>Chest / Bust</label>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#647a77' }}>Chest / Bust</label>
                     <input
                       type="number"
                       step="0.25"
@@ -374,7 +374,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>Waist</label>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#647a77' }}>Waist</label>
                     <input
                       type="number"
                       step="0.25"
@@ -385,7 +385,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>Shoulder</label>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#647a77' }}>Shoulder</label>
                     <input
                       type="number"
                       step="0.25"
@@ -396,7 +396,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>Sleeve Length</label>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#647a77' }}>Sleeve Length</label>
                     <input
                       type="number"
                       step="0.25"
@@ -407,7 +407,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>Full Length</label>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#647a77' }}>Full Length</label>
                     <input
                       type="number"
                       step="0.25"
@@ -418,7 +418,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>Neck</label>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#647a77' }}>Neck</label>
                     <input
                       type="number"
                       step="0.25"
@@ -429,7 +429,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>Hip</label>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#647a77' }}>Hip</label>
                     <input
                       type="number"
                       step="0.25"
@@ -440,7 +440,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>Fit / Collar Notes</label>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#647a77' }}>Fit / Collar Notes</label>
                     <input
                       type="text"
                       className="form-input"
@@ -456,18 +456,18 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
               <div
                 style={{
                   background: '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #dde9e6',
                   borderRadius: '12px',
                   padding: '1.2rem',
                   marginBottom: '1.25rem',
                 }}
               >
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1e293b', marginBottom: '0.75rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#173a36', marginBottom: '0.75rem' }}>
                   3. Tailoring Order, Advance &amp; Due Date
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '1rem' }}>
                   <div>
-                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'block' }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#4a625f', marginBottom: '4px', display: 'block' }}>
                       Service Type
                     </label>
                     <select
@@ -483,7 +483,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'block' }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#4a625f', marginBottom: '4px', display: 'block' }}>
                       Delivery Due Date *
                     </label>
                     <input
@@ -495,7 +495,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'block' }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#4a625f', marginBottom: '4px', display: 'block' }}>
                       Total Stitching Charge (₹)
                     </label>
                     <input
@@ -510,7 +510,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
                   <div>
-                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'block' }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#4a625f', marginBottom: '4px', display: 'block' }}>
                       Advance Paid (₹)
                     </label>
                     <input
@@ -521,14 +521,14 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'block' }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#4a625f', marginBottom: '4px', display: 'block' }}>
                       Balance Due on Delivery
                     </label>
                     <div
                       style={{
                         padding: '0.55rem 0.75rem',
-                        background: '#f8fafc',
-                        border: '1px solid #cbd5e1',
+                        background: '#f6faf9',
+                        border: '1px solid #c9dad6',
                         borderRadius: '6px',
                         fontWeight: 800,
                         color: balancePaise > 0 ? '#ea580c' : '#16a34a',
@@ -539,7 +539,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                     </div>
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'block' }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#4a625f', marginBottom: '4px', display: 'block' }}>
                       Pattern / Work Notes
                     </label>
                     <input
@@ -583,9 +583,9 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                         fontSize: '0.8rem',
                         fontWeight: 600,
                         border: '1px solid',
-                        borderColor: statusFilter === st ? '#4f46e5' : '#cbd5e1',
+                        borderColor: statusFilter === st ? '#4f46e5' : '#c9dad6',
                         background: statusFilter === st ? '#4f46e5' : '#ffffff',
-                        color: statusFilter === st ? '#ffffff' : '#475569',
+                        color: statusFilter === st ? '#ffffff' : '#4a625f',
                         cursor: 'pointer',
                         textTransform: 'capitalize',
                       }}
@@ -606,11 +606,11 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
               </div>
 
               {ordersLoading ? (
-                <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
+                <div style={{ textAlign: 'center', padding: '3rem', color: '#647a77' }}>
                   Loading tailoring orders...
                 </div>
               ) : orders.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
+                <div style={{ textAlign: 'center', padding: '3rem', color: '#647a77' }}>
                   No tailoring orders found.
                 </div>
               ) : (
@@ -621,7 +621,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                       <div
                         key={ord.id}
                         style={{
-                          border: '1px solid #e2e8f0',
+                          border: '1px solid #dde9e6',
                           borderRadius: '10px',
                           padding: '1rem',
                           background: '#ffffff',
@@ -633,7 +633,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                       >
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <span style={{ fontWeight: 800, color: '#1e293b', fontSize: '0.95rem' }}>
+                            <span style={{ fontWeight: 800, color: '#173a36', fontSize: '0.95rem' }}>
                               #{ord.orderNumber}
                             </span>
                             <span
@@ -647,7 +647,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                                   ord.status === 'ready'
                                     ? '#dcfce7'
                                     : ord.status === 'delivered'
-                                    ? '#f1f5f9'
+                                    ? '#eef5f3'
                                     : isDueSoon
                                     ? '#fef2f2'
                                     : '#fef3c7',
@@ -655,7 +655,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                                   ord.status === 'ready'
                                     ? '#15803d'
                                     : ord.status === 'delivered'
-                                    ? '#475569'
+                                    ? '#4a625f'
                                     : isDueSoon
                                     ? '#b91c1c'
                                     : '#b45309',
@@ -663,26 +663,26 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                             >
                               {ord.status.replace('_', ' ')}
                             </span>
-                            <span style={{ fontSize: '0.8rem', color: '#64748b', textTransform: 'capitalize' }}>
+                            <span style={{ fontSize: '0.8rem', color: '#647a77', textTransform: 'capitalize' }}>
                               {ord.serviceType.replace('_', ' ')}
                             </span>
                           </div>
 
-                          <div style={{ fontSize: '0.85rem', color: '#334155', marginTop: '4px' }}>
+                          <div style={{ fontSize: '0.85rem', color: '#2b4a46', marginTop: '4px' }}>
                             <strong>{ord.customerName}</strong> {ord.customerPhone ? `(${ord.customerPhone})` : ''}
                           </div>
 
-                          <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
-                            Due Date: <strong style={{ color: isDueSoon ? '#b91c1c' : '#334155' }}>{ord.dueDate}</strong>
+                          <div style={{ fontSize: '0.75rem', color: '#647a77', marginTop: '2px' }}>
+                            Due Date: <strong style={{ color: isDueSoon ? '#b91c1c' : '#2b4a46' }}>{ord.dueDate}</strong>
                             {ord.notes ? ` • Note: ${ord.notes}` : ''}
                           </div>
                         </div>
 
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#1e293b' }}>
+                          <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#173a36' }}>
                             Total: {formatRupees(ord.totalMinor)}
                           </div>
-                          <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                          <div style={{ fontSize: '0.78rem', color: '#647a77' }}>
                             Adv: {formatRupees(ord.advancePaidMinor)} • Bal:{' '}
                             <strong style={{ color: ord.balanceMinor > 0 ? '#ea580c' : '#16a34a' }}>
                               {formatRupees(ord.balanceMinor)}
@@ -712,7 +712,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                             {ord.status === 'ready' && (
                               <button
                                 type="button"
-                                style={{ fontSize: '0.72rem', padding: '2px 8px', borderRadius: '4px', background: '#64748b', color: '#fff', border: 'none', cursor: 'pointer' }}
+                                style={{ fontSize: '0.72rem', padding: '2px 8px', borderRadius: '4px', background: '#647a77', color: '#fff', border: 'none', cursor: 'pointer' }}
                                 onClick={() => handleUpdateStatus(ord.id, 'delivered')}
                               >
                                 Deliver &amp; Collect

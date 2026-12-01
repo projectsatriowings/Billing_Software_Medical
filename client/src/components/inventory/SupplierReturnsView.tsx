@@ -147,17 +147,17 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
   };
 
   return (
-    <div style={{ padding: '1.5rem', backgroundColor: '#f8fafc', minHeight: '100%' }}>
+    <div style={{ padding: '1.5rem', backgroundColor: '#f6faf9', minHeight: '100%' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <RotateCcwIcon size={24} color="#2563eb" />
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#10302c', margin: 0 }}>
               Supplier Returns
             </h2>
           </div>
-          <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.875rem' }}>
+          <p style={{ margin: '0.25rem 0 0', color: '#647a77', fontSize: '0.875rem' }}>
             Manage outbound defective stock returns to textile vendors and track replacement status
           </p>
         </div>
@@ -188,7 +188,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
           backgroundColor: '#fff',
           padding: '1rem 1.25rem',
           borderRadius: '10px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #dde9e6',
           marginBottom: '1rem',
           display: 'flex',
           gap: '1rem',
@@ -198,7 +198,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
       >
         <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
           <div style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
-            <SearchIcon size={16} color="#94a3b8" />
+            <SearchIcon size={16} color="#94a9a5" />
           </div>
           <input
             type="text"
@@ -208,7 +208,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
             style={{
               width: '100%',
               padding: '0.5rem 0.75rem 0.5rem 2.2rem',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #c9dad6',
               borderRadius: '6px',
               fontSize: '0.875rem',
               boxSizing: 'border-box',
@@ -222,7 +222,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
             onChange={(e) => setStatusFilter(e.target.value)}
             style={{
               padding: '0.5rem 0.75rem',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #c9dad6',
               borderRadius: '6px',
               fontSize: '0.875rem',
               backgroundColor: '#fff',
@@ -241,8 +241,8 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
           onClick={loadData}
           style={{
             padding: '0.5rem 1rem',
-            backgroundColor: '#f1f5f9',
-            border: '1px solid #cbd5e1',
+            backgroundColor: '#eef5f3',
+            border: '1px solid #c9dad6',
             borderRadius: '6px',
             fontSize: '0.875rem',
             cursor: 'pointer',
@@ -252,7 +252,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
             gap: '6px',
           }}
         >
-          <RefreshCwIcon size={14} color="#475569" /> Refresh
+          <RefreshCwIcon size={14} color="#4a625f" /> Refresh
         </button>
       </div>
 
@@ -263,11 +263,11 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {loading ? (
-              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', backgroundColor: '#fff', borderRadius: '10px' }}>
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a9a5', backgroundColor: '#fff', borderRadius: '10px' }}>
                 Loading supplier returns...
               </div>
             ) : returns.length === 0 ? (
-              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', backgroundColor: '#fff', borderRadius: '10px' }}>
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a9a5', backgroundColor: '#fff', borderRadius: '10px' }}>
                 No supplier returns created yet. Record a damaged item or click "+ Create Supplier Return".
               </div>
             ) : (
@@ -287,7 +287,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                 style={{
                   backgroundColor: '#fff',
                   borderRadius: '10px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #dde9e6',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
                   overflow: 'hidden',
                 }}
@@ -301,15 +301,15 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                     alignItems: 'center',
                     flexWrap: 'wrap',
                     gap: '1rem',
-                    borderBottom: isExpanded ? '1px solid #f1f5f9' : 'none',
+                    borderBottom: isExpanded ? '1px solid #eef5f3' : 'none',
                   }}
                 >
                   <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
                     <div>
-                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#10302c' }}>
                         {retNum}
                       </div>
-                      <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Shop Return: {formatDate(retDate)}</div>
+                      <div style={{ fontSize: '0.8rem', color: '#647a77' }}>Shop Return: {formatDate(retDate)}</div>
                       {(ret.dispatchDate || ret.dispatch_date) && (
                         <div style={{ fontSize: '0.75rem', color: '#0284c7' }}>
                           Dispatched: {formatDate(ret.dispatchDate || ret.dispatch_date)}
@@ -323,10 +323,10 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                     </div>
 
                     <div>
-                      <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#1e293b' }}>
+                      <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#173a36' }}>
                         {suppName || 'Vendor'}
                       </div>
-                      <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.8rem', color: '#647a77' }}>
                         {totItems} item(s) • {totQty} units
                       </div>
                     </div>
@@ -408,9 +408,9 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                       onClick={() => setExpandedId(isExpanded ? null : ret.id)}
                       style={{
                         padding: '0.4rem 0.75rem',
-                        backgroundColor: '#f8fafc',
-                        color: '#475569',
-                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#f6faf9',
+                        color: '#4a625f',
+                        border: '1px solid #c9dad6',
                         borderRadius: '6px',
                         fontSize: '0.8rem',
                         cursor: 'pointer',
@@ -419,7 +419,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                         gap: '6px',
                       }}
                     >
-                      {isExpanded ? <ChevronUpIcon size={14} color="#475569" /> : <EyeIcon size={14} color="#475569" />}
+                      {isExpanded ? <ChevronUpIcon size={14} color="#4a625f" /> : <EyeIcon size={14} color="#4a625f" />}
                       {isExpanded ? 'Hide Details' : 'View Items'}
                     </button>
                   </div>
@@ -427,13 +427,13 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
 
                 {/* Return Lines Details */}
                 {isExpanded && (
-                  <div style={{ backgroundColor: '#f8fafc', padding: '1rem 1.25rem' }}>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.5rem' }}>
+                  <div style={{ backgroundColor: '#f6faf9', padding: '1rem 1.25rem' }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4a625f', marginBottom: '0.5rem' }}>
                       RETURNED TEXTILE ITEMS
                     </div>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.825rem' }}>
                       <thead>
-                        <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>
+                        <tr style={{ borderBottom: '1px solid #dde9e6', color: '#647a77' }}>
                           <th style={{ padding: '0.5rem', textAlign: 'left' }}>Product</th>
                           <th style={{ padding: '0.5rem', textAlign: 'left' }}>Textile Details</th>
                           <th style={{ padding: '0.5rem', textAlign: 'left' }}>Reason</th>
@@ -444,7 +444,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                       </thead>
                       <tbody>
                         {ret.lines.map((l) => (
-                          <tr key={l.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <tr key={l.id} style={{ borderBottom: '1px solid #eef5f3' }}>
                             <td style={{ padding: '0.5rem' }}>
                               <div style={{ fontWeight: 600 }}>{l.itemName || l.item_name}</div>
                               {(l.customerReturnDate || l.customer_return_date) && (
@@ -452,23 +452,23 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
                                   Cust Return: {formatDate(l.customerReturnDate || l.customer_return_date)} {l.damageNumber || l.damage_number ? `(${l.damageNumber || l.damage_number})` : ''}
                                 </div>
                               )}
-                              {l.sku && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>SKU: {l.sku}</div>}
+                              {l.sku && <div style={{ fontSize: '0.75rem', color: '#647a77' }}>SKU: {l.sku}</div>}
                             </td>
                             <td style={{ padding: '0.5rem' }}>
                               <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                                {(l.rollNo || l.roll_no) && <span style={{ backgroundColor: '#e2e8f0', padding: '0.1rem 0.3rem', borderRadius: '3px' }}>Roll: {l.rollNo || l.roll_no}</span>}
+                                {(l.rollNo || l.roll_no) && <span style={{ backgroundColor: '#dde9e6', padding: '0.1rem 0.3rem', borderRadius: '3px' }}>Roll: {l.rollNo || l.roll_no}</span>}
                                 {l.size && <span>Size: {l.size}</span>}
                                 {l.colour && <span>Shade: {l.colour}</span>}
                               </div>
                             </td>
-                            <td style={{ padding: '0.5rem', color: '#475569' }}>{l.returnReason || l.return_reason}</td>
+                            <td style={{ padding: '0.5rem', color: '#4a625f' }}>{l.returnReason || l.return_reason}</td>
                             <td style={{ padding: '0.5rem', textAlign: 'right', fontWeight: 600 }}>
                               {(((l.qtyMilli ?? l.qty_milli ?? 0) / 1000)).toFixed(1)} {l.unit}
                             </td>
                             <td style={{ padding: '0.5rem', textAlign: 'right', color: '#059669', fontWeight: 600 }}>
                               {(((l.replacedQtyMilli ?? l.replaced_qty_milli ?? 0) / 1000)).toFixed(1)} {l.unit}
                             </td>
-                            <td style={{ padding: '0.5rem', textAlign: 'right', color: (l.pendingQtyMilli ?? l.pending_qty_milli ?? 0) > 0 ? '#d97706' : '#64748b', fontWeight: 700 }}>
+                            <td style={{ padding: '0.5rem', textAlign: 'right', color: (l.pendingQtyMilli ?? l.pending_qty_milli ?? 0) > 0 ? '#d97706' : '#647a77', fontWeight: 700 }}>
                               {(((l.pendingQtyMilli ?? l.pending_qty_milli ?? 0) / 1000)).toFixed(1)} {l.unit}
                             </td>
                           </tr>
@@ -482,7 +482,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
           })
         )}
         {!loading && returns.length > 0 && (
-          <div style={{ backgroundColor: '#fff', borderRadius: '10px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+          <div style={{ backgroundColor: '#fff', borderRadius: '10px', border: '1px solid #dde9e6', overflow: 'hidden' }}>
             <Pagination
               currentPage={page}
               totalItems={returns.length}

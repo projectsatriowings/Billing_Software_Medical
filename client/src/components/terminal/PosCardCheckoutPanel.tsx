@@ -290,7 +290,7 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
       borderRadius: '14px',
       padding: '1.25rem',
       marginTop: '0.85rem',
-      boxShadow: '0 4px 16px rgba(109, 74, 255, 0.06)',
+      boxShadow: '0 4px 16px rgba(99, 230, 212, 0.06)',
     }}>
       {/* Informational banner when operating in standalone fallback */}
       {terminal?.connectionMode === 'integrated' && !hasApiCredentials && effectiveMode === 'standalone' && (
@@ -340,7 +340,7 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
         justifyContent: 'space-between',
         marginBottom: '1rem',
         paddingBottom: '0.75rem',
-        borderBottom: '1px solid #f1f5f9',
+        borderBottom: '1px solid #eef5f3',
         flexWrap: 'wrap',
         gap: '8px',
       }}>
@@ -349,8 +349,8 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
             width: '38px',
             height: '38px',
             borderRadius: '10px',
-            background: isIntegrated ? '#eff6ff' : '#f8fafc',
-            color: isIntegrated ? '#2563eb' : '#475569',
+            background: isIntegrated ? '#eff6ff' : '#f6faf9',
+            color: isIntegrated ? '#2563eb' : '#4a625f',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -370,8 +370,8 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
                   fontSize: '0.7rem',
                   fontWeight: 800,
                   borderRadius: '10px',
-                  background: isIntegrated ? '#dbeafe' : '#f1f5f9',
-                  color: isIntegrated ? '#1e40af' : '#475569',
+                  background: isIntegrated ? '#dbeafe' : '#eef5f3',
+                  color: isIntegrated ? '#1e40af' : '#4a625f',
                 }}>
                   {isIntegrated ? 'Integrated EDC' : 'Standalone Machine'}
                 </span>
@@ -399,9 +399,9 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
                 gap: '5px',
                 padding: '5px 10px',
                 borderRadius: '8px',
-                border: isIntegrated ? '1px solid #cbd5e1' : '1px solid #93c5fd',
-                background: isIntegrated ? '#f8fafc' : '#eff6ff',
-                color: isIntegrated ? '#475569' : '#1d4ed8',
+                border: isIntegrated ? '1px solid #c9dad6' : '1px solid #93c5fd',
+                background: isIntegrated ? '#f6faf9' : '#eff6ff',
+                color: isIntegrated ? '#4a625f' : '#1d4ed8',
                 fontSize: '0.74rem',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -433,7 +433,7 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
               padding: '1.25rem',
               textAlign: 'center',
             }}>
-              <p style={{ fontSize: '0.86rem', color: '#475569', margin: '0 0 1rem 0' }}>
+              <p style={{ fontSize: '0.86rem', color: '#4a625f', margin: '0 0 1rem 0' }}>
                 Click below to send the exact payable amount (<strong>₹{(payableMinor / 100).toFixed(2)}</strong>) to <strong>{terminal?.name || 'Card Terminal'}</strong>.
               </p>
 
@@ -452,7 +452,7 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '10px',
-                  boxShadow: '0 4px 14px rgba(109, 74, 255, 0.3)',
+                  boxShadow: '0 4px 14px rgba(99, 230, 212, 0.3)',
                   cursor: 'pointer',
                 }}
               >
@@ -494,7 +494,7 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
                 borderRadius: '8px',
                 padding: '8px 12px',
                 fontSize: '0.78rem',
-                color: '#475569',
+                color: '#4a625f',
                 display: 'flex',
                 justifyContent: 'space-between',
                 marginBottom: '1rem',
@@ -580,20 +580,20 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
                 marginBottom: '0.85rem',
               }}>
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem' }}>Network</span>
+                  <span style={{ color: '#647a77', display: 'block', fontSize: '0.72rem' }}>Network</span>
                   <strong style={{ color: '#15803d' }}>{activeTx.cardNetwork || 'CARD'}</strong>
                 </div>
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem' }}>Card No</span>
+                  <span style={{ color: '#647a77', display: 'block', fontSize: '0.72rem' }}>Card No</span>
                   <strong style={{ fontFamily: 'monospace' }}>•••• {activeTx.cardLast4 || 'XXXX'}</strong>
                 </div>
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem' }}>Bank RRN</span>
+                  <span style={{ color: '#647a77', display: 'block', fontSize: '0.72rem' }}>Bank RRN</span>
                   <strong style={{ fontFamily: 'monospace' }}>{activeTx.providerRefNo || 'N/A'}</strong>
                 </div>
                 {activeTx.authCode && (
                   <div>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem' }}>Approval Code</span>
+                    <span style={{ color: '#647a77', display: 'block', fontSize: '0.72rem' }}>Approval Code</span>
                     <strong style={{ fontFamily: 'monospace' }}>{activeTx.authCode}</strong>
                   </div>
                 )}
@@ -651,8 +651,8 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
                     fontSize: '0.84rem',
                     fontWeight: 700,
                     background: '#ffffff',
-                    color: '#334155',
-                    border: '1.5px solid #cbd5e1',
+                    color: '#2b4a46',
+                    border: '1.5px solid #c9dad6',
                     borderRadius: '8px',
                     cursor: 'pointer',
                   }}
@@ -703,15 +703,15 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
                 marginBottom: '0.85rem',
               }}>
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem' }}>Network</span>
+                  <span style={{ color: '#647a77', display: 'block', fontSize: '0.72rem' }}>Network</span>
                   <strong style={{ color: '#15803d' }}>{activeTx.cardNetwork || standaloneCardNetwork}</strong>
                 </div>
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem' }}>Card Last 4</span>
+                  <span style={{ color: '#647a77', display: 'block', fontSize: '0.72rem' }}>Card Last 4</span>
                   <strong style={{ fontFamily: 'monospace' }}>•••• {activeTx.cardLast4 || standaloneLast4 || 'XXXX'}</strong>
                 </div>
                 <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.72rem' }}>Charge Slip RRN</span>
+                  <span style={{ color: '#647a77', display: 'block', fontSize: '0.72rem' }}>Charge Slip RRN</span>
                   <strong style={{ fontFamily: 'monospace' }}>{activeTx.providerRefNo || standaloneRrn}</strong>
                 </div>
               </div>
@@ -723,12 +723,12 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
           ) : (
             <form onSubmit={handleConfirmStandalone}>
               <div style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: '#f6faf9',
+                border: '1px solid #dde9e6',
                 borderRadius: '8px',
                 padding: '8px 12px',
                 fontSize: '0.78rem',
-                color: '#334155',
+                color: '#2b4a46',
                 marginBottom: '1rem',
                 lineHeight: 1.4,
               }}>

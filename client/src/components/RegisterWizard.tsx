@@ -1002,7 +1002,7 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                         checked={agreeTerms}
                         onChange={(e) => setAgreeTerms(e.target.checked)}
                       />
-                      <span style={{ fontSize: '0.85rem', color: '#94a3b8', lineHeight: 1.5 }}>
+                      <span style={{ fontSize: '0.85rem', color: '#94a9a5', lineHeight: 1.5 }}>
                         I agree to the <strong>Terms of Service</strong>, <strong>Privacy Policy</strong>, and confirm that our store operations comply with applicable Indian GST and trade regulations. I understand that our business data is securely isolated from all other platform tenants.
                       </span>
                     </label>

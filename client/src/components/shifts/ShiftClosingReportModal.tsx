@@ -168,7 +168,7 @@ export const ShiftClosingReportModal: React.FC<ShiftClosingReportModalProps> = (
                 <div className="shift-bento-ribbon-tile">
                   <div className="ribbon-tile-label">
                     <span>Expected Cash</span>
-                    <WalletIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                    <WalletIcon size={13} style={{ color: 'var(--primary, #0E5E55)' }} />
                   </div>
                   <div className="ribbon-tile-val">{formatMoney(report.summary.expectedCashMinor)}</div>
                   <div className="ribbon-tile-sub">Calculated drawer total</div>
@@ -190,7 +190,7 @@ export const ShiftClosingReportModal: React.FC<ShiftClosingReportModalProps> = (
                 <div className="shift-bento-ribbon-tile highlight">
                   <div className="ribbon-tile-label">
                     <span>Variance</span>
-                    <ScaleIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                    <ScaleIcon size={13} style={{ color: 'var(--primary, #0E5E55)' }} />
                   </div>
                   <div
                     className="ribbon-tile-val"
@@ -214,9 +214,9 @@ export const ShiftClosingReportModal: React.FC<ShiftClosingReportModalProps> = (
                 <div className="shift-bento-ribbon-tile">
                   <div className="ribbon-tile-label">
                     <span>Total Collections</span>
-                    <TrendingUpIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                    <TrendingUpIcon size={13} style={{ color: 'var(--primary, #0E5E55)' }} />
                   </div>
-                  <div className="ribbon-tile-val" style={{ color: 'var(--primary, #0F766E)' }}>
+                  <div className="ribbon-tile-val" style={{ color: 'var(--primary, #0E5E55)' }}>
                     {formatMoney(report.summary.totalCollectedMinor)}
                   </div>
                   <div className="ribbon-tile-sub">Cash + Digital combined</div>
@@ -326,7 +326,7 @@ export const ShiftClosingReportModal: React.FC<ShiftClosingReportModalProps> = (
                 <div className="shift-bento-panel">
                   <div className="shift-bento-panel-header">
                     <div className="panel-header-title-box">
-                      <ShieldCheckIcon size={16} style={{ color: 'var(--primary, #0F766E)' }} />
+                      <ShieldCheckIcon size={16} style={{ color: 'var(--primary, #0E5E55)' }} />
                       <h4 className="panel-header-title">Audit Log & Sign-Off</h4>
                     </div>
                     <span
@@ -338,22 +338,22 @@ export const ShiftClosingReportModal: React.FC<ShiftClosingReportModalProps> = (
                   </div>
 
                   {/* Metadata Card */}
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '0.85rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.78rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                  <div style={{ background: '#f6faf9', border: '1px solid #dde9e6', borderRadius: '12px', padding: '0.85rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.78rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
                       <span>Cashier:</span>
-                      <strong style={{ color: '#0f172a' }}>{report.shift.userName}</strong>
+                      <strong style={{ color: '#10302c' }}>{report.shift.userName}</strong>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
                       <span>Location / Register:</span>
-                      <strong style={{ color: '#0f172a' }}>{report.shift.location || 'MAIN'} ({report.shift.counter || 'COUNTER-1'})</strong>
+                      <strong style={{ color: '#10302c' }}>{report.shift.location || 'MAIN'} ({report.shift.counter || 'COUNTER-1'})</strong>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
                       <span>Opened At:</span>
-                      <strong style={{ color: '#0f172a' }}>{new Date(report.shift.openedAt).toLocaleString('en-IN')}</strong>
+                      <strong style={{ color: '#10302c' }}>{new Date(report.shift.openedAt).toLocaleString('en-IN')}</strong>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
                       <span>Closed At:</span>
-                      <strong style={{ color: '#0f172a' }}>
+                      <strong style={{ color: '#10302c' }}>
                         {report.shift.closedAt ? new Date(report.shift.closedAt).toLocaleString('en-IN') : 'Still Open'}
                       </strong>
                     </div>
@@ -412,9 +412,9 @@ export const ShiftClosingReportModal: React.FC<ShiftClosingReportModalProps> = (
 
                   {/* Movements Count */}
                   {report.cashMovements.length > 0 && (
-                    <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.75rem 0.9rem', fontSize: '0.76rem', color: '#64748b', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
+                    <div style={{ background: '#f6faf9', border: '1px solid #dde9e6', borderRadius: '10px', padding: '0.75rem 0.9rem', fontSize: '0.76rem', color: '#647a77', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
                       <span>Recorded Cash Movements:</span>
-                      <strong style={{ color: '#0f172a' }}>{report.cashMovements.length} transactions</strong>
+                      <strong style={{ color: '#10302c' }}>{report.cashMovements.length} transactions</strong>
                     </div>
                   )}
                 </div>

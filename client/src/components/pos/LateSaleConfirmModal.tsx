@@ -71,7 +71,7 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.75)',
+        backgroundColor: 'rgba(16, 48, 44, 0.75)',
         backdropFilter: 'blur(5px)',
         zIndex: 10000,
         display: 'flex',
@@ -184,19 +184,19 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
 
             <div
               style={{
-                backgroundColor: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                backgroundColor: '#f6faf9',
+                border: '1px solid #dde9e6',
                 borderRadius: '10px',
                 padding: '0.75rem 1rem',
               }}
             >
-              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#4a625f', textTransform: 'uppercase' }}>
                 Actual Entry Time (Audit)
               </div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>
+              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#10302c', marginTop: '4px' }}>
                 {entryDateTimeStr}
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.7rem', color: '#647a77', marginTop: '2px' }}>
                 Preserved unmodified for audit log
               </div>
             </div>
@@ -227,16 +227,16 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
                 alignItems: 'center',
                 gap: '1rem',
                 padding: '0.65rem 0.9rem',
-                backgroundColor: '#f1f5f9',
+                backgroundColor: '#eef5f3',
                 borderRadius: '8px',
                 fontSize: '0.85rem',
-                color: '#334155',
+                color: '#2b4a46',
               }}
             >
-              <UserIcon size={16} style={{ color: '#0f766e' }} />
+              <UserIcon size={16} style={{ color: '#0e5e55' }} />
               <div>
                 <strong>Customer:</strong> {customerName || 'Walk-in Customer'}
-                {customerPhone && <span style={{ marginLeft: '8px', color: '#64748b' }}>({customerPhone})</span>}
+                {customerPhone && <span style={{ marginLeft: '8px', color: '#647a77' }}>({customerPhone})</span>}
               </div>
             </div>
           )}
@@ -244,7 +244,7 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
           {/* Products Summary */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#4a625f', textTransform: 'uppercase' }}>
                 Purchased Items &amp; Textile Variants ({items.length})
               </span>
               <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>
@@ -254,7 +254,7 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
 
             <div
               style={{
-                border: '1px solid #e2e8f0',
+                border: '1px solid #dde9e6',
                 borderRadius: '8px',
                 maxHeight: '160px',
                 overflowY: 'auto',
@@ -263,7 +263,7 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
             >
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
                 <thead>
-                  <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#64748b', textAlign: 'left' }}>
+                  <tr style={{ background: '#f6faf9', borderBottom: '1px solid #dde9e6', color: '#647a77', textAlign: 'left' }}>
                     <th style={{ padding: '6px 10px', fontWeight: 600 }}>Product / Variant</th>
                     <th style={{ padding: '6px 10px', fontWeight: 600, textAlign: 'center' }}>Qty</th>
                     <th style={{ padding: '6px 10px', fontWeight: 600, textAlign: 'right' }}>Price</th>
@@ -272,8 +272,8 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
                 </thead>
                 <tbody>
                   {items.map((it, idx) => (
-                    <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '6px 10px', color: '#1e293b' }}>
+                    <tr key={idx} style={{ borderBottom: '1px solid #eef5f3' }}>
+                      <td style={{ padding: '6px 10px', color: '#173a36' }}>
                         <div style={{ fontWeight: 600 }}>{it.name}</div>
                         {(it.variantSize || it.variantColour) && (
                           <div style={{ fontSize: '0.72rem', color: '#d97706', fontWeight: 600 }}>
@@ -282,8 +282,8 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
                         )}
                       </td>
                       <td style={{ padding: '6px 10px', textAlign: 'center', fontWeight: 600 }}>{it.qty}</td>
-                      <td style={{ padding: '6px 10px', textAlign: 'right', color: '#64748b' }}>{formatRupees(it.priceMinor)}</td>
-                      <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>{formatRupees(it.totalMinor)}</td>
+                      <td style={{ padding: '6px 10px', textAlign: 'right', color: '#647a77' }}>{formatRupees(it.priceMinor)}</td>
+                      <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 700, color: '#10302c' }}>{formatRupees(it.totalMinor)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -295,8 +295,8 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
           <div
             style={{
               padding: '0.85rem 1rem',
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              backgroundColor: '#f6faf9',
+              border: '1px solid #dde9e6',
               borderRadius: '10px',
               display: 'flex',
               justifyContent: 'space-between',
@@ -304,21 +304,21 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
             }}
           >
             <div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>
+              <div style={{ fontSize: '0.75rem', color: '#647a77', textTransform: 'uppercase', fontWeight: 700 }}>
                 Payment Method
               </div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#1e293b', textTransform: 'uppercase', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#173a36', textTransform: 'uppercase', marginTop: '2px' }}>
                 {paymentMethod === 'cash' ? ' Cash Collected Manually' : paymentMethod === 'upi' ? '📱 UPI / QR Transfer' : paymentMethod}
               </div>
               {paymentMethod === 'cash' && cashReceivedMinor && cashReceivedMinor > 0 ? (
-                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.75rem', color: '#647a77', marginTop: '2px' }}>
                   Received: {formatRupees(cashReceivedMinor)} | Change: {formatRupees(changeReturnedMinor || 0)}
                 </div>
               ) : null}
             </div>
 
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>
+              <div style={{ fontSize: '0.75rem', color: '#647a77', textTransform: 'uppercase', fontWeight: 700 }}>
                 Total Bill Amount
               </div>
               <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#b45309' }}>
@@ -331,7 +331,7 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
           <div
             style={{
               fontSize: '0.74rem',
-              color: '#64748b',
+              color: '#647a77',
               lineHeight: 1.4,
               borderLeft: '3px solid #d97706',
               paddingLeft: '8px',
@@ -345,7 +345,7 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
         <div
           style={{
             padding: '1rem 1.5rem',
-            borderTop: '1px solid #e2e8f0',
+            borderTop: '1px solid #dde9e6',
             backgroundColor: '#ffffff',
             display: 'flex',
             justifyContent: 'flex-end',
@@ -359,9 +359,9 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
             style={{
               padding: '0.65rem 1.25rem',
               borderRadius: '8px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #c9dad6',
               backgroundColor: '#ffffff',
-              color: '#475569',
+              color: '#4a625f',
               fontWeight: 600,
               fontSize: '0.88rem',
               cursor: isSaving ? 'not-allowed' : 'pointer',
@@ -377,7 +377,7 @@ export const LateSaleConfirmModal: React.FC<LateSaleConfirmModalProps> = ({
               padding: '0.65rem 1.5rem',
               borderRadius: '8px',
               border: 'none',
-              backgroundColor: isSaving ? '#cbd5e1' : '#d97706',
+              backgroundColor: isSaving ? '#c9dad6' : '#d97706',
               color: '#ffffff',
               fontWeight: 800,
               fontSize: '0.9rem',

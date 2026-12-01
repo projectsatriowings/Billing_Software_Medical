@@ -45,7 +45,7 @@ function getAvatarColor(name: string): { bg: string; text: string; border: strin
     { bg: '#ecfdf5', text: '#059669', border: '#a7f3d0' }, // Emerald
     { bg: '#fdf4ff', text: '#9333ea', border: '#f0abfc' }, // Purple
     { bg: '#fff7ed', text: '#ea580c', border: '#fed7aa' }, // Orange
-    { bg: '#f0fdfa', text: '#0d9488', border: '#99f6e4' }, // Teal
+    { bg: '#f0fdfa', text: '#17897d', border: '#99f6e4' }, // Teal
     { bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe' }, // Blue
   ];
   let hash = 0;
@@ -319,7 +319,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
 
           <div className="search-and-sort-group">
             <div className="customer-search-input-wrap">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a9a5" strokeWidth="2.2">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
@@ -463,7 +463,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                 <div className="customer-m-stats-row">
                   <div className="customer-m-stat-box spend">
                     <span className="stat-label">Total Spend</span>
-                    <div className="stat-val-bold mono" style={{ color: '#0f172a' }}>
+                    <div className="stat-val-bold mono" style={{ color: '#10302c' }}>
                       {formatRupees(data.totalSpendMinor)}
                     </div>
                     <div className="customer-m-val-sub">
@@ -498,7 +498,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
           {filteredCustomers.length === 0 && (
             <div className="customer-empty-state">
               <div className="empty-icon-box">
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a9a5" strokeWidth="1.8">
                   <circle cx="11" cy="11" r="8"></circle>
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
@@ -631,7 +631,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                   <td colSpan={4}>
                     <div className="customer-empty-state">
                       <div className="empty-icon-box">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a9a5" strokeWidth="1.8">
                           <circle cx="11" cy="11" r="8"></circle>
                           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                         </svg>
@@ -785,7 +785,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                           );
                         })
                       ) : (
-                        <div style={{ fontSize: '0.82rem', color: '#94a3b8', fontStyle: 'italic', padding: '0.5rem 0' }}>
+                        <div style={{ fontSize: '0.82rem', color: '#94a9a5', fontStyle: 'italic', padding: '0.5rem 0' }}>
                           No purchases recorded yet.
                         </div>
                       )}

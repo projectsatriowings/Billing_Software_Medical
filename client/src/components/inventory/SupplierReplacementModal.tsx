@@ -539,7 +539,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backgroundColor: 'rgba(16, 48, 44, 0.65)',
         backdropFilter: 'blur(3px)',
         display: 'flex',
         alignItems: 'center',
@@ -565,8 +565,8 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
         <div
           style={{
             padding: '1.2rem 1.6rem',
-            borderBottom: '1px solid #e2e8f0',
-            backgroundColor: '#f8fafc',
+            borderBottom: '1px solid #dde9e6',
+            backgroundColor: '#f6faf9',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -575,11 +575,11 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <PackageIcon size={22} color="#0284c7" />
-              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#10302c' }}>
                 Receive Products from Supplier
               </h3>
             </div>
-            <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: '#64748b' }}>
+            <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: '#647a77' }}>
               Enter the products received from your supplier.
             </p>
           </div>
@@ -588,19 +588,19 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
             type="button"
             onClick={onClose}
             style={{
-              background: '#f1f5f9',
+              background: '#eef5f3',
               border: 'none',
               borderRadius: '8px',
               width: '32px',
               height: '32px',
               cursor: 'pointer',
-              color: '#64748b',
+              color: '#647a77',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <XIcon size={18} color="#64748b" />
+            <XIcon size={18} color="#647a77" />
           </button>
         </div>
 
@@ -609,7 +609,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           style={{
             padding: '0.75rem 1.6rem',
             backgroundColor: '#ffffff',
-            borderBottom: '1px solid #f1f5f9',
+            borderBottom: '1px solid #eef5f3',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -618,13 +618,13 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>Supplier:</span>
+            <span style={{ fontSize: '0.82rem', color: '#647a77', fontWeight: 600 }}>Supplier:</span>
             <span
               style={{
                 fontSize: '0.85rem',
                 fontWeight: 700,
-                color: '#1e293b',
-                backgroundColor: '#f1f5f9',
+                color: '#173a36',
+                backgroundColor: '#eef5f3',
                 padding: '0.2rem 0.65rem',
                 borderRadius: '6px',
               }}
@@ -632,7 +632,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
               {supplierReturn.supplier_name || 'Vendor'}
             </span>
             {supplierReturn.return_number && (
-              <span style={{ fontSize: '0.76rem', color: '#64748b', marginLeft: '4px' }}>
+              <span style={{ fontSize: '0.76rem', color: '#647a77', marginLeft: '4px' }}>
                 (Return Ref: <strong style={{ color: '#2563eb' }}>{supplierReturn.return_number}</strong>)
               </span>
             )}
@@ -640,7 +640,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Receipt Date *:</span>
+              <span style={{ fontSize: '0.8rem', color: '#647a77', fontWeight: 600 }}>Receipt Date *:</span>
               <input
                 type="date"
                 required
@@ -649,10 +649,10 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                 style={{
                   padding: '0.3rem 0.55rem',
                   borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid #c9dad6',
                   fontSize: '0.8rem',
                   fontWeight: 600,
-                  color: '#0f172a',
+                  color: '#10302c',
                   outline: 'none',
                 }}
               />
@@ -670,17 +670,17 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                   width: '140px',
                   padding: '0.3rem 0.55rem',
                   borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid #c9dad6',
                   fontSize: '0.8rem',
                   fontWeight: 600,
-                  color: '#0f172a',
+                  color: '#10302c',
                   outline: 'none',
                 }}
               />
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Ref / Challan #:</span>
+              <span style={{ fontSize: '0.8rem', color: '#647a77', fontWeight: 600 }}>Ref / Challan #:</span>
               <input
                 type="text"
                 placeholder="Optional"
@@ -690,9 +690,9 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                   width: '120px',
                   padding: '0.3rem 0.55rem',
                   borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid #c9dad6',
                   fontSize: '0.8rem',
-                  color: '#0f172a',
+                  color: '#10302c',
                   outline: 'none',
                 }}
               />
@@ -704,7 +704,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
         <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem 1.6rem' }}>
           <form id="receive-supplier-form" onSubmit={handleSubmit}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#1e293b' }}>
+              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#173a36' }}>
                 Delivered Products ({productRows.length})
               </span>
               <button
@@ -739,7 +739,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                   <div
                     key={row.rowId}
                     style={{
-                      border: '1.5px solid #e2e8f0',
+                      border: '1.5px solid #dde9e6',
                       borderRadius: '10px',
                       padding: '0.85rem 1rem',
                       backgroundColor: '#ffffff',
@@ -752,10 +752,10 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                       <div>
                         {row.returnLineId ? (
                           <div>
-                            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+                            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#10302c' }}>
                               {row.itemName}
                             </span>
-                            <div style={{ fontSize: '0.73rem', color: '#64748b', marginTop: '2px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            <div style={{ fontSize: '0.73rem', color: '#647a77', marginTop: '2px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                               {row.sku && <span>SKU: {row.sku}</span>}
                               {row.size && <span>Size: <strong>{row.size}</strong></span>}
                               {row.colour && <span>Color: <strong>{row.colour}</strong></span>}
@@ -766,14 +766,14 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                                 Rate: ₹{row.originalSellingPrice.toFixed(2)}
                               </span>
                               {row.originalCostPrice > 0 && (
-                                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                <span style={{ fontSize: '0.72rem', color: '#647a77' }}>
                                   (Cost: ₹{row.originalCostPrice.toFixed(2)})
                                 </span>
                               )}
                             </div>
                             {itemVariants.length > 1 && (
                               <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Variant:</span>
+                                <span style={{ fontSize: '0.72rem', color: '#647a77' }}>Variant:</span>
                                 <select
                                   value={row.selectedVariantId}
                                   onChange={(e) => handleSelectVariant(row.rowId, e.target.value, itemVariants)}
@@ -781,7 +781,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                                     fontSize: '0.73rem',
                                     padding: '2px 4px',
                                     borderRadius: '4px',
-                                    border: '1px solid #cbd5e1',
+                                    border: '1px solid #c9dad6',
                                   }}
                                 >
                                   {itemVariants.map((v) => (
@@ -802,7 +802,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                                 width: '100%',
                                 padding: '0.35rem 0.5rem',
                                 borderRadius: '6px',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid #c9dad6',
                                 fontSize: '0.82rem',
                                 fontWeight: 600,
                               }}
@@ -817,7 +817,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                             {/* Variant picker if item has multiple variants */}
                             {itemVariants.length > 1 && (
                               <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Variant:</span>
+                                <span style={{ fontSize: '0.72rem', color: '#647a77' }}>Variant:</span>
                                 <select
                                   value={row.selectedVariantId}
                                   onChange={(e) => handleSelectVariant(row.rowId, e.target.value, itemVariants)}
@@ -825,7 +825,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                                     fontSize: '0.73rem',
                                     padding: '2px 4px',
                                     borderRadius: '4px',
-                                    border: '1px solid #cbd5e1',
+                                    border: '1px solid #c9dad6',
                                   }}
                                 >
                                   {itemVariants.map((v) => (
@@ -843,7 +843,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                                   Rate: ₹{row.originalSellingPrice.toFixed(2)}
                                 </span>
                                 {row.originalCostPrice > 0 && (
-                                  <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                  <span style={{ fontSize: '0.72rem', color: '#647a77' }}>
                                     (Cost: ₹{row.originalCostPrice.toFixed(2)})
                                   </span>
                                 )}
@@ -855,15 +855,15 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
 
                       {/* 2. Expected Quantity */}
                       <div style={{ textAlign: 'center' }}>
-                        <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'block', fontWeight: 600 }}>Expected</span>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: row.expectedQty > 0 ? '#0284c7' : '#94a3b8' }}>
+                        <span style={{ fontSize: '0.72rem', color: '#647a77', display: 'block', fontWeight: 600 }}>Expected</span>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: row.expectedQty > 0 ? '#0284c7' : '#94a9a5' }}>
                           {row.expectedQty > 0 ? `${row.expectedQty} ${row.unit}` : '—'}
                         </span>
                       </div>
 
                       {/* 3. Received Quantity */}
                       <div>
-                        <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'block', fontWeight: 600 }}>Received Qty *</span>
+                        <span style={{ fontSize: '0.72rem', color: '#647a77', display: 'block', fontWeight: 600 }}>Received Qty *</span>
                         <input
                           type="number"
                           step="any"
@@ -889,7 +889,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
 
                       {/* 4. Condition Selection (Part 3) */}
                       <div>
-                        <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'block', fontWeight: 600 }}>Condition</span>
+                        <span style={{ fontSize: '0.72rem', color: '#647a77', display: 'block', fontWeight: 600 }}>Condition</span>
                         <select
                           value={row.condition}
                           onChange={(e) => updateRow(row.rowId, { condition: e.target.value as any })}
@@ -897,7 +897,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                             width: '100%',
                             padding: '0.35rem 0.5rem',
                             borderRadius: '6px',
-                            border: '1px solid #cbd5e1',
+                            border: '1px solid #c9dad6',
                             fontSize: '0.8rem',
                             fontWeight: 600,
                             color: row.condition === 'GOOD' ? '#15803d' : row.condition === 'DAMAGED' ? '#b91c1c' : '#b45309',
@@ -917,10 +917,10 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                             type="button"
                             onClick={() => handleRemoveRow(row.rowId)}
                             style={{
-                              background: '#f8fafc',
-                              border: '1px solid #e2e8f0',
+                              background: '#f6faf9',
+                              border: '1px solid #dde9e6',
                               borderRadius: '6px',
-                              color: '#94a3b8',
+                              color: '#94a9a5',
                               cursor: 'pointer',
                               padding: '5px',
                               display: 'flex',
@@ -954,7 +954,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                       </button>
 
                       {row.isSplitCondition && (
-                        <div style={{ display: 'inline-flex', gap: '0.5rem', alignItems: 'center', marginLeft: '0.5rem', background: '#f8fafc', padding: '2px 8px', borderRadius: '4px' }}>
+                        <div style={{ display: 'inline-flex', gap: '0.5rem', alignItems: 'center', marginLeft: '0.5rem', background: '#f6faf9', padding: '2px 8px', borderRadius: '4px' }}>
                           <span style={{ fontSize: '0.72rem', color: '#15803d', fontWeight: 600 }}>Good:</span>
                           <input
                             type="number"
@@ -962,7 +962,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                             step="any"
                             value={row.goodQty}
                             onChange={(e) => updateRow(row.rowId, { goodQty: Math.max(0, parseFloat(e.target.value) || 0) })}
-                            style={{ width: '50px', padding: '2px', fontSize: '0.75rem', textAlign: 'center', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                            style={{ width: '50px', padding: '2px', fontSize: '0.75rem', textAlign: 'center', borderRadius: '4px', border: '1px solid #c9dad6' }}
                           />
                           <span style={{ fontSize: '0.72rem', color: '#b91c1c', fontWeight: 600 }}>Damaged:</span>
                           <input
@@ -971,7 +971,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                             step="any"
                             value={row.damagedQty}
                             onChange={(e) => updateRow(row.rowId, { damagedQty: Math.max(0, parseFloat(e.target.value) || 0) })}
-                            style={{ width: '50px', padding: '2px', fontSize: '0.75rem', textAlign: 'center', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                            style={{ width: '50px', padding: '2px', fontSize: '0.75rem', textAlign: 'center', borderRadius: '4px', border: '1px solid #c9dad6' }}
                           />
                         </div>
                       )}
@@ -1006,7 +1006,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
 
                           {/* Rate Mode Radio Group */}
                           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: row.rateMode === 'SAME_RATE' ? 700 : 500, color: '#1e293b', cursor: 'pointer' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: row.rateMode === 'SAME_RATE' ? 700 : 500, color: '#173a36', cursor: 'pointer' }}>
                               <input
                                 type="radio"
                                 name={`rateMode-${row.rowId}`}
@@ -1017,7 +1017,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                               Same Rate (₹{row.originalSellingPrice.toFixed(2)})
                             </label>
 
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: row.rateMode === 'NEW_RATE' ? 700 : 500, color: '#1e293b', cursor: 'pointer' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: row.rateMode === 'NEW_RATE' ? 700 : 500, color: '#173a36', cursor: 'pointer' }}>
                               <input
                                 type="radio"
                                 name={`rateMode-${row.rowId}`}
@@ -1041,12 +1041,12 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                                   placeholder="e.g. 130"
                                   value={row.newSellingPrice}
                                   onChange={(e) => updateRow(row.rowId, { newSellingPrice: e.target.value })}
-                                  style={{ width: '85px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem', fontWeight: 700, color: '#0f172a' }}
+                                  style={{ width: '85px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #c9dad6', fontSize: '0.76rem', fontWeight: 700, color: '#10302c' }}
                                 />
                               </div>
 
                               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <span style={{ fontSize: '0.74rem', color: '#64748b' }}>New Cost ₹:</span>
+                                <span style={{ fontSize: '0.74rem', color: '#647a77' }}>New Cost ₹:</span>
                                 <input
                                   type="number"
                                   step="any"
@@ -1054,12 +1054,12 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                                   placeholder="Cost"
                                   value={row.newCostPrice}
                                   onChange={(e) => updateRow(row.rowId, { newCostPrice: e.target.value })}
-                                  style={{ width: '75px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                                  style={{ width: '75px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #c9dad6', fontSize: '0.76rem' }}
                                 />
                               </div>
 
                               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <span style={{ fontSize: '0.74rem', color: '#64748b' }}>New MRP ₹:</span>
+                                <span style={{ fontSize: '0.74rem', color: '#647a77' }}>New MRP ₹:</span>
                                 <input
                                   type="number"
                                   step="any"
@@ -1067,7 +1067,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                                   placeholder="MRP"
                                   value={row.newMrp}
                                   onChange={(e) => updateRow(row.rowId, { newMrp: e.target.value })}
-                                  style={{ width: '75px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                                  style={{ width: '75px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #c9dad6', fontSize: '0.76rem' }}
                                 />
                               </div>
                             </div>
@@ -1127,7 +1127,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                               placeholder="e.g. Free replacement / goodwill from supplier"
                               value={row.extraNotes}
                               onChange={(e) => updateRow(row.rowId, { extraNotes: e.target.value })}
-                              style={{ flex: 1, padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                              style={{ flex: 1, padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #c9dad6', fontSize: '0.76rem' }}
                             />
                           </div>
                         )}
@@ -1140,7 +1140,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                               <select
                                 value={row.adjustedReturnLineId}
                                 onChange={(e) => updateRow(row.rowId, { adjustedReturnLineId: e.target.value })}
-                                style={{ flex: 1, padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                                style={{ flex: 1, padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #c9dad6', fontSize: '0.76rem' }}
                               >
                                 <option value="">-- Choose claim --</option>
                                 {pendingClaims.map((c) => (
@@ -1166,7 +1166,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                                 min="0"
                                 value={row.extraCost}
                                 onChange={(e) => updateRow(row.rowId, { extraCost: e.target.value })}
-                                style={{ width: '80px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem', fontWeight: 600 }}
+                                style={{ width: '80px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #c9dad6', fontSize: '0.76rem', fontWeight: 600 }}
                               />
                             </div>
 
@@ -1175,7 +1175,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                               <select
                                 value={row.extraTaxRateBp}
                                 onChange={(e) => updateRow(row.rowId, { extraTaxRateBp: parseInt(e.target.value, 10) })}
-                                style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                                style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #c9dad6', fontSize: '0.76rem' }}
                               >
                                 <option value="0">0%</option>
                                 <option value="500">5%</option>
@@ -1184,7 +1184,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                               </select>
                             </div>
 
-                            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                            <span style={{ fontSize: '0.72rem', color: '#647a77' }}>
                               Follows normal purchase inward and accounts payable.
                             </span>
                           </div>
@@ -1205,19 +1205,19 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
             </div>
 
             {/* ── Collapsible Additional Details (Part 4) ────────────────────────── */}
-            <div style={{ marginTop: '1rem', border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
+            <div style={{ marginTop: '1rem', border: '1px solid #dde9e6', borderRadius: '10px', overflow: 'hidden' }}>
               <button
                 type="button"
                 onClick={() => setIsAdditionalOpen(!isAdditionalOpen)}
                 style={{
                   width: '100%',
                   padding: '0.65rem 1rem',
-                  backgroundColor: '#f8fafc',
+                  backgroundColor: '#f6faf9',
                   border: 'none',
                   textAlign: 'left',
                   fontSize: '0.82rem',
                   fontWeight: 700,
-                  color: '#475569',
+                  color: '#4a625f',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -1225,10 +1225,10 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                 }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  {isAdditionalOpen ? <ChevronDownIcon size={15} color="#475569" /> : <ChevronRightIcon size={15} color="#475569" />}
+                  {isAdditionalOpen ? <ChevronDownIcon size={15} color="#4a625f" /> : <ChevronRightIcon size={15} color="#4a625f" />}
                   Additional Details (Optional)
                 </span>
-                <span style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 500 }}>
+                <span style={{ fontSize: '0.74rem', color: '#94a9a5', fontWeight: 500 }}>
                   Challan, Supplier Invoice, Batch & Roll tracking
                 </span>
               </button>
@@ -1236,7 +1236,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
               {isAdditionalOpen && (
                 <div style={{ padding: '1rem', backgroundColor: '#ffffff', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.85rem' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '3px' }}>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#4a625f', marginBottom: '3px' }}>
                       Supplier Invoice # (Import Key)
                     </label>
                     <input
@@ -1244,27 +1244,27 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                       placeholder="e.g. INV-2026-205"
                       value={supplierInvoiceNo}
                       onChange={(e) => setSupplierInvoiceNo(e.target.value.toUpperCase())}
-                      style={{ width: '100%', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.8rem', fontWeight: 600, color: '#0f172a' }}
+                      style={{ width: '100%', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #c9dad6', fontSize: '0.8rem', fontWeight: 600, color: '#10302c' }}
                     />
-                    <span style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px', display: 'block' }}>
+                    <span style={{ fontSize: '0.68rem', color: '#647a77', marginTop: '2px', display: 'block' }}>
                       Used to match and exclude duplicates on Excel import
                     </span>
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '3px' }}>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#4a625f', marginBottom: '3px' }}>
                       Invoice Date
                     </label>
                     <input
                       type="date"
                       value={supplierInvoiceDate}
                       onChange={(e) => setSupplierInvoiceDate(e.target.value)}
-                      style={{ width: '100%', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.8rem' }}
+                      style={{ width: '100%', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #c9dad6', fontSize: '0.8rem' }}
                     />
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '3px' }}>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#4a625f', marginBottom: '3px' }}>
                       Delivery Challan / LR #
                     </label>
                     <input
@@ -1272,7 +1272,7 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                       placeholder="e.g. DC-9841"
                       value={challanNo}
                       onChange={(e) => setChallanNo(e.target.value)}
-                      style={{ width: '100%', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.8rem' }}
+                      style={{ width: '100%', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #c9dad6', fontSize: '0.8rem' }}
                     />
                   </div>
                 </div>
@@ -1285,27 +1285,27 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                 marginTop: '1.25rem',
                 padding: '0.9rem 1.25rem',
                 borderRadius: '10px',
-                backgroundColor: '#f8fafc',
-                border: '1.5px solid #cbd5e1',
+                backgroundColor: '#f6faf9',
+                border: '1.5px solid #c9dad6',
               }}
             >
-              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#10302c', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <FileTextIcon size={16} color="#0284c7" />
                   Receiving Summary
                 </span>
-                <span>Supplier: <strong style={{ color: '#1e293b' }}>{supplierReturn.supplier_name || 'Vendor'}</strong></span>
+                <span>Supplier: <strong style={{ color: '#173a36' }}>{supplierReturn.supplier_name || 'Vendor'}</strong></span>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', fontSize: '0.78rem' }}>
-                <div style={{ background: '#ffffff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-                  <span style={{ color: '#64748b', display: 'block' }}>Products Received:</span>
-                  <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{summary.productsCount}</strong>
+                <div style={{ background: '#ffffff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid #dde9e6' }}>
+                  <span style={{ color: '#647a77', display: 'block' }}>Products Received:</span>
+                  <strong style={{ fontSize: '0.95rem', color: '#10302c' }}>{summary.productsCount}</strong>
                 </div>
 
-                <div style={{ background: '#ffffff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-                  <span style={{ color: '#64748b', display: 'block' }}>Total Physical Qty:</span>
-                  <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{summary.totalPhysical} pieces</strong>
+                <div style={{ background: '#ffffff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid #dde9e6' }}>
+                  <span style={{ color: '#647a77', display: 'block' }}>Total Physical Qty:</span>
+                  <strong style={{ fontSize: '0.95rem', color: '#10302c' }}>{summary.totalPhysical} pieces</strong>
                 </div>
 
                 <div style={{ background: '#f0fdf4', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
@@ -1320,9 +1320,9 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
                   )}
                 </div>
 
-                <div style={{ background: summary.damagedAddition > 0 ? '#fef2f2' : '#ffffff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid ' + (summary.damagedAddition > 0 ? '#fecaca' : '#e2e8f0') }}>
-                  <span style={{ color: summary.damagedAddition > 0 ? '#b91c1c' : '#64748b', display: 'block' }}>Damaged / Pending:</span>
-                  <strong style={{ fontSize: '0.95rem', color: summary.damagedAddition > 0 ? '#dc2626' : '#64748b' }}>
+                <div style={{ background: summary.damagedAddition > 0 ? '#fef2f2' : '#ffffff', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid ' + (summary.damagedAddition > 0 ? '#fecaca' : '#dde9e6') }}>
+                  <span style={{ color: summary.damagedAddition > 0 ? '#b91c1c' : '#647a77', display: 'block' }}>Damaged / Pending:</span>
+                  <strong style={{ fontSize: '0.95rem', color: summary.damagedAddition > 0 ? '#dc2626' : '#647a77' }}>
                     {summary.damagedAddition + summary.pendingStock} pieces
                   </strong>
                 </div>
@@ -1335,8 +1335,8 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
         <div
           style={{
             padding: '1rem 1.6rem',
-            borderTop: '1px solid #e2e8f0',
-            backgroundColor: '#f8fafc',
+            borderTop: '1px solid #dde9e6',
+            backgroundColor: '#f6faf9',
             display: 'flex',
             justifyContent: 'flex-end',
             gap: '0.75rem',
@@ -1350,18 +1350,18 @@ export const SupplierReplacementModal: React.FC<SupplierReplacementModalProps> =
             style={{
               padding: '0.55rem 1.15rem',
               borderRadius: '8px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #c9dad6',
               backgroundColor: '#ffffff',
               fontSize: '0.85rem',
               fontWeight: 600,
-              color: '#475569',
+              color: '#4a625f',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
             }}
           >
-            <XIcon size={15} color="#64748b" /> Cancel
+            <XIcon size={15} color="#647a77" /> Cancel
           </button>
 
           <button

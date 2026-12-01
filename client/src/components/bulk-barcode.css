@@ -1,8 +1,8 @@
 /* ==========================================================================
    BULK BARCODE LABEL PRINTING MODAL STYLES
    Role-Based Themes:
-   - Admin Theme: Deep Plum (#197C83 / #153B50)
-   - Store Manager Theme: Deep Burgundy (#197C83)
+   - Admin Theme: Deep Plum (#0E3F3A / #0E3F3A)
+   - Store Manager Theme: Deep Burgundy (#0E3F3A)
    Responsive Viewports:
    - Desktop (1440px, 1024px)
    - Tablet (768px, 600px)
@@ -14,38 +14,38 @@
    -------------------------------------------------------------------------- */
 .bulk-barcode-dialog {
   /* Default: Admin Deep Plum */
-  --bb-primary: #197C83;
-  --bb-primary-hover: #3B2B3C;
-  --bb-primary-active: #2E212F;
-  --bb-primary-soft: #F5EDF4;
-  --bb-primary-light: #FBF7FA;
-  --bb-primary-border: #DFE8EC;
-  --bb-primary-border-light: #EADFEA;
-  --bb-primary-glow: rgba(73, 54, 74, 0.22);
-  --bb-text-main: #1D151F;
-  --bb-text-muted: #64555E;
+  --bb-primary: #0E3F3A;
+  --bb-primary-hover: #175048;
+  --bb-primary-active: #123E38;
+  --bb-primary-soft: #EDF5F4;
+  --bb-primary-light: #F7FBFA;
+  --bb-primary-border: #D6E6E2;
+  --bb-primary-border-light: #DFEAE9;
+  --bb-primary-glow: rgba(16, 48, 44, 0.22);
+  --bb-text-main: #0C2824;
+  --bb-text-muted: #45746D;
   --bb-text-on-primary: #FFFFFF;
   --bb-surface: #FFFFFF;
-  --bb-surface-subtle: #F8F5F8;
+  --bb-surface-subtle: #F5F8F8;
 }
 
 /* Store Manager Theme: Deep Burgundy */
 body.theme-manager .bulk-barcode-dialog,
 .theme-manager .bulk-barcode-dialog,
 .bulk-barcode-dialog.theme-manager {
-  --bb-primary: #197C83;
-  --bb-primary-hover: #522E3C;
-  --bb-primary-active: #432431;
-  --bb-primary-soft: #F5ECF0;
-  --bb-primary-light: #FAF6F8;
-  --bb-primary-border: #D9C8D0;
-  --bb-primary-border-light: #E8D6DE;
-  --bb-primary-glow: rgba(101, 59, 75, 0.25);
-  --bb-text-main: #1A0F14;
-  --bb-text-muted: #64555E;
+  --bb-primary: #0E3F3A;
+  --bb-primary-hover: #1D635A;
+  --bb-primary-active: #175048;
+  --bb-primary-soft: #EEF5F3;
+  --bb-primary-light: #F6FAF9;
+  --bb-primary-border: #D6E6E2;
+  --bb-primary-border-light: #D6E8E6;
+  --bb-primary-glow: rgba(14, 63, 58, 0.25);
+  --bb-text-main: #09201D;
+  --bb-text-muted: #45746D;
   --bb-text-on-primary: #FFFFFF;
   --bb-surface: #FFFFFF;
-  --bb-surface-subtle: #F8F4F6;
+  --bb-surface-subtle: #F4F8F7;
 }
 
 /* Super Admin / Admin Theme: Deep Plum */
@@ -54,19 +54,19 @@ body.theme-super-admin .bulk-barcode-dialog,
 body.theme-admin .bulk-barcode-dialog,
 .theme-admin .bulk-barcode-dialog,
 .bulk-barcode-dialog.theme-admin {
-  --bb-primary: #197C83;
-  --bb-primary-hover: #3B2B3C;
-  --bb-primary-active: #2E212F;
-  --bb-primary-soft: #F5EDF4;
-  --bb-primary-light: #FBF7FA;
-  --bb-primary-border: #DFE8EC;
-  --bb-primary-border-light: #EADFEA;
-  --bb-primary-glow: rgba(73, 54, 74, 0.22);
-  --bb-text-main: #1D151F;
-  --bb-text-muted: #64555E;
+  --bb-primary: #0E3F3A;
+  --bb-primary-hover: #175048;
+  --bb-primary-active: #123E38;
+  --bb-primary-soft: #EDF5F4;
+  --bb-primary-light: #F7FBFA;
+  --bb-primary-border: #D6E6E2;
+  --bb-primary-border-light: #DFEAE9;
+  --bb-primary-glow: rgba(16, 48, 44, 0.22);
+  --bb-text-main: #0C2824;
+  --bb-text-muted: #45746D;
   --bb-text-on-primary: #FFFFFF;
   --bb-surface: #FFFFFF;
-  --bb-surface-subtle: #F8F5F8;
+  --bb-surface-subtle: #F5F8F8;
 }
 
 /* --------------------------------------------------------------------------
@@ -75,7 +75,7 @@ body.theme-admin .bulk-barcode-dialog,
 .bulk-barcode-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.65);
+  background-color: rgba(16, 48, 44, 0.65);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   display: flex;
@@ -796,9 +796,9 @@ body.theme-admin .bulk-barcode-dialog,
 }
 
 .bulk-barcode-qty-btn:disabled {
-  background: #F1F5F9;
-  color: #CBD5E1;
-  border-color: #E2E8F0;
+  background: #EEF5F3;
+  color: #C9DAD6;
+  border-color: #DDE9E6;
   cursor: not-allowed;
 }
 
@@ -826,7 +826,7 @@ body.theme-admin .bulk-barcode-dialog,
   height: 28px;
   border: 1px solid transparent;
   background: transparent;
-  color: #94A3B8;
+  color: #94A9A5;
   border-radius: 6px;
   cursor: pointer;
   display: flex;
@@ -1021,9 +1021,9 @@ body.theme-admin .bulk-barcode-dialog,
 
 .bulk-barcode-btn:disabled,
 .bulk-barcode-btn-primary:disabled {
-  background: #E2E8F0 !important;
-  color: #94A3B8 !important;
-  border-color: #CBD5E1 !important;
+  background: #DDE9E6 !important;
+  color: #94A9A5 !important;
+  border-color: #C9DAD6 !important;
   cursor: not-allowed !important;
   box-shadow: none !important;
   transform: none !important;

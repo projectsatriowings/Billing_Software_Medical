@@ -225,7 +225,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
 
       {loading ? (
         <div className="flex h-56 flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">
-          <SpinnerIcon className="h-8 w-8 animate-spin" style={{ color: '#653B4B' }} />
+          <SpinnerIcon className="h-8 w-8 animate-spin" style={{ color: '#0E3F3A' }} />
           <div className="font-semibold text-slate-700">Computing GSTR-3B table summaries for {periodLabel}...</div>
           <div className="text-xs text-slate-400">Balancing Table 3.1 outward liabilities with Table 4 eligible input credit</div>
         </div>
@@ -241,7 +241,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
             <div className="gstr3b-hero-layout">
               <div className="gstr3b-hero-left">
                 <div className="gstr3b-hero-badge">
-                  <GstBuildingIcon className="h-3.5 w-3.5" style={{ color: '#F9F5F7' }} />
+                  <GstBuildingIcon className="h-3.5 w-3.5" style={{ color: '#F5F9F8' }} />
                   <span>ESTIMATED NET TAX PAYABLE (AFTER ELIGIBLE ITC)</span>
                 </div>
                 <div className="gstr3b-hero-amount">
@@ -317,7 +317,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ fontWeight: 700, color: '#0f172a' }}>
+                    <td className="gstr3b-col-sticky" style={{ fontWeight: 700, color: '#10302c' }}>
                       (a) Outward taxable supplies (other than zero rated, nil rated and exempted)
                     </td>
                     <td className="num">{renderAmount(gstr3b.table31Outward.taxableSupplies.taxableMinor)}</td>
@@ -327,7 +327,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     <td className="num"><span className="zero-val">₹0.00</span></td>
                   </tr>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ color: '#475569' }}>
+                    <td className="gstr3b-col-sticky" style={{ color: '#4a625f' }}>
                       (b) Outward taxable supplies (zero rated)
                     </td>
                     <td className="num">{renderAmount(gstr3b.table31Outward.zeroRated.taxableMinor)}</td>
@@ -337,7 +337,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     <td className="num"><span className="zero-val">₹0.00</span></td>
                   </tr>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ color: '#475569' }}>
+                    <td className="gstr3b-col-sticky" style={{ color: '#4a625f' }}>
                       (c) Other outward supplies (nil rated, exempted)
                     </td>
                     <td className="num">{renderAmount(gstr3b.table31Outward.nilRatedExempt.taxableMinor)}</td>
@@ -347,7 +347,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     <td className="num"><span className="zero-val">₹0.00</span></td>
                   </tr>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ color: '#475569' }}>
+                    <td className="gstr3b-col-sticky" style={{ color: '#4a625f' }}>
                       (d) Inward supplies liable to reverse charge
                     </td>
                     <td className="num">{renderAmount(gstr3b.table31Outward.reverseChargeInward.taxableMinor)}</td>
@@ -357,7 +357,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     <td className="num"><span className="zero-val">₹0.00</span></td>
                   </tr>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ color: '#475569' }}>
+                    <td className="gstr3b-col-sticky" style={{ color: '#4a625f' }}>
                       (e) Non-GST outward supplies
                     </td>
                     <td className="num">{renderAmount(gstr3b.table31Outward.nonGst.taxableMinor)}</td>
@@ -407,7 +407,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     </td>
                   </tr>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ paddingLeft: '2rem', fontWeight: 600, color: '#0f172a' }}>
+                    <td className="gstr3b-col-sticky" style={{ paddingLeft: '2rem', fontWeight: 600, color: '#10302c' }}>
                       (5) All other ITC (Purchases &amp; Expenses Reviewed as Eligible)
                     </td>
                     <td className="num">{renderAmount(gstr3b.table4EligibleItc.allOtherItc.igstMinor, { isEligible: true })}</td>
@@ -423,7 +423,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     </td>
                   </tr>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ paddingLeft: '2rem', color: '#475569' }}>
+                    <td className="gstr3b-col-sticky" style={{ paddingLeft: '2rem', color: '#4a625f' }}>
                       (2) Others (Rule 42, 43 or non-business apportionment)
                     </td>
                     <td className="num">{renderAmount(gstr3b.table4EligibleItc.reversalRule42_43.igstMinor, { isReversal: true })}</td>
@@ -450,7 +450,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     </td>
                   </tr>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ paddingLeft: '2rem', color: '#64748b' }}>
+                    <td className="gstr3b-col-sticky" style={{ paddingLeft: '2rem', color: '#647a77' }}>
                       (1) As per section 17(5) (Blocked credits)
                     </td>
                     <td className="num">{renderAmount(gstr3b.table4EligibleItc.ineligibleSection17_5.igstMinor)}</td>
@@ -467,7 +467,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
           <div className="gstr3b-table-card">
             <div className="gstr3b-table-header">
               <div className="gstr3b-table-title-group">
-                <span className="gstr3b-table-badge" style={{ background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)' }}>Table 5</span>
+                <span className="gstr3b-table-badge" style={{ background: 'linear-gradient(135deg, #477A73 0%, #0E3F3A 100%)' }}>Table 5</span>
                 <div>
                   <h2 className="gstr3b-table-title">
                     5. Payment of Tax (Net Tax Payable)
@@ -487,14 +487,14 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     <th className="gstr3b-col-sticky" style={{ width: '40%' }}>Description</th>
                     <th className="num">Tax Payable (Output)</th>
                     <th className="num">Paid Through ITC</th>
-                    <th className="num" style={{ background: '#F5ECF0', color: '#522E3C', borderBottom: '2px solid #D9C8D0' }}>
+                    <th className="num" style={{ background: '#EEF5F3', color: '#1D635A', borderBottom: '2px solid #D6E6E2' }}>
                       Tax Paid in Cash (Net)
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ fontWeight: 700, color: '#0f172a' }}>Integrated Tax (IGST)</td>
+                    <td className="gstr3b-col-sticky" style={{ fontWeight: 700, color: '#10302c' }}>Integrated Tax (IGST)</td>
                     <td className="num">{renderAmount(gstr3b.table31Outward.taxableSupplies.igstMinor)}</td>
                     <td className="num">{renderAmount(gstr3b.table4EligibleItc.netItcAvailable.igstMinor, { isEligible: true })}</td>
                     <td className="num cash-paid-cell">
@@ -502,7 +502,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     </td>
                   </tr>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ fontWeight: 700, color: '#0f172a' }}>Central Tax (CGST)</td>
+                    <td className="gstr3b-col-sticky" style={{ fontWeight: 700, color: '#10302c' }}>Central Tax (CGST)</td>
                     <td className="num">{renderAmount(gstr3b.table31Outward.taxableSupplies.cgstMinor)}</td>
                     <td className="num">{renderAmount(gstr3b.table4EligibleItc.netItcAvailable.cgstMinor, { isEligible: true })}</td>
                     <td className="num cash-paid-cell">
@@ -510,7 +510,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     </td>
                   </tr>
                   <tr>
-                    <td className="gstr3b-col-sticky" style={{ fontWeight: 700, color: '#0f172a' }}>State/UT Tax (SGST)</td>
+                    <td className="gstr3b-col-sticky" style={{ fontWeight: 700, color: '#10302c' }}>State/UT Tax (SGST)</td>
                     <td className="num">{renderAmount(gstr3b.table31Outward.taxableSupplies.sgstMinor)}</td>
                     <td className="num">{renderAmount(gstr3b.table4EligibleItc.netItcAvailable.sgstMinor, { isEligible: true })}</td>
                     <td className="num cash-paid-cell">
@@ -519,8 +519,8 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                   </tr>
                 </tbody>
                 <tfoot>
-                  <tr style={{ background: '#f8fafc', fontWeight: 800, borderTop: '2px solid #cbd5e1' }}>
-                    <td className="gstr3b-col-sticky" style={{ fontWeight: 800, color: '#0f172a' }}>Total Cash Payable</td>
+                  <tr style={{ background: '#f6faf9', fontWeight: 800, borderTop: '2px solid #c9dad6' }}>
+                    <td className="gstr3b-col-sticky" style={{ fontWeight: 800, color: '#10302c' }}>Total Cash Payable</td>
                     <td className="num" style={{ fontWeight: 800 }}>
                       {fmtMoney(
                         gstr3b.table31Outward.taxableSupplies.igstMinor +
@@ -535,7 +535,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                           gstr3b.table4EligibleItc.netItcAvailable.sgstMinor
                       )}
                     </td>
-                    <td className="num cash-paid-cell" style={{ fontSize: '1rem', color: '#653B4B', fontWeight: 800 }}>
+                    <td className="num cash-paid-cell" style={{ fontSize: '1rem', color: '#0E3F3A', fontWeight: 800 }}>
                       {fmtMoney(gstr3b.netTaxPayable.totalMinor)}
                     </td>
                   </tr>
