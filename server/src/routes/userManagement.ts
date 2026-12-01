@@ -167,6 +167,108 @@ async function ensureDemoData(db: DB, tenantId: string) {
   }
 }
 
+const CASHIER_BLOCKING_REFS: ReadonlyArray<[table: string, column: string]> = [
+  ['shifts', 'user_id'],
+  ['cash_movements', 'created_by'],
+  ['stock_adjustments', 'created_by'],
+  ['day_closings', 'closed_by'],
+  ['day_closing_adjustments', 'created_by'],
+  ['refund_transactions', 'processed_by'],
+  ['stock_transfers', 'requested_by'],
+  ['damaged_stock', 'reported_by'],
+  ['supplier_returns', 'created_by'],
+  ['supplier_replacements', 'received_by'],
+  ['supplier_replacement_classifications', 'changed_by'],
+];
+
+const CASHIER_NULLABLE_REFS: ReadonlyArray<[table: string, column: string]> = [
+  ['branches', 'manager_id'],
+  ['day_closings', 'approved_by'],
+  ['day_closings', 'cashier_id'],
+  ['day_closings', 'reopened_by'],
+  ['day_closings', 'submitted_by'],
+  ['day_closings', 'verified_by'],
+  ['expenses', 'created_by'],
+  ['expenses', 'voided_by'],
+  ['gst_filing_history', 'filed_by'],
+  ['gstr2b_imports', 'created_by'],
+  ['invoices', 'created_by'],
+  ['invoices', 'late_sale_entered_by'],
+  ['invoices', 'voided_by'],
+  ['invoices', 'whatsapp_last_sent_by'],
+  ['itc_reviews', 'reviewed_by'],
+  ['payment_attempts', 'verified_by'],
+  ['payments', 'created_by'],
+  ['payments', 'received_by'],
+  ['payments', 'reversed_by'],
+  ['promotions', 'created_by'],
+  ['purchases', 'created_by'],
+  ['purchases', 'voided_by'],
+  ['scheduled_sales_reports', 'created_by'],
+  ['shifts', 'closed_by'],
+  ['shifts', 'reviewed_by'],
+  ['sms_trials', 'activated_by'],
+  ['stock_counts', 'created_by'],
+  ['stock_counts', 'finalized_by'],
+  ['stock_transfers', 'approved_by'],
+  ['stock_transfers', 'dispatched_by'],
+  ['stock_transfers', 'received_by'],
+  ['store_credits', 'created_by'],
+  ['supplier_replacements', 'approved_by'],
+  ['supplier_returns', 'approved_by'],
+];
+
+export async function deleteCashierRecord(
+  ctx: Ctx,
+  csh: any,
+  branchId?: string,
+) {
+  const tenantId = ctx.user!.tenantId;
+
+  const blockingHits = await Promise.all(
+    CASHIER_BLOCKING_REFS.map(([table, col]) =>
+      ctx.db.one(`SELECT 1 FROM ${table} WHERE ${col} = ? LIMIT 1`, [csh.id]),
+    ),
+  );
+
+  if (blockingHits.some(Boolean)) {
+    throw conflict(
+      `Cannot permanently delete "${csh.name}" because they have shift, cash movement, or transaction history. Please disable the cashier instead.`,
+      'CASHIER_HAS_HISTORY',
+    );
+  }
+
+  await ctx.db.tx(async (q) => {
+    // 1. Audit BEFORE deleting
+    await audit(q, ctx, {
+      action: 'DELETE',
+      entity: 'user',
+      entityId: csh.id,
+      detail: { name: csh.name, email: csh.email, role: 'cashier', branchId: branchId ?? csh.branch_id },
+    });
+
+    // 2. Snapshot cashier name into bills and payments
+    await q.exec('UPDATE invoices SET cashier_name_snapshot = COALESCE(cashier_name_snapshot, ?) WHERE created_by = ?', [csh.name, csh.id]);
+    await q.exec(
+      'UPDATE payments SET cashier_name_snapshot = COALESCE(cashier_name_snapshot, ?) WHERE created_by = ? OR reversed_by = ? OR received_by = ?',
+      [csh.name, csh.id, csh.id, csh.id],
+    );
+
+    // 3. Clear nullable foreign-key references before removing the user row
+    for (const [table, col] of CASHIER_NULLABLE_REFS) {
+      await q.exec(`UPDATE ${table} SET ${col} = NULL WHERE ${col} = ?`, [csh.id]);
+    }
+    await q.exec('DELETE FROM email_logs WHERE user_id = ?', [csh.id]);
+
+    // 4. Delete cashier
+    if (branchId) {
+      await q.exec('DELETE FROM users WHERE id = ? AND tenant_id = ? AND branch_id = ?', [csh.id, tenantId, branchId]);
+    } else {
+      await q.exec('DELETE FROM users WHERE id = ? AND tenant_id = ?', [csh.id, tenantId]);
+    }
+  });
+}
+
 export function registerUserManagement(r: Router) {
   // -------------------------------------------------------------------------
   // MAIL TEST (Super Admin only)
@@ -1390,29 +1492,7 @@ export function registerUserManagement(r: Router) {
     );
     if (!csh) throw notFound('Cashier');
 
-    await ctx.db.tx(async (q) => {
-      // 1. Audit BEFORE deleting
-      await audit(q, ctx, {
-        action: 'DELETE',
-        entity: 'user',
-        entityId: csh.id,
-        detail: { name: csh.name, email: csh.email, role: 'cashier', branchId: csh.branch_id },
-      });
-
-      // 2. Snapshot cashier name into bills, payments, and shifts
-      await q.exec('UPDATE invoices SET cashier_name_snapshot = COALESCE(cashier_name_snapshot, ?) WHERE created_by = ?', [csh.name, csh.id]);
-      await q.exec('UPDATE payments SET cashier_name_snapshot = COALESCE(cashier_name_snapshot, ?) WHERE created_by = ? OR user_id = ?', [csh.name, csh.id, csh.id]);
-      await q.exec('UPDATE shifts SET cashier_name_snapshot = COALESCE(cashier_name_snapshot, ?) WHERE user_id = ?', [csh.name, csh.id]);
-
-      // 3. Clear non-cascading references
-      await q.exec('UPDATE invoices SET whatsapp_last_sent_by = NULL WHERE whatsapp_last_sent_by = ?', [csh.id]);
-      await q.exec('UPDATE shifts SET closed_by = NULL WHERE closed_by = ?', [csh.id]);
-      await q.exec('UPDATE shifts SET reviewed_by = NULL WHERE reviewed_by = ?', [csh.id]);
-      await q.exec('DELETE FROM email_logs WHERE user_id = ?', [csh.id]);
-
-      // 4. Delete cashier
-      await q.exec('DELETE FROM users WHERE id = ? AND tenant_id = ?', [csh.id, tenantId]);
-    });
+    await deleteCashierRecord(ctx, csh);
 
     // Send alert email to store owner
     try {
