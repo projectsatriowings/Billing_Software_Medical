@@ -1124,7 +1124,7 @@ export function App() {
   ].includes(activeTab);
 
   const [isInventoryOpen, setIsInventoryOpen] = useState<boolean>(() => isInventoryTabActive);
-  const [inventoryInitialTab, setInventoryInitialTab] = useState<'overview' | 'ledger' | 'counts' | 'replenish' | 'insights' | 'damaged' | 'returns' | 'replacements'>('overview');
+  const [inventoryInitialTab, setInventoryInitialTab] = useState<'overview' | 'ledger' | 'counts'>('overview');
 
   // Auto-expand Inventory Hub when entering an inventory submodule from outside
   const prevInventoryTabActiveRef = useRef(isInventoryTabActive);
@@ -10892,11 +10892,11 @@ export function App() {
                                   onClick={() => {
                                     setActiveTab('inventory');
                                     setShowInventoryDropdown(true);
-                                    setInventoryInitialTab('replenish');
+                                    setInventoryInitialTab('overview');
                                     setShowTopNotifPopover(false);
                                   }}
                                 >
-                                  <span>Open Inventory Replenishment</span>
+                                  <span>Open Inventory Overview</span>
                                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
                                 </button>
                               </div>

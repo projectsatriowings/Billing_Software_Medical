@@ -309,22 +309,3 @@ test('inventory db: role-based authorization restricts cashiers from adjustments
   }, shopACashier);
   assert.equal(startRes.status, 403, 'Cashier must be forbidden from starting stock count');
 });
-
-test('inventory db: sales velocity correctly filters posted sales and subtracts returns', async (t) => {
-  if (skipReason) return t.skip(skipReason);
-
-  // Query insights for Shop A
-  const insightsRes = await api('GET', '/api/inventory/insights', undefined, shopAOwner);
-  assert.equal(insightsRes.status, 200);
-  assert.ok(insightsRes.body.insights);
-
-  const risks = insightsRes.body.insights.stockoutRisks;
-  assert.ok(Array.isArray(risks));
-
-  // Item A1 had 3 units sold in our interim movement test
-  const itemA1Risk = risks.find((r: any) => r.itemId === itemIdA1);
-  if (itemA1Risk) {
-    assert.equal(itemA1Risk.sold30dUnits, 3);
-    assert.ok(itemA1Risk.explainableReason.length > 0);
-  }
-});

@@ -2,7 +2,7 @@ import { handleProductImageError } from '../../imageUtils';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 
-import type { Item, Party, Role, InventoryDashboardStats, InventoryInsights, Category } from '../../api.ts';
+import type { Item, Party, Role, InventoryDashboardStats, Category } from '../../api.ts';
 import {
   formatIndianCurrency,
   formatStockQuantity,
@@ -13,9 +13,7 @@ import {
 import {
   fetchInventoryDashboard,
   fetchInventoryItems,
-  fetchInventoryInsights,
   can,
-  formatStockDuration,
 } from '../../api.ts';
 import { StatCard } from '../common/BentoUI.tsx';
 import { AnimatedCounter } from '../common/AnimatedCounter.tsx';
@@ -24,13 +22,8 @@ import { StockLedgerView } from './StockLedgerView.tsx';
 import { StockAdjustmentModal } from './StockAdjustmentModal.tsx';
 import { PhysicalStockCountView } from './PhysicalStockCountView.tsx';
 import { ReorderConfigModal } from './ReorderConfigModal.tsx';
-import { DamagedDefectiveStockView } from './DamagedDefectiveStockView.tsx';
-import { SupplierReturnsView } from './SupplierReturnsView.tsx';
-import { SupplierReplacementsView } from './SupplierReplacementsView.tsx';
 import { Skeleton } from '../common/Skeleton.tsx';
 import { TableSkeleton, type TableSkeletonColumn } from '../common/TableSkeleton.tsx';
-import { CardSkeleton } from '../common/CardSkeleton.tsx';
-import { ChartSkeleton } from '../common/ChartSkeleton.tsx';
 import { useDelayedLoading } from '../../hooks/useDelayedLoading.ts';
 import {
   TagIcon,
@@ -44,17 +37,11 @@ import {
   LockIcon,
   FileTextIcon,
   ClipboardCheckIcon,
-  BellRingIcon,
-  ZapIcon,
   SearchIcon,
   XIcon,
   Edit3Icon,
-  InfoIcon,
-  PhoneIcon,
   Building2Icon,
   DownloadIcon,
-  ClockIcon,
-  BarChart3Icon,
   LightbulbIcon,
   ArrowRightIcon,
   ImageIcon,
@@ -72,7 +59,7 @@ interface InventoryDashboardProps {
   userRole?: Role;
   businessType?: string;
   allowNegativeStock?: boolean;
-  initialTab?: 'overview' | 'ledger' | 'counts' | 'replenish' | 'insights' | 'damaged' | 'returns' | 'replacements';
+  initialTab?: 'overview' | 'ledger' | 'counts';
   onNavigateToPurchases?: (supplierId?: string, itemId?: string) => void;
   onNavigateToCategories?: () => void;
   onNavigateToProductAnalysis?: () => void;
@@ -100,7 +87,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
   showToast,
   onReloadItems,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'ledger' | 'counts' | 'replenish' | 'insights' | 'damaged' | 'returns' | 'replacements'>(initialTab);
+  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'ledger' | 'counts'>(initialTab);
 
   const isSuperAdmin = userRole === 'owner' || String(userRole).toUpperCase() === 'SUPER_ADMIN';
   const isOwnerOrManager = can(userRole, 'stock.adjust');
@@ -228,15 +215,10 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
   });
   const [statsLoading, setStatsLoading] = useState<boolean>(true);
 
-  const [insights, setInsights] = useState<InventoryInsights | null>(null);
-  const [insightsLoading, setInsightsLoading] = useState<boolean>(false);
-
   // Items table state
   const [tableItems, setTableItems] = useState<Item[]>([]);
   const [totalItems, setTotalItems] = useState<number>(0);
   const [itemsLoading, setItemsLoading] = useState<boolean>(true);
-  const [replenishPage, setReplenishPage] = useState<number>(1);
-  const [replenishPageSize, setReplenishPageSize] = useState<number>(10);
   const [expandedProductIds, setExpandedProductIds] = useState<Set<string>>(new Set());
 
   const toggleProductExpand = (id: string) => {
@@ -256,21 +238,15 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
     overview: boolean;
     ledger: boolean;
     counts: boolean;
-    replenish: boolean;
-    insights: boolean;
   }>({
     overview: false,
     ledger: false,
     counts: false,
-    replenish: false,
-    insights: false,
   });
 
   const tabAbortControllerRef = useRef<AbortController | null>(null);
 
   const [overviewError, setOverviewError] = useState<string | null>(null);
-  const [replenishError, setReplenishError] = useState<string | null>(null);
-  const [insightsError, setInsightsError] = useState<string | null>(null);
 
   // Debounce search query by 300ms to preserve focus and reduce network pressure
   const [debouncedSearch, setDebouncedSearch] = useState<string>('');
@@ -292,25 +268,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
   const showOverviewSkeleton = (itemsLoading && !tabCacheRef.current.overview) || showOverviewDelayed;
   const isOverviewRefreshing = itemsLoading && tabCacheRef.current.overview;
 
-  const {
-    showSkeleton: showReplenishDelayed,
-    isSlow: isReplenishSlow,
-    cancelSlow: cancelReplenishSlow,
-  } = useDelayedLoading(statsLoading && !tabCacheRef.current.replenish, 300, 400, 8000);
-
-  const showReplenishSkeleton = (statsLoading && !tabCacheRef.current.replenish) || showReplenishDelayed;
-  const isReplenishRefreshing = statsLoading && tabCacheRef.current.replenish;
-
-  const {
-    showSkeleton: showInsightsDelayed,
-    isSlow: isInsightsSlow,
-    cancelSlow: cancelInsightsSlow,
-  } = useDelayedLoading(insightsLoading && !tabCacheRef.current.insights, 300, 400, 8000);
-
-  const showInsightsSkeleton = (insightsLoading && !tabCacheRef.current.insights) || showInsightsDelayed;
-  const isInsightsRefreshing = insightsLoading && tabCacheRef.current.insights;
-
-  const handleSwitchTab = (tab: 'overview' | 'ledger' | 'counts' | 'replenish' | 'insights') => {
+  const handleSwitchTab = (tab: 'overview' | 'ledger' | 'counts') => {
     if (tabAbortControllerRef.current) {
       tabAbortControllerRef.current.abort();
     }
@@ -319,10 +277,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
 
     if (tab === 'overview') {
       loadTableItems();
-    } else if (tab === 'replenish') {
-      loadDashboardStats();
-    } else if (tab === 'insights') {
-      loadInsights();
     }
   };
 
@@ -474,7 +428,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
             totalStockValueMinor: isAuthorizedForCost ? fallback.totalStockValueMinor : null,
             categoryBreakdown: [],
             recentMovements: [],
-            replenishmentNeeded: [],
           });
         }
         setStatsLoading(false);
@@ -487,8 +440,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
         clearTimeout(timer);
         if (res && res.stats) {
           setStats(res.stats);
-          tabCacheRef.current.replenish = true;
-          setReplenishError(null);
         } else if (itemsRef.current && itemsRef.current.length > 0) {
           const scoped = getBranchScopedItems(itemsRef.current);
           const fallback = calculateInventorySummary(scoped);
@@ -504,9 +455,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
             totalStockValueMinor: isAuthorizedForCost ? fallback.totalStockValueMinor : null,
             categoryBreakdown: [],
             recentMovements: [],
-            replenishmentNeeded: [],
           });
-          tabCacheRef.current.replenish = true;
         }
       }
     } catch (err: any) {
@@ -514,7 +463,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
       console.error('Failed to load inventory stats:', err);
       if (statsReqSeq.current === seq) {
         clearTimeout(timer);
-        setReplenishError(err?.message || 'Failed to load replenishment suggestions');
         if (itemsRef.current && itemsRef.current.length > 0) {
           const scoped = getBranchScopedItems(itemsRef.current);
           const fallback = calculateInventorySummary(scoped);
@@ -530,7 +478,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
             totalStockValueMinor: isAuthorizedForCost ? fallback.totalStockValueMinor : null,
             categoryBreakdown: [],
             recentMovements: [],
-            replenishmentNeeded: [],
           });
         }
       }
@@ -541,23 +488,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
       }
     }
   }, [selectedBranch, isAuthorizedForCost, getBranchScopedItems]);
-
-  // Load Phase 3 insights
-  const loadInsights = useCallback(async () => {
-    setInsightsLoading(true);
-    setInsightsError(null);
-    try {
-      const res = await fetchInventoryInsights(tabAbortControllerRef.current?.signal);
-      setInsights(res.insights);
-      tabCacheRef.current.insights = true;
-    } catch (err: any) {
-      if (err?.name === 'AbortError') return;
-      console.error('Failed to load inventory insights:', err);
-      setInsightsError(err?.message || 'Failed to load inventory intelligence.');
-    } finally {
-      setInsightsLoading(false);
-    }
-  }, []);
 
   // Load items table with watchdog timeout - never blank out existing table items
   const loadTableItems = useCallback(async () => {
@@ -629,22 +559,11 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, categoryFilter, statusFilter, sortField, page, pageSize]);
 
-  // 3. Sub-tab insights change
-  useEffect(() => {
-    if (activeSubTab === 'insights') {
-      loadInsights();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSubTab]);
-
-  // 4. Global branch switching and billing events
+  // 3. Global branch switching and billing events
   useEffect(() => {
     const handleBranchChanged = () => {
       loadDashboardStats();
       loadTableItems();
-      if (activeSubTab === 'insights') {
-        loadInsights();
-      }
     };
     const handleBillCompleted = () => {
       loadDashboardStats();
@@ -657,7 +576,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
       window.removeEventListener('bill_completed', handleBillCompleted);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSubTab]);
+  }, []);
 
   // 5. When items catalog prop updates from App.tsx, keep itemsRef in sync and populate if empty
   useEffect(() => {
@@ -688,7 +607,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
               totalStockValueMinor: isAuthorizedForCost ? summary.totalStockValueMinor : null,
               categoryBreakdown: [],
               recentMovements: [],
-              replenishmentNeeded: [],
             };
           }
           return prev;
@@ -703,7 +621,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
   const handleRefreshAll = () => {
     loadDashboardStats();
     loadTableItems();
-    loadInsights();
     onReloadItems();
   };
 
@@ -1110,23 +1027,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
               >
                 Review Items <ArrowRightIcon size={12} />
               </button>
-              {stats?.replenishmentNeeded && stats.replenishmentNeeded.length > 0 && (
-                <button
-                  type="button"
-                  className="cat-btn-outline"
-                  style={{
-                    height: '36px',
-                    borderRadius: '10px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    borderColor: '#ECECF5',
-                    background: '#FFFFFF',
-                  }}
-                  onClick={() => setActiveSubTab('replenish')}
-                >
-                  Plan ({stats.replenishmentNeeded.length})
-                </button>
-              )}
             </div>
           </div>
         ) : (
@@ -1330,58 +1230,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
         >
           <ClipboardCheckIcon size={16} />
           <span>Physical Stock Counts</span>
-        </button>
-        <button
-          type="button"
-          className={`inv-tab-btn ${activeSubTab === 'replenish' ? 'active' : ''}`}
-          onClick={() => handleSwitchTab('replenish')}
-        >
-          <BellRingIcon size={16} />
-          <span>Replenishment Suggestions</span>
-          {statsLoading && !stats ? (
-            <Skeleton width={20} height={20} circle className="tab-badge-skeleton" />
-          ) : stats && stats.replenishmentNeeded.length > 0 ? (
-            <span className="tab-count-badge red blinking-badge-red">{stats.replenishmentNeeded.length}</span>
-          ) : null}
-        </button>
-        <button
-          type="button"
-          className={`inv-tab-btn ${activeSubTab === 'insights' ? 'active' : ''}`}
-          onClick={() => handleSwitchTab('insights')}
-        >
-          <ZapIcon size={16} />
-          <span>Insights & Risk Intelligence</span>
-          {insightsLoading && !insights ? (
-            <Skeleton width={20} height={20} circle className="tab-badge-skeleton" />
-          ) : insights && ((insights.stockoutRisks?.length || 0) + (insights.batchWarnings?.length || 0) > 0) ? (
-            <span className="tab-count-badge amber">
-              {(insights.stockoutRisks?.length || 0) + (insights.batchWarnings?.length || 0)}
-            </span>
-          ) : null}
-        </button>
-        <button
-          type="button"
-          className={`inv-tab-btn ${activeSubTab === 'damaged' ? 'active' : ''}`}
-          onClick={() => handleSwitchTab('damaged' as any)}
-        >
-          <AlertOctagonIcon size={16} />
-          <span>Damaged & Defective Stock</span>
-        </button>
-        <button
-          type="button"
-          className={`inv-tab-btn ${activeSubTab === 'returns' ? 'active' : ''}`}
-          onClick={() => handleSwitchTab('returns' as any)}
-        >
-          <ArrowRightIcon size={16} />
-          <span>Supplier Returns</span>
-        </button>
-        <button
-          type="button"
-          className={`inv-tab-btn ${activeSubTab === 'replacements' ? 'active' : ''}`}
-          onClick={() => handleSwitchTab('replacements' as any)}
-        >
-          <RefreshCwIcon size={16} />
-          <span>Supplier Replacements</span>
         </button>
       </div>
 
@@ -2422,622 +2270,6 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
         </div>
       )}
 
-      {/* SUB-VIEW 4: Replenishment Suggestions */}
-      {activeSubTab === 'replenish' && (
-        <div className="inv-subview-content">
-
-          {isReplenishRefreshing && (
-            <div className="refresh-progress-bar-wrap">
-              <div className="progress-line" />
-            </div>
-          )}
-
-          {replenishError ? (
-            <div className="inline-error-card-state" style={{ marginTop: '1rem' }}>
-              <div className="error-icon-box">
-                <AlertTriangleIcon size={24} />
-              </div>
-              <h4>Couldn't load replenishment recommendations</h4>
-              <p>{replenishError}</p>
-              <button
-                type="button"
-                className="error-retry-btn"
-                onClick={() => loadDashboardStats()}
-              >
-                Retry Loading
-              </button>
-            </div>
-          ) : showReplenishSkeleton ? (
-            <div aria-busy="true" style={{ marginTop: '1rem' }}>
-              <div className="visually-hidden" aria-live="polite">Loading replenishment suggestions…</div>
-              {isReplenishSlow && (
-                <div className="slow-load-strip">
-                  <div className="slow-load-strip-content">
-                    <div className="slow-load-spinner" />
-                    <span>This is taking longer than usual...</span>
-                  </div>
-                  <button type="button" className="slow-load-cancel-btn" onClick={cancelReplenishSlow}>
-                    Cancel
-                  </button>
-                </div>
-              )}
-              <CardSkeleton variant="replenish" count={4} className={isReplenishSlow ? 'slow-load-fade-mask' : ''} />
-            </div>
-          ) : !stats || stats.replenishmentNeeded.length === 0 ? (
-            <div className="table-empty-state">
-              <CheckCircleIcon size={36} style={{ color: "#10b981", marginBottom: "0.5rem" }} />
-              <h3>All Products Sufficiently Stocked</h3>
-              <p>No products have currently dropped to or below their configured reorder levels.</p>
-            </div>
-          ) : (
-            <div className={`ledger-table-wrap ${isReplenishRefreshing ? 'table-refreshing-dim' : 'skeleton-fade-in'}`}>
-              <table className="inventory-data-table replenishment-table">
-                <thead>
-                  <tr>
-                    <th>Product & Identifiers</th>
-                    <th style={{ minWidth: '140px', width: '150px', textAlign: 'left', whiteSpace: 'nowrap' }}>Category</th>
-                    <th style={{ textAlign: 'right' }}>Current Stock</th>
-                    <th style={{ textAlign: 'right' }}>Reorder Point</th>
-                    <th style={{ textAlign: 'right' }}>Deficit / Gap</th>
-                    <th style={{ textAlign: 'right' }}>
-                      Suggested Order
-                      <span
-                        className="info-tooltip-trigger"
-                        title="Target-Stock Formula: max(1, 2 × max(reorder point, min stock) − current stock). Targets 2× reorder point to rebuild working buffer. Note: Does not account for supplier lead time, pending purchase orders, or vendor pack sizes."
-                        style={{ marginLeft: '4px', cursor: 'help', fontSize: '0.85em' }}
-                      >
-                        <InfoIcon size={13} style={{ marginLeft: "4px", verticalAlign: "middle" }} />
-                      </span>
-                    </th>
-                    <th>Supplier Details</th>
-                    <th style={{ textAlign: 'right' }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(() => {
-                    const allReplenish = stats.replenishmentNeeded || [];
-                    const startIdx = (replenishPage - 1) * replenishPageSize;
-                    const paginatedReplenish = allReplenish.slice(startIdx, startIdx + replenishPageSize);
-                    return paginatedReplenish.map((r) => {
-                      const currentUnits = r.currentStockMilli / 1000;
-                      const reorderUnits = r.reorderMilli / 1000;
-                      const suggestedUnits = r.suggestedOrderQtyMilli / 1000;
-                      const deficitUnits = Math.max(0, reorderUnits - currentUnits);
-
-                      return (
-                        <tr key={r.itemId}>
-                          <td>
-                            <div className="item-cell-title">{r.name}</div>
-                            <div className="item-cell-sub">
-                              {r.sku ? `SKU: ${r.sku}` : ''}
-                              {r.sku && r.barcode ? ' • ' : ''}
-                              {r.barcode ? `Barcode: ${r.barcode}` : ''}
-                            </div>
-                          </td>
-                          <td style={{ minWidth: '140px', width: '150px', textAlign: 'left', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
-                            <span className="category-pill">{r.category || 'General'}</span>
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <span className={`stock-number-pill ${currentUnits <= 0 ? 'zero' : 'low'}`}>
-                              {currentUnits.toFixed(1)} {r.unit}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'right' }} className="mono">
-                            {reorderUnits.toFixed(1)} {r.unit}
-                          </td>
-                          <td style={{ textAlign: 'right', color: '#f43f5e', fontWeight: 700 }} className="mono">
-                            -{deficitUnits.toFixed(1)} {r.unit}
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <span className="suggested-order-badge">
-                              +{suggestedUnits.toFixed(1)} {r.unit}
-                            </span>
-                          </td>
-                          <td>
-                            {r.preferredSupplierName ? (
-                              <div>
-                                <div style={{ fontWeight: 600 }}>{r.preferredSupplierName}</div>
-                                {r.preferredSupplierPhone && (
-                                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                                    <PhoneIcon size={12} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} />{r.preferredSupplierPhone}
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
-                              <span style={{ color: 'var(--text-dim)', fontSize: '0.8rem' }}>
-                                No supplier linked
-                              </span>
-                            )}
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <button
-                              type="button"
-                              className="btn-primary-small"
-                              onClick={() => {
-                                if (onNavigateToPurchases) {
-                                  onNavigateToPurchases(r.preferredSupplierId || undefined, r.itemId);
-                                } else {
-                                  showToast(`Navigate to Purchases to place order for ${r.name}`);
-                                }
-                              }}
-                            >
-                              <DownloadIcon size={13} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} /> Inward / Order
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    });
-                  })()}
-                </tbody>
-              </table>
-              <Pagination
-                currentPage={replenishPage}
-                totalItems={(stats.replenishmentNeeded || []).length}
-                pageSize={replenishPageSize}
-                onPageChange={(p) => setReplenishPage(p)}
-                onPageSizeChange={(sz) => {
-                  setReplenishPageSize(sz);
-                  setReplenishPage(1);
-                }}
-                pageSizeOptions={[5, 10, 20, 50]}
-                itemLabel="low stock products"
-              />
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* SUB-VIEW 5: Insights & Risk Intelligence (Phase 3) */}
-      {activeSubTab === 'insights' && (
-        <div className="inv-subview-content">
-          {isInsightsRefreshing && (
-            <div className="refresh-progress-bar-wrap">
-              <div className="progress-line" />
-            </div>
-          )}
-
-          {insightsError ? (
-            <div className="inline-error-card-state" style={{ marginTop: '1rem' }}>
-              <div className="error-icon-box">
-                <AlertTriangleIcon size={24} />
-              </div>
-              <h4>Unable to Load Insights</h4>
-              <p>{insightsError}</p>
-              <button type="button" className="error-retry-btn" onClick={() => loadInsights()}>
-                Retry Analysis
-              </button>
-            </div>
-          ) : showInsightsSkeleton ? (
-            <div className={`insights-skeleton-wrapper ${isInsightsSlow ? 'slow-load-fade-mask' : ''}`} aria-busy="true" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '1rem' }}>
-
-              {isInsightsSlow && (
-                <div className="slow-load-strip">
-                  <div className="slow-load-strip-content">
-                    <div className="slow-load-spinner" />
-                    <span>This is taking longer than usual...</span>
-                  </div>
-                  <button type="button" className="slow-load-cancel-btn" onClick={cancelInsightsSlow}>
-                    Cancel
-                  </button>
-                </div>
-              )}
-              {/* KPI row: 4 cards */}
-              <CardSkeleton variant="kpi" count={4} />
-
-              {/* Large chart card: full width, 280px tall */}
-              <ChartSkeleton type="bar" height={280} titleWidth={220} barsCount={8} />
-
-              {/* Two half-width chart cards: 220px tall */}
-              <div className="insights-grid">
-                <ChartSkeleton type="line" height={220} titleWidth={180} barsCount={6} />
-                <ChartSkeleton type="donut" height={220} titleWidth={160} />
-              </div>
-
-              {/* Risk alerts list: 3 rows */}
-              <div className="insights-panel-card" style={{ padding: '1.25rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                  <Skeleton width={180} height={16} radius={4} />
-                  <Skeleton width={80} height={20} radius={9999} />
-                </div>
-                <CardSkeleton variant="risk_alert" count={3} />
-              </div>
-            </div>
-          ) : !insights ? (
-            <div className="table-empty-state">
-              <AlertTriangleIcon size={40} style={{ color: "#f59e0b", marginBottom: "0.5rem" }} />
-              <h3>Unable to Load Insights</h3>
-              <p>An error occurred while computing inventory intelligence.</p>
-              <button type="button" className="btn-primary" onClick={() => loadInsights()} style={{ marginTop: '0.75rem' }}>
-                Retry Analysis
-              </button>
-            </div>
-          ) : (
-            <div className={`insights-content-loaded ${isInsightsRefreshing ? 'table-refreshing-dim' : 'skeleton-fade-in'}`} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-
-              {/* Row 1: Stock Alert & Days Remaining + Slow Moving Dead Stock */}
-              <div className="insights-grid">
-                {/* 1. Stock Alert & Days Remaining */}
-                <div className="insights-panel-card">
-                  <div className="insights-panel-header">
-                    <h3>
-                      <AlertOctagonIcon size={18} style={{ color: "#ef4444", display: "inline", marginRight: "6px", verticalAlign: "middle" }} />Stock Alert & Days Remaining
-                    </h3>
-                    <span className="badge-live-sync">Average Daily Sales</span>
-                  </div>
-                  <div className="insights-panel-body">
-                    {insights.stockoutRisks.length === 0 ? (
-                      <div className="table-empty-state" style={{ padding: '2rem 1rem' }}>
-                        <CheckCircleIcon size={36} style={{ color: "#10b981", marginBottom: "0.5rem" }} />
-                        <h4>No Stock Alerts</h4>
-                        <p>All products have sufficient stock based on recent sales.</p>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        {insights.stockoutRisks.map((item) => (
-                          <div
-                            key={item.itemId}
-                            style={{
-                              padding: '0.75rem 0.9rem',
-                              background: '#f8fafc',
-                              border: '1px solid var(--border)',
-                              borderRadius: '6px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '0.4rem',
-                            }}
-                          >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <span style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.9rem' }}>
-                                {item.name}
-                              </span>
-                              <span
-                                className={`runway-badge ${item.riskLevel === 'out_of_stock' || item.riskLevel === 'critical'
-                                  ? 'critical'
-                                  : 'high'
-                                  }`}
-                              >
-                                {item.riskLevel === 'out_of_stock'
-                                  ? 'Out of Stock (0d)'
-                                  : `Stock Lasts ~${formatStockDuration(item.runwayDays)}`}
-                              </span>
-                            </div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                              Stock: <strong>{item.currentStockUnits.toFixed(1)} {item.unit}</strong> • Average Sales: <strong>{item.dailyVelocityUnits.toFixed(1)} {item.unit}/day</strong> ({item.sold30dUnits.toFixed(1)} {item.unit} sold across {item.ordersCount} orders)
-                            </div>
-                            <div style={{ fontSize: '0.78rem', color: '#b91c1c', background: '#fef2f2', padding: '0.35rem 0.5rem', borderRadius: '4px' }}>
-                              {item.explainableReason}
-                            </div>
-                            {item.preferredSupplierName && (
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.25rem', paddingTop: '0.35rem', borderTop: '1px dashed var(--border)', fontSize: '0.75rem' }}>
-                                <span style={{ color: 'var(--text-dim)' }}>
-                                  Supplier: <strong>{item.preferredSupplierName}</strong>
-                                </span>
-                                {onNavigateToPurchases && (
-                                  <button
-                                    type="button"
-                                    className="btn-action-small primary"
-                                    onClick={() => onNavigateToPurchases(undefined, item.itemId)}
-                                  >
-                                    Order Stock →
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* 2. Unsold Stock Alert */}
-                <div className="insights-panel-card">
-                  <div className="insights-panel-header">
-                    <h3>
-                      <ClockIcon size={18} style={{ color: "#f59e0b", display: "inline", marginRight: "6px", verticalAlign: "middle" }} />Unsold Stock Alert
-                    </h3>
-                    <span className="badge-live-sync">No Sales for 60 Days</span>
-                  </div>
-                  <div className="insights-panel-body">
-                    {insights.slowMovingItems.length === 0 ? (
-                      <div className="table-empty-state" style={{ padding: '2rem 1rem' }}>
-                        <CheckCircleIcon size={36} style={{ color: "#10b981", marginBottom: "0.5rem" }} />
-                        <h4>All Products Are Selling Well</h4>
-                        <p>No unsold products found with zero sales in the last 60 days.</p>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        {insights.slowMovingItems.map((item) => (
-                          <div
-                            key={item.itemId}
-                            style={{
-                              padding: '0.75rem 0.9rem',
-                              background: '#f8fafc',
-                              border: '1px solid var(--border)',
-                              borderRadius: '6px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '0.4rem',
-                            }}
-                          >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <span style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.9rem' }}>
-                                {item.name}
-                              </span>
-                              {item.tiedCapitalMinor !== null && (
-                                <span className="dead-capital-badge" title="Money invested in unsold stock">
-                                  ₹{(item.tiedCapitalMinor / 100).toFixed(2)} Money Stuck
-                                </span>
-                              )}
-                            </div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                              Unsold Stock: <strong>{item.currentStockUnits.toFixed(1)} {item.unit}</strong> • Category: {item.category || 'General'}
-                            </div>
-                            <div style={{ fontSize: '0.78rem', color: '#92400e', background: '#fffbeb', padding: '0.35rem 0.5rem', borderRadius: '4px' }}>
-                              {item.explainableReason} Suggestion: Consider offering a discount or returning the stock to the supplier.
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Row 2: Duplicate-Item Detector + Batch & Expiry + Audit Variance */}
-              <div className="insights-grid">
-                {/* 3. Duplicate Items & Barcode Collision Detector */}
-                <div className="insights-panel-card">
-                  <div className="insights-panel-header">
-                    <h3>
-                      <AlertTriangleIcon size={18} style={{ color: "#d97706", display: "inline", marginRight: "6px", verticalAlign: "middle" }} />Duplicate-Item & Barcode Collision Detector
-                    </h3>
-                    <span className="badge-live-sync">Data Integrity</span>
-                  </div>
-                  <div className="insights-panel-body">
-                    {insights.duplicates.length === 0 ? (
-                      <div className="table-empty-state" style={{ padding: '2rem 1rem' }}>
-                        <CheckCircleIcon size={36} style={{ color: "#10b981", marginBottom: "0.5rem" }} />
-                        <h4>Clean Master Data</h4>
-                        <p>Zero barcode collisions or duplicate item names found in this store.</p>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        {insights.duplicates.map((dup, idx) => (
-                          <div
-                            key={idx}
-                            style={{
-                              padding: '0.75rem 0.9rem',
-                              background: '#fef2f2',
-                              border: '1px solid #fecaca',
-                              borderRadius: '6px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '0.35rem',
-                            }}
-                          >
-                            <div style={{ fontWeight: 700, color: '#991b1b', fontSize: '0.86rem' }}>
-                              {dup.type === 'barcode_collision' ? 'Barcode Collision' : 'Duplicate Product Name'}: "{dup.key}"
-                            </div>
-                            <div style={{ fontSize: '0.78rem', color: '#7f1d1d' }}>
-                              {dup.description}
-                            </div>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                              Affected Items:{' '}
-                              {dup.items.map((it) => (
-                                <span key={it.id} style={{ background: '#ffffff', padding: '0.1rem 0.4rem', borderRadius: '3px', border: '1px solid #fca5a5' }}>
-                                  {it.name} {it.sku ? `(${it.sku})` : ''}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* 4. Inward Batches Near Expiry */}
-                <div className="insights-panel-card">
-                  <div className="insights-panel-header">
-                    <h3>
-                      <PackageIcon size={18} style={{ color: "var(--primary)", display: "inline", marginRight: "6px", verticalAlign: "middle" }} />Inward Batches Near Expiry
-                    </h3>
-                    <span className="badge-live-sync">Received Inward Lots</span>
-                  </div>
-                  <div className="insights-panel-body">
-                    <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.75rem', lineHeight: 1.4 }}>
-                      Identifies received purchase batches approaching expiry. Note: Because POS sales track total item stock rather than individual batch lots, this volume reflects inward quantity received, not verified on-shelf lot balances.
-                    </p>
-                    {insights.batchWarnings.length === 0 ? (
-                      <div className="table-empty-state" style={{ padding: '2rem 1rem' }}>
-                        <CheckCircleIcon size={36} style={{ color: "#10b981", marginBottom: "0.5rem" }} />
-                        <h4>No Expiry Risks Detected</h4>
-                        <p>All tracked received batch lots are within safe shelf-life windows.</p>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        {insights.batchWarnings.map((batch, idx) => (
-                          <div
-                            key={idx}
-                            style={{
-                              padding: '0.75rem 0.9rem',
-                              background: batch.status === 'expired' ? '#fff1f2' : '#fffbeb',
-                              border: `1px solid ${batch.status === 'expired' ? '#fecdd3' : '#fde68a'}`,
-                              borderRadius: '6px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '0.35rem',
-                            }}
-                          >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <span style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.88rem' }}>
-                                {batch.itemName}
-                              </span>
-                              <span className="batch-quarantine-badge">
-                                {batch.status === 'expired' ? 'EXPIRED' : 'EXPIRING SOON'}
-                              </span>
-                            </div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                              Batch: <strong>{batch.batchNo}</strong> • Expiry Date: <strong>{batch.expiry}</strong> • Inward Received Qty: <strong>{((batch.inwardUnits ?? batch.remainingUnits ?? 0)).toFixed(1)} {batch.unit}</strong>
-                            </div>
-                            <div style={{ fontSize: '0.76rem', color: batch.status === 'expired' ? '#9f1239' : '#92400e' }}>
-                              {batch.warning}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Row 3: Physical Count Accuracy & Audit History */}
-              <div className="insights-panel-card">
-                <div className="insights-panel-header">
-                  <h3>
-                    <BarChart3Icon size={18} style={{ color: isSuperAdmin ? "#49364A" : "#6366f1", display: "inline", marginRight: "6px", verticalAlign: "middle" }} />Physical Count Audit Accuracy & Shrinkage Analytics
-                  </h3>
-                  <span className="badge-live-sync">Audit Trail History</span>
-                </div>
-                <div className="insights-panel-body">
-                  {insights.auditVariance.recentCounts.length === 0 ? (
-                    <div className="table-empty-state" style={{ padding: '2rem 1rem' }}>
-                      <ClipboardCheckIcon size={36} style={{ color: "var(--text-dim)", marginBottom: "0.5rem" }} />
-                      <h4>No Completed Physical Counts Yet</h4>
-                      <p>Conduct and finalize physical counts in the "Physical Stock Counts" tab to populate inventory audit variance analytics.</p>
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                      <table className="inventory-data-table">
-                        <thead>
-                          <tr>
-                            <th>Count Session</th>
-                            <th>Date Finalized</th>
-                            <th style={{ textAlign: 'right' }}>Audited Items</th>
-                            <th style={{ textAlign: 'right' }}>Discrepancies</th>
-                            <th
-                              style={{ textAlign: 'right' }}
-                              title="SKU Match Rate: (Audited Items - Discrepant Items) / Audited Items × 100%. Measures line-item match percentage, distinct from quantity variance or financial variance."
-                            >
-                              SKU Match Rate %
-                            </th>
-                            <th style={{ textAlign: 'right' }}>Net Variance Units</th>
-                            {isAuthorizedForCost && <th style={{ textAlign: 'right' }}>Net Value Variance</th>}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {insights.auditVariance.recentCounts.map((c) => (
-                            <tr key={c.id}>
-                              <td>
-                                <div style={{ fontWeight: 700 }}>{c.name}</div>
-                                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>#{c.countNumber}</div>
-                              </td>
-                              <td>{new Date(c.finalizedAt).toLocaleDateString('en-IN')}</td>
-                              <td style={{ textAlign: 'right' }} className="mono">{c.totalLines}</td>
-                              <td style={{ textAlign: 'right', color: c.discrepantLines > 0 ? '#b91c1c' : '#059669' }} className="mono">
-                                {c.discrepantLines}
-                              </td>
-                              <td style={{ textAlign: 'right' }}>
-                                <span
-                                  className={`status-pill ${c.accuracyPct >= 95 ? 'green' : c.accuracyPct >= 85 ? 'amber' : 'red'
-                                    }`}
-                                >
-                                  {c.accuracyPct}%
-                                </span>
-                              </td>
-                              <td style={{ textAlign: 'right' }} className="mono">
-                                <span style={{ color: c.netDiffUnits < 0 ? '#b91c1c' : c.netDiffUnits > 0 ? '#059669' : 'inherit' }}>
-                                  {c.netDiffUnits > 0 ? `+${c.netDiffUnits.toFixed(1)}` : c.netDiffUnits.toFixed(1)}
-                                </span>
-                              </td>
-                              {isAuthorizedForCost && (
-                                <td style={{ textAlign: 'right' }} className="mono">
-                                  {c.netVarianceValueMinor !== null ? (
-                                    <span style={{ color: c.netVarianceValueMinor < 0 ? '#b91c1c' : c.netVarianceValueMinor > 0 ? '#059669' : 'inherit', fontWeight: 700 }}>
-                                      {c.netVarianceValueMinor > 0 ? '+' : ''}₹{(c.netVarianceValueMinor / 100).toFixed(2)}
-                                    </span>
-                                  ) : (
-                                    '--'
-                                  )}
-                                </td>
-                              )}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-
-                      {insights.auditVariance.adjustmentReasons.length > 0 && (
-                        <div style={{ marginTop: '0.5rem', background: '#f8fafc', padding: '0.85rem', borderRadius: '6px', border: '1px solid var(--border)' }}>
-                          <div style={{ fontWeight: 700, fontSize: '0.82rem', marginBottom: '0.5rem', color: 'var(--text-main)' }}>
-                            Top Adjustment Reasons (Last 90 Days):
-                          </div>
-                          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                            {insights.auditVariance.adjustmentReasons.map((ar) => (
-                              <span
-                                key={ar.reason}
-                                style={{
-                                  background: '#ffffff',
-                                  border: '1px solid var(--border)',
-                                  padding: '0.25rem 0.6rem',
-                                  borderRadius: '4px',
-                                  fontSize: '0.78rem',
-                                }}
-                              >
-                                <strong style={{ textTransform: 'capitalize' }}>{ar.reason.replace(/_/g, ' ')}</strong>: {ar.count} events ({ar.netChangeUnits > 0 ? '+' : ''}{ar.netChangeUnits.toFixed(1)} units)
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* SUB-VIEW 6: Damaged & Defective Stock */}
-      {activeSubTab === 'damaged' && (
-        <div className="inv-subview-content">
-          <DamagedDefectiveStockView
-            items={items}
-            suppliers={suppliers}
-            userRole={userRole}
-            onInventoryUpdated={handleRefreshAll}
-            showToast={showToast}
-            onNavigateToReturns={() => setActiveSubTab('returns')}
-          />
-        </div>
-      )}
-
-      {/* SUB-VIEW 7: Supplier Returns */}
-      {activeSubTab === 'returns' && (
-        <div className="inv-subview-content">
-          <SupplierReturnsView
-            items={items}
-            suppliers={suppliers}
-            userRole={userRole}
-            onInventoryUpdated={handleRefreshAll}
-            showToast={showToast}
-          />
-        </div>
-      )}
-
-      {/* SUB-VIEW 8: Supplier Replacements */}
-      {activeSubTab === 'replacements' && (
-        <div className="inv-subview-content">
-          <SupplierReplacementsView
-            items={items}
-            suppliers={suppliers}
-            userRole={userRole}
-            showToast={showToast}
-            onNavigateToReturns={() => setActiveSubTab('returns')}
-          />
-        </div>
-      )}
       {showAdjustmentModal && (
         <StockAdjustmentModal
           isOpen={showAdjustmentModal}

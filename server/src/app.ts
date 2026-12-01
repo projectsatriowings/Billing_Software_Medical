@@ -42,7 +42,6 @@ import { registerModuleManagement } from './routes/moduleManagement.ts';
 import { registerDeveloper } from './routes/developer.ts';
 import { registerVariants } from './routes/variants.ts';
 import { registerTailoring } from './routes/tailoring.ts';
-import { registerDamagedStock } from './routes/damagedStock.ts';
 import { registerTemporarySales } from './routes/temporarySales.ts';
 
 /** Every module adds one `registerXxx(r)` line here. Nothing else in the server needs to change. */
@@ -86,7 +85,6 @@ export function buildRouter(tokens: { secret: string; ttlSeconds: number }): Rou
   registerSupplierInvoices(r);
   registerVariants(r);
   registerTailoring(r);
-  registerDamagedStock(r);
   registerTemporarySales(r);
   registerDeveloper(r, tokens);
   registerModuleManagement(r, tokens);
