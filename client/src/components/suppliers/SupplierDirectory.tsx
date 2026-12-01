@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { api, createDamagedStock, createSupplierReturn, type Party, type Shop, type Purchase, type Item } from '../../api.ts';
+import { api, adjustStock, type Party, type Shop, type Purchase, type Item } from '../../api.ts';
 import './SupplierDirectory.css';
 
 export interface SupplierDirectoryProps {
@@ -134,6 +134,35 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
   const [isSubmittingReturn, setIsSubmittingReturn] = useState<boolean>(false);
   const [returnError, setReturnError] = useState<string | null>(null);
   const [returnSuccessMsg, setReturnSuccessMsg] = useState<string | null>(null);
+  const [actionTooltip, setActionTooltip] = useState<{
+    label: string;
+    left: number;
+    top: number;
+    arrowOffset: number;
+    placeBelow: boolean;
+  } | null>(null);
+
+  const showActionTooltip = (e: React.SyntheticEvent<HTMLButtonElement>, label: string) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const rawCenterX = rect.left + rect.width / 2;
+    const clampedX = Math.min(Math.max(rawCenterX, 82), window.innerWidth - 82);
+    const placeBelow = rect.top < 46;
+    setActionTooltip({
+      label,
+      left: clampedX,
+      top: placeBelow ? rect.bottom + 8 : rect.top - 8,
+      arrowOffset: rawCenterX - clampedX,
+      placeBelow,
+    });
+  };
+
+  const getActionTooltipProps = (label: string) => ({
+    'aria-label': label,
+    onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => showActionTooltip(e, label),
+    onMouseLeave: () => setActionTooltip(null),
+    onFocus: (e: React.FocusEvent<HTMLButtonElement>) => showActionTooltip(e, label),
+    onBlur: () => setActionTooltip(null),
+  });
 
   const handleOpenReturnModal = async (supplier: Party) => {
     closeMenu();
@@ -232,32 +261,25 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
     setReturnError(null);
 
     try {
-      const dmgRes = await createDamagedStock({
-        itemId: selectedItem.id,
-        qty: qtyNum,
-        classification: 'DAMAGED',
-        damageReason: reasonText,
-        unit: selectedItem.unit || 'pcs',
-        supplierId: returnSupplier.id,
-        purchaseId: returnPurchaseId || undefined,
-        notes: returnNotes.trim() || undefined,
-      });
+      const selectedBill = returnPurchaseId
+        ? returnSupplierPurchases.find((p) => p.id === returnPurchaseId)
+        : undefined;
+      const billLabel = selectedBill
+        ? selectedBill.purchaseNumber || selectedBill.billNo || selectedBill.id
+        : undefined;
+      const noteParts = [
+        `Supplier Return (${returnType}) to ${returnSupplier.name}`,
+        billLabel ? `Bill: ${billLabel}` : null,
+        `Reason: ${reasonText}`,
+        returnNotes.trim() ? `Notes: ${returnNotes.trim()}` : null,
+      ].filter(Boolean);
 
-      await createSupplierReturn({
-        supplierId: returnSupplier.id,
-        purchaseId: returnPurchaseId || undefined,
-        returnType,
-        notes: returnNotes.trim() || undefined,
-        lines: [
-          {
-            damagedStockId: dmgRes.damagedStock.id,
-            itemId: selectedItem.id,
-            qty: qtyNum,
-            unit: selectedItem.unit || 'pcs',
-            returnReason: reasonText,
-            notes: returnNotes.trim() || undefined,
-          },
-        ],
+      await adjustStock({
+        itemId: selectedItem.id,
+        adjustmentType: 'quantity',
+        changeQtyMilli: -Math.round(qtyNum * 1000),
+        reason: 'damaged',
+        notes: noteParts.join(' | ').slice(0, 500),
       });
 
       const msg = `Returned ${qtyNum} ${selectedItem.unit || 'pcs'} of "${selectedItem.name}" to ${returnSupplier.name}. Product & inventory stock reduced.`;
@@ -725,13 +747,24 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                     <button
                       type="button"
                       className="btn-action-edit mini"
-                      onClick={() => onEditSupplier(s)}
-                      title="Edit supplier details"
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        padding: 0,
+                        justifyContent: 'center',
+                        color: '#2563eb',
+                        background: '#eff6ff',
+                        border: '1px solid #bfdbfe',
+                      }}
+                      onClick={() => {
+                        setActionTooltip(null);
+                        onEditSupplier(s);
+                      }}
+                      {...getActionTooltipProps('Edit supplier')}
                     >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z" />
                       </svg>
-                      <span>Edit</span>
                     </button>
                   </div>
                 </div>
@@ -776,11 +809,37 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                   <div className="supplier-m-footer-actions">
                     <button
                       type="button"
+                      className="btn-action-edit mini"
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        padding: 0,
+                        color: '#2563eb',
+                        background: '#eff6ff',
+                        border: '1px solid #bfdbfe',
+                        borderRadius: '7px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                      onClick={() => {
+                        setActionTooltip(null);
+                        onEditSupplier(s);
+                      }}
+                      {...getActionTooltipProps('Edit supplier')}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
                       className="btn-action-return mini"
                       style={{
-                        padding: '0.35rem 0.65rem',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
+                        width: '30px',
+                        height: '30px',
+                        padding: 0,
                         color: '#b45309',
                         background: '#fffbeb',
                         border: '1px solid #fde68a',
@@ -788,24 +847,25 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: '4px',
+                        justifyContent: 'center',
                       }}
-                      onClick={() => handleOpenReturnModal(s)}
-                      title="Return damaged product to supplier & reduce stock"
+                      onClick={() => {
+                        setActionTooltip(null);
+                        handleOpenReturnModal(s);
+                      }}
+                      {...getActionTooltipProps('Return damaged product')}
                     >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                        <polyline points="1 4 1 10 7 10"></polyline>
-                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z" />
                       </svg>
-                      <span>Return</span>
                     </button>
                     <button
                       type="button"
                       className="btn-action-delete mini"
                       style={{
-                        padding: '0.35rem 0.65rem',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
+                        width: '30px',
+                        height: '30px',
+                        padding: 0,
                         color: '#dc2626',
                         background: '#fef2f2',
                         border: '1px solid #fecaca',
@@ -813,18 +873,17 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: '4px',
+                        justifyContent: 'center',
                       }}
-                      onClick={() => handleDeleteSupplier(s)}
-                      title="Permanently delete supplier from database"
+                      onClick={() => {
+                        setActionTooltip(null);
+                        handleDeleteSupplier(s);
+                      }}
+                      {...getActionTooltipProps('Delete supplier')}
                     >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                        <polyline points="3 6 5 6 21 6"></polyline>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                        <line x1="10" y1="11" x2="10" y2="17"></line>
-                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
                       </svg>
-                      <span>Delete</span>
                     </button>
                   </div>
 
@@ -970,16 +1029,43 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                       </div>
                     </td>
 
-                    {/* Action Controls - Return & Delete Buttons */}
+                    {/* Action Controls - Edit, Return & Delete Icon Buttons */}
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <div className="supplier-actions-row" style={{ justifyContent: 'flex-end', gap: '0.45rem' }} onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
+                          className="btn-action-edit"
+                          style={{
+                            width: '34px',
+                            height: '34px',
+                            padding: 0,
+                            color: '#2563eb',
+                            background: '#eff6ff',
+                            border: '1px solid #bfdbfe',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            transition: 'all 0.15s ease',
+                          }}
+                          onClick={() => {
+                            setActionTooltip(null);
+                            onEditSupplier(s);
+                          }}
+                          {...getActionTooltipProps('Edit supplier')}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
                           className="btn-action-return"
                           style={{
-                            padding: '0.4rem 0.85rem',
-                            fontSize: '0.78rem',
-                            fontWeight: 600,
+                            width: '34px',
+                            height: '34px',
+                            padding: 0,
                             color: '#b45309',
                             background: '#fffbeb',
                             border: '1px solid #fde68a',
@@ -987,25 +1073,26 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                             cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '5px',
+                            justifyContent: 'center',
                             transition: 'all 0.15s ease',
                           }}
-                          onClick={() => handleOpenReturnModal(s)}
-                          title="Return damaged product to supplier & reduce stock"
+                          onClick={() => {
+                            setActionTooltip(null);
+                            handleOpenReturnModal(s);
+                          }}
+                          {...getActionTooltipProps('Return damaged product')}
                         >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                            <polyline points="1 4 1 10 7 10"></polyline>
-                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z" />
                           </svg>
-                          <span>Return</span>
                         </button>
                         <button
                           type="button"
                           className="btn-action-delete"
                           style={{
-                            padding: '0.4rem 0.85rem',
-                            fontSize: '0.78rem',
-                            fontWeight: 600,
+                            width: '34px',
+                            height: '34px',
+                            padding: 0,
                             color: '#dc2626',
                             background: '#fef2f2',
                             border: '1px solid #fecaca',
@@ -1013,19 +1100,18 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                             cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '5px',
+                            justifyContent: 'center',
                             transition: 'all 0.15s ease',
                           }}
-                          onClick={() => handleDeleteSupplier(s)}
-                          title="Permanently delete supplier from database"
+                          onClick={() => {
+                            setActionTooltip(null);
+                            handleDeleteSupplier(s);
+                          }}
+                          {...getActionTooltipProps('Delete supplier')}
                         >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                            <polyline points="3 6 5 6 21 6"></polyline>
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                            <line x1="10" y1="11" x2="10" y2="17"></line>
-                            <line x1="14" y1="11" x2="14" y2="17"></line>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
                           </svg>
-                          <span>Delete</span>
                         </button>
                       </div>
                     </td>
@@ -2008,6 +2094,48 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
               </div>
             </form>
           </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Styled Tooltip for Action Icon Buttons */}
+      {actionTooltip && createPortal(
+        <div
+          role="tooltip"
+          style={{
+            position: 'fixed',
+            left: `${actionTooltip.left}px`,
+            top: `${actionTooltip.top}px`,
+            transform: actionTooltip.placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
+            zIndex: 99999,
+            pointerEvents: 'none',
+            background: '#0f172a',
+            color: '#f8fafc',
+            fontSize: '0.74rem',
+            fontWeight: 600,
+            letterSpacing: '0.01em',
+            padding: '0.38rem 0.68rem',
+            borderRadius: '7px',
+            boxShadow: '0 8px 20px rgba(15, 23, 42, 0.24)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            whiteSpace: 'nowrap',
+            lineHeight: 1.2,
+          }}
+        >
+          {actionTooltip.label}
+          <span
+            style={{
+              position: 'absolute',
+              left: `calc(50% + ${actionTooltip.arrowOffset}px)`,
+              transform: 'translateX(-50%) rotate(45deg)',
+              width: '8px',
+              height: '8px',
+              background: '#0f172a',
+              ...(actionTooltip.placeBelow
+                ? { top: '-4px', borderTop: '1px solid rgba(255,255,255,0.08)', borderLeft: '1px solid rgba(255,255,255,0.08)' }
+                : { bottom: '-4px', borderBottom: '1px solid rgba(255,255,255,0.08)', borderRight: '1px solid rgba(255,255,255,0.08)' }),
+            }}
+          />
         </div>,
         document.body
       )}

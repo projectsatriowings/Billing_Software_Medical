@@ -9622,7 +9622,6 @@ export function App() {
                   type="button"
                   className={`sidebar-nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
                   onClick={() => setActiveTab('dashboard')}
-                  title={user.role === 'owner' ? 'Dashboard' : 'Branch Dashboard'}
                 >
                   <span className="nav-icon">
                     <LayoutDashboard size={20} strokeWidth={2.2} />
@@ -9639,7 +9638,6 @@ export function App() {
                   type="button"
                   className={`sidebar-nav-item ${activeTab === 'pos' ? 'active' : ''}`}
                   onClick={() => setActiveTab('pos')}
-                  title="POS Counter (F1)"
                 >
                   <span className="nav-icon">
                     <ShoppingCart size={20} strokeWidth={2.2} />
@@ -9654,14 +9652,13 @@ export function App() {
                   type="button"
                   className={`sidebar-nav-item ${activeTab === 'shifts' ? 'active' : ''}`}
                   onClick={() => setActiveTab('shifts')}
-                  title="My Cashier"
                 >
                   <span className="nav-icon">
                     <Clock size={20} strokeWidth={2.2} />
                   </span>
                   <span className="nav-text">My Cashier</span>
                   {activeShiftNumber ? (
-                    <span className="nav-shift-badge active" title={`Active Shift: ${activeShiftNumber}`}>
+                    <span className="nav-shift-badge active">
                       ● #{String(activeShiftNumber).split('-').pop()}
                     </span>
                   ) : (
@@ -9677,7 +9674,6 @@ export function App() {
                   type="button"
                   className={`sidebar-nav-item ${activeTab === 'items' ? 'active' : ''} ${items.length > 0 ? 'has-badge' : ''}`}
                   onClick={() => setActiveTab('items')}
-                  title={`Products (${items.length} items)`}
                 >
                   <span className="nav-icon">
                     <Package size={20} strokeWidth={2.2} />
@@ -9695,7 +9691,6 @@ export function App() {
                   type="button"
                   className={`sidebar-nav-item ${activeTab === 'categories' ? 'active' : ''} ${categoriesList.length > 0 ? 'has-badge' : ''}`}
                   onClick={() => setActiveTab('categories')}
-                  title={`Categories (${categoriesList.length} categories)`}
                 >
                   <span className="nav-icon">
                     <Tag size={20} strokeWidth={2.2} />
@@ -9720,7 +9715,6 @@ export function App() {
                       handleInventoryClick();
                     }}
                     aria-expanded={isInventoryOpen}
-                    title="Inventory Hub & Stock Operations"
                   >
                     <span className="nav-icon">
                       <Layers size={20} strokeWidth={2.2} />
@@ -9745,7 +9739,6 @@ export function App() {
                           onClick={() => {
                             setActiveTab('inventory');
                           }}
-                          title="Stock Adjustment"
                         >
                           <span className="nav-icon">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -9770,7 +9763,6 @@ export function App() {
                           onClick={() => {
                             setActiveTab('product-movement');
                           }}
-                          title="Stock Report"
                         >
                           <span className="nav-icon">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -9792,7 +9784,6 @@ export function App() {
                   type="button"
                   className={`sidebar-nav-item ${activeTab === 'sales-analysis' ? 'active' : ''}`}
                   onClick={() => setActiveTab('sales-analysis')}
-                  title="Sales Analysis"
                 >
                   <span className="nav-icon">
                     <BarChart2 size={20} strokeWidth={2.2} />
@@ -9807,7 +9798,6 @@ export function App() {
                   type="button"
                   className={`sidebar-nav-item ${activeTab === 'promotions' ? 'active' : ''}`}
                   onClick={() => setActiveTab('promotions')}
-                  title="Discounts & Promotions"
                 >
                   <span className="nav-icon">
                     <Percent size={20} strokeWidth={2.2} />
@@ -9823,7 +9813,6 @@ export function App() {
                     type="button"
                     className={`sidebar-nav-item ${activeTab === 'invoices' ? 'active' : ''}`}
                     onClick={() => setActiveTab('invoices')}
-                    title="Recent Bills"
                   >
                     <span className="nav-icon">
                       <Receipt size={20} strokeWidth={2.2} />
@@ -9835,7 +9824,6 @@ export function App() {
                     type="button"
                     className={`sidebar-nav-item ${activeTab === 'day-closing' ? 'active' : ''}`}
                     onClick={() => setActiveTab('day-closing')}
-                    title="Day Closing & Register Reconciliation"
                   >
                     <span className="nav-icon">
                       <Lock size={20} strokeWidth={2.2} />
@@ -9851,7 +9839,6 @@ export function App() {
                   type="button"
                   className={`sidebar-nav-item ${activeTab === 'customers' ? 'active' : ''} ${parties.filter((p) => (p.type === 'customer' || !p.type) && p.customerType !== 'wholesale').length > 0 ? 'has-badge' : ''}`}
                   onClick={() => setActiveTab('customers')}
-                  title={`Customers (${parties.filter((p) => (p.type === 'customer' || !p.type) && p.customerType !== 'wholesale').length})`}
                 >
                   <span className="nav-icon">
                     <Users size={20} strokeWidth={2.2} />
@@ -9869,7 +9856,6 @@ export function App() {
                   type="button"
                   className={`sidebar-nav-item ${activeTab === 'suppliers' ? 'active' : ''} ${parties.filter((p) => p.type === 'supplier').length > 0 ? 'has-badge' : ''}`}
                   onClick={() => setActiveTab('suppliers')}
-                  title={`Suppliers (${parties.filter((p) => p.type === 'supplier').length})`}
                 >
                   <span className="nav-icon">
                     <Truck size={20} strokeWidth={2.2} />
@@ -10127,7 +10113,6 @@ export function App() {
                         window.history.pushState({}, '', url.toString());
                       } catch { }
                     }}
-                    title="User Management"
                     aria-label="User Management"
                   >
                     <span className="action-row-icon">
@@ -10150,7 +10135,6 @@ export function App() {
                       }
                     } catch { }
                   }}
-                  title="Store Configuration & Settings"
                 >
                   <span className="action-row-icon">
                     <SettingsIcon size={16} strokeWidth={2.2} />
@@ -10162,7 +10146,6 @@ export function App() {
                 type="button"
                 className="sidebar-action-row-btn signout"
                 onClick={handleSidebarLogoutClick}
-                title="Logout of current business"
               >
                 <span className="action-row-icon">
                   <LogOut size={16} strokeWidth={2.2} />
