@@ -12,7 +12,7 @@
   --notif-primary-hover: var(--primary-hover, #115E59);
   --notif-primary-soft: var(--primary-soft, #E3F2EF);
   --notif-ring: var(--ring, #55AAA5);
-  --notif-sidebar: var(--sidebar, #285D5A);
+  --notif-sidebar: #263B3A;
   --notif-text: var(--text, #173A36);
   --notif-text-muted: var(--text-muted, #5C584E);
 }

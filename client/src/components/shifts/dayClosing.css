@@ -4,54 +4,55 @@
 
 :root,
 .day-closing-wrapper {
-  --dc-bg: var(--bg, #f6faf9);
-  --dc-surface: var(--surface, #ffffff);
-  --dc-surface-inner: var(--surface-inner, #eef5f3);
-  --dc-border: var(--border, #dde9e6);
-  --dc-primary: var(--primary, #0E3F3A);
-  --dc-primary-hover: var(--primary-hover, #115E59);
-  --dc-primary-soft: var(--primary-soft, #E3F2EF);
-  --dc-ring: var(--ring, #1BA394);
-  --dc-sidebar: var(--sidebar, #0E3F3A);
-  --dc-text: var(--text, #173A36);
-  --dc-text-muted: var(--text-muted, #5C584E);
+  --dc-bg: var(--app-bg, #F0F9F8);
+  --dc-surface: var(--surface, #FFFFFF);
+  --dc-surface-inner: #F7FBFA;
+  --dc-border: #DDEBE9;
+  --dc-primary: #285D5A;
+  --dc-primary-hover: #3E918D;
+  --dc-primary-soft: #D8F1EF;
+  --dc-ring: #55AAA5;
+  --dc-sidebar: #263B3A;
+  --dc-text: #263B3A;
+  --dc-text-muted: #718785;
 }
 
-/* Explicit Cashier Palette Binding for Day Closing */
+/* Explicit Role Palette Binding for Day Closing */
 div.app-container.theme-cashier .day-closing-wrapper,
 body.theme-cashier .day-closing-wrapper,
 .theme-cashier .day-closing-wrapper,
 div.app-container.theme-cashier,
 body.theme-cashier,
 .theme-cashier {
-  --dc-bg: #f6faf9 !important;
-  --dc-surface: #ffffff !important;
-  --dc-surface-inner: #eef5f3 !important;
-  --dc-border: #dde9e6 !important;
-  --dc-primary: #0E3F3A !important;
-  --dc-primary-hover: #115E59 !important;
-  --dc-primary-soft: #E3F2EF !important;
-  --dc-ring: #1BA394 !important;
-  --dc-sidebar: #0E3F3A !important;
-  --dc-text: #10302C !important;
-  --dc-text-muted: #4a625f !important;
+  --dc-bg: #F0F9F8 !important;
+  --dc-surface: #FFFFFF !important;
+  --dc-surface-inner: #F7FBFA !important;
+  --dc-border: #DDEBE9 !important;
+  --dc-primary: #285D5A !important;
+  --dc-primary-hover: #3E918D !important;
+  --dc-primary-soft: #D8F1EF !important;
+  --dc-ring: #55AAA5 !important;
+  --dc-sidebar: #263B3A !important;
+  --dc-text: #263B3A !important;
+  --dc-text-muted: #718785 !important;
 }
 
 .day-closing-wrapper {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 1.5rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 2.5rem 0;
   box-sizing: border-box;
   font-family: inherit;
   color: var(--dc-text);
   display: flex;
   flex-direction: column;
-  gap: 1.35rem;
+  gap: 1.15rem;
   background: transparent;
 }
 
 /* --------------------------------------------------------------------------
-   Master 3D Bento Card Surface & Specular Rim Formula
+   Master Bento Card Surface
    -------------------------------------------------------------------------- */
 .bento-card-3d,
 .day-closing-card,
@@ -66,16 +67,11 @@ body.theme-cashier,
 .day-closing-status-banner,
 .day-closing-filter-banner {
   background: var(--dc-surface);
-  border: 1.5px solid var(--dc-border);
-  border-radius: 20px;
-  box-shadow:
-    0 1px 2px rgba(11, 43, 39, 0.04),
-    0 6px 18px -2px rgba(11, 43, 39, 0.06),
-    0 16px 32px -4px rgba(11, 43, 39, 0.08),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 0 rgba(221, 233, 230, 0.35);
+  border: 1px solid var(--dc-border);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(62, 145, 141, 0.04);
   position: relative;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
 }
 
 /* Interactive Hover Lift for Bento Cards */
@@ -83,13 +79,9 @@ body.theme-cashier,
 .tender-kpi-card:hover,
 .day-closing-card:hover,
 .day-closing-filter-banner:hover {
-  transform: translateY(-3px);
-  box-shadow:
-    0 2px 6px rgba(11, 43, 39, 0.04),
-    0 12px 28px -4px rgba(11, 43, 39, 0.1),
-    0 24px 44px -6px rgba(14, 63, 58, 0.14),
-    inset 0 1px 0 0 #ffffff;
-  border-color: rgba(27, 163, 148, 0.55);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(38, 93, 90, 0.08);
+  border-color: #A9DDDA;
 }
 
 /* --------------------------------------------------------------------------
@@ -97,25 +89,17 @@ body.theme-cashier,
    -------------------------------------------------------------------------- */
 .day-closing-bento-hero,
 .day-closing-header-card {
-  padding: 1.4rem 1.65rem;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   gap: 1rem;
   overflow: hidden;
 }
 
-/* 4px Signature Accent Gradient Bar on Top */
 .day-closing-bento-hero::before,
 .day-closing-header-card::before,
 .bento-hero-gradient-bar {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #0E3F3A 0%, #0E3F3A 50%, #1BA394 100%) !important;
-  z-index: 5;
+  display: none !important;
 }
 
 .day-closing-header-content {
