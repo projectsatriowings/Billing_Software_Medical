@@ -942,21 +942,18 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         </div>
       )}
 
-      {/* 2. RETAIL BILLING SALES OVERVIEW */}
-      <div className="today-wholesale-section" style={{ marginTop: '0.25rem', marginBottom: '0.65rem' }}>
-        <div className="wholesale-section-header" style={{ marginBottom: '0.4rem' }}>
-          <div className="wholesale-title-group">
-            <h2 className="wholesale-section-title">
-              Today's Retail Sales Overview Retail POS
-            </h2>
-          </div>
+      {/* 2. RETAIL BILLING SALES OVERVIEW (SINGLE BENTO CARD) */}
+      <section className="today-overview-bento-card">
+        <div className="today-overview-bento-header">
+          <h2 className="wholesale-section-title">
+            Today's Retail Sales Overview Retail POS
+          </h2>
           <span className="wholesale-section-subtitle">
             In-store POS counter bills, walk-in shoppers & consumer transactions
           </span>
         </div>
-      </div>
 
-      <section className="today-kpi-grid today-kpi-grid-5">
+        <div className="today-kpi-grid today-kpi-grid-5" style={{ marginBottom: 0 }}>
         {/* CARD 1: TODAY'S RETAIL SALES (Highlighted Purple Card) */}
         <div className="today-kpi-card purple-highlight">
           <div className="kpi-card-header">
@@ -1066,6 +1063,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
           <div className="kpi-footer-row">
             <span className="kpi-meta-text">units across {cards.itemsSold.distinctProductsCount} products</span>
           </div>
+        </div>
         </div>
       </section>
 
@@ -1751,22 +1749,19 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         </div>
       </section>
 
-      {/* 5. TODAY'S WHOLESALE SALES OVERVIEW (B2B WHOLESALE SECTION) */}
-      <div className="today-wholesale-section" style={{ marginTop: '1.25rem', marginBottom: '0.65rem' }}>
-        <div className="wholesale-section-header" style={{ marginBottom: '0.4rem' }}>
-          <div className="wholesale-title-group">
-            <h2 className="wholesale-section-title">
-              Today's Wholesale Sales Overview – B2B Wholesale
-            </h2>
-          </div>
+      {/* 5. TODAY'S WHOLESALE SALES OVERVIEW (SINGLE BENTO CARD) */}
+      <section className="today-overview-bento-card">
+        <div className="today-overview-bento-header">
+          <h2 className="wholesale-section-title">
+            Today's Wholesale Sales Overview – B2B Wholesale
+          </h2>
           <span className="wholesale-section-subtitle">
             B2B Tax Invoices, bulk order dispatches & trade receivables (strictly isolated from Retail POS)
           </span>
         </div>
-      </div>
 
-      {/* 6 WHOLESALE KPI CARDS */}
-      <section className="today-kpi-grid">
+        {/* WHOLESALE KPI CARDS */}
+        <div className={`today-kpi-grid ${(Boolean(shop?.gstEnabled) || wholesale.totalGstMinor > 0) ? '' : 'today-kpi-grid-5'}`} style={{ marginBottom: 0 }}>
         {/* WS CARD 1: TOTAL WHOLESALE SALES (Highlighted Plum Card) */}
         <div className="today-kpi-card purple-highlight">
           <div className="kpi-card-header">
@@ -1892,10 +1887,11 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
               <AnimatedCounter value={wholesale.outstandingCreditMinor} isRupees={true} animKey={chartAnimKey} />
             </span>
           </div>
-          <div className="kpi-footer-row">
-            <span className="kpi-meta-text">
-              Paid: {formatRupees(wholesale.paidMinor)} · Trade receivables
-            </span>
+            <div className="kpi-footer-row">
+              <span className="kpi-meta-text">
+                Paid: {formatRupees(wholesale.paidMinor)} · Trade receivables
+              </span>
+            </div>
           </div>
         </div>
       </section>
