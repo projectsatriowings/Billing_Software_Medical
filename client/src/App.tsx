@@ -91,7 +91,7 @@ import { StockTransferView } from './components/inventory/StockTransferView';
 import { ModuleManagementView } from './components/settings/ModuleManagementView';
 import { DeveloperModeModal } from './components/common/DeveloperModeModal';
 import { DeveloperModeIndicator } from './components/common/DeveloperModeIndicator';
-import { KeyRound } from 'lucide-react';
+import { ArrowLeftRight, Barcode, ClipboardCheck, KeyRound, PackageCheck, SlidersHorizontal, Upload } from 'lucide-react';
 import {
   DEFAULT_ROLE_MODULE_ACCESS,
   isModuleEnabledForRole,
@@ -189,6 +189,11 @@ import {
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { PrintBarcodeModal } from './components/PrintBarcodeModal';
 import { BulkBarcodeModal } from './components/BulkBarcodeModal';
+import { ProductSettingsView } from './components/inventory/ProductSettingsView';
+import { PhysicalStockCountView } from './components/inventory/PhysicalStockCountView';
+import { BulkUploadStockView } from './components/inventory/BulkUploadStockView';
+import { ViewStocks } from './components/inventory/ViewStocks';
+import { looseQtyMilli, looseUnitsInStock } from '../../shared/productSettings';
 import { ScanManufacturerBarcodeModal } from './components/ScanManufacturerBarcodeModal.tsx';
 import { type BarcodeTargetItem } from '../../shared/barcodeScannerUtils.ts';
 import { ToggleSwitch } from './components/ToggleSwitch';
@@ -336,6 +341,9 @@ export const HIDE_BUSINESS_BAR_TABS = new Set([
   'items',
   'categories',
   'inventory',
+  'stock-audit',
+  'product-settings',
+  'bulk-upload-stock',
   'stock-transfer',
   'product-movement',
   'promotions',
@@ -390,6 +398,9 @@ export const TAB_PAGE_TITLES: Record<string, string> = {
   'wholesale': 'Wholesale Billing & B2B Tax Invoices',
   'shifts': 'Cashier Shifts & Day-End Closing',
   'inventory': 'Inventory Hub',
+  'stock-audit': 'Physical Stock Audit',
+  'product-settings': 'Product Settings',
+  'bulk-upload-stock': 'Bulk Upload Stock',
   'items': 'Product Catalogue',
   'categories': 'Category Management',
   'promotions': 'Discounts & Offers',
@@ -727,7 +738,21 @@ export interface PosCartItem {
   returnReason?: string;
   isTemporary?: boolean;
   supplierInvoiceNumber?: string;
+  /** Loose billing: units sold out of a pack of `loosePack`. `qty` stays in packs. */
+  looseUnits?: number;
+  loosePack?: number;
 }
+
+/** Name printed on the bill: variant details and, for loose sales, how much of the pack was sold. */
+const cartLineName = (c: PosCartItem): string => {
+  const base = c.variant ? `${c.item.name} (${c.variant.size}${c.variant.colour ? ` / ${c.variant.colour}` : ''})` : c.item.name;
+  if (!c.looseUnits) return base;
+  const loose = ` (Loose ${c.looseUnits}/${c.loosePack})`;
+  return base.slice(0, 120 - loose.length) + loose;
+};
+
+/** Units shown to the cashier: loose units count one by one. */
+const cartUnitCount = (lines: PosCartItem[]): number => lines.reduce((sum, c) => sum + (c.looseUnits ?? c.qty), 0);
 
 export function App() {
   const [user, setUser] = useState<User | null>(() => {
@@ -764,6 +789,9 @@ export function App() {
     | 'items'
     | 'categories'
     | 'inventory'
+    | 'stock-audit'
+    | 'product-settings'
+    | 'bulk-upload-stock'
     | 'stock-transfer'
     | 'product-movement'
     | 'sales-analysis'
@@ -1138,12 +1166,21 @@ export function App() {
   // Inventory Hub dropdown & submenu state
   const isInventoryTabActive = [
     'inventory',
-    'stock-transfer',
     'product-movement',
   ].includes(activeTab);
 
   const [isInventoryOpen, setIsInventoryOpen] = useState<boolean>(() => isInventoryTabActive);
   const [inventoryInitialTab, setInventoryInitialTab] = useState<'overview' | 'ledger' | 'counts' | 'replenish' | 'insights' | 'damaged' | 'returns' | 'replacements'>('overview');
+
+  // Products page: stock by batch, or the catalogue table with its tools
+  const [productsView, setProductsView] = useState<'stocks' | 'catalogue'>('stocks');
+
+  // Stock Options submenu
+  const isStockOptionsTabActive = ['stock-audit', 'product-settings', 'stock-transfer', 'bulk-upload-stock'].includes(activeTab);
+  const [isStockOptionsOpen, setIsStockOptionsOpen] = useState<boolean>(isStockOptionsTabActive);
+  useEffect(() => {
+    if (isStockOptionsTabActive) setIsStockOptionsOpen(true);
+  }, [isStockOptionsTabActive]);
 
   // Auto-expand Inventory Hub when entering an inventory submodule from outside
   const prevInventoryTabActiveRef = useRef(isInventoryTabActive);
@@ -2998,6 +3035,9 @@ export function App() {
     items: 'items',
     categories: 'categories',
     inventory: 'inventory.adjustment',
+    'stock-audit': 'inventory.adjustment',
+    'product-settings': 'items',
+    'bulk-upload-stock': 'items',
     'stock-transfer': 'inventory.transfers',
     'product-movement': 'inventory.reports',
     'sales-analysis': 'sales-analysis',
@@ -3407,6 +3447,8 @@ export function App() {
             merged[existingIdx] = {
               ...merged[existingIdx],
               qty: merged[existingIdx].qty + c.qty,
+              looseUnits: undefined,
+              loosePack: undefined,
             };
           } else {
             indexMap.set(c.item.id, merged.length);
@@ -3531,9 +3573,14 @@ export function App() {
 
   const loadItems = async () => {
     try {
-      const res = await api<{ items: Item[] }>('/api/items?includeInactive=1');
+      // The server sends at most 500 products at a time: keep asking until all are here, or the rest cannot be billed.
+      const raw: Item[] = [];
+      for (;;) {
+        const res = await api<{ items: Item[] }>(`/api/items?includeInactive=1&limit=500&offset=${raw.length}`);
+        raw.push(...(res.items || []));
+        if ((res.items || []).length < 500) break;
+      }
       // Group products, keeping multi-branch products distinct so each branch's stock and identity are visible
-      const raw = res.items || [];
       // Duplicate records of the same product (same SKU/barcode) can exist in one branch, e.g. when a
       // transfer was received under the source branch's item id. Show them as one card, but keep the
       // identity (id) of the record that actually holds the most stock in this branch, because the bill
@@ -4551,7 +4598,46 @@ export function App() {
     if (!isTracked) return Infinity;
     const milli = Number(catalogItem.currentStockMilli ?? 0);
     if (milli <= 0) return 0;
-    return Math.floor(milli / 1000);
+    // A product sold loose can also sell what is left of an opened pack.
+    return catalogItem.looseSale ? milli / 1000 : Math.floor(milli / 1000);
+  };
+
+  const getLineStockMilli = (c: PosCartItem): number =>
+    c.variant?.stockMilli != null ? Number(c.variant.stockMilli) : Math.round(getAvailableStockUnits(c.item.id, c.item) * 1000);
+
+  /** Returns the line as `units` loose units out of a pack, capped to the stock. Null when no loose unit is left. */
+  const toLooseLine = (c: PosCartItem, units: number, pack = c.loosePack || c.item.unitsPerPack || 1): PosCartItem | null => {
+    const stockMilli = getLineStockMilli(c);
+    const max = looseUnitsInStock(stockMilli, pack);
+    const capped = Math.min(units, max);
+    if (units > max) {
+      playAlertTone();
+      showToast(`Insufficient stock. Only ${max} loose unit${max === 1 ? '' : 's'} available.`, 'warning');
+    }
+    if (capped <= 0) return null;
+    return { ...c, looseUnits: capped, loosePack: pack, qty: looseQtyMilli(capped, pack, stockMilli) / 1000 };
+  };
+
+  /** Sets the loose units of a bill line (0 removes it), or the pack size when the product has none. */
+  const setCartLoose = (cartIdx: number, units: number, pack?: number) => {
+    const target = cart[cartIdx];
+    if (!target) return;
+    const line = units > 0 ? toLooseLine(target, units, pack) : null;
+    if (!line && units > 0) return;
+    setCart((prev) => (line ? prev.map((c, idx) => (idx === cartIdx ? line : c)) : prev.filter((_, idx) => idx !== cartIdx)));
+  };
+
+  const toggleCartLoose = (cartIdx: number) => {
+    const target = cart[cartIdx];
+    if (!target) return;
+    if (!target.looseUnits) {
+      setCartLoose(cartIdx, 1);
+    } else if (getLineStockMilli(target) < 1000) {
+      playAlertTone();
+      showToast('No full pack is left in stock. This product can only be sold loose.', 'warning');
+    } else {
+      setCart((prev) => prev.map((c, idx) => (idx === cartIdx ? { ...c, qty: 1, looseUnits: undefined, loosePack: undefined } : c)));
+    }
   };
 
   // Cart operations with stock validation
@@ -4570,7 +4656,21 @@ export function App() {
     }
 
     const existing = cart.find((c) => c.item.id === item.id);
+    if (existing?.looseUnits && !existing.isReturn) {
+      // The product is already being sold loose on this bill: add loose units to that line.
+      const line = toLooseLine(existing, existing.looseUnits + qtyToAdd);
+      if (!line || line.looseUnits === existing.looseUnits) return false;
+      setCart((prev) => prev.map((c) => (c === existing ? line : c)));
+      return true;
+    }
     const currentQty = existing ? existing.qty : 0;
+    if (!existing && item.looseSale && avail < 1) {
+      // Less than one full pack left: it can only be sold loose.
+      const line = toLooseLine({ item, qty: 1 }, qtyToAdd);
+      if (!line) return false;
+      setCart((prev) => [...prev, line]);
+      return true;
+    }
     if (currentQty + qtyToAdd > avail) {
       playAlertTone();
       showToast(`Insufficient stock. Only ${avail} unit${avail === 1 ? '' : 's'} available.`, 'warning');
@@ -4588,6 +4688,11 @@ export function App() {
   };
 
   const updateCartQty = (itemId: string, delta: number) => {
+    const looseIdx = cart.findIndex((c) => c.item.id === itemId && c.looseUnits && !c.isReturn);
+    if (looseIdx >= 0) {
+      setCartLoose(looseIdx, cart[looseIdx].looseUnits! + delta);
+      return;
+    }
     if (delta < 0) {
       manuallyDecreasedItemsRef.current.add(itemId);
     } else {
@@ -4615,6 +4720,10 @@ export function App() {
   };
 
   const updateCartQtyByIndex = (cartIdx: number, delta: number) => {
+    if (cart[cartIdx]?.looseUnits) {
+      setCartLoose(cartIdx, cart[cartIdx].looseUnits! + delta);
+      return;
+    }
     setCart((prev) => {
       const target = prev[cartIdx];
       if (!target) return prev;
@@ -4637,6 +4746,10 @@ export function App() {
   };
 
   const handleDirectCartQtyChange = (cartIdx: number, val: number) => {
+    if (cart[cartIdx]?.looseUnits) {
+      setCartLoose(cartIdx, val);
+      return;
+    }
     setCart((prev) => {
       const target = prev[cartIdx];
       if (!target) return prev;
@@ -4681,6 +4794,11 @@ export function App() {
     const parent = itemOverride || variantPickerItem;
     const qtyToAdd = typeof qty === 'number' && qty > 0 ? qty : 1;
     if (!parent) return;
+    const looseIdx = cart.findIndex((c) => c.item.id === parent.id && c.variant?.id === variant.id && c.looseUnits);
+    if (looseIdx >= 0) {
+      setCartLoose(looseIdx, cart[looseIdx].looseUnits! + qtyToAdd);
+      return;
+    }
     setCart((prev) => {
       const foundIdx = prev.findIndex((c) => c.item.id === parent.id && c.variant?.id === variant.id);
       if (foundIdx >= 0) {
@@ -5363,7 +5481,7 @@ export function App() {
   const cartOfferDiscountMinor = useMemo(() => {
     return normalCartItems.reduce((acc, c) => {
       if (c.item.offerPercentage && c.item.offerPercentage > 0) {
-        return acc + Math.round((c.item.priceMinor * c.item.offerPercentage) / 100) * c.qty;
+        return acc + Math.round(Math.round((c.item.priceMinor * c.item.offerPercentage) / 100) * c.qty);
       }
       return acc;
     }, 0);
@@ -5534,7 +5652,7 @@ export function App() {
     if (!acc[cat]) {
       acc[cat] = { name: cat, count: 0, totalMinor: 0 };
     }
-    acc[cat].count += c.qty;
+    acc[cat].count += c.looseUnits ?? c.qty;
     acc[cat].totalMinor += c.item.priceMinor * c.qty;
     return acc;
   }, {});
@@ -5601,7 +5719,7 @@ export function App() {
         const lineSavings = Math.max(0, (mrp - storePrice) * c.qty);
         return {
           id: c.item.id,
-          name: c.item.name,
+          name: cartLineName(c),
           sku: c.item.sku,
           qty: c.qty,
           unit: c.item.unit || 'pcs',
@@ -5614,7 +5732,7 @@ export function App() {
       }),
       categoryBreakdown: cartCategoryBreakdown,
       itemCount: cart.length,
-      totalUnits: cart.reduce((sum, c) => sum + c.qty, 0),
+      totalUnits: cartUnitCount(cart),
       totalMrpMinor: cartTotalMrpMinor,
       taxableSubtotalMinor: cartTaxableMinor,
       cgstMinor: cartCgstMinor,
@@ -6651,10 +6769,10 @@ export function App() {
             variantId: c.variant?.id || undefined,
             lineType: c.lineType || 'item',
             decimalQty: c.qty,
-            name: c.variant ? `${c.item.name} (${c.variant.size}${c.variant.colour ? ` / ${c.variant.colour}` : ''})` : c.item.name,
+            name: cartLineName(c),
             qtyMilli: Math.round(c.qty * 1000),
             priceMinor: Math.round(c.item.priceMinor),
-            discountMinor: (promoEvalResult?.lineDiscounts[idx] || 0) + lineOfferDiscount,
+            discountMinor: Math.round((promoEvalResult?.lineDiscounts[idx] || 0) + lineOfferDiscount),
             taxRateBp: Math.round(c.item.taxRateBp || 0),
             inclusive: false,
             unit: c.item.unit,
@@ -6766,10 +6884,10 @@ export function App() {
           isTemporary: isTemp,
           supplierInvoiceNumber: c.supplierInvoiceNumber || undefined,
           decimalQty: c.qty,
-          name: c.variant ? `${c.item.name} (${c.variant.size}${c.variant.colour ? ` / ${c.variant.colour}` : ''})` : c.item.name,
+          name: cartLineName(c),
           qtyMilli: Math.round(c.qty * 1000),
           priceMinor: Math.round(c.item.priceMinor),
-          discountMinor: (promoEvalResult?.lineDiscounts[idx] || 0) + lineOfferDiscount,
+          discountMinor: Math.round((promoEvalResult?.lineDiscounts[idx] || 0) + lineOfferDiscount),
           taxRateBp: Math.round(c.item.taxRateBp || 0),
           inclusive: false,
           unit: c.item.unit,
@@ -6879,7 +6997,7 @@ export function App() {
           }
         }
       }
-      const itemsInBillCount = cart.reduce((acc, c) => acc + c.qty, 0);
+      const itemsInBillCount = cartUnitCount(cart);
       setCart([]);
       setCustomFinalRupees('');
       setCashReceived('');
@@ -9876,6 +9994,92 @@ export function App() {
                 </>
               )}
 
+              {/* Stock Options: For Store Manager and Super Admin */}
+              {user.role !== 'cashier' && (isModuleVisible('items') || isModuleVisible('inventory')) && (
+                <>
+                  <button
+                    type="button"
+                    className={`sidebar-nav-item ${isStockOptionsTabActive ? 'has-active-child' : ''} ${isStockOptionsOpen && !isStockOptionsTabActive ? 'open-highlight' : ''}`}
+                    onClick={() => {
+                      if (isSidebarCollapsed) setIsSidebarCollapsed(false);
+                      setIsStockOptionsOpen((prev) => !prev);
+                    }}
+                    aria-expanded={isStockOptionsOpen}
+                    title="Stock Options"
+                  >
+                    <span className="nav-icon"><PackageCheck size={20} strokeWidth={2.2} /></span>
+                    <span className="nav-text">Stock Options</span>
+                    <span className="nav-right-slot">
+                      <span className={`sidebar-chevron ${isStockOptionsOpen ? 'open' : ''}`} aria-hidden="true">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </span>
+                    </span>
+                  </button>
+
+                  {!isSidebarCollapsed && isStockOptionsOpen && (
+                    <div className="sidebar-sub-items">
+                      {isModuleVisible('inventory.adjustment') && (
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${activeTab === 'stock-audit' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('stock-audit')}
+                          title="Physical Stock Audit"
+                        >
+                          <span className="nav-icon"><ClipboardCheck size={16} strokeWidth={2.2} /></span>
+                          <span className="nav-text">Physical Stock Audit</span>
+                        </button>
+                      )}
+                      {isModuleVisible('items') && (
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${activeTab === 'product-settings' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('product-settings')}
+                          title="Product Settings"
+                        >
+                          <span className="nav-icon"><SlidersHorizontal size={16} strokeWidth={2.2} /></span>
+                          <span className="nav-text">Product Settings</span>
+                        </button>
+                      )}
+                      {isModuleVisible('inventory.transfers') && (
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${activeTab === 'stock-transfer' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('stock-transfer')}
+                          title="Stock Transfer"
+                        >
+                          <span className="nav-icon"><ArrowLeftRight size={16} strokeWidth={2.2} /></span>
+                          <span className="nav-text">Stock Transfer</span>
+                        </button>
+                      )}
+                      {isModuleVisible('items') && (
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${showBulkBarcodeModal ? 'active' : ''}`}
+                          onClick={() => setShowBulkBarcodeModal(true)}
+                          title="Print Barcode Labels"
+                        >
+                          <span className="nav-icon"><Barcode size={16} strokeWidth={2.2} /></span>
+                          <span className="nav-text">Print Barcode Labels</span>
+                        </button>
+                      )}
+                      {isModuleVisible('items') && (
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${activeTab === 'bulk-upload-stock' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('bulk-upload-stock')}
+                          title="Bulk Upload Stock"
+                        >
+                          <span className="nav-icon"><Upload size={16} strokeWidth={2.2} /></span>
+                          <span className="nav-text">Bulk Upload Stock</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+
               {/* Sales Analysis: For Store Manager and Super Admin */}
               {user.role !== 'cashier' && isModuleVisible('sales-analysis') && (
                 <button
@@ -10398,6 +10602,10 @@ export function App() {
                   Stock Transfer
                 </h1>
               </div>
+            ) : displayTab === 'items' && productsView === 'stocks' ? (
+              <h1 className="top-header-title">View Stocks</h1>
+            ) : displayTab === 'product-settings' || displayTab === 'bulk-upload-stock' ? (
+              <h1 className="top-header-title">Stock Options</h1>
             ) : displayTab === 'wholesale' || activeTab === 'wholesale' ? (
               <div className="top-wholesale-header-left">
                 <h1 className="top-wholesale-title" title="Wholesale Billing & B2B Tax Invoices">
@@ -11371,7 +11579,7 @@ export function App() {
                           <div>
                             <h2 className="terminal-heading">Billing Terminal</h2>
                             <span className="terminal-subheading">
-                              {cart.length} item{cart.length === 1 ? '' : 's'} • {cart.reduce((a, b) => a + b.qty, 0)} units
+                              {cart.length} item{cart.length === 1 ? '' : 's'} • {cartUnitCount(cart)} units
                             </span>
                           </div>
                         </div>
@@ -11751,6 +11959,35 @@ export function App() {
                                         {item.name}
                                       </div>
                                       <div className="bento-cart-item-meta" style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', marginTop: '3px' }}>
+                                        {item.looseSale && !isReturn && !cartItem.isTemporary && (
+                                          <span className="pos-loose" onClick={(e) => e.stopPropagation()}>
+                                            <button
+                                              type="button"
+                                              onClick={() => toggleCartLoose(cartIdx)}
+                                              title={cartItem.looseUnits ? 'Sell full packs instead' : 'Sell single units out of a pack'}
+                                            >
+                                              {cartItem.looseUnits ? 'Sell Pack' : 'Sell Loose'}
+                                            </button>
+                                            {cartItem.looseUnits != null && (item.unitsPerPack ? (
+                                              <span>Loose {cartItem.looseUnits} of {cartItem.loosePack} per pack</span>
+                                            ) : (
+                                              <>
+                                                <span>Units per pack</span>
+                                                <input
+                                                  type="number"
+                                                  min={1}
+                                                  max={1000}
+                                                  aria-label={`Units per pack of ${item.name}`}
+                                                  defaultValue={cartItem.loosePack}
+                                                  onChange={(e) => {
+                                                    const pack = parseInt(e.target.value, 10);
+                                                    if (pack >= 1 && pack <= 1000) setCartLoose(cartIdx, cartItem.looseUnits!, pack);
+                                                  }}
+                                                />
+                                              </>
+                                            ))}
+                                          </span>
+                                        )}
                                         {cartItem.isTemporary ? (
                                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                             <span
@@ -11992,7 +12229,7 @@ export function App() {
                                           </button>
                                           <CartQtyInput
                                             id={`pos-cart-qty-input-${cartIdx}`}
-                                            qty={qty}
+                                            qty={cartItem.looseUnits ?? qty}
                                             onCommitQty={(newQty) => handleDirectCartQtyChange(cartIdx, newQty)}
                                             onStep={(delta) => updateCartQtyByIndex(cartIdx, delta)}
                                             onFocusRow={() => setSelectedCartIndex(cartIdx)}
@@ -12066,7 +12303,7 @@ export function App() {
                                       <button
                                         type="button"
                                         className="bento-row-remove-btn"
-                                        onClick={() => updateCartQtyByIndex(cartIdx, -qty)}
+                                        onClick={() => updateCartQtyByIndex(cartIdx, -(cartItem.looseUnits ?? qty))}
                                         title={isReturn ? 'Remove return item' : 'Remove item'}
                                       >
                                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
@@ -12091,8 +12328,8 @@ export function App() {
                             <span className="summary-label">Items / Total Units</span>
                             <span className="summary-val mono">
                               {isExchangeActive
-                                ? `${normalCartItems.length} new (${normalCartItems.reduce((a, b) => a + b.qty, 0)} units) + ${returnCartItems.length} return`
-                                : `${cart.length} items (${cart.reduce((a, b) => a + b.qty, 0)} units)`}
+                                ? `${normalCartItems.length} new (${cartUnitCount(normalCartItems)} units) + ${returnCartItems.length} return`
+                                : `${cart.length} items (${cartUnitCount(cart)} units)`}
                             </span>
                           </div>
 
@@ -14431,6 +14668,7 @@ export function App() {
                             const savings = Math.max(0, mrp - storePrice);
                             const discountPercent = mrp > storePrice && mrp > 0 ? Math.round((savings / mrp) * 100) : 0;
                             const inCartCount = cart.filter((c) => c.item.id === item.id).reduce((s, c) => s + c.qty, 0);
+                            const inCartUnits = cartUnitCount(cart.filter((c) => c.item.id === item.id));
                             const availStock = getAvailableStockUnits(item.id, item);
                             const isOutOfStock = availStock <= 0;
                             const isMaxStockReached = availStock !== Infinity && inCartCount >= availStock;
@@ -14498,7 +14736,7 @@ export function App() {
                                       >
                                         -
                                       </button>
-                                      <span className="tile-stepper-qty mono">{inCartCount}</span>
+                                      <span className="tile-stepper-qty mono">{inCartUnits}</span>
                                       <button
                                         type="button"
                                         className={`tile-stepper-btn plus ${isMaxStockReached ? 'disabled' : ''}`}
@@ -14532,7 +14770,7 @@ export function App() {
                           {cart.length > 0 ? (
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                               <span style={{ fontSize: '0.86rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#173a36' }}>
-                                Cart: {cart.length} {cart.length === 1 ? 'item' : 'items'} ({cart.reduce((s, c) => s + c.qty, 0)} units)
+                                Cart: {cart.length} {cart.length === 1 ? 'item' : 'items'} ({cartUnitCount(cart)} units)
                               </span>
                               <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#16a34a' }}>
                                 Bill Total: {formatRupees(finalPayableMinor)}
@@ -14608,7 +14846,26 @@ export function App() {
             )}
 
             {/* TAB 2: PRODUCTS */}
-            {user?.role !== 'cashier' && displayTab === 'items' && (() => {
+            {user?.role !== 'cashier' && displayTab === 'items' && (
+              <>
+                <div className="vs-switch" role="tablist" aria-label="Products">
+                  <button type="button" role="tab" aria-selected={productsView === 'stocks'} className={productsView === 'stocks' ? 'active' : ''} onClick={() => setProductsView('stocks')}>View Stocks</button>
+                  <button type="button" role="tab" aria-selected={productsView === 'catalogue'} className={productsView === 'catalogue' ? 'active' : ''} onClick={() => setProductsView('catalogue')}>Product Catalogue</button>
+                </div>
+                {productsView === 'stocks' && (
+                  <ViewStocks
+                    key={`stocks-${selectedBranchScope}`}
+                    items={items}
+                    suppliers={parties.filter((p) => p.type === 'supplier')}
+                    showToast={showToast}
+                    onAddItem={openAddItemModal}
+                    onEditItem={openEditItemModal}
+                    onReloadItems={loadItems}
+                  />
+                )}
+              </>
+            )}
+            {user?.role !== 'cashier' && displayTab === 'items' && productsView === 'catalogue' && (() => {
               const filteredMasterItems = items.filter((item) => {
                 const q = itemSearchMaster.trim().toLowerCase();
                 const matchesQ = !q ||
@@ -16115,6 +16372,7 @@ export function App() {
                                   className="cat-item-pill"
                                   onClick={() => {
                                     setItemCatFilterMaster(cat.name);
+                                    setProductsView('catalogue');
                                     setActiveTab('items');
                                   }}
                                   title="Click to view products in this category"
@@ -16266,6 +16524,49 @@ export function App() {
                 onReloadItems={loadItems}
                 onOpenSupplierInvoiceConverter={() => setShowSupplierInvoiceConverter(true)}
               />
+            )}
+
+            {/* TAB: PHYSICAL STOCK AUDIT */}
+            {user?.role !== 'cashier' && displayTab === 'stock-audit' && (
+              <div className="tab-content-wrapper" key={`stock-audit-${selectedBranchScope}`}>
+                <PhysicalStockCountView
+                  categories={categories}
+                  categoriesList={categoriesList}
+                  userRole={user?.role as any}
+                  onInventoryUpdated={loadItems}
+                  showToast={showToast}
+                />
+              </div>
+            )}
+
+            {/* TAB: PRODUCT SETTINGS */}
+            {user?.role !== 'cashier' && displayTab === 'product-settings' && (
+              <div className="tab-content-wrapper" key={`product-settings-${selectedBranchScope}`}>
+                <ProductSettingsView
+                  categoriesList={categoriesList}
+                  suppliers={parties.filter((p) => p.type === 'supplier')}
+                  shopName={shop?.name}
+                  showToast={showToast}
+                  onReloadItems={loadItems}
+                  onAssignBarcode={handleAssignCatalogBarcode}
+                />
+              </div>
+            )}
+
+            {/* TAB: BULK UPLOAD STOCK */}
+            {user?.role !== 'cashier' && displayTab === 'bulk-upload-stock' && (
+              <div className="tab-content-wrapper" key={`bulk-upload-${selectedBranchScope}`}>
+                <BulkUploadStockView
+                  showToast={showToast}
+                  onImported={(count) => {
+                    showToast(`${count} products added to stock`, 'success');
+                    loadItems();
+                    loadCategories();
+                    setProductsView('stocks');
+                    setActiveTab('items');
+                  }}
+                />
+              </div>
             )}
 
             {/* TAB: STOCK TRANSFER (BRANCH TO BRANCH) */}
@@ -19687,7 +19988,7 @@ export function App() {
                         <div key={order.id} style={{ border: '1px solid #dde9e6', borderRadius: '10px', padding: '0.85rem', background: '#f6faf9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <div>
                             <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#10302c' }}>
-                              Order #{idx + 1} • {order.cart.reduce((s, c) => s + c.qty, 0)} items
+                              Order #{idx + 1} • {cartUnitCount(order.cart)} items
                             </div>
                             <div style={{ fontSize: '0.75rem', color: '#647a77', marginTop: '0.2rem' }}>
                               Held at {order.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • Total: <strong className="mono text-success">{formatRupees(total)}</strong>
