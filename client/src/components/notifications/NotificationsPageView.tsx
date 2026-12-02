@@ -165,65 +165,66 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
 
   return (
     <div className={`notif-page-wrapper ${isSuperAdmin ? 'theme-super-admin' : ''}`}>
-      {/* 1. Header Card */}
-      <div className="notif-page-header-card bento-card-3d">
-        <div className="notif-header-left">
-          <div className="notif-header-icon-box">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
+      {/* 1. Single Overview Bento Card (Header + KPI Deck) */}
+      <section className="notif-overview-bento-card">
+        <div className="notif-overview-bento-header">
+          <div className="notif-header-left">
+            <div className="notif-header-icon-box">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+            </div>
+            <div>
+              <h1 className="notif-header-title">
+                Notifications &amp; Shift Register Alerts
+                {counts.unread > 0 && (
+                  <span className="notif-unread-badge-pill">{counts.unread} new</span>
+                )}
+              </h1>
+              <p className="notif-header-subtitle">
+                Live cashier drawer opening float verifications, shift closing sales summaries &amp; store audit alerts.
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="notif-header-title">
-              Notifications &amp; Shift Register Alerts
-              {counts.unread > 0 && (
-                <span className="notif-unread-badge-pill">{counts.unread} new</span>
-              )}
-            </h1>
-            <p className="notif-header-subtitle">
-              Live cashier drawer opening float verifications, shift closing sales summaries &amp; store audit alerts.
-            </p>
-          </div>
-        </div>
 
-        <div className="notif-header-actions">
-          <span className={`notif-role-tag ${user?.role || 'user'}`}>
-            {user?.role === 'owner' ? 'Super Admin' : user?.role === 'manager' ? 'Store Manager' : 'Cashier Station'}
-          </span>
+          <div className="notif-header-actions">
+            <span className={`notif-role-tag ${user?.role || 'user'}`}>
+              {user?.role === 'owner' ? 'Super Admin' : user?.role === 'manager' ? 'Store Manager' : 'Cashier Station'}
+            </span>
 
-          <button
-            type="button"
-            className="notif-btn-refresh"
-            onClick={onRefresh}
-            title="Refresh notifications"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <polyline points="1 20 1 14 7 14"></polyline>
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-            </svg>
-            <span>Refresh</span>
-          </button>
-
-          {counts.unread > 0 && (
             <button
               type="button"
-              className="notif-btn-mark-all"
-              onClick={onMarkAllRead}
-              title="Mark all notifications as read"
+              className="notif-btn-refresh"
+              onClick={onRefresh}
+              title="Refresh notifications"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
               </svg>
-              <span>Mark all read</span>
+              <span>Refresh</span>
             </button>
-          )}
-        </div>
-      </div>
 
-      {/* 2. Asymmetrical Bento KPI Deck */}
-      <div className="notif-kpi-deck">
+            {counts.unread > 0 && (
+              <button
+                type="button"
+                className="notif-btn-mark-all"
+                onClick={onMarkAllRead}
+                title="Mark all notifications as read"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span>Mark all read</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 2. Asymmetrical Bento KPI Deck */}
+        <div className="notif-kpi-deck">
         {/* 2A. Hero Bento Tile: Unread Alerts */}
         <div className="notif-kpi-hero-card bento-card-3d">
           <div className="notif-kpi-hero-top">
@@ -319,6 +320,7 @@ export const NotificationsPageView: React.FC<NotificationsPageViewProps> = ({
           </div>
         </div>
       </div>
+      </section>
 
       {/* 3. Controls & Filter Bar */}
       <div className="notif-filter-bar bento-card-3d">
