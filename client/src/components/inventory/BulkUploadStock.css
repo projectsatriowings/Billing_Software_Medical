@@ -117,8 +117,7 @@
 .vs-shortbook-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #26966D; font-size: 0.84rem; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease; }
 .vs-shortbook-btn:hover { background: #E8F6EF; border-color: rgba(38, 150, 109, 0.25); }
 .vs-shortbook-btn.active { background: #E8F6EF; border-color: #26966D; }
-.vs-settings-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #3E918D; background: #55AAA5; color: #FFFFFF; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease; }
-.vs-settings-btn:hover { background: #3E918D; }
+.vs-settings-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; font-size: 0.84rem; font-weight: 600; }
 .vs-tabs { display: flex; align-items: center; gap: 20px; padding: 0 1.25rem; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow-x: auto; }
 .vs-tabs button { flex: none; padding: 0.7rem 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font: inherit; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
 .vs-tabs button.active { border-bottom-color: var(--deep-teal); color: var(--text-main); }

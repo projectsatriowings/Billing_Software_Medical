@@ -220,7 +220,7 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
                     {onEditItem && selectedItem && (
                       <button
                         type="button"
-                        className="vs-settings-btn"
+                        className="btn btn-primary vs-settings-btn"
                         onClick={() => onEditItem(selectedItem)}
                         title="Open Product Settings (F4)"
                       >
