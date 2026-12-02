@@ -3649,7 +3649,23 @@ export function App() {
   const loadBranches = async () => {
     try {
       const res = await api<{ branches: Branch[] }>('/api/branches');
-      setBranches(res.branches || []);
+      const loadedBranches = res.branches || [];
+      setBranches(loadedBranches);
+      const curScope = getActiveBranchScope();
+      if (isSuperAdminUser && curScope && curScope.toLowerCase() !== 'all') {
+        const exists = loadedBranches.some(
+          (b) => b.id === curScope || (b.code && b.code.toUpperCase() === curScope.toUpperCase())
+        );
+        if (!exists) {
+          setActiveBranchScope('all');
+          setSelectedBranchScope('all');
+          loadItems();
+          loadCategories();
+          loadParties();
+          loadInvoices();
+          loadReports('all');
+        }
+      }
     } catch {
       // non-fatal
     }
