@@ -2151,7 +2151,11 @@ export function App() {
   const [restaurantTable, setRestaurantTable] = useState('Table 1');
   const [restaurantOrderType, setRestaurantOrderType] = useState<'Dine-in' | 'Takeaway' | 'Delivery'>('Dine-in');
   // Pharmacy:
-  const [doctorName, setDoctorName] = useState('Dr. M. Ramesh MBBS, MD');
+  const [doctorName, setDoctorName] = useState('');
+  const [prescriptionNo, setPrescriptionNo] = useState('');
+  const [patientGender, setPatientGender] = useState('');
+  const [invoiceRemarks, setInvoiceRemarks] = useState('');
+  const [printModalPaperOverride, setPrintModalPaperOverride] = useState<'a4' | 'thermal80' | 'thermal58' | null>(null);
   // Service:
   const [jobRef, setJobRef] = useState('');
   const [paymentDueDate, setPaymentDueDate] = useState('');
@@ -2431,6 +2435,12 @@ export function App() {
   const [itemFormSize, setItemFormSize] = useState('');
   const [itemFormMaterial, setItemFormMaterial] = useState('');
   const [itemFormDesignPattern, setItemFormDesignPattern] = useState('');
+  const [itemFormPack, setItemFormPack] = useState('');
+  const [itemFormCompany, setItemFormCompany] = useState('');
+  const [itemFormSchedule, setItemFormSchedule] = useState('');
+  const [itemFormRack, setItemFormRack] = useState('');
+  const [itemFormBatchNo, setItemFormBatchNo] = useState('');
+  const [itemFormExpiry, setItemFormExpiry] = useState('');
   const [itemFormDescription, setItemFormDescription] = useState('');
   const [itemFormPrice, setItemFormPrice] = useState('');
   const [itemFormMrp, setItemFormMrp] = useState('');
@@ -2552,6 +2562,7 @@ export function App() {
   const [partyFormEmail, setPartyFormEmail] = useState('');
   const [partyFormGstin, setPartyFormGstin] = useState('');
   const [partyFormAddress, setPartyFormAddress] = useState('');
+  const [partyFormGender, setPartyFormGender] = useState('');
   const [partyFormCreditLimit, setPartyFormCreditLimit] = useState('');
   const [partyFormLoyaltyPoints, setPartyFormLoyaltyPoints] = useState('0');
 
@@ -4144,6 +4155,10 @@ export function App() {
       setSelectedPartyId('');
       setCustomerSearch('');
       setQuickCustomerName('');
+      setDoctorName('');
+      setPrescriptionNo('');
+      setPatientGender('');
+      setInvoiceRemarks('');
       setAppliedDiscountPercent(0);
       setSelectedCategory('ALL');
       setShowBusinessDropdown(false);
@@ -4228,6 +4243,10 @@ export function App() {
     setSelectedPartyId('');
     setCustomerSearch('');
     setQuickCustomerName('');
+    setDoctorName('');
+    setPrescriptionNo('');
+    setPatientGender('');
+    setInvoiceRemarks('');
     setAppliedDiscountPercent(0);
     setSelectedCounter('');
     setSelectedCounterId('');
@@ -6538,12 +6557,10 @@ export function App() {
       return;
     }
 
-    // Build customer name with contextual business tags
+    // Build customer name cleanly without mixing doctor tags into name string
     let custName = selectedCustomer ? selectedCustomer.name : undefined;
     if (shop?.businessType === 'restaurant') {
       custName = `${restaurantTable} (${restaurantOrderType}) ${custName ? '- ' + custName : ''}`;
-    } else if (shop?.businessType === 'pharmacy' && doctorName) {
-      custName = `${custName || 'Walk-in Patient'} [Prescribed by: ${doctorName}]`;
     } else if (shop?.businessType === 'service' && jobRef) {
       custName = `${custName || 'Client'} [Ref: ${jobRef}]`;
     }
@@ -6678,6 +6695,7 @@ export function App() {
           ? Math.round((c.item.priceMinor * c.item.offerPercentage) / 100) * c.qty
           : 0;
         const isTemp = Boolean(c.isTemporary || c.item.id?.startsWith('temp-') || c.lineType === 'temporary');
+        const itemCustom = (c.item.custom && typeof c.item.custom === 'object') ? c.item.custom : {};
         return {
           itemId: (isTemp || c.item.id?.startsWith('custom-')) ? undefined : c.item.id,
           variantId: isTemp ? undefined : (c.variant?.id || undefined),
@@ -6688,11 +6706,18 @@ export function App() {
           name: c.variant ? `${c.item.name} (${c.variant.size}${c.variant.colour ? ` / ${c.variant.colour}` : ''})` : c.item.name,
           qtyMilli: Math.round(c.qty * 1000),
           priceMinor: Math.round(c.item.priceMinor),
+          mrpMinor: c.item.mrpMinor != null ? Math.round(c.item.mrpMinor) : undefined,
           discountMinor: (promoEvalResult?.lineDiscounts[idx] || 0) + lineOfferDiscount,
           taxRateBp: Math.round(c.item.taxRateBp || 0),
           inclusive: false,
           unit: c.item.unit,
           hsn: c.item.hsn,
+          pack: itemCustom.pack || c.item.unit || undefined,
+          company: itemCustom.company || itemCustom.manufacturer || undefined,
+          schedule: itemCustom.schedule || undefined,
+          rack: itemCustom.rack || undefined,
+          batchNo: (c.item as any).batchNo || itemCustom.batchNo || undefined,
+          expiry: (c.item as any).expiry || itemCustom.expiry || undefined,
         };
       });
 
@@ -6781,6 +6806,11 @@ export function App() {
           tender: tenderPayload,
           customerName: checkoutCustName,
           customerPhone: checkoutPhone,
+          billingAddress: selectedCustomer?.address || undefined,
+          doctorName: doctorName.trim() || undefined,
+          prescriptionNo: prescriptionNo.trim() || undefined,
+          patientGender: (patientGender.trim() || selectedCustomer?.custom?.gender || '').trim() || undefined,
+          remarks: invoiceRemarks.trim() || undefined,
           partyId: selectedPartyId || undefined,
           redeemedPoints: redeemPoints && pointsActuallyRedeemed > 0 ? Math.round(pointsActuallyRedeemed) : 0,
         }),
@@ -6809,6 +6839,10 @@ export function App() {
       setSplitCashTendered('');
       setCustomerSearch('');
       setQuickCustomerName('');
+      setDoctorName('');
+      setPrescriptionNo('');
+      setPatientGender('');
+      setInvoiceRemarks('');
       loadInvoices();
       loadParties(); // Refresh customer directory from backend
       loadReports();
@@ -6884,6 +6918,10 @@ export function App() {
     setSelectedPartyId('');
     setCustomerSearch('');
     setQuickCustomerName('');
+    setDoctorName('');
+    setPrescriptionNo('');
+    setPatientGender('');
+    setInvoiceRemarks('');
     setAppliedDiscountPercent(0);
     setActiveExchangeLines([]);
     setActiveExchangeOrigBill('');
@@ -7777,6 +7815,12 @@ export function App() {
     setItemFormSize('');
     setItemFormMaterial('');
     setItemFormDesignPattern('');
+    setItemFormPack('');
+    setItemFormCompany('');
+    setItemFormSchedule('');
+    setItemFormRack('');
+    setItemFormBatchNo('');
+    setItemFormExpiry('');
     setItemFormDescription('');
     setItemFormPrice('');
     setItemFormCost('');
@@ -7816,6 +7860,12 @@ export function App() {
     setItemFormSize(item.size || '');
     setItemFormMaterial(item.material || '');
     setItemFormDesignPattern(item.designPattern || '');
+    setItemFormPack(String(item.custom?.pack || ''));
+    setItemFormCompany(String(item.custom?.company || item.custom?.manufacturer || ''));
+    setItemFormSchedule(String(item.custom?.schedule || ''));
+    setItemFormRack(String(item.custom?.rack || item.custom?.rackLocation || ''));
+    setItemFormBatchNo(String(item.custom?.batchNo || ''));
+    setItemFormExpiry(String(item.custom?.expiry || ''));
     setItemFormDescription(item.description || '');
     setItemFormPrice((item.priceMinor / 100).toFixed(2));
     setItemFormCost(item.costMinor ? (item.costMinor / 100).toFixed(2) : '');
@@ -7950,6 +8000,17 @@ export function App() {
         taxInclusive: false,
         preferredSupplierId: itemFormSupplierId || null,
         imageUrl: itemFormImageUrl.trim() || null,
+        custom: {
+          ...(editingItem?.custom && typeof editingItem.custom === 'object'
+            ? Object.fromEntries(Object.entries(editingItem.custom).filter(([, v]) => typeof v === 'string' || typeof v === 'number'))
+            : {}),
+          pack: itemFormPack.trim(),
+          company: itemFormCompany.trim(),
+          schedule: itemFormSchedule.trim(),
+          rack: itemFormRack.trim(),
+          batchNo: itemFormBatchNo.trim(),
+          expiry: itemFormExpiry.trim(),
+        },
       };
 
       let savedItemId = editingItem ? editingItem.id : null;
@@ -8073,6 +8134,7 @@ export function App() {
     setPartyFormEmail('');
     setPartyFormGstin('');
     setPartyFormAddress('');
+    setPartyFormGender('');
     setPartyFormCreditLimit('');
     setPartyFormLoyaltyPoints('0');
     setShowPartyModal(true);
@@ -8086,6 +8148,7 @@ export function App() {
     setPartyFormEmail(party.email || '');
     setPartyFormGstin(party.gstin || '');
     setPartyFormAddress(party.address || '');
+    setPartyFormGender(String(party.custom?.gender || ''));
     setPartyFormCreditLimit(party.creditLimitMinor ? String(party.creditLimitMinor / 100) : '');
     setPartyFormLoyaltyPoints(String(party.loyaltyPoints ?? 0));
     setShowPartyModal(true);
@@ -8101,6 +8164,12 @@ export function App() {
         email: partyFormEmail || null,
         gstin: partyFormGstin ? partyFormGstin.trim().toUpperCase() : null,
         address: partyFormAddress || null,
+        custom: {
+          ...(editingParty?.custom && typeof editingParty.custom === 'object'
+            ? Object.fromEntries(Object.entries(editingParty.custom).filter(([, v]) => typeof v === 'string' || typeof v === 'number'))
+            : {}),
+          ...(partyModalType === 'customer' ? { gender: partyFormGender.trim() } : {}),
+        },
         creditLimitMinor: partyFormCreditLimit ? Math.round(parseFloat(partyFormCreditLimit) * 100) : 0,
         loyaltyPoints: partyModalType === 'customer' ? Math.max(0, parseInt(partyFormLoyaltyPoints) || 0) : undefined,
       };
@@ -12386,17 +12455,56 @@ export function App() {
                         );
                       })()}
 
-                      {/* Pharmacy Doctor Field */}
-                      {shop?.businessType === 'pharmacy' && (
-                        <div className="bento-pharmacy-row" style={{ margin: '0.5rem 0' }}>
-                          <label className="bento-sublabel">Doctor / Prescription:</label>
-                          <input
-                            type="text"
-                            className="bento-input compact"
-                            value={doctorName}
-                            onChange={(e) => setDoctorName(e.target.value)}
-                            placeholder="Dr. Name & Reg No."
-                          />
+                      {/* Pharmacy Patient, Prescription & Doctor Details */}
+                      {shop?.businessType !== 'restaurant' && shop?.businessType !== 'service' && (
+                        <div className="bento-pharmacy-row" style={{ margin: '0.5rem 0', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
+                            <div>
+                              <label className="bento-sublabel">Doctor Name</label>
+                              <input
+                                type="text"
+                                className="bento-input compact"
+                                value={doctorName}
+                                onChange={(e) => setDoctorName(e.target.value)}
+                                placeholder="Doctor name"
+                              />
+                            </div>
+                            <div>
+                              <label className="bento-sublabel">Prescription No</label>
+                              <input
+                                type="text"
+                                className="bento-input compact"
+                                value={prescriptionNo}
+                                onChange={(e) => setPrescriptionNo(e.target.value)}
+                                placeholder="Rx No (optional)"
+                              />
+                            </div>
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: '0.75fr 1.25fr', gap: '0.45rem' }}>
+                            <div>
+                              <label className="bento-sublabel">Patient Gender</label>
+                              <select
+                                className="bento-input compact"
+                                value={patientGender}
+                                onChange={(e) => setPatientGender(e.target.value)}
+                              >
+                                <option value="">-</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="bento-sublabel">Invoice Remarks</label>
+                              <input
+                                type="text"
+                                className="bento-input compact"
+                                value={invoiceRemarks}
+                                onChange={(e) => setInvoiceRemarks(e.target.value)}
+                                placeholder="Remarks (optional)"
+                              />
+                            </div>
+                          </div>
                         </div>
                       )}
 
@@ -18708,28 +18816,35 @@ export function App() {
         {printModalInvoiceId && (() => {
           const targetInv = invoices.find(i => i.id === printModalInvoiceId);
           const isCreditNote = targetInv?.kind === 'credit_note';
+          const defaultRetailPaper = shop?.invoiceProfiles?.retail?.paper;
+          const activePaper: 'a4' | 'thermal80' | 'thermal58' = printModalPaperOverride
+            ?? (defaultRetailPaper === 'a4' || defaultRetailPaper === 'thermal58' ? defaultRetailPaper : 'thermal80');
           const modalTitle = isCreditNote
-            ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
-            : 'Retail Thermal Receipt Preview';
+            ? `Credit Note Preview: ${targetInv?.number || ''}`
+            : `Pharmacy Invoice Preview: ${targetInv?.number || ''}`;
           const previewUrl = isCreditNote
-            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
-            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=${activePaper}`
+            : `/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}`;
           const printUrl = isCreditNote
-            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
-            : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=${activePaper}&autoprint=true`
+            : `/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}&autoprint=true`;
+          const closeModal = () => {
+            setPrintModalInvoiceId(null);
+            setPrintModalPaperOverride(null);
+          };
 
           return (
             <div
               className="modal-overlay"
               style={{ zIndex: 1000005 }}
               onClick={(e) => {
-                if (e.target === e.currentTarget) setPrintModalInvoiceId(null);
+                if (e.target === e.currentTarget) closeModal();
               }}
             >
               <div
                 className="modal-content"
                 style={{
-                  maxWidth: '440px',
+                  maxWidth: activePaper === 'a4' ? '920px' : '460px',
                   width: '95%',
                   background: '#ffffff',
                   color: '#111827',
@@ -18738,21 +18853,35 @@ export function App() {
                   position: 'relative',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', padding: '0.9rem 1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#111827', margin: 0 }}>
                     {modalTitle}
                   </h3>
-                  <button
-                    style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
-                    onClick={() => setPrintModalInvoiceId(null)}
-                  >
-                    ✕
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <select
+                      className="form-input"
+                      value={activePaper}
+                      onChange={(e) => setPrintModalPaperOverride(e.target.value as 'a4' | 'thermal80' | 'thermal58')}
+                      style={{ width: 'auto', padding: '0.3rem 0.6rem', fontSize: '0.8rem', fontWeight: 600 }}
+                      aria-label="Invoice paper size"
+                    >
+                      <option value="thermal80">Thermal 80mm</option>
+                      <option value="thermal58">Thermal 58mm</option>
+                      <option value="a4">A4 Pharmacy Invoice</option>
+                    </select>
+                    <button
+                      style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
+                      onClick={closeModal}
+                      aria-label="Close"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
-                <div style={{ padding: '0.5rem', maxHeight: '520px', overflowY: 'auto' }}>
+                <div style={{ padding: '0.5rem', maxHeight: '72vh', overflowY: 'auto', background: '#e2e8f0' }}>
                   <iframe
                     src={previewUrl}
-                    style={{ width: '100%', height: '480px', border: 'none' }}
+                    style={{ width: '100%', height: activePaper === 'a4' ? '560px' : '480px', border: 'none', background: '#fff' }}
                     title={modalTitle}
                   />
                 </div>
@@ -18764,11 +18893,24 @@ export function App() {
                     className="btn btn-primary"
                     style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
                   >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Thermal Receipt'}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <PrinterIcon size={12} /> {isCreditNote ? 'Print Credit Note' : activePaper === 'a4' ? 'Print A4 Invoice' : 'Print Thermal Receipt'}
+                    </span>
                   </a>
+                  {!isCreditNote && (
+                    <a
+                      href={`/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}&format=pdf&download=true`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-secondary"
+                      style={{ textDecoration: 'none', textAlign: 'center' }}
+                    >
+                      Download PDF
+                    </a>
+                  )}
                   <button
                     className="btn btn-secondary"
-                    onClick={() => setPrintModalInvoiceId(null)}
+                    onClick={closeModal}
                   >
                     Close
                   </button>
@@ -20008,36 +20150,72 @@ export function App() {
                         </select>
                       </div>
 
-                      {/* Material, Design / Pattern & Size */}
+                      {/* Pharmacy Medicine Attributes */}
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Material / Fabric</label>
+                          <label className="form-label">Pack</label>
                           <input
                             type="text"
                             className="form-input"
-                            value={itemFormMaterial}
-                            onChange={(e) => setItemFormMaterial(e.target.value)}
-                            placeholder="e.g. Cotton, Polyester"
+                            value={itemFormPack}
+                            onChange={(e) => setItemFormPack(e.target.value)}
+                            placeholder="e.g. 10's, 100ml"
                           />
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Design / Pattern</label>
+                          <label className="form-label">Company / Manufacturer</label>
                           <input
                             type="text"
                             className="form-input"
-                            value={itemFormDesignPattern}
-                            onChange={(e) => setItemFormDesignPattern(e.target.value)}
-                            placeholder="e.g. Floral, Plain"
+                            value={itemFormCompany}
+                            onChange={(e) => setItemFormCompany(e.target.value)}
+                            placeholder="e.g. Cipla, Alkem"
                           />
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Size</label>
+                          <label className="form-label">Drug Schedule</label>
+                          <select
+                            className="form-input"
+                            value={itemFormSchedule}
+                            onChange={(e) => setItemFormSchedule(e.target.value)}
+                          >
+                            <option value="">None</option>
+                            <option value="H">H</option>
+                            <option value="H1">H1</option>
+                            <option value="X">X</option>
+                            <option value="OTC">OTC</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Rack / Shelf</label>
                           <input
                             type="text"
                             className="form-input"
-                            value={itemFormSize}
-                            onChange={(e) => setItemFormSize(e.target.value)}
-                            placeholder="e.g. S, M, L, XL"
+                            value={itemFormRack}
+                            onChange={(e) => setItemFormRack(e.target.value)}
+                            placeholder="e.g. R-04"
+                          />
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Batch No</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={itemFormBatchNo}
+                            onChange={(e) => setItemFormBatchNo(e.target.value)}
+                            placeholder="Batch no."
+                          />
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Expiry (MM/YY)</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={itemFormExpiry}
+                            onChange={(e) => setItemFormExpiry(e.target.value)}
+                            placeholder="e.g. 06/27"
                           />
                         </div>
                       </div>
@@ -21061,6 +21239,22 @@ export function App() {
                         placeholder="e.g. 50000.00"
                       />
                     </div>
+                  </div>
+                )}
+
+                {partyModalType === 'customer' && (
+                  <div className="form-group">
+                    <label className="form-label">Gender (Optional)</label>
+                    <select
+                      className="form-input"
+                      value={partyFormGender}
+                      onChange={(e) => setPartyFormGender(e.target.value)}
+                    >
+                      <option value="">Not specified</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
                   </div>
                 )}
 
@@ -23522,7 +23716,7 @@ export function App() {
                   {/* Print Options */}
                   <div className="checkout-action-links">
                     <a
-                      href={`/api/invoices/${checkoutSuccess.invoiceId}/print?paper=thermal80&autoprint=true`}
+                      href={`/api/invoices/${checkoutSuccess.invoiceId}/print?paper=${shop?.invoiceProfiles?.retail?.paper === 'a4' || shop?.invoiceProfiles?.retail?.paper === 'thermal58' ? shop.invoiceProfiles.retail.paper : 'thermal80'}&autoprint=true`}
                       target="_blank"
                       rel="noreferrer"
                       className="btn btn-secondary checkout-action-btn"
@@ -23532,7 +23726,20 @@ export function App() {
                         <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                         <rect x="6" y="14" width="12" height="8"></rect>
                       </svg>
-                      <span>Print Thermal Receipt</span>
+                      <span>{shop?.invoiceProfiles?.retail?.paper === 'a4' ? 'Print A4 Invoice' : 'Print Thermal Receipt'}</span>
+                    </a>
+                    <a
+                      href={`/api/invoices/${checkoutSuccess.invoiceId}/print?paper=${shop?.invoiceProfiles?.retail?.paper === 'a4' ? 'thermal80' : 'a4'}&autoprint=true`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-secondary checkout-action-btn"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                        <rect x="6" y="14" width="12" height="8"></rect>
+                      </svg>
+                      <span>{shop?.invoiceProfiles?.retail?.paper === 'a4' ? 'Print Thermal' : 'Print A4'}</span>
                     </a>
                     <button
                       type="button"
@@ -23543,7 +23750,7 @@ export function App() {
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                         <circle cx="12" cy="12" r="3"></circle>
                       </svg>
-                      <span>Preview Receipt</span>
+                      <span>Preview Invoice</span>
                     </button>
                   </div>
 

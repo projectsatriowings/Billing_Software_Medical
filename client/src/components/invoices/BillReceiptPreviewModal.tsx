@@ -5,6 +5,7 @@ export interface BillReceiptPreviewModalProps {
   invoiceId: string | null;
   onClose: () => void;
   invoices?: Invoice[];
+  defaultPaper?: 'a4' | 'thermal80' | 'thermal58';
   onToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
@@ -12,13 +13,19 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
   invoiceId,
   onClose,
   invoices = [],
+  defaultPaper = 'thermal80',
   onToast,
 }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [receiptHtml, setReceiptHtml] = useState<string | null>(null);
+  const [selectedPaper, setSelectedPaper] = useState<'a4' | 'thermal80' | 'thermal58'>(defaultPaper);
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  useEffect(() => {
+    setSelectedPaper(defaultPaper);
+  }, [defaultPaper, invoiceId]);
 
   const targetInv = invoices.find((i) => i.id === invoiceId);
   const isCreditNote = Boolean(
@@ -27,12 +34,12 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
   const billNumber = targetInv?.number || (isCreditNote ? 'Credit Note' : 'Invoice');
 
   const previewPath = isCreditNote
-    ? `/api/credit-notes/${invoiceId}/print?paper=thermal80`
-    : `/api/invoices/${invoiceId}/print?paper=thermal80`;
+    ? `/api/credit-notes/${invoiceId}/print?paper=${selectedPaper}`
+    : `/api/invoices/${invoiceId}/print?paper=${selectedPaper}`;
 
   const printPath = isCreditNote
-    ? `/api/credit-notes/${invoiceId}/print?paper=thermal80&autoprint=true`
-    : `/api/invoices/${invoiceId}/print?paper=thermal80&autoprint=true`;
+    ? `/api/credit-notes/${invoiceId}/print?paper=${selectedPaper}&autoprint=true`
+    : `/api/invoices/${invoiceId}/print?paper=${selectedPaper}&autoprint=true`;
 
   const fetchReceipt = async () => {
     if (!invoiceId) return;
@@ -75,7 +82,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
       setError(null);
       setLoading(false);
     }
-  }, [invoiceId]);
+  }, [invoiceId, selectedPaper]);
 
   // Handle escape key
   useEffect(() => {
@@ -107,7 +114,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
     if (!invoiceId) return;
     try {
       setIsPrinting(true);
-      const blob = await downloadInvoicePdf(invoiceId, 'thermal80');
+      const blob = await downloadInvoicePdf(invoiceId, selectedPaper);
       triggerBlobDownload(blob, `Invoice_${targetInv?.number || invoiceId}.pdf`);
       if (onToast) onToast('PDF downloaded successfully', 'success');
     } catch (err: any) {
@@ -136,7 +143,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
       <div
         className="modal-content"
         style={{
-          maxWidth: '480px',
+          maxWidth: selectedPaper === 'a4' ? '920px' : '480px',
           width: '95%',
           maxHeight: '92vh',
           display: 'flex',
@@ -147,6 +154,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
           overflow: 'hidden',
           padding: 0,
           position: 'relative',
+          transition: 'max-width 0.18s ease',
         }}
       >
         {/* Modal Header */}
@@ -155,47 +163,58 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            padding: '1rem 1.25rem',
+            gap: '0.75rem',
+            padding: '0.9rem 1.25rem',
             borderBottom: '1px solid #e2e8f0',
             background: '#f8fafc',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '1.25rem' }}>
-              {isCreditNote ? '↩️' : '🧾'}
-            </span>
-            <div>
-              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
-                {isCreditNote
-                  ? `Credit Note Preview: ${billNumber}`
-                  : `Retail Thermal Receipt: ${billNumber}`}
-              </h3>
-              <p style={{ margin: '1px 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
-                {isCreditNote
-                  ? 'Official return & credit note voucher'
-                  : 'Customer thermal bill preview (80mm/58mm)'}
-              </p>
-            </div>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
+              {isCreditNote
+                ? `Credit Note Preview: ${billNumber}`
+                : `Pharmacy Invoice Preview: ${billNumber}`}
+            </h3>
+            <p style={{ margin: '1px 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+              {isCreditNote
+                ? 'Official return & credit note voucher'
+                : selectedPaper === 'a4'
+                  ? 'A4 Pharmacy Invoice Format'
+                  : `Pharmacy Thermal Receipt (${selectedPaper === 'thermal58' ? '58mm' : '80mm'})`}
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              background: 'none',
-              border: 'none',
-              fontSize: '1.25rem',
-              cursor: 'pointer',
-              color: '#64748b',
-              padding: '4px 8px',
-              borderRadius: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            title="Close"
-          >
-            ✕
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <select
+              className="form-input"
+              value={selectedPaper}
+              onChange={(e) => setSelectedPaper(e.target.value as 'a4' | 'thermal80' | 'thermal58')}
+              style={{ width: 'auto', padding: '0.32rem 0.65rem', fontSize: '0.8rem', fontWeight: 600 }}
+              aria-label="Invoice paper size"
+            >
+              <option value="thermal80">Thermal 80mm</option>
+              <option value="thermal58">Thermal 58mm</option>
+              <option value="a4">A4 Pharmacy Invoice</option>
+            </select>
+            <button
+              type="button"
+              onClick={onClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                fontSize: '1.25rem',
+                cursor: 'pointer',
+                color: '#64748b',
+                padding: '4px 8px',
+                borderRadius: '6px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              aria-label="Close"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Modal Body */}
@@ -345,8 +364,19 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                 <rect x="6" y="14" width="12" height="8"></rect>
               </svg>
-              <span>{isCreditNote ? 'Print Credit Note' : 'Print Thermal Receipt'}</span>
+              <span>{isCreditNote ? 'Print Credit Note' : selectedPaper === 'a4' ? 'Print A4 Invoice' : 'Print Thermal Receipt'}</span>
             </button>
+            {!isCreditNote && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleDownloadPdf}
+                disabled={loading || Boolean(error) || isPrinting}
+                style={{ padding: '0.55rem 0.9rem', fontSize: '0.85rem' }}
+              >
+                {isPrinting ? 'Generating...' : 'Download PDF'}
+              </button>
+            )}
           </div>
 
           <button

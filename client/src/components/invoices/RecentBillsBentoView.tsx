@@ -229,33 +229,34 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
   }, [filteredInvoices]);
 
   // Helper to render actions cleanly for both desktop table and mobile cards
+  const configuredPaper = shop?.invoiceProfiles?.retail?.paper;
+  const activePaper = configuredPaper === 'a4' || configuredPaper === 'thermal58' ? configuredPaper : 'thermal80';
+
   const renderActions = (inv: Invoice, isMobileCard = false) => {
     const isCreditNote = inv.kind === 'credit_note';
 
-    const thermalPrintUrl = isCreditNote
-      ? `/api/credit-notes/${inv.id}/print?paper=thermal80&autoprint=true`
-      : `/api/invoices/${inv.id}/print?paper=thermal80&autoprint=true`;
+    const directPrintUrl = isCreditNote
+      ? `/api/credit-notes/${inv.id}/print?paper=${activePaper}&autoprint=true`
+      : `/api/invoices/${inv.id}/print?paper=${activePaper}&autoprint=true`;
 
     return (
       <div className={`bento-act-group ${isMobileCard ? 'm-card-actions' : ''}`}>
-        {/* Bill View (POS thermal receipt preview) */}
+        {/* Bill View (Pharmacy Invoice / Receipt preview) */}
         <button
           type="button"
           onClick={() => handleViewBill(inv.id)}
           className="bento-act-btn view"
-          title="View POS bill preview"
         >
           <EyeIcon size={13} />
           <span>Bill View</span>
         </button>
 
-        {/* Print (Thermal bill) */}
+        {/* Print (A4 or Thermal per configuration) */}
         <a
-          href={thermalPrintUrl}
+          href={directPrintUrl}
           target="_blank"
           rel="noreferrer"
           className="bento-act-btn thermal"
-          title="Print 80mm thermal bill"
         >
           <PrinterIcon size={13} />
           <span>Print</span>
@@ -933,11 +934,12 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
         )}
       </div>
 
-      {/* POS-Style Bill Preview Modal */}
+      {/* Pharmacy Invoice / Receipt Preview Modal */}
       <BillReceiptPreviewModal
         invoiceId={localPrintModalInvoiceId}
         onClose={() => setLocalPrintModalInvoiceId(null)}
         invoices={invoices}
+        defaultPaper={activePaper}
       />
     </div>
   );

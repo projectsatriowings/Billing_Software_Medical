@@ -2743,4 +2743,11 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE store_credits ALTER COLUMN party_id DROP NOT NULL`,
     ],
   },
+  {
+    version: 99,
+    statements: [
+      `ALTER TABLE invoice_lines ADD COLUMN IF NOT EXISTS expiry TEXT`,
+      `ALTER TABLE invoice_lines ADD COLUMN IF NOT EXISTS meta JSONB DEFAULT '{}'::jsonb`,
+    ],
+  },
 ];

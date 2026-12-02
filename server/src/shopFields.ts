@@ -198,6 +198,7 @@ export function normalizeInvoiceProfiles(raw: any, shopFallback?: any): InvoiceP
     legalName: (retailRaw.legalName || fallbackName).trim(),
     logoUrl: retailRaw.logoUrl || null,
     gstin: (retailRaw.gstin || fallbackGstin).trim().toUpperCase(),
+    drugLicenceNo: (retailRaw.drugLicenceNo || '').trim(),
     phone: (retailRaw.phone || fallbackPhone).trim(),
     email: (retailRaw.email || fallbackEmail).trim(),
     address: (retailRaw.address || fallbackAddress).trim(),
@@ -209,8 +210,9 @@ export function normalizeInvoiceProfiles(raw: any, shopFallback?: any): InvoiceP
       accountNo: (retailBank.accountNo || '').trim(),
       branchName: (retailBank.branchName || '').trim(),
       ifscCode: (retailBank.ifscCode || '').trim().toUpperCase(),
+      accountHolder: (retailBank.accountHolder || '').trim(),
     },
-    terms: retailRaw.terms || 'Goods once sold will not be taken back or exchanged. Thank you!',
+    terms: retailRaw.terms || 'Medicines once sold will not be taken back or exchanged. Thank you!',
     jurisdiction: retailRaw.jurisdiction || '',
   };
 
