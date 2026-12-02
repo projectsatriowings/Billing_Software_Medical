@@ -28543,9 +28543,9 @@ select.expense-input-control {
 
 .today-dash-root {
   width: 100%;
-  max-width: 1560px;
-  margin: 0 auto;
-  padding: 0 2rem 2.5rem 2rem;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 2.5rem 0;
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
