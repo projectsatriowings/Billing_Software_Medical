@@ -1,14 +1,17 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Boxes, ChevronRight, CircleCheck, Download, FileDown, FileUp, Info, Search, SquarePen, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Camera, Check, ChevronRight, CircleCheck, Download, FileSpreadsheet, FileText, Info, Search, SquarePen, Trash2, Upload } from 'lucide-react';
 import { checkStockImport, fetchStockImportCatalog, fetchStockImportStyles, saveStockImport } from '../../api.ts';
 import {
   CREATE_NEW, dueDateError, groupBills, initialMapping, MAX_IMPORT_ROWS, MAX_ROWS_MESSAGE, parseDay, parseExpiry, parsePack, ProductMatcher, SAMPLE_FILE_NAME, sampleCsv, formatExpiry, splitQty, stockRowValues, validateImportRow,
   type CatalogProduct, type ImportBill, type ProductMatch, type RowErrors, type StockField, type StockRow,
 } from '../../../../shared/stockImport.ts';
 import { detectCategory, mergeCategory, MEDICAL_CATEGORIES } from '../../../../shared/medicalCategories.ts';
-import { applySavedStyle, buildRows, needsCheck, productRows, readWorkbook, toSavedStyle, type FixedValues, type Layout, type StockTable } from '../../../../shared/supplierFile.ts';
+import { applySavedStyle, buildRows, needsCheck, productRows, readWorkbook, toSavedStyle, type ColumnTarget, type FixedValues, type Layout, type StockTable } from '../../../../shared/supplierFile.ts';
+import type { BillReading } from '../../../../shared/billReading.ts';
 import { readStockFile } from '../../utils/readStockFile.ts';
+import { isBillFile, readBillFiles } from '../../utils/readBillFile.ts';
+import { BillPicture } from './BillPicture.tsx';
 import { ColumnCheck } from './ColumnCheck.tsx';
 import { ConfirmModal } from '../common/ConfirmModal.tsx';
 import type { Category, Party } from '../../api.ts';
@@ -35,11 +38,31 @@ interface MappedRow {
   categoryChosen?: boolean;
   /** Values the file did not have, taken from the chosen product. */
   auto?: Partial<Record<(typeof FROM_PRODUCT)[number], string>>;
+  /** Read from a picture: its line in the bill, and the values to compare with it. */
+  line?: number;
+  doubts?: Doubts;
 }
+type Doubts = Partial<Record<StockField, string>>;
 const FROM_PRODUCT = ['hsn', 'gstRate', 'pack'] as const;
 /** A file and how its columns are read. */
-interface StockFile { fileName: string; table: StockTable; layout: Layout; fixed: FixedValues }
-interface Session { file: StockFile;  importId: string; fileName: string; rowCount: number; confirmDuplicate: boolean; bill: ImportBill; products: CatalogProduct[]; rows: MappedRow[] }
+interface StockFile { fileName: string; table: StockTable; layout: Layout; fixed: FixedValues; /** From a PDF or photos. */ reading?: BillReading }
+interface Session { file: StockFile; importId: string; fileName: string; rowCount: number; confirmDuplicate: boolean; bill: ImportBill; products: CatalogProduct[]; rows: MappedRow[] }
+
+const FIELD_OF: Partial<Record<ColumnTarget, StockField>> = { purchaseDiscount: 'purchaseRate', cgst: 'gstRate', sgst: 'gstRate', igst: 'gstRate' };
+const isPicture = (f: StockFile) => f.reading?.source === 'picture';
+
+/** For each product of a bill that was read from a picture: its line, and the values that were not clear. */
+function pictureRows({ table, layout, reading }: StockFile): { line: number; doubts: Doubts }[] {
+  if (reading?.source !== 'picture') return [];
+  const first = reading.sheet.length - table.data.length;
+  const fields = new Map(Object.entries(layout).map(([t, col]) => [col as number, FIELD_OF[t as ColumnTarget] ?? (t as StockField)]));
+  return productRows(table, layout).rows.map((r) => {
+    const line = first + table.data.indexOf(r);
+    const doubts: Doubts = {};
+    for (const d of reading.doubts) if (d.row === line && fields.has(d.col)) doubts[fields.get(d.col)!] ??= d.reason;
+    return { line, doubts };
+  });
+}
 
 const PAGE_SIZE = 25;
 const localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -55,6 +78,37 @@ function forEditing(csv: StockRow): StockRow {
   return { ...csv, expiry: iso && parseExpiry(short) === iso ? short : csv.expiry, pack: pack === null ? csv.pack : String(pack) };
 }
 
+const WAYS = [
+  { title: 'PDF', Icon: FileText, text: 'The bill you got by email or WhatsApp. Scanned PDFs work too.', button: 'Upload PDF', label: 'PDF file', accept: '.pdf,application/pdf', multiple: false },
+  { title: 'Excel', Icon: FileSpreadsheet, text: 'Excel or CSV from your supplier or from your old software.', button: 'Upload Excel', label: 'Stock file', accept: '.csv,.xlsx,.xls,.xlsm,.xlsb,.ods,.tsv,.txt', multiple: false },
+  { title: 'Invoice Image', Icon: Camera, text: 'A clear photo of the printed bill. For a bill with several pages choose all photos together.', button: 'Upload Image', label: 'Bill photos', accept: 'image/*', multiple: true },
+];
+
+const UploadWay: React.FC<(typeof WAYS)[number] & { disabled: boolean; onFiles: (files: File[]) => void }> = ({ title, Icon, text, button, label, accept, multiple, disabled, onFiles }) => {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className="bs-way">
+      <Icon className="bs-step-icon" strokeWidth={1.3} aria-hidden="true" />
+      <h3>{title}</h3>
+      <p>{text}</p>
+      <button type="button" className="btn btn-primary" disabled={disabled} onClick={() => input.current?.click()}><Upload size={16} aria-hidden="true" /> {button}</button>
+      <input
+        ref={input}
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        hidden
+        aria-label={label}
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = ''; // so the corrected file can be chosen again
+          if (files.length > 0) onFiles(files);
+        }}
+      />
+    </div>
+  );
+};
+
 export const BusyPill: React.FC<{ text: string }> = ({ text }) =>
   createPortal(
     <div className="bs-busy"><div className="bs-pill" role="status"><span className="bs-spinner" aria-hidden="true" />{text}</div></div>,
@@ -68,7 +122,6 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
   const [fileError, setFileError] = useState<string | null>(null);
   const [checking, setChecking] = useState<StockFile | null>(null);
   const [duplicate, setDuplicate] = useState<{ rows: StockRow[]; file: StockFile; message: string } | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -81,17 +134,27 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const chooseFile = async (file: File) => {
+  /** One file, or several photos of one bill. What is in it counts, not which button was used. */
+  const chooseFiles = async (files: File[]) => {
     setFileError(null);
     setBusy('Reading file…');
     try {
-      const found = readWorkbook(readStockFile(await file.arrayBuffer(), file.name));
+      const bills = files.filter(isBillFile);
+      if (files.length > 1 && bills.length < files.length) { setFileError('Please upload one Excel file at a time.'); return; }
+      let reading: BillReading | undefined;
+      if (bills.length > 0) {
+        const done = await readBillFiles(files, (t) => { if (alive.current) setBusy(t); }, () => alive.current);
+        if (!done) return;
+        reading = done;
+      }
+      const fileName = files.length > 1 ? `${files[0].name} and ${files.length - 1} more` : files[0].name || 'photo.jpg';
+      const found = readWorkbook(reading ? [reading.sheet] : readStockFile(await files[0].arrayBuffer(), fileName));
       if ('error' in found) { setFileError(found.error); return; }
       const { table } = found;
       // A style that was imported before is read the same way again. Without the list it is worked out anew.
       const { styles } = await fetchStockImportStyles().catch(() => ({ styles: [] }));
       const known = applySavedStyle(table, styles);
-      const stockFile: StockFile = { fileName: file.name, table, layout: known ?? table.layout, fixed: {} };
+      const stockFile: StockFile = { fileName, table, layout: known ?? table.layout, fixed: {}, reading };
       if (known || !needsCheck(table)) await openFile(stockFile);
       else setChecking(stockFile);
     } catch (err: any) {
@@ -124,6 +187,7 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
     try {
       const { products } = await fetchStockImportCatalog();
       const matcher = new ProductMatcher(products);
+      const picture = pictureRows(file);
       const rows: MappedRow[] = [];
       for (let page = 0; page < pages; page++) {
         if (!alive.current) return;
@@ -131,7 +195,7 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
         await new Promise((r) => setTimeout(r)); // let the screen show the progress
         for (const csv of csvRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
           const matches = matcher.match(csv.productName, csv.company);
-          rows.push({ rowNo: rows.length + 1, csv, matches, target: initialMapping(matches), data: forEditing(csv) });
+          rows.push({ rowNo: rows.length + 1, csv, matches, target: initialMapping(matches), data: forEditing(csv), ...picture[rows.length] });
         }
       }
       setChecking(null);
@@ -220,6 +284,7 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
   if (checking) {
     return (
       <div className="card bs-page bs-wide">
+        {isPicture(checking) && <BillPicture reading={checking.reading!} line={Math.max(0, checking.reading!.sheet.length - checking.table.data.length - 1)} />}
         <ColumnCheck {...checking} error={fileError} onCancel={() => { setChecking(null); setFileError(null); }} onContinue={(layout, fixed) => openFile({ ...checking, layout, fixed })} />
         {busy && <BusyPill text={busy} />}
         {duplicateDialog}
@@ -231,39 +296,14 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
     return (
       <div className="card bs-page">
         <h2 className="ps-title">Bulk Upload Stock Data</h2>
-        <p className="ps-subtitle">Bulk Upload Stock Using CSV file</p>
-        <ol className="bs-steps">
-          <li>
-            <span className="bs-step-no">1</span>
-            <FileDown className="bs-step-icon" strokeWidth={1.3} aria-hidden="true" />
-            <p>Download the Sample CSV Format</p>
-            <button type="button" className="btn btn-secondary" onClick={downloadSample}><Download size={16} aria-hidden="true" /> Download sample csv</button>
-          </li>
-          <li>
-            <span className="bs-step-no">2</span>
-            <Boxes className="bs-step-icon" strokeWidth={1.3} aria-hidden="true" />
-            <p>Fill the Sample Format with your Stock Data</p>
-          </li>
-          <li>
-            <span className="bs-step-no">3</span>
-            <FileUp className="bs-step-icon" strokeWidth={1.3} aria-hidden="true" />
-            <p>Upload the Stock data in CSV</p>
-            <button type="button" className="btn btn-primary" disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}><Upload size={16} aria-hidden="true" /> Upload Stock Data</button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".csv,.xlsx,.xls,.xlsm,.xlsb,.ods,.tsv,.txt"
-              hidden
-              aria-label="Stock file"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = ''; // so the corrected file can be chosen again
-                if (file) chooseFile(file);
-              }}
-            />
-          </li>
-        </ol>
-        <p className="bs-any-file"><strong>Have the supplier's own Excel or CSV bill?</strong> Upload it as it is. The columns can be in any order and have other names; what is missing is filled or asked.</p>
+        <p className="ps-subtitle">Bulk Upload Stock Using PDF, Excel or Invoice Image</p>
+        <div className="bs-ways">
+          {WAYS.map((w) => <UploadWay key={w.title} {...w} disabled={Boolean(busy)} onFiles={chooseFiles} />)}
+        </div>
+        <p className="bs-any-file">
+          <span><strong>Any supplier's bill works as it is.</strong> The columns can be in any order and have other names; what is missing is filled or asked. You check everything before it is added.</span>
+          <span><strong>No bill?</strong> Type your list into our sample file and upload it with Upload Excel. <button type="button" className="btn btn-secondary" onClick={downloadSample}><Download size={16} aria-hidden="true" /> Download sample csv</button></span>
+        </p>
         {fileError && <p className="ps-error bs-file-error" role="alert">{fileError}</p>}
         {busy && <BusyPill text={busy} />}
         {duplicateDialog}
@@ -291,10 +331,13 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
           onEdit={(rowNo, field, value) => setSession((s) => s && { ...s, rows: s.rows.map((r) => {
             if (r.rowNo !== rowNo) return r;
             const data = { ...r.data, [field]: value };
+            if (r.doubts?.[field]) r = { ...r, doubts: { ...r.doubts, [field]: undefined } };
             if (field === 'category') return { ...r, data, categoryChosen: true };
             if (field === 'productName' && !r.categoryChosen) data.category = detectCategory(value)?.path ?? '';
             return { ...r, data };
           }) })}
+          reading={isPicture(session.file) ? session.file.reading : undefined}
+          onChecked={(rowNo) => setSession((s) => s && { ...s, rows: s.rows.map((r) => (r.rowNo === rowNo ? { ...r, doubts: undefined } : r)) })}
           onDelete={(rowNo) => setSession((s) => s && { ...s, rows: s.rows.filter((r) => r.rowNo !== rowNo) })}
         />
       )}
@@ -309,7 +352,7 @@ const StepHead: React.FC<{ step: 1 | 2; onBack?: () => void; children: React.Rea
       {onBack && <button type="button" className="ps-icon-btn" onClick={onBack} title="Back to Step 1" aria-label="Back to Step 1"><ArrowLeft size={18} /></button>}
       <div>
         <h2 className="ps-title">Upload Stock (Step {step} of 2)</h2>
-        <p className="ps-subtitle">Bulk Upload Stock Using CSV file</p>
+        <p className="ps-subtitle">Bulk Upload Stock Using PDF, Excel or Invoice Image</p>
       </div>
     </div>
     <div className="ps-head-actions">{children}</div>
@@ -382,15 +425,22 @@ const InventoryInfoBadge: React.FC<{ product: CatalogProduct }> = ({ product }) 
 };
 
 /** What was worked out and not simply copied from the file. */
-function readNotes({ fileName, table, layout }: StockFile): string[] {
+function readNotes({ fileName, table, layout, reading }: StockFile): string[] {
   const { skipped } = productRows(table, layout);
   return [
     `Read from ${fileName}.`,
     layout.saleRate === undefined ? 'It has no sale rate, so the MRP is used.' : '',
     layout.purchaseDiscount !== undefined ? `The discount in "${table.headers[layout.purchaseDiscount]}" is taken off the rate.` : '',
+    ...(reading?.source === 'pdf' ? reading.notes : []),
     skipped.length > 0 ? `${skipped.length} ${skipped.length === 1 ? 'line that is not a product was' : 'lines that are not products were'} skipped.` : '',
   ].filter(Boolean);
 }
+
+const PictureNotice: React.FC<{ reading: BillReading }> = ({ reading }) => (
+  <p className="bs-notice">
+    <strong>Read from a picture: please compare it with your bill.</strong> {reading.notes.join(' ')}
+  </p>
+);
 
 // ── Step 1 of 2: product mapping ────────────────────────────────────────────
 
@@ -403,6 +453,8 @@ const MappingStep: React.FC<{ session: Session; onColumns: () => void; onMap: (r
   const open = rows.filter((r) => !r.target);
   const scrollRef = useRef<HTMLDivElement>(null);
   const goTo = (p: number) => { setPage(p); scrollRef.current?.scrollTo({ top: 0 }); };
+  const [active, setActive] = useState<MappedRow | null>(null);
+  const picture = isPicture(session.file) ? session.file.reading! : null;
 
   return (
     <>
@@ -413,6 +465,7 @@ const MappingStep: React.FC<{ session: Session; onColumns: () => void; onMap: (r
       <p className="bs-read">
         {readNotes(session.file).join(' ')} <button type="button" className="ps-link" onClick={onColumns}>Check columns</button>
       </p>
+      {picture && <><PictureNotice reading={picture} /><BillPicture reading={picture} line={active?.line ?? null} /></>}
       {open.length > 0 && (
         <p className="bs-notice" role="status">
           {open.length} {open.length === 1 ? 'row needs' : 'rows need'} your choice: pick a product or Create New Product.{' '}
@@ -421,14 +474,14 @@ const MappingStep: React.FC<{ session: Session; onColumns: () => void; onMap: (r
       )}
       <div className="bs-scroll" ref={scrollRef}>
         <table className="data-table bs-table bs-map">
-          <thead><tr><th>#</th><th>PRODUCT NAME FROM CSV FILE</th><th>PACK</th><th>SUGGESTED PRODUCT MAPPING</th><th>ALTERNATIVE SUGGESTIONS FOR MAPPING</th></tr></thead>
+          <thead><tr><th>#</th><th>PRODUCT NAME FROM {session.file.reading ? 'BILL' : 'CSV FILE'}</th><th>PACK</th><th>SUGGESTED PRODUCT MAPPING</th><th>ALTERNATIVE SUGGESTIONS FOR MAPPING</th></tr></thead>
           <tbody>
             {rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((r) => {
               const chips = r.matches.map((m) => m.product);
               const chosen = byId.get(r.target);
               if (chosen && !chips.includes(chosen)) chips.unshift(chosen); // found with the search box
               return (
-                <tr key={r.rowNo} className={r.target ? '' : 'bs-open'}>
+                <tr key={r.rowNo} className={r.target ? '' : 'bs-open'} onClick={picture ? () => setActive(r) : undefined} onFocus={picture ? () => setActive(r) : undefined}>
                   <td>{r.rowNo}</td>
                   <td className="bs-csv-name"><strong>{r.csv.productName || '(no name)'}</strong>{r.csv.company && <span> / {r.csv.company}</span>}</td>
                   <td>{r.csv.pack || '1'}</td>
@@ -482,7 +535,7 @@ const MORE: { field: StockField; label: string }[] = [
 ];
 
 const CellInput: React.FC<{ row: MappedRow; field: StockField; label: string; error?: string; tone?: string; prefix?: string; placeholder?: string; numeric?: boolean; readOnly?: boolean; onEdit: (rowNo: number, field: StockField, value: string) => void }> = ({ row, field, label, error, tone = '', prefix, placeholder, numeric, readOnly, onEdit }) => (
-  <span className={`bs-cell ${error ? 'bad' : ''} ${tone}`}>
+  <span className={`bs-cell ${error ? 'bad' : row.doubts?.[field] ? 'doubt' : ''} ${tone}`}>
     {prefix && <i aria-hidden="true">{prefix}</i>}
     <input
       value={row.data[field] ?? ''}
@@ -491,20 +544,23 @@ const CellInput: React.FC<{ row: MappedRow; field: StockField; label: string; er
       inputMode={numeric ? 'decimal' : undefined}
       aria-label={`${label}, row ${row.rowNo}`}
       aria-invalid={Boolean(error)}
-      title={error ?? (readOnly ? `${row.data[field]} (existing product)` : row.data[field])}
+      title={error ?? row.doubts?.[field] ?? (readOnly ? `${row.data[field]} (existing product)` : row.data[field])}
       onChange={(e) => onEdit(row.rowNo, field, e.target.value)}
     />
   </span>
 );
 
-const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCategory: boolean; onEdit: (rowNo: number, field: StockField, value: string) => void; onAskDelete: (row: MappedRow) => void }>(({ row, categoryList, keepsCategory, onEdit, onAskDelete }) => {
+const doubtsOf = (r: MappedRow) => Object.entries(r.doubts ?? {}).filter(([, reason]) => reason) as [StockField, string][];
+
+const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCategory: boolean; onEdit: (rowNo: number, field: StockField, value: string) => void; onAskDelete: (row: MappedRow) => void; onActive?: (row: MappedRow) => void; onChecked: (rowNo: number) => void }>(({ row, categoryList, keepsCategory, onEdit, onAskDelete, onActive, onChecked }) => {
   const errors: RowErrors = rowErrors(row.data);
   const expiryIso = errors.expiry ? null : parseExpiry(row.data.expiry);
   const expiryTone = !expiryIso ? '' : expiryIso < todayIso() ? 'expired' : expiryIso <= localIso(new Date(Date.now() + EXPIRING_DAYS * 86400_000)) ? 'expiring' : '';
   const messages = Object.values(errors);
+  const doubts = doubtsOf(row);
   const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLTableRowElement>(null);
-  const showMore = expanded || MORE.some((m) => errors[m.field]);
+  const showMore = expanded || MORE.some((m) => errors[m.field] || row.doubts?.[m.field]);
   const mapped = row.target !== CREATE_NEW;
   const startEdit = () => {
     setExpanded((v) => !v);
@@ -513,7 +569,7 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
 
   return (
     <>
-      <tr ref={ref} id={`bs-row-${row.rowNo}`} className={`${messages.length ? 'bs-bad-row' : ''} ${expanded ? 'bs-editing' : ''}`}>
+      <tr ref={ref} id={`bs-row-${row.rowNo}`} className={`${messages.length ? 'bs-bad-row' : ''} ${expanded ? 'bs-editing' : ''}`} onClick={onActive && (() => onActive(row))} onFocus={onActive && (() => onActive(row))}>
         <td>{row.rowNo}</td>
         {CELLS.map((c, i) => (
           c.field === 'category' && !keepsCategory ? (
@@ -527,8 +583,8 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
           <button type="button" className="ps-icon-btn bs-delete" title="Remove from import" aria-label={`Delete row ${row.rowNo}`} onClick={() => onAskDelete(row)}><Trash2 size={16} /></button>
         </td>
       </tr>
-      {(showMore || messages.length > 0) && (
-        <tr className={`bs-more ${messages.length ? 'bs-bad-row' : ''}`}>
+      {(showMore || messages.length > 0 || doubts.length > 0) && (
+        <tr className={`bs-more ${messages.length ? 'bs-bad-row' : ''}`} onClick={onActive && (() => onActive(row))} onFocus={onActive && (() => onActive(row))}>
           <td />
           <td colSpan={CELLS.length + 1}>
             {showMore && (
@@ -537,6 +593,12 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
               </div>
             )}
             {messages.length > 0 && <span className="bs-row-error">Row {row.rowNo}: {messages.join('. ')}</span>}
+            {doubts.length > 0 && (
+              <span className="bs-row-doubt">
+                {[...new Set(doubts.map(([, reason]) => reason))].join('. ')}.{' '}
+                <button type="button" className="ps-link" onClick={() => onChecked(row.rowNo)}><Check size={13} aria-hidden="true" /> Row {row.rowNo} is correct</button>
+              </span>
+            )}
           </td>
         </tr>
       )}
@@ -627,8 +689,20 @@ const VERIFY_HEADS = ['PRODUCT NAME', 'CATEGORY', 'HSN', 'BATCH', 'EXPIRY', 'PAC
 
 const VerifyStep: React.FC<{
   rows: MappedRow[]; bill: ImportBill; suppliers: Party[]; categories: Category[]; products: CatalogProduct[]; onBill: (patch: Partial<ImportBill>) => void; onFillRows: (field: BillField, value: string) => void; saveError: string | null; onBack: () => void; onCancel: () => void; onSave: () => void;
-  onEdit: (rowNo: number, field: StockField, value: string) => void; onDelete: (rowNo: number) => void;
-}> = ({ rows, bill, suppliers, categories, products, onBill, onFillRows, saveError, onBack, onCancel, onSave, onEdit, onDelete }) => {
+  onEdit: (rowNo: number, field: StockField, value: string) => void; onDelete: (rowNo: number) => void; reading?: BillReading; onChecked: (rowNo: number) => void;
+}> = ({ rows, bill, suppliers, categories, products, onBill, onFillRows, saveError, onBack, onCancel, onSave, onEdit, onDelete, reading, onChecked }) => {
+  const [active, setActive] = useState<MappedRow | null>(null);
+  const [unchecked, setUnchecked] = useState(false);
+  const doubtful = rows.filter((r) => doubtsOf(r).length > 0);
+  const checkedRef = useRef(onChecked);
+  checkedRef.current = onChecked;
+  const checked = useCallback((rowNo: number) => checkedRef.current(rowNo), []);
+  const goToRow = (r: MappedRow, cell: string) => {
+    const tr = document.getElementById(`bs-row-${r.rowNo}`);
+    tr?.scrollIntoView({ block: 'center' });
+    tr?.querySelector<HTMLInputElement>(cell)?.focus({ preventScroll: true });
+    setActive(r);
+  };
   const [deleting, setDeleting] = useState<MappedRow | null>(null);
   const [cancelling, setCancelling] = useState(false);
   // The shop's categories, plus the medical ones it does not have yet (they are created when a row uses them).
@@ -656,30 +730,28 @@ const VerifyStep: React.FC<{
     <>
       <StepHead step={2} onBack={onBack}>
         <button type="button" className="btn btn-secondary" onClick={() => setCancelling(true)}>Cancel Import</button>
-        <button type="button" className="btn btn-primary" disabled={bad.length > 0 || rows.length === 0 || Boolean(dueError)} onClick={onSave}>Add to Stock</button>
+        <button type="button" className="btn btn-primary" disabled={bad.length > 0 || rows.length === 0 || Boolean(dueError)} onClick={() => (doubtful.length > 0 ? setUnchecked(true) : onSave())}>Add to Stock</button>
       </StepHead>
       {rows.length > 0 && <PurchaseDetails rows={rows} bill={bill} suppliers={suppliers} onBill={onBill} onFillRows={onFillRows} />}
       {saveError && <p className="ps-error" role="alert">{saveError}</p>}
+      {reading && <><PictureNotice reading={reading} /><BillPicture reading={reading} line={active?.line ?? null} /></>}
       <div className="bs-scroll">
         <table className="data-table bs-table bs-verify">
           <colgroup><col style={{ width: 34 }} />{CELLS.map((c) => <col key={c.field} style={{ width: c.width }} />)}<col style={{ width: 74 }} /></colgroup>
           <thead><tr><th>#</th>{VERIFY_HEADS.map((h) => <th key={h}>{h}</th>)}<th aria-label="Actions" /></tr></thead>
-          <tbody>{rows.map((r) => <VerifyRow key={r.rowNo} row={r} categoryList={categoryList} keepsCategory={withCategory.has(r.target)} onEdit={edit} onAskDelete={askDelete} />)}</tbody>
+          <tbody>{rows.map((r) => <VerifyRow key={r.rowNo} row={r} categoryList={categoryList} keepsCategory={withCategory.has(r.target)} onEdit={edit} onAskDelete={askDelete} onActive={reading && setActive} onChecked={checked} />)}</tbody>
         </table>
       </div>
       <div className="bs-foot">
         <span>
           {rows.length} products
+          {doubtful.length > 0 && <> · <button type="button" className="ps-link bs-no-cat" onClick={() => goToRow(doubtful[0], '.doubt input')}>{doubtful.length} {doubtful.length === 1 ? 'row' : 'rows'} to compare with the bill</button></>}
           {noCategory.length > 0 && <> · <button type="button" className="ps-link bs-no-cat" onClick={() => { const el = document.getElementById(`bs-cat-${noCategory[0].rowNo}`); el?.scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }); }}>{noCategory.length} without category</button></>}
         </span>
         {bad.length > 0 ? (
           <span className="bs-row-error" role="status">
             {bad.length} {bad.length === 1 ? 'row has' : 'rows have'} errors. Fix or delete {bad.length === 1 ? 'it' : 'them'} to add the stock.{' '}
-            <button type="button" className="ps-link" onClick={() => {
-              const tr = document.getElementById(`bs-row-${bad[0].rowNo}`);
-              tr?.scrollIntoView({ block: 'center' });
-              tr?.querySelector<HTMLInputElement>('.bad input')?.focus({ preventScroll: true });
-            }}>Go to row {bad[0].rowNo}</button>
+            <button type="button" className="ps-link" onClick={() => goToRow(bad[0], '.bad input')}>Go to row {bad[0].rowNo}</button>
           </span>
         ) : (
           <span>
@@ -690,6 +762,7 @@ const VerifyStep: React.FC<{
         )}
       </div>
       <ConfirmModal isOpen={Boolean(deleting)} title="Remove this row?" message={`Row ${deleting?.rowNo}, "${deleting?.data.productName || 'no name'}", will not be imported. Your file is not changed.`} confirmText="Remove" variant="danger" onCancel={closeDelete} onConfirm={() => { onDelete(deleting!.rowNo); setDeleting(null); }} />
+      <ConfirmModal isOpen={unchecked} title="Some values were not clear" message={`${doubtful.length} ${doubtful.length === 1 ? 'row has' : 'rows have'} values that were not clear in the picture (yellow). Compare them with the bill first, so the stock and the prices are right.`} confirmText="Add Anyway" cancelText="Check Them" variant="warning" onCancel={() => { setUnchecked(false); goToRow(doubtful[0], '.doubt input'); }} onConfirm={() => { setUnchecked(false); onSave(); }} />
       <ConfirmModal isOpen={cancelling} title="Cancel this import?" message="Nothing has been saved. The file and your changes on this screen will be discarded." confirmText="Cancel Import" cancelText="Keep Editing" variant="warning" onCancel={closeCancel} onConfirm={onCancel} />
     </>
   );

@@ -463,6 +463,7 @@ import type { WholesaleCustomer } from '../../shared/types.ts';
 import type { BatchStock } from '../../shared/batches.ts';
 import type { CatalogProduct, ImportBill, ImportProgress, ImportRow, StockRow } from '../../shared/stockImport.ts';
 import type { SavedStyle } from '../../shared/supplierFile.ts';
+import type { BillJob } from '../../shared/billReading.ts';
 export type { WholesaleCustomer };
 export { calcPurchase, planSupplierPayment, type PurchaseLineInput, type CalculatedPurchase, type CalculatedPurchaseLine, type SupplierPaymentAllocationPlan, type OpenPurchaseForAllocation } from '../../shared/purchases.ts';
 
@@ -2087,6 +2088,10 @@ export const cancelPaymentAttempt = (attemptId: string) =>
 
 // Bulk Upload Stock and View Stocks APIs
 export const fetchStockImportCatalog = () => api<{ products: CatalogProduct[] }>('/api/stock-import/catalog');
+
+/** A PDF or photos of a bill are read on the server; ask `readBillStatus` until it is done. */
+export const startBillReading = (files: { name: string; data: string }[]) => api<{ id: string }>('/api/stock-import/read', { method: 'POST', body: JSON.stringify({ files }) });
+export const readBillStatus = (id: string) => api<BillJob>(`/api/stock-import/read/${encodeURIComponent(id)}`);
 
 export const fetchStockImportStyles = () => api<{ styles: SavedStyle[] }>('/api/stock-import/styles');
 

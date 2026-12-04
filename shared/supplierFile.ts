@@ -44,7 +44,7 @@ const GLUED = /^(item|product|prod|batch|exp|expiry|hsn|mfg|inv|bill|invoice|sal
 
 /** "BATCHNO", "BatchNo" and "Batch No." are all "batch no"; "GST%" and "GSTPER" are "gst pct". */
 export function headerWords(header: string): string {
-  return header
+  return header.replace(/['’]/g, '')
     .replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/%/g, ' pct ').replace(/[^a-z0-9]+/g, ' ').trim()
     .split(' ').map((w) => w.replace(GLUED, '$1 $2')).join(' ')
     .replace(/\b(percent|percentage|perc)\b/g, 'pct').replace(/\bper$/, 'pct').replace(/\bm r p\b/g, 'mrp').replace(/\bquantity\b|\bqnty\b|\bqty\b/g, 'qty').replace(/\bh s n\b/g, 'hsn');
@@ -203,7 +203,8 @@ function findHeader(cells: string[][]): { at: number; lines: number; headers: st
     const score = headerScore(cells[i]);
     if (score >= 3 && (!best || score > best.score)) best = { at: i, lines: 1, headers: cells[i], score };
     const next = cells[i + 1];
-    if (next && filled(next) >= 1 && !next.some(isNumber)) {
+    // "Invoice No: 12 | Date: ..." right above the column names is not a part of them.
+    if (next && filled(next) >= 1 && !next.some(isNumber) && !cells[i].some((c) => /:|[0-9]{2}/.test(c))) {
       const joined = joinHeaders(cells[i], next);
       const both = headerScore(joined);
       // Two lines only when the second one really adds names.
@@ -213,7 +214,7 @@ function findHeader(cells: string[][]): { at: number; lines: number; headers: st
   return best;
 }
 
-const NOT_A_PRODUCT = /^\W*(sub|grand|net|bill|page|gross)?\s*-?\s*totals?\b|^\W*(continued|carried|brought|b\/f|c\/f|page \d|thank|note\b|terms|for\s+.*\b(pharma|agenc|distribut|enterprise)|authori[sz]ed|e\.?\s?&\s?o|amount in words|rupees\b|round(ed)? ?off|less\b|add\b)/i;
+export const NOT_A_PRODUCT = /^\W*(sub|grand|net|bill|page|gross)?\s*-?\s*totals?\b|^\W*(continued|carried|brought|b\/f|c\/f|page \d|thank|note\b|terms|for\s+.*\b(pharma|agenc|distribut|enterprise)|authori[sz]ed|e\.?\s?&\s?o|amount in words|rupees\b|round(ed)? ?off|less\b|add\b)/i;
 
 /** Products, and lines that are not (totals, page headings...). Which is which depends on the columns chosen. */
 export function productRows({ data, headers }: Pick<StockTable, 'data' | 'headers'>, layout: Layout): { rows: string[][]; skipped: string[] } {
@@ -382,7 +383,10 @@ export function readBillDetails(above: string[][], suppliers: KnownSupplier[]): 
   }
   const plain = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
   const text = plain(above.flat().join(' '));
-  const known = suppliers.filter((s) => (s.gstin && s.gstin.length >= 15 && text.includes(plain(s.gstin))) || (plain(s.name).length >= 7 && text.includes(plain(s.name))));
+  // Spaces can get lost in a photo or PDF.
+  const glued = text.replace(/ /g, '');
+  const has = (s: string) => text.includes(plain(s)) || (plain(s).length >= 12 && glued.includes(plain(s).replace(/ /g, '')));
+  const known = suppliers.filter((s) => (s.gstin && s.gstin.length >= 15 && has(s.gstin)) || (plain(s.name).length >= 7 && has(s.name)));
   return { supplierName: known.length === 1 ? known[0].name : '', invoiceNo, invoiceDate };
 }
 

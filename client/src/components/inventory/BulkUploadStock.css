@@ -4,13 +4,12 @@
 .card.bs-page { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-height, 64px) - 3.9rem); padding: 1.1rem 1.25rem; }
 .card.bs-page.bs-wide { height: calc(100vh - var(--topbar-height, 64px) - 3.9rem); padding-bottom: 0; }
 
-/* Landing: three steps joined by a line */
-.bs-steps { display: grid; grid-template-columns: repeat(3, 1fr); width: min(760px, 100%); margin: 4rem auto 0; padding: 0; list-style: none; }
-.bs-steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 0 0.75rem; text-align: center; }
-.bs-steps li + li::before { content: ''; position: absolute; top: 14px; right: 50%; width: 100%; height: 2px; background: var(--pastel-teal); }
-.bs-steps p { max-width: 150px; min-height: 2.6em; margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
-.bs-step-no { z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--deep-teal); color: #fff; font-size: 0.85rem; font-weight: 700; }
-.bs-step-icon { width: 64px; height: 64px; color: var(--text-dim); }
+/* Landing: three ways to upload */
+.bs-ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; width: min(900px, 100%); margin: 2.6rem auto 0; }
+.bs-way { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 1.6rem 1.2rem 1.4rem; border: 1px solid var(--border); border-radius: 18px; background: #fff; box-shadow: var(--shadow-md); text-align: center; }
+.bs-way h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
+.bs-way p { flex: 1; margin: 0 0 0.5rem; font-size: 0.82rem; color: var(--text-muted); }
+.bs-step-icon { width: 56px; height: 56px; color: var(--deep-teal); }
 .ps-error.bs-file-error { width: min(760px, 100%); margin: 2.5rem auto 0; }
 
 /* Loading and saving */
@@ -69,7 +68,21 @@
 .bs-same { display: flex; align-items: center; gap: 10px; }
 .bs-same .form-input { flex: 0 0 190px; }
 .bs-read { margin: 0 0 0.7rem; font-size: 0.8rem; color: var(--text-muted); }
-.bs-any-file { width: min(760px, 100%); margin: 2.5rem auto 0; padding: 0.8rem 1rem; border-radius: 12px; background: var(--primary-soft); color: var(--text-main); font-size: 0.84rem; text-align: center; }
+.bs-any-file { display: grid; gap: 10px; width: min(900px, 100%); margin: 1.6rem auto 0; padding: 1rem 1.2rem; border-radius: 14px; background: var(--primary-soft); color: var(--text-main); font-size: 0.84rem; }
+.bs-any-file .btn { margin-left: 8px; }
+
+/* Bill read from a picture */
+.bs-picture { margin: 0 0 0.7rem; border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; flex: none; }
+.bs-picture-bar { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 0.8rem; font-size: 0.78rem; color: var(--text-muted); }
+.bs-picture-bar strong { color: var(--text-main); }
+.bs-picture-bar span { flex: 1; }
+.bs-picture-box { height: clamp(110px, 21vh, 230px); overflow: auto; border-top: 1px solid var(--border); background: var(--surface-secondary); }
+.bs-picture-page { position: relative; }
+.bs-picture-page img { display: block; width: 100%; }
+.bs-picture-mark { position: absolute; left: 0; right: 0; border: 2px solid var(--warning); border-radius: 6px; background: rgba(250, 204, 21, 0.18); pointer-events: none; }
+.bs-cell.doubt { border-color: var(--warning); background: var(--warning-bg); }
+.bs-row-doubt { display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-main); }
+.bs-row-doubt svg { vertical-align: -2px; }
 .bs-unused { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
 .bs-csv-name span { color: var(--text-muted); }
 .bs-search-cell { position: relative; }
@@ -221,7 +234,6 @@
   .vs-header-top { flex-direction: column; }
   .vs-header-actions { width: 100%; justify-content: flex-end; }
   .card.vs-list { max-height: 60vh; margin-bottom: 14px; }
-  .bs-steps { grid-template-columns: 1fr; gap: 2rem; margin-top: 2rem; }
-  .bs-steps li + li::before { display: none; }
+  .bs-ways { grid-template-columns: 1fr; margin-top: 1.4rem; }
   .bs-more-fields { grid-template-columns: 1fr 1fr; }
 }

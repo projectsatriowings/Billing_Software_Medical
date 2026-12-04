@@ -149,6 +149,13 @@ test('files that cannot be used', () => {
   const full = table(csv(lines(500)));
   assert.equal(buildRows(full, full.layout).length, 500);
   assert.equal(error(csv(lines(501))), MAX_ROWS_MESSAGE);
-  assert.throws(() => csv('x', 'bill.pdf'), /PDF and photo/);
+  assert.throws(() => csv('x', 'bill.pdf'), /choose a PDF, an Excel/);
   assert.throws(() => csv('x', 'bill.docx'), /Excel/);
+});
+
+test('the invoice number right above the column names is not a part of them', () => {
+  const found = readWorkbook([[['Invoice No: TB/1001', '', 'Date: 02-12-2026'], ['Sr', 'Product Name', 'Batch', 'Exp', 'MRP', 'Rate', 'Qty'], ['1', 'DOLO 650 TABLET', 'DL1', '09/28', '34', '22.5', '20']]]);
+  assert.ok('table' in found);
+  const [row] = buildRows(found.table, found.table.layout);
+  assert.deepEqual([row.invoiceNo, row.invoiceDate, row.productName], ['TB/1001', '02/12/2026', 'DOLO 650 TABLET']);
 });

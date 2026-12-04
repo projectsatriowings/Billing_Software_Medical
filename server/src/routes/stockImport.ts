@@ -12,7 +12,9 @@ import {
   billKey, CREATE_NEW, dueDateError, groupBills, MAX_IMPORT_ROWS, MAX_ROWS_MESSAGE, STOCK_COLUMNS, stockRowValues, validateImportRow, validateStockRow,
   type ImportBill, type ImportProgress, type StockRow, type StockValues,
 } from '../../../shared/stockImport.ts';
-import { TARGETS, type SavedStyle } from '../../../shared/supplierFile.ts';
+import { TARGETS, type KnownSupplier, type SavedStyle } from '../../../shared/supplierFile.ts';
+import { MAX_BILL_BYTES, MAX_BILL_FILES } from '../../../shared/billReading.ts';
+import { readingStatus, startReading } from '../billReader/index.ts';
 
 interface Branch { id: string; code: string }
 
@@ -465,6 +467,27 @@ export function registerStockImport(r: Router) {
       [ctx.user!.tenantId],
     );
     return { styles: rows.map((x) => x.mapping) };
+  });
+
+  // A PDF or photos of a supplier's bill. Reading takes a while, so it runs on and the page asks how far it is.
+  r.post('/api/stock-import/read', requirePerm('items.write'), async (ctx) => {
+    const files = V.arr(ctx.body?.files, 'Files', { min: 1, max: MAX_BILL_FILES }).map((f) => {
+      const o = V.obj(f, 'File');
+      const data = Buffer.from(V.str(o.data, 'File', { required: true, max: 24 * 1024 * 1024 }), 'base64');
+      if (data.length < 100) throw bad('The file is empty.', 'VALIDATION');
+      return { name: V.str(o.name, 'File name', { required: true, max: 255 }), data: new Uint8Array(data) };
+    });
+    if (files.reduce((s, f) => s + f.data.length, 0) > MAX_BILL_BYTES) throw bad('The file is too large (max 16 MB).', 'VALIDATION');
+    const suppliers = await ctx.db.query<KnownSupplier>("SELECT name, gstin FROM parties WHERE tenant_id = ? AND type = 'supplier' AND active", [ctx.user!.tenantId]);
+    const id = startReading(`${ctx.user!.tenantId}:${ctx.user!.id}`, files, suppliers.map((s) => ({ name: s.name, gstin: s.gstin })));
+    if (!id) throw conflict('Other bills are being read at the moment. Please try again in a minute.');
+    return { id };
+  });
+
+  r.get('/api/stock-import/read/:id', requirePerm('items.write'), async (ctx) => {
+    const status = readingStatus(`${ctx.user!.tenantId}:${ctx.user!.id}`, ctx.params.id);
+    if (!status) throw notFound('Bill');
+    return status;
   });
 
   // Was a file with this name and number of rows imported before?

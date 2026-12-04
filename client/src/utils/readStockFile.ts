@@ -58,7 +58,7 @@ function separatorOf(text: string): string {
 /** All sheets of an Excel or CSV file as text. Throws a message for the user. */
 export function readStockFile(data: ArrayBuffer, name: string): string[][][] {
   if (!/\.(csv|tsv|txt|xlsx|xls|xlsm|xlsb|ods)$/i.test(name)) {
-    throw new Error(/\.(pdf|jpe?g|png)$/i.test(name) ? 'PDF and photo bills cannot be read here. Ask the supplier for the bill in Excel or CSV.' : 'Please choose an Excel (.xlsx, .xls) or CSV file.');
+    throw new Error('Please choose a PDF, an Excel or CSV file, or a photo of the bill.');
   }
   if (data.byteLength > MAX_BYTES) throw new Error('This file is too large (max 10 MB).');
   const bytes = new Uint8Array(data);
