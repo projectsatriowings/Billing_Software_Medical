@@ -289,10 +289,10 @@
 }
 
 .inv-mobile-action-btn.adjust {
-  background: linear-gradient(135deg, #477A73 0%, #0E3F3A 100%);
+  background: #285D5A;
   border: none;
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(14, 63, 58, 0.25);
+  box-shadow: 0 2px 6px rgba(38, 93, 90, 0.2);
 }
 
 .inv-mobile-action-btn.adjust:hover {

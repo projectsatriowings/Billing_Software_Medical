@@ -1921,14 +1921,14 @@ body.theme-manager .product-catalog-add-btn:hover,
 /* Product Catalogue Manager Theme Enhancements */
 body.theme-manager .product-mobile-spec-val.price,
 .theme-manager .product-mobile-spec-val.price {
-  color: #A9DDDA !important;
+  color: #285D5A !important;
 }
 
 body.theme-manager .product-catalog-toggle-btn.active,
 .theme-manager .product-catalog-toggle-btn.active {
-  background: #A9DDDA !important;
+  background: #285D5A !important;
   color: #ffffff !important;
-  box-shadow: 0 1px 4px rgba(133, 201, 195, 0.3) !important;
+  box-shadow: 0 1px 4px rgba(38, 93, 90, 0.25) !important;
 }
 
 body.theme-manager .product-catalog-page-card,

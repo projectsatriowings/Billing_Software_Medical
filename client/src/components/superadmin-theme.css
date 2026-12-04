@@ -395,7 +395,8 @@ body.theme-super-admin .stock-transfer-btn-details-dispatch:hover,
 body.theme-super-admin .stock-transfer-btn-confirm-dispatch:hover,
 body.theme-super-admin .pbm-btn-primary:hover,
 body.theme-super-admin .srb-btn-primary:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
   border-color: #285D5A !important;
   box-shadow: 0 6px 18px rgba(85, 170, 165, 0.45) !important;
   transform: translateY(-1px) !important;
@@ -538,7 +539,8 @@ body.theme-super-admin .btn-empty-start,
 
 body.theme-super-admin .btn-empty-start:hover,
 .theme-super-admin .btn-empty-start:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
   border-color: #285D5A !important;
   box-shadow: 0 4px 12px rgba(85, 170, 165, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
   transform: translateY(-1px) !important;
@@ -620,7 +622,8 @@ body.theme-super-admin .bento-exchange-btn {
 
 .theme-super-admin .bento-exchange-btn:hover,
 body.theme-super-admin .bento-exchange-btn:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
   border-color: #285D5A !important;
 }
 
@@ -658,7 +661,8 @@ body.theme-super-admin .bento-start-add-btn {
 
 .theme-super-admin .bento-start-add-btn:hover,
 body.theme-super-admin .bento-start-add-btn:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
   border-color: #285D5A !important;
 }
 
@@ -782,7 +786,8 @@ body.theme-super-admin .bento-checkout-btn {
 
 .theme-super-admin .bento-checkout-btn:hover:not(:disabled),
 body.theme-super-admin .bento-checkout-btn:hover:not(:disabled) {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
   border-color: #285D5A !important;
   box-shadow: 0 6px 18px rgba(85, 170, 165, 0.4) !important;
 }
@@ -811,7 +816,8 @@ body.theme-super-admin .bento-trigger-scan-btn {
 
 .theme-super-admin .bento-trigger-scan-btn:hover,
 body.theme-super-admin .bento-trigger-scan-btn:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
   border-color: #285D5A !important;
 }
 
@@ -940,7 +946,8 @@ body.theme-super-admin .bento-quick-add-btn {
 
 .theme-super-admin .bento-quick-add-btn:hover:not(:disabled),
 body.theme-super-admin .bento-quick-add-btn:hover:not(:disabled) {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
 }
 
 .theme-super-admin .tile-stepper-btn.plus,
@@ -995,7 +1002,8 @@ body.theme-super-admin .wholesale-save-btn {
 
 .theme-super-admin .wholesale-save-btn:hover,
 body.theme-super-admin .wholesale-save-btn:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
 }
 
 /* Wholesale Tax Invoice Summary - WH Series Badge */
@@ -1089,7 +1097,7 @@ body.theme-super-admin .btn-stock-adjust-deep-plum {
 .theme-super-admin .btn-stock-adjust-deep-plum:hover,
 body.theme-super-admin .btn-stock-adjustment:hover,
 body.theme-super-admin .btn-stock-adjust-deep-plum:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
   border-color: #285D5A !important;
   color: #FFFFFF !important;
 }
@@ -1224,7 +1232,7 @@ body.theme-super-admin .cat-kpi-num.text-amber {
 
 .theme-super-admin .cat-kpi-title,
 body.theme-super-admin .cat-kpi-title {
-  color: #A9DDDA !important;
+  color: #536D69 !important;
 }
 
 .theme-super-admin .cat-card-heading,
@@ -1438,7 +1446,8 @@ body.theme-super-admin .stock-transfer-btn-create:hover,
 body.theme-super-admin .stock-transfer-btn-dispatch:hover,
 body.theme-super-admin .stock-transfer-btn-details-dispatch:hover,
 body.theme-super-admin .stock-transfer-btn-confirm-dispatch:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
   border-color: #285D5A !important;
 }
 
@@ -1528,7 +1537,8 @@ body.theme-super-admin .supp-primary-btn {
 .theme-super-admin .supp-primary-btn:hover,
 body.theme-super-admin .cust-primary-btn:hover,
 body.theme-super-admin .supp-primary-btn:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -1800,7 +1810,7 @@ body.theme-super-admin .notif-btn-mark-all {
 
 .theme-super-admin .notif-btn-mark-all:hover,
 body.theme-super-admin .notif-btn-mark-all:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
   border-color: #285D5A !important;
   color: #FFFFFF !important;
   box-shadow: 0 6px 18px rgba(85, 170, 165, 0.4) !important;
@@ -2103,7 +2113,8 @@ body.theme-super-admin .bento-notif-action-btn.primary {
 
 .theme-super-admin .bento-notif-action-btn.primary:hover,
 body.theme-super-admin .bento-notif-action-btn.primary:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
 }
 
 .theme-super-admin .bento-notif-branch-badge svg,
@@ -2194,7 +2205,8 @@ body.theme-super-admin button[style*="#482bc2"]:hover,
 .theme-super-admin button[style*="#285D5A"]:hover,
 .theme-super-admin button[style*="#285D5A"]:hover,
 .theme-super-admin button[style*="#482bc2"]:hover {
-  background: #A9DDDA !important;
+  background: #16564F !important;
+  color: #FFFFFF !important;
   border-color: #285D5A !important;
 }
 
@@ -2546,7 +2558,8 @@ body.theme-super-admin .um-btn-primary {
 
 .theme-super-admin .um-btn-primary:hover:not(:disabled),
 body.theme-super-admin .um-btn-primary:hover:not(:disabled) {
-  background-color: #A9DDDA !important;
+  background-color: #16564F !important;
+  color: #FFFFFF !important;
   border-color: #285D5A !important;
 }
 
@@ -2963,7 +2976,7 @@ body.theme-super-admin .promo-page-wrapper,
 div.app-container.theme-super-admin .promo-page-wrapper,
 div.app-container.theme-super-admin .promo-root {
   --primary: #285D5A !important;
-  --primary-hover: #A9DDDA !important;
+  --primary-hover: #16564F !important;
   --primary-grad: linear-gradient(135deg, #A9DDDA 0%, #285D5A 100%) !important;
   --primary-soft: #E3F2EF !important;
   --primary-border: #D1DDDB !important;
