@@ -16,6 +16,7 @@ import {
   EyeIcon,
 } from './InventoryIcons.tsx';
 import { Pagination } from '../common/Pagination.tsx';
+import { StatCard } from '../common/BentoUI.tsx';
 
 interface DamagedDefectiveStockViewProps {
   items: Item[];
@@ -127,231 +128,214 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
     }
   };
 
+  const damagedQty = (((stats?.damagedQtyMilli ?? stats?.damaged_qty_milli ?? 0) / 1000)).toFixed(1);
+  const defectiveQty = (((stats?.defectiveQtyMilli ?? stats?.defective_qty_milli ?? 0) / 1000)).toFixed(1);
+  const returnPendingQty = (((stats?.returnPendingQtyMilli ?? stats?.return_pending_qty_milli ?? 0) / 1000)).toFixed(1);
+  const sentToSupplierQty = (((stats?.sentToSupplierQtyMilli ?? stats?.sent_to_supplier_qty_milli ?? 0) / 1000)).toFixed(1);
+  const resolvedQty = (((stats?.resolvedQtyMilli ?? stats?.resolved_qty_milli ?? 0) / 1000)).toFixed(1);
+  const scrappedQty = (((stats?.scrappedQtyMilli ?? stats?.scrapped_qty_milli ?? 0) / 1000)).toFixed(1);
+
   return (
-    <div style={{ padding: '1.5rem', backgroundColor: '#f6faf9', minHeight: '100%' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <AlertOctagonIcon size={24} color="#dc2626" />
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#10302c', margin: 0 }}>
-              Damaged & Defective Stock
-            </h2>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minHeight: '100%' }}>
+      {/* Bento 3D Header Card */}
+      <div className="cat-bento-header-card bento-card-3d" style={{ marginBottom: 0 }}>
+        <div className="cat-bento-header-content">
+          <div className="cat-bento-title-group">
+            <div className="cat-bento-icon-box" style={{ background: '#FEF2F2', color: '#DC2626', borderColor: '#FECACA' }}>
+              <AlertOctagonIcon size={20} color="#DC2626" />
+            </div>
+            <div>
+              <div className="cat-bento-title-row" style={{ margin: 0, marginBottom: '2px', gap: '8px' }}>
+                <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#10302C', margin: 0 }}>
+                  Damaged &amp; Defective Stock
+                </h2>
+                <span className="cat-badge-live-sync">
+                  <span className="live-indicator-dot"></span>
+                  Live Audit
+                </span>
+              </div>
+              <p className="cat-bento-subtitle" style={{ margin: 0 }}>
+                Batch damage tracking, defect isolation, expiry/scrap write-offs, and supplier return initiation
+              </p>
+            </div>
           </div>
-          <p style={{ margin: '0.25rem 0 0', color: '#647a77', fontSize: '0.875rem' }}>
-            Textile damage tracking, defect isolation, scrap write-offs, and supplier return initiation
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <button
-            onClick={() => setIsRecordModalOpen(true)}
-            style={{
-              padding: '0.6rem 1.2rem',
-              backgroundColor: '#dc2626',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '8px',
-              fontWeight: 600,
-              fontSize: '0.875rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-            }}
-          >
-            <PlusIcon size={16} color="#ffffff" /> Record Damaged / Defective Stock
-          </button>
+
+          <div className="cat-bento-header-actions">
+            <button
+              type="button"
+              onClick={() => setIsRecordModalOpen(true)}
+              style={{
+                padding: '0.6rem 1.15rem',
+                backgroundColor: '#DC2626',
+                color: '#FFFFFF',
+                border: '1px solid #B91C1C',
+                borderRadius: '10px',
+                fontWeight: 600,
+                fontSize: '0.85rem',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                boxShadow: '0 2px 6px rgba(220, 38, 38, 0.22)',
+              }}
+            >
+              <PlusIcon size={16} color="#FFFFFF" /> Record Damaged / Defective Stock
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* KPI Cards */}
+      {/* Bento 3D KPI Grid (3x2) */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-          gap: '1rem',
-          marginBottom: '1.5rem',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: '16px',
         }}
       >
-        <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #fee2e2', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <AlertTriangleIcon size={16} color="#ef4444" />
-            <span style={{ fontSize: '0.8rem', color: '#991b1b', fontWeight: 600 }}>Damaged Stock</span>
-          </div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#ef4444', margin: '0.25rem 0' }}>
-            {(((stats?.damagedQtyMilli ?? stats?.damaged_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>{stats?.damagedCount ?? stats?.damaged_count ?? 0} incidents</div>
-        </div>
+        <StatCard
+          icon={<AlertTriangleIcon size={16} />}
+          iconVariant="red"
+          label="DAMAGED STOCK"
+          statusPill={{ text: `${stats?.damagedCount ?? stats?.damaged_count ?? 0} Incidents`, variant: 'red' }}
+          count={<>{damagedQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          countColor={Number(damagedQty) > 0 ? '#DC2626' : '#10302C'}
+          hint={statusFilter === 'DAMAGED' ? '✓ Filter active (Click to reset)' : 'Physical / transit damage'}
+          isSelected={statusFilter === 'DAMAGED'}
+          useSansFont={true}
+          onClick={() => setStatusFilter((prev) => (prev === 'DAMAGED' ? 'ALL' : 'DAMAGED'))}
+        />
 
-        <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #fef3c7', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <AlertOctagonIcon size={16} color="#f59e0b" />
-            <span style={{ fontSize: '0.8rem', color: '#92400e', fontWeight: 600 }}>Defective Stock</span>
-          </div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f59e0b', margin: '0.25rem 0' }}>
-            {(((stats?.defectiveQtyMilli ?? stats?.defective_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>{stats?.defectiveCount ?? stats?.defective_count ?? 0} incidents</div>
-        </div>
+        <StatCard
+          icon={<AlertOctagonIcon size={16} />}
+          iconVariant="amber"
+          label="DEFECTIVE STOCK"
+          statusPill={{ text: `${stats?.defectiveCount ?? stats?.defective_count ?? 0} Incidents`, variant: 'amber' }}
+          count={<>{defectiveQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          countColor={Number(defectiveQty) > 0 ? '#D97706' : '#10302C'}
+          hint={statusFilter === 'DEFECTIVE' ? '✓ Filter active (Click to reset)' : 'Quality / seal defects'}
+          isSelected={statusFilter === 'DEFECTIVE'}
+          useSansFont={true}
+          onClick={() => setStatusFilter((prev) => (prev === 'DEFECTIVE' ? 'ALL' : 'DEFECTIVE'))}
+        />
 
-        <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #e0e7ff', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <ClockIcon size={16} color="#4f46e5" />
-            <span style={{ fontSize: '0.8rem', color: '#3730a3', fontWeight: 600 }}>Return Pending</span>
-          </div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#4f46e5', margin: '0.25rem 0' }}>
-            {(((stats?.returnPendingQtyMilli ?? stats?.return_pending_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>Ready for dispatch</div>
-        </div>
+        <StatCard
+          icon={<ClockIcon size={16} />}
+          iconVariant="indigo"
+          label="RETURN PENDING"
+          statusPill={{ text: 'Queue', variant: 'indigo' }}
+          count={<>{returnPendingQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          countColor={Number(returnPendingQty) > 0 ? '#4338CA' : '#10302C'}
+          hint={statusFilter === 'RETURN_PENDING' ? '✓ Filter active (Click to reset)' : 'Ready for supplier dispatch'}
+          isSelected={statusFilter === 'RETURN_PENDING'}
+          useSansFont={true}
+          onClick={() => setStatusFilter((prev) => (prev === 'RETURN_PENDING' ? 'ALL' : 'RETURN_PENDING'))}
+        />
 
-        <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #ffedd5', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <TruckIcon size={16} color="#ea580c" />
-            <span style={{ fontSize: '0.8rem', color: '#9a3412', fontWeight: 600 }}>Sent to Supplier</span>
-          </div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#ea580c', margin: '0.25rem 0' }}>
-            {(((stats?.sentToSupplierQtyMilli ?? stats?.sent_to_supplier_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>Awaiting replacement/credit</div>
-        </div>
+        <StatCard
+          icon={<TruckIcon size={16} />}
+          iconVariant="amber"
+          label="SENT TO SUPPLIER"
+          statusPill={{ text: 'In Transit', variant: 'amber' }}
+          count={<>{sentToSupplierQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          countColor={Number(sentToSupplierQty) > 0 ? '#EA580C' : '#10302C'}
+          hint={statusFilter === 'SENT_TO_SUPPLIER' ? '✓ Filter active (Click to reset)' : 'Awaiting replacement / credit'}
+          isSelected={statusFilter === 'SENT_TO_SUPPLIER'}
+          useSansFont={true}
+          onClick={() => setStatusFilter((prev) => (prev === 'SENT_TO_SUPPLIER' ? 'ALL' : 'SENT_TO_SUPPLIER'))}
+        />
 
-        <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #d1fae5', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <CheckCircleIcon size={16} color="#10b981" />
-            <span style={{ fontSize: '0.8rem', color: '#065f46', fontWeight: 600 }}>Resolved / Replaced</span>
-          </div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#10b981', margin: '0.25rem 0' }}>
-            {(((stats?.resolvedQtyMilli ?? stats?.resolved_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>Completed workflows</div>
-        </div>
+        <StatCard
+          icon={<CheckCircleIcon size={16} />}
+          iconVariant="green"
+          label="RESOLVED / REPLACED"
+          statusPill={{ text: 'Done', variant: 'green' }}
+          count={<>{resolvedQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          countColor={Number(resolvedQty) > 0 ? '#15803D' : '#10302C'}
+          hint={statusFilter === 'RESOLVED' ? '✓ Filter active (Click to reset)' : 'Completed workflows'}
+          isSelected={statusFilter === 'RESOLVED'}
+          useSansFont={true}
+          onClick={() => setStatusFilter((prev) => (prev === 'RESOLVED' ? 'ALL' : 'RESOLVED'))}
+        />
 
-        <div style={{ backgroundColor: '#fff', padding: '1rem', borderRadius: '10px', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Trash2Icon size={16} color="#6b7280" />
-            <span style={{ fontSize: '0.8rem', color: '#4b5563', fontWeight: 600 }}>Written Off / Scrap</span>
+        <StatCard
+          icon={<Trash2Icon size={16} />}
+          iconVariant="slate"
+          label="WRITTEN OFF / SCRAP"
+          statusPill={{ text: 'Write-off', variant: 'slate' }}
+          count={<>{scrappedQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          countColor="#10302C"
+          hint={statusFilter === 'SCRAPPED' ? '✓ Filter active (Click to reset)' : 'Loss recognized'}
+          isSelected={statusFilter === 'SCRAPPED'}
+          useSansFont={true}
+          onClick={() => setStatusFilter((prev) => (prev === 'SCRAPPED' ? 'ALL' : 'SCRAPPED'))}
+        />
+      </div>
+
+      {/* Bento 3D Filter Toolbar */}
+      <div className="inventory-toolbar-card bento-card-3d" style={{ marginBottom: 0 }}>
+        <div className="toolbar-top-row" style={{ marginBottom: 0 }}>
+          <div className="search-box-wrap" style={{ flex: 1, minWidth: '240px' }}>
+            <SearchIcon size={16} className="search-icon" />
+            <input
+              type="text"
+              className="search-input-styled"
+              placeholder="Search by Ref #, Product, SKU, Batch..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#6b7280', margin: '0.25rem 0' }}>
-            {(((stats?.scrappedQtyMilli ?? stats?.scrapped_qty_milli ?? 0) / 1000)).toFixed(1)} <span style={{ fontSize: '0.85rem' }}>units</span>
+
+          <div className="toolbar-actions-group">
+            <select
+              className="filter-select-styled"
+              value={classificationFilter}
+              onChange={(e) => setClassificationFilter(e.target.value)}
+            >
+              <option value="ALL">All Classifications</option>
+              <option value="DAMAGED">Damaged Only</option>
+              <option value="DEFECTIVE">Defective Only</option>
+            </select>
+
+            <select
+              className="filter-select-styled"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="DAMAGED">Damaged</option>
+              <option value="DEFECTIVE">Defective</option>
+              <option value="RETURN_PENDING">Return Pending</option>
+              <option value="SENT_TO_SUPPLIER">Sent to Supplier</option>
+              <option value="REPLACEMENT_PENDING">Replacement Pending</option>
+              <option value="SCRAPPED">Written Off / Scrapped</option>
+              <option value="RESOLVED">Resolved</option>
+            </select>
+
+            <button
+              type="button"
+              className="btn-action-small"
+              onClick={loadData}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.52rem 0.9rem', fontWeight: 600 }}
+            >
+              <RotateCcwIcon size={14} /> Refresh
+            </button>
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>Loss recognized</div>
         </div>
       </div>
 
-      {/* Filters */}
-      <div
-        style={{
-          backgroundColor: '#fff',
-          padding: '1rem 1.25rem',
-          borderRadius: '10px',
-          border: '1px solid #dde9e6',
-          marginBottom: '1rem',
-          display: 'flex',
-          gap: '1rem',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
-          <div style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
-            <SearchIcon size={16} color="#94a9a5" />
-          </div>
-          <input
-            type="text"
-            placeholder="Search by Ref #, Product, SKU, Roll No, Batch..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '0.5rem 0.75rem 0.5rem 2.2rem',
-              border: '1px solid #c9dad6',
-              borderRadius: '6px',
-              fontSize: '0.875rem',
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-
-        <div>
-          <select
-            value={classificationFilter}
-            onChange={(e) => setClassificationFilter(e.target.value)}
-            style={{
-              padding: '0.5rem 0.75rem',
-              border: '1px solid #c9dad6',
-              borderRadius: '6px',
-              fontSize: '0.875rem',
-              backgroundColor: '#fff',
-            }}
-          >
-            <option value="ALL">All Classifications</option>
-            <option value="DAMAGED">Damaged Only</option>
-            <option value="DEFECTIVE">Defective Only</option>
-          </select>
-        </div>
-
-        <div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            style={{
-              padding: '0.5rem 0.75rem',
-              border: '1px solid #c9dad6',
-              borderRadius: '6px',
-              fontSize: '0.875rem',
-              backgroundColor: '#fff',
-            }}
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="DAMAGED">Damaged</option>
-            <option value="DEFECTIVE">Defective</option>
-            <option value="RETURN_PENDING">Return Pending</option>
-            <option value="SENT_TO_SUPPLIER">Sent to Supplier</option>
-            <option value="REPLACEMENT_PENDING">Replacement Pending</option>
-            <option value="SCRAPPED">Written Off / Scrapped</option>
-            <option value="RESOLVED">Resolved</option>
-          </select>
-        </div>
-
-        <button
-          onClick={loadData}
-          style={{
-            padding: '0.5rem 1rem',
-            backgroundColor: '#eef5f3',
-            border: '1px solid #c9dad6',
-            borderRadius: '6px',
-            fontSize: '0.875rem',
-            cursor: 'pointer',
-            fontWeight: 500,
-          }}
-        >
-          Refresh
-        </button>
-      </div>
-
-      {/* Data Table */}
-      <div
-        style={{
-          backgroundColor: '#fff',
-          borderRadius: '10px',
-          border: '1px solid #dde9e6',
-          overflowX: 'auto',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-        }}
-      >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+      {/* Bento 3D Data Table */}
+      <div className="ledger-table-wrap bento-card-3d">
+        <table className="inventory-data-table" style={{ textAlign: 'left' }}>
           <thead>
-            <tr style={{ backgroundColor: '#f6faf9', borderBottom: '1px solid #dde9e6' }}>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Damage Ref</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Product & Attributes</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Affected Qty</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Reason / Defect</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Supplier</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f' }}>Status</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#4a625f', textAlign: 'right' }}>Actions</th>
+            <tr>
+              <th>Damage Ref</th>
+              <th>Product &amp; Attributes</th>
+              <th>Affected Qty</th>
+              <th>Reason / Defect</th>
+              <th>Supplier</th>
+              <th>Status</th>
+              <th style={{ textAlign: 'right' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
