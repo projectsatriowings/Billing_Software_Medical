@@ -365,14 +365,21 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
       ),
     },
     {
-      header: 'Batch / Expiry',
-      minWidth: '100px',
-      renderSkeleton: () => (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <Skeleton width={70} height={12} radius={4} />
-          <Skeleton width={60} height={10} radius={4} />
-        </div>
-      ),
+      header: 'Batch',
+      minWidth: '85px',
+      renderSkeleton: () => <Skeleton width={68} height={12} radius={4} />,
+    },
+    {
+      header: 'Expiry',
+      minWidth: '75px',
+      align: 'center',
+      renderSkeleton: () => <Skeleton width={52} height={12} radius={4} />,
+    },
+    {
+      header: 'Pack',
+      minWidth: '65px',
+      align: 'center',
+      renderSkeleton: () => <Skeleton width={40} height={12} radius={4} />,
     },
     {
       header: 'Current Stock',
@@ -2067,7 +2074,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                 const mg = items?.find((g) => g.id === it.id);
                 return (it.variants?.length || 0) > 0 || (mg?.variants?.length || 0) > 0;
               });
-              const totalCols = (hasAnyVariants ? 11 : 10) + (isAuthorizedForCost ? 2 : 0);
+              const totalCols = (hasAnyVariants ? 14 : 13) + (isAuthorizedForCost ? 2 : 0);
               return (
               <table className={`inventory-data-table ${isOverviewRefreshing ? 'table-refreshing-dim' : 'skeleton-fade-in'}`}>
                 <thead>
@@ -2075,15 +2082,18 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                     <th style={{ minWidth: '165px' }} className="col-sticky-prod">Product & Identifiers</th>
                     <th style={{ minWidth: '115px', textAlign: 'left', whiteSpace: 'nowrap' }}>Category</th>
                     <th style={{ minWidth: '75px', textAlign: 'center', whiteSpace: 'nowrap' }}>Location</th>
-                    <th style={{ minWidth: '100px', textAlign: 'left', whiteSpace: 'nowrap' }}>Batch / Expiry</th>
+                    <th style={{ minWidth: '85px', textAlign: 'left', whiteSpace: 'nowrap' }}>Batch</th>
+                    <th style={{ minWidth: '75px', textAlign: 'center', whiteSpace: 'nowrap' }}>Expiry</th>
+                    <th style={{ minWidth: '65px', textAlign: 'center', whiteSpace: 'nowrap' }}>Pack</th>
                     {hasAnyVariants && <th style={{ minWidth: '95px', textAlign: 'center', whiteSpace: 'nowrap' }}>Variants</th>}
                     <th style={{ minWidth: '90px', textAlign: 'right' }}>Current Stock</th>
                     <th style={{ minWidth: '95px' }}>Status</th>
                     <th style={{ minWidth: '90px', textAlign: 'right' }}>Reorder Level</th>
                     {isAuthorizedForCost && <th style={{ minWidth: '75px', textAlign: 'right' }}>Unit Cost</th>}
-                    <th style={{ minWidth: '90px', textAlign: 'right', whiteSpace: 'nowrap' }}>MRP / Sale</th>
+                    <th style={{ minWidth: '75px', textAlign: 'right', whiteSpace: 'nowrap' }}>MRP</th>
+                    <th style={{ minWidth: '80px', textAlign: 'right', whiteSpace: 'nowrap' }}>Sale Rate</th>
                     {isAuthorizedForCost && <th style={{ minWidth: '85px', textAlign: 'right' }}>Total Value</th>}
-                    <th style={{ minWidth: '125px', textAlign: 'left' }}>Supplier</th>
+                    <th style={{ minWidth: '130px', textAlign: 'left' }}>Supplier</th>
                     <th style={{ minWidth: '130px', textAlign: 'right' }} className="col-sticky-actions">Actions</th>
                   </tr>
                 </thead>
@@ -2155,20 +2165,27 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                             )}
                           </td>
                           <td style={{ textAlign: 'left', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
-                            {item.batchNo || item.expiry ? (
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#10302C', fontFamily: 'monospace' }}>
-                                  {item.batchNo || '—'}
-                                </span>
-                                {item.expiry && (
-                                  <span style={{ fontSize: '0.7rem', color: '#536D69' }}>
-                                    Exp: {formatExpiry(item.expiry)}
-                                  </span>
-                                )}
-                              </div>
+                            {item.batchNo ? (
+                              <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#10302C', fontFamily: 'monospace' }}>
+                                {item.batchNo}
+                              </span>
                             ) : (
                               <span style={{ color: '#94a9a5', fontSize: '0.78rem' }}>--</span>
                             )}
+                          </td>
+                          <td style={{ textAlign: 'center', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                            {item.expiry ? (
+                              <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#10302C', fontVariantNumeric: 'tabular-nums' }}>
+                                {formatExpiry(item.expiry)}
+                              </span>
+                            ) : (
+                              <span style={{ color: '#94a9a5', fontSize: '0.78rem' }}>--</span>
+                            )}
+                          </td>
+                          <td style={{ textAlign: 'center', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#4a625f' }}>
+                              {item.unitsPerPack ? `${item.unitsPerPack}'s` : "1's"}
+                            </span>
                           </td>
                           {hasAnyVariants && (
                           <td style={{ textAlign: 'center', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
@@ -2268,48 +2285,19 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                             {formatIndianCurrency(item.costMinor / 100)}
                           </td>
                         )}
-                        <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                          <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#10302C' }}>
-                            {formatIndianCurrency((item.mrpMinor || item.priceMinor || 0) / 100)}
-                          </div>
-                          <div style={{ fontSize: '0.7rem', color: '#536D69' }}>
-                            Sale: {formatIndianCurrency((item.priceMinor || 0) / 100)}
-                          </div>
+                        <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: '#10302C', fontWeight: 600 }}>
+                          {formatIndianCurrency((item.mrpMinor || item.priceMinor || 0) / 100)}
+                        </td>
+                        <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: '#285D5A', fontWeight: 600 }}>
+                          {formatIndianCurrency((item.priceMinor || 0) / 100)}
                         </td>
                         {isAuthorizedForCost && (
                           <td style={{ textAlign: 'right', fontWeight: 600, color: '#10302C', fontVariantNumeric: 'tabular-nums' }}>
                             {formatIndianCurrency((item.stockValueMinor || 0) / 100)}
                           </td>
                         )}
-                        <td style={{ minWidth: '125px', maxWidth: '170px' }}>
-                          {item.stockLocation && (
-                      <div className="inv-mobile-spec-item">
-                        <span className="inv-mobile-spec-label">Location</span>
-                        <span className="inv-mobile-spec-val" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#285D5A' }}>
-                          {item.stockLocation}
-                        </span>
-                      </div>
-                    )}
-
-                    {(item.batchNo || item.expiry) && (
-                      <div className="inv-mobile-spec-item">
-                        <span className="inv-mobile-spec-label">Batch / Expiry</span>
-                        <span className="inv-mobile-spec-val" style={{ fontSize: '0.78rem', color: '#4a625f' }}>
-                          {item.batchNo || '—'}{item.expiry ? ` • Exp ${formatExpiry(item.expiry)}` : ''}
-                        </span>
-                      </div>
-                    )}
-
-                    {(item.mrpMinor || item.priceMinor) ? (
-                      <div className="inv-mobile-spec-item">
-                        <span className="inv-mobile-spec-label">MRP / Sale</span>
-                        <span className="inv-mobile-spec-val" style={{ fontSize: '0.78rem', color: '#10302C' }}>
-                          {formatIndianCurrency((item.mrpMinor || item.priceMinor || 0) / 100)} / {formatIndianCurrency((item.priceMinor || 0) / 100)}
-                        </span>
-                      </div>
-                    ) : null}
-
-                    {item.preferredSupplierName ? (
+                        <td style={{ minWidth: '130px', maxWidth: '180px' }}>
+                          {item.preferredSupplierName ? (
                             <span
                               className="supplier-chip"
                               title={item.preferredSupplierPhone ? `${item.preferredSupplierName} • Phone: ${item.preferredSupplierPhone}` : item.preferredSupplierName}
