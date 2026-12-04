@@ -22,6 +22,28 @@
 /* Step 1 and 2 */
 .bs-head { margin-bottom: 0.8rem; }
 .bs-head-title { display: flex; align-items: center; gap: 6px; }
+.bs-bill { position: relative; display: grid; grid-template-columns: 150px 150px minmax(190px, 1.4fr) minmax(130px, 1fr) minmax(140px, 1fr) minmax(140px, 1fr); gap: 0 14px; align-items: start; margin: 0 -1.25rem; padding: 0.8rem 1.25rem 1.5rem; border-top: 1px solid var(--border); }
+.bs-bill b { color: var(--danger); }
+.bs-bill small b { color: var(--text-main); }
+.bs-bill small { display: block; margin-top: 4px; font-size: 0.72rem; color: var(--text-muted); }
+.bs-bill small.bad { color: var(--danger); }
+.bs-bill .form-input { height: 40px; padding: 0 0.75rem; font-size: 0.85rem; }
+.bs-bill .form-input:disabled { opacity: 0.5; }
+.bs-bill-head { display: flex; justify-content: space-between; gap: 6px; height: 22px; font-size: 0.7rem; font-weight: 600; color: var(--text-main); white-space: nowrap; }
+.bs-bill-head label { font-size: 0.7rem; }
+.bs-bill-head span { font-weight: 400; color: var(--text-muted); }
+.bs-bill-head span.bad { color: var(--danger); }
+.bs-choice { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
+.bs-choice legend { height: 22px; padding: 0; font-size: 0.7rem; font-weight: 600; color: var(--text-main); white-space: nowrap; }
+.bs-choice label { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--text-main); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.bs-choice label.on { border-color: var(--deep-teal); background: var(--primary-soft); }
+.bs-choice input { width: 15px; height: 15px; accent-color: var(--deep-teal); }
+.bs-legend { position: absolute; right: 1.25rem; bottom: 0.45rem; display: flex; gap: 14px; font-size: 0.68rem; font-weight: 600; color: var(--text-main); }
+.bs-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.bs-legend i { width: 18px; height: 11px; border-radius: 3px; }
+.bs-legend .expired { background: var(--danger); }
+.bs-legend .expiring { background: var(--warning); }
+.bs-foot strong { color: var(--text-main); }
 .bs-notice { margin: 0 0 0.7rem; padding: 0.5rem 0.8rem; border-radius: 10px; background: var(--warning-bg); color: var(--text-main); font-size: 0.82rem; }
 .bs-scroll { flex: 1; min-height: 0; overflow: auto; margin: 0 -1.25rem; border-top: 1px solid var(--border); }
 .data-table.bs-table thead th { position: sticky; top: 0; z-index: 5; padding: 0.55rem 0.5rem; background: var(--surface-secondary); color: var(--text-muted); font-size: 0.68rem; letter-spacing: 0; }
@@ -49,16 +71,26 @@
 .bs-pager { display: inline-flex; align-items: center; gap: 14px; }
 .bs-pager .ps-link:disabled { opacity: 0.4; cursor: default; text-decoration: none; }
 
-.data-table.bs-verify { table-layout: fixed; width: 100%; min-width: 1190px; }
+.data-table.bs-verify { table-layout: fixed; width: 100%; min-width: 1330px; }
+.bs-cat .form-input { height: 34px; padding: 0 7px; border-radius: 7px; font-size: 0.78rem; text-overflow: ellipsis; }
+.bs-cat .ps-options { right: auto; min-width: 230px; }
+.bs-cat.empty .form-input { border-color: var(--warning); }
+.ps-link.bs-no-cat { color: var(--warning); }
 /* The edit and delete icons stay in view when the table scrolls sideways. */
 .bs-verify th:last-child,
 .bs-verify td.bs-actions { position: sticky; right: 0; background: var(--surface-secondary); }
+.data-table.bs-verify tbody tr:hover td.bs-actions { background: linear-gradient(var(--surface-hover), var(--surface-hover)), #fff !important; }
 .data-table.bs-verify td { padding: 0.3rem 0.2rem; }
 .data-table.bs-verify thead th { padding: 0.55rem 0.25rem; white-space: normal; }
 .bs-cell { display: flex; align-items: center; height: 34px; padding: 0 6px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
 .bs-cell:focus-within { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-glow); }
 .bs-cell i { flex: none; margin-right: 3px; font-style: normal; font-size: 0.76rem; color: var(--text-muted); }
 .bs-cell input { width: 100%; min-width: 0; border: 0; outline: 0; background: none; color: var(--text-main); font: inherit; font-size: 0.8rem; text-overflow: ellipsis; }
+/* The app theme paints every input white with its own focus ring: here the cell around it does that. */
+.bs-cell input:not([type='checkbox']):not([type='radio']) { background: none; border-radius: 0; }
+.bs-cell input:not([type='checkbox']):not([type='radio']):focus { box-shadow: none; }
+.bs-cell.expired input:not([type='checkbox']):not([type='radio']) { color: var(--danger); font-weight: 700; }
+.bs-cell.expiring input:not([type='checkbox']):not([type='radio']) { color: var(--warning); font-weight: 700; }
 .bs-cell:has(input:read-only) { background: var(--surface-secondary); }
 .bs-cell.bad { border-color: var(--danger); background: var(--danger-bg); }
 .data-table.bs-verify tr.bs-editing td { background: var(--primary-soft); }
@@ -97,11 +129,30 @@
 .vs-expired { color: var(--danger); font-size: 0.75rem; font-weight: 600; }
 .vs-thumb { display: grid; flex: none; place-items: center; width: 46px; height: 46px; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--text-dim); }
 .vs-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.vs-initials { display: grid; place-items: center; width: 100%; height: 100%; background: var(--primary-soft); color: var(--deep-teal); font-weight: 700; letter-spacing: 0.03em; }
+.vs-row.on .vs-initials { background: #fff; }
+.vs-title .vs-initials { font-size: 1.6rem; }
+.vs-thumb-edit { position: relative; }
+.vs-upload { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; background: rgba(16, 48, 44, 0.85); color: #fff; font: inherit; font-size: 0.72rem; font-weight: 600; cursor: pointer; opacity: 0; transition: opacity 0.15s ease; }
+.vs-thumb-edit:hover .vs-upload,
+.vs-upload:focus-visible,
+.vs-thumb-edit.saving .vs-upload { opacity: 1; }
+.vs-remove-image { position: absolute; top: 4px; right: 4px; display: none; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--danger); cursor: pointer; }
+.vs-thumb-edit:hover .vs-remove-image,
+.vs-thumb-edit:focus-within .vs-remove-image { display: grid; }
+/* Touch screens have no hover: keep a camera strip visible. */
+@media (hover: none) {
+  .vs-upload { inset: auto 0 0; flex-direction: row; height: 24px; opacity: 1; }
+  .vs-upload svg { width: 14px; height: 14px; }
+  .vs-remove-image { display: grid; }
+}
 .vs-add { padding: 0.65rem 1rem; border-top: 1px solid var(--border); text-align: right; }
-.vs-header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 1.15rem 1.25rem 0.95rem; }
-.vs-title { display: flex; align-items: flex-start; gap: 16px; flex: 1; min-width: 0; }
+.vs-header-top { padding: 1.15rem 1.25rem 0.95rem; }
+.vs-title { display: flex; align-items: flex-start; gap: 16px; width: 100%; min-width: 0; }
 .vs-title .vs-thumb { width: 82px; height: 82px; border-radius: 12px; border: 1px solid #DDEBE9; box-shadow: 0 2px 8px rgba(62, 145, 141, 0.08); }
 .vs-title-info { flex: 1; min-width: 0; }
+.vs-title-top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.vs-title-meta { flex: 1; min-width: 180px; }
 .vs-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .vs-title h2 { margin: 0; font-size: 1.18rem; font-weight: 700; color: var(--text-main); line-height: 1.25; }
 .vs-verified-badge { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex-shrink: 0; }
@@ -110,9 +161,10 @@
 .vs-rx-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 9999px; background: #E89B46; color: #FFFFFF; font-size: 0.68rem; font-weight: 800; letter-spacing: -0.02em; }
 .vs-sched-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 9999px; background: #D85C5C; color: #FFFFFF; font-size: 0.68rem; font-weight: 800; }
 .vs-comp-text { font-size: 0.82rem; color: var(--text-main); font-weight: 500; }
-.vs-stats { display: grid; grid-template-columns: repeat(8, auto); justify-content: space-between; gap: 8px 18px; margin: 12px 0 0; padding: 0; }
-.vs-stats dt { font-size: 0.66rem; color: var(--text-muted); font-weight: 600; letter-spacing: 0.03em; }
-.vs-stats dd { margin: 3px 0 0; font-size: 0.84rem; font-weight: 700; color: var(--text-main); }
+.vs-stats { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; margin: 14px 0 0; padding: 0; }
+.vs-stats > div { min-width: max-content; }
+.vs-stats dt { font-size: 0.66rem; color: var(--text-muted); font-weight: 600; letter-spacing: 0.03em; white-space: nowrap; }
+.vs-stats dd { margin: 3px 0 0; font-size: 0.84rem; font-weight: 700; color: var(--text-main); white-space: nowrap; }
 .vs-header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .vs-shortbook-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #26966D; font-size: 0.84rem; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease; }
 .vs-shortbook-btn:hover { background: #E8F6EF; border-color: rgba(38, 150, 109, 0.25); }
@@ -132,6 +184,9 @@
 
 @media (max-width: 1280px) {
   .vs-stats { grid-template-columns: repeat(4, auto); }
+}
+@media (max-width: 1100px) {
+  .bs-bill { grid-template-columns: 1fr 1fr 1fr; gap: 12px 14px; }
 }
 @media (max-width: 900px) {
   .vs-page { display: block; height: auto; }

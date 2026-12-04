@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Package, Plus, Search, Settings } from 'lucide-react';
-import { addStockBatch, fetchStockDetail, fetchStocks, type Item, type Party, type StockDetail, type StockProduct, type StockSummary } from '../../api.ts';
+import { Check, Plus, Search, Settings } from 'lucide-react';
+import { addStockBatch, fetchStockDetail, fetchStocks, updateProductImage, type Item, type Party, type StockDetail, type StockProduct, type StockSummary } from '../../api.ts';
 import { formatExpiry, splitQty, validateStockRow, type StockField, type StockRow } from '../../../../shared/stockImport.ts';
-import { handleProductImageError, resolveDriveImageUrl } from '../../imageUtils';
+import { ProductImage } from './ProductImage.tsx';
 import { ErrorBox, Field, ModalShell, SearchSelect } from './ProductSettingsModals.tsx';
 import './ProductSettings.css';
 import './BulkUploadStock.css';
@@ -151,7 +151,7 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
         >
           {rows.slice(0, rowLimit).map((p) => (
             <button key={p.id} type="button" className={`vs-row ${p.id === selectedId ? 'on' : ''}`} aria-pressed={p.id === selectedId} onClick={() => select(p.id)}>
-              <Thumb product={p} />
+              <ProductImage name={p.name} imageUrl={p.imageUrl} />
               <span className="vs-row-main">
                 <strong>{p.name}</strong>
                 <small>{p.company || '-'}</small>
@@ -180,36 +180,75 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
               return (
                 <div className="vs-header-top">
                   <div className="vs-title">
-                    <Thumb product={shown.product} />
+                    <ProductImage
+                      key={shown.product.id}
+                      name={shown.product.name}
+                      imageUrl={shown.product.imageUrl}
+                      onChange={async (imageUrl) => {
+                        const { id, name } = shown.product;
+                        await updateProductImage(id, imageUrl);
+                        setDetail((d) => (d && d.product.id === id ? { ...d, product: { ...d.product, imageUrl } } : d));
+                        setProducts((list) => list.map((x) => (x.id === id ? { ...x, imageUrl } : x)));
+                        showToast(imageUrl ? `Image saved for ${name}` : `Image removed from ${name}`, 'success');
+                        onReloadItems();
+                      }}
+                      onError={(message) => showToast(message, 'error')}
+                    />
                     <div className="vs-title-info">
-                      <div className="vs-name-row">
-                        <h2>{shown.product.name}</h2>
-                        {shown.product.stockMilli > 0 && (
-                          <span className="vs-verified-badge" title="In Stock & Verified">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                              <path
-                                d="M12 2.25l2.24 1.62 2.75-.34 1.11 2.53 2.53 1.11-.34 2.75L21.75 12l-1.62 2.24.34 2.75-2.53 1.11-1.11 2.53-2.75-.34L12 21.75l-2.24-1.62-2.75.34-1.11-2.53-2.53-1.11.34-2.75L2.25 12l1.62-2.24-.34-2.75 2.53-1.11 1.11-2.53 2.75.34L12 2.25z"
-                                fill="#26966D"
-                              />
-                              <path
-                                d="M8.75 12.25l2.2 2.2 4.5-4.7"
-                                stroke="#FFFFFF"
-                                strokeWidth="2.2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </span>
-                        )}
-                      </div>
-                      <p className="vs-company">{shown.product.company || '-'}</p>
-                      {(isRx || shown.product.composition) && (
-                        <div className="vs-comp-row">
-                          {isRx && <span className="vs-rx-badge" title="Prescription Medicine">Rx</span>}
-                          {sched && <span className="vs-sched-badge" title={`Schedule ${sched}`}>{sched}</span>}
-                          {shown.product.composition && <span className="vs-comp-text">{shown.product.composition}</span>}
+                      <div className="vs-title-top-row">
+                        <div className="vs-title-meta">
+                          <div className="vs-name-row">
+                            <h2>{shown.product.name}</h2>
+                            {shown.product.stockMilli > 0 && (
+                              <span className="vs-verified-badge" title="In Stock & Verified">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                  <path
+                                    d="M12 2.25l2.24 1.62 2.75-.34 1.11 2.53 2.53 1.11-.34 2.75L21.75 12l-1.62 2.24.34 2.75-2.53 1.11-1.11 2.53-2.75-.34L12 21.75l-2.24-1.62-2.75.34-1.11-2.53-2.53-1.11.34-2.75L2.25 12l1.62-2.24-.34-2.75 2.53-1.11 1.11-2.53 2.75.34L12 2.25z"
+                                    fill="#26966D"
+                                  />
+                                  <path
+                                    d="M8.75 12.25l2.2 2.2 4.5-4.7"
+                                    stroke="#FFFFFF"
+                                    strokeWidth="2.2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              </span>
+                            )}
+                          </div>
+                          <p className="vs-company">{shown.product.company || '-'}</p>
+                          {(isRx || shown.product.composition) && (
+                            <div className="vs-comp-row">
+                              {isRx && <span className="vs-rx-badge" title="Prescription Medicine">Rx</span>}
+                              {sched && <span className="vs-sched-badge" title={`Schedule ${sched}`}>{sched}</span>}
+                              {shown.product.composition && <span className="vs-comp-text">{shown.product.composition}</span>}
+                            </div>
+                          )}
                         </div>
-                      )}
+                        <div className="vs-header-actions">
+                          <button
+                            type="button"
+                            className={`vs-shortbook-btn ${isShortlisted ? 'active' : ''}`}
+                            onClick={() => toggleShortbook(shown.product.id, shown.product.name)}
+                            title={isShortlisted ? 'Remove from Shortbook' : 'Add to Shortbook'}
+                          >
+                            <Check size={15} strokeWidth={2.75} aria-hidden="true" />
+                            <span>Shortbook</span>
+                          </button>
+                          {onEditItem && selectedItem && (
+                            <button
+                              type="button"
+                              className="btn btn-primary vs-settings-btn"
+                              onClick={() => onEditItem(selectedItem)}
+                              title="Open Product Settings (F4)"
+                            >
+                              <Settings size={15} aria-hidden="true" />
+                              <span>Settings (F4)</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
                       <dl className="vs-stats">
                         {([
                           ['PACK', `${shown.product.unitsPerPack}'s`], ['EXPIRY', formatExpiry(shown.product.expiry)], ['LOCATION', shown.product.location || '-'], ['MRP', rupees(shown.product.mrpMinor)],
@@ -218,28 +257,6 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
                         ] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
                       </dl>
                     </div>
-                  </div>
-                  <div className="vs-header-actions">
-                    <button
-                      type="button"
-                      className={`vs-shortbook-btn ${isShortlisted ? 'active' : ''}`}
-                      onClick={() => toggleShortbook(shown.product.id, shown.product.name)}
-                      title={isShortlisted ? 'Remove from Shortbook' : 'Add to Shortbook'}
-                    >
-                      <Check size={15} strokeWidth={2.75} aria-hidden="true" />
-                      <span>Shortbook</span>
-                    </button>
-                    {onEditItem && selectedItem && (
-                      <button
-                        type="button"
-                        className="btn btn-primary vs-settings-btn"
-                        onClick={() => onEditItem(selectedItem)}
-                        title="Open Product Settings (F4)"
-                      >
-                        <Settings size={15} aria-hidden="true" />
-                        <span>Settings (F4)</span>
-                      </button>
-                    )}
                   </div>
                 </div>
               );
@@ -268,10 +285,6 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
   );
 };
 
-const Thumb: React.FC<{ product: StockProduct }> = ({ product }) => (
-  <span className="vs-thumb">{product.imageUrl ? <img src={resolveDriveImageUrl(product.imageUrl)} alt="" loading="lazy" onError={handleProductImageError} /> : <Package size={20} aria-hidden="true" />}</span>
-);
-
 const Table: React.FC<{ heads: string[]; empty: string; children: React.ReactNode[] }> = ({ heads, empty, children }) =>
   children.length === 0 ? <div className="ps-empty">{empty}</div> : (
     <table className="data-table bs-table vs-table"><thead><tr>{heads.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table>
@@ -292,7 +305,7 @@ const DetailTab: React.FC<{ tab: Tab; detail: StockDetail; showZero: boolean; on
               <td><span className={`vs-pill ${b.expired ? 'out' : 'in'}`}>{b.expired ? 'Expired' : b.expiry ? 'Active' : 'No expiry'}</span></td>
               <td><strong>{rupees(b.mrpMinor)}</strong></td>
               <td>{rupees(b.costMinor)}</td>
-              <td><strong>{rupees(b.netRateMinor)}</strong><small>{b.gstBp / 100}% GST</small></td>
+              <td><strong>{rupees(b.netRateMinor)}</strong><small>{b.gstBp > 0 && b.costGstBp === 0 ? 'No GST on bill' : `${b.gstBp / 100}% GST`}</small></td>
               <td>{rupees(b.priceMinor)}<small>Mar: {b.marginPct === null ? '-' : `${b.marginPct.toFixed(2)}%`}</small></td>
               <td><strong>{packsOnly(b.remainingMilli, b.unitsPerPack ?? pack)}</strong></td>
             </tr>
