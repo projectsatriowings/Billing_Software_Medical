@@ -2103,11 +2103,13 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                           <td style={{ minWidth: '165px', maxWidth: '220px' }} className="col-sticky-prod">
                             <div className="item-cell-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</div>
                             <div className="item-cell-sub" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {item.company ? `${item.company}` : ''}
-                              {item.company && (item.sku || item.barcode) ? ' • ' : ''}
-                              {item.sku ? `SKU: ${item.sku}` : ''}
-                              {item.sku && item.barcode ? ' • ' : ''}
-                              {item.barcode ? `Barcode: ${item.barcode}` : ''}
+                              {[
+                                item.company || null,
+                                item.sku ? `SKU: ${item.sku}` : null,
+                                item.hsn ? `HSN: ${item.hsn}` : null,
+                                item.unitsPerPack && item.unitsPerPack > 1 ? `Pack: ${item.unitsPerPack}'s` : null,
+                                item.barcode ? `Barcode: ${item.barcode}` : null,
+                              ].filter(Boolean).join(' • ')}
                             </div>
                           </td>
                           <td style={{ minWidth: '115px', textAlign: 'left', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
