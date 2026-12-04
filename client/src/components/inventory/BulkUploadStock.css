@@ -59,8 +59,20 @@
 .data-table.bs-map tr.bs-open td { background: var(--warning-bg); }
 .bs-csv-name span { color: var(--text-muted); }
 .bs-search-cell { position: relative; }
+.bs-map-wrap { display: flex; align-items: center; gap: 8px; }
+.bs-search-box { position: relative; flex: 1; min-width: 0; }
 .bs-search-cell .form-input { height: 38px; padding: 0 2rem 0 0.7rem; font-size: 0.82rem; font-weight: 600; text-overflow: ellipsis; }
-.bs-search-cell > svg { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.bs-search-box > svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.bs-info-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; border-radius: 9999px; border: 1px solid #A9DDDA; background: #D8F1EF; color: #285D5A; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.bs-info-btn:hover,
+.bs-info-btn:focus-visible { background: #285D5A; border-color: #285D5A; color: #FFFFFF; outline: none; }
+.bs-info-popover { position: fixed; z-index: 9999; width: 236px; padding: 10px 12px; border-radius: 10px; border: 1px solid #DDEBE9; background: #FFFFFF; box-shadow: 0 8px 24px rgba(38, 93, 90, 0.14); pointer-events: none; }
+.bs-info-title { font-size: 0.8rem; font-weight: 700; color: #263B3A; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #EDF3F2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bs-info-grid { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 0.76rem; align-items: center; }
+.bs-info-grid span { color: #718785; }
+.bs-info-grid strong { text-align: right; color: #263B3A; font-weight: 700; }
+.bs-info-grid strong.in { color: #16A34A; }
+.bs-info-grid strong.out { color: #DC2626; }
 .bs-chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; scrollbar-width: thin; }
 .bs-chip { display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--text-main); font: inherit; font-size: 0.76rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .bs-chip:hover { border-color: var(--primary); }
