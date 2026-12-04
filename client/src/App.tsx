@@ -19875,8 +19875,8 @@ export function App() {
                             fontWeight: 600,
                           }}
                         >
-                          <option value="simple">Simple Product (No variants, e.g. Containers, Household items)</option>
-                          <option value="variant">👗 Variant Product (Size × Colour Matrix, e.g. Readymade Dresses, Slippers)</option>
+                          <option value="simple">Simple Product (Single pack / unit, e.g. Tablets, Ointments, Syrups)</option>
+                          <option value="variant">Variant Product (Pack / Strength Matrix, e.g. 250mg / 500mg, 100ml / 200ml)</option>
                         </select>
                       </div>
 
@@ -19899,7 +19899,7 @@ export function App() {
                                 Variant Matrix Builder
                               </div>
                               <div style={{ fontSize: '0.74rem', color: '#647a77' }}>
-                                Generate combination grid of sizes &amp; colours with auto-SKU, barcodes, and stock.
+                                Generate combination grid of pack sizes &amp; variants with auto-SKU, barcodes, and stock.
                               </div>
                             </div>
                             <button
@@ -19926,27 +19926,27 @@ export function App() {
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                             <div>
                               <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#4a625f' }}>
-                                Sizes (comma-separated):
+                                Pack / Strength (comma-separated):
                               </label>
                               <input
                                 type="text"
                                 className="form-input"
                                 value={matrixSizes}
                                 onChange={(e) => setMatrixSizes(e.target.value)}
-                                placeholder="e.g. S, M, L, XL or 7, 8, 9"
+                                placeholder="e.g. 250mg, 500mg, 100ml"
                                 style={{ marginTop: '2px', padding: '0.35rem 0.5rem', fontSize: '0.8rem' }}
                               />
                             </div>
                             <div>
                               <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#4a625f' }}>
-                                Colours (comma-separated):
+                                Variant / Flavour (comma-separated):
                               </label>
                               <input
                                 type="text"
                                 className="form-input"
                                 value={matrixColours}
                                 onChange={(e) => setMatrixColours(e.target.value)}
-                                placeholder="e.g. Red, Blue, Black, Olive"
+                                placeholder="e.g. Regular, Mint, Sugar-Free"
                                 style={{ marginTop: '2px', padding: '0.35rem 0.5rem', fontSize: '0.8rem' }}
                               />
                             </div>
@@ -20151,49 +20151,49 @@ export function App() {
                         </div>
                       </div>
 
-                      {/* Material, Design / Pattern & Size */}
+                      {/* Composition, Dosage Form & Pack / Strength */}
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Material / Fabric</label>
+                          <label className="form-label">Composition / Salt</label>
                           <input
                             type="text"
                             className="form-input"
                             value={itemFormMaterial}
                             onChange={(e) => setItemFormMaterial(e.target.value)}
-                            placeholder="e.g. Cotton, Polyester"
+                            placeholder="e.g. Paracetamol 650mg"
                           />
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Design / Pattern</label>
+                          <label className="form-label">Dosage Form / Type</label>
                           <input
                             type="text"
                             className="form-input"
                             value={itemFormDesignPattern}
                             onChange={(e) => setItemFormDesignPattern(e.target.value)}
-                            placeholder="e.g. Floral, Plain"
+                            placeholder="e.g. Tablet, Ointment, Syrup"
                           />
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Size</label>
+                          <label className="form-label">Pack / Strength</label>
                           <input
                             type="text"
                             className="form-input"
                             value={itemFormSize}
                             onChange={(e) => setItemFormSize(e.target.value)}
-                            placeholder="e.g. S, M, L, XL"
+                            placeholder="e.g. 15's, 20gm, 100ml"
                           />
                         </div>
                       </div>
 
                       {/* Description */}
                       <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Description / Specifications</label>
+                        <label className="form-label">Description / Indications</label>
                         <input
                           type="text"
                           className="form-input"
                           value={itemFormDescription}
                           onChange={(e) => setItemFormDescription(e.target.value)}
-                          placeholder="Optional product notes, size range, or details"
+                          placeholder="Optional dosage notes, storage instructions, or details"
                         />
                       </div>
                     </div>
