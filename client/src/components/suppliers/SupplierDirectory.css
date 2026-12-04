@@ -1001,13 +1001,13 @@
 }
 
 .status-badge-chip.active {
-  background: #ecfdf5;
-  color: #059669;
+  background: #16A34A;
+  color: #FFFFFF;
 }
 
 .status-badge-chip.inactive {
-  background: #eef5f3;
-  color: #647a77;
+  background: #DC2626;
+  color: #FFFFFF;
 }
 
 .gstin-verified-tag {

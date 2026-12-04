@@ -8813,18 +8813,18 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 }
 
 .inv-status-pill.status-in-stock {
-  background: #d1fae5;
-  color: #065f46;
+  background: #16A34A;
+  color: #FFFFFF;
 }
 
 .inv-status-pill.status-low-stock {
-  background: #fef3c7;
-  color: #92400e;
+  background: #CA8A04;
+  color: #FFFFFF;
 }
 
 .inv-status-pill.status-out-stock {
-  background: #fee2e2;
-  color: #991b1b;
+  background: #DC2626;
+  color: #FFFFFF;
 }
 
 .inv-status-pill.status-negative {
@@ -9719,21 +9719,21 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 }
 
 .status-pill.green {
-  background: #d1fae5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background: #16A34A;
+  color: #FFFFFF;
+  border: 1px solid #15803D;
 }
 
 .status-pill.amber {
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fde68a;
+  background: #CA8A04;
+  color: #FFFFFF;
+  border: 1px solid #A16207;
 }
 
 .status-pill.red {
-  background: #ffe4e6;
-  color: #9f1239;
-  border: 1px solid #fecdd3;
+  background: #DC2626;
+  color: #FFFFFF;
+  border: 1px solid #B91C1C;
 }
 
 .status-pill.gray {
@@ -24937,15 +24937,15 @@ select.expense-input-control {
 }
 
 .status-badge-chip.active {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: #16A34A;
+  color: #FFFFFF;
+  border: 1px solid #15803D;
 }
 
 .status-badge-chip.inactive {
-  background: #eef5f3;
-  color: #647a77;
-  border: 1px solid #dde9e6;
+  background: #DC2626;
+  color: #FFFFFF;
+  border: 1px solid #B91C1C;
 }
 
 .status-badge-chip .dot {
@@ -24955,11 +24955,11 @@ select.expense-input-control {
 }
 
 .status-badge-chip .dot.emerald {
-  background: #10b981;
+  background: #FFFFFF;
 }
 
 .status-badge-chip .dot.slate {
-  background: #94a9a5;
+  background: #FFFFFF;
 }
 
 /* Action Buttons */
@@ -29931,24 +29931,24 @@ select.expense-input-control {
 }
 
 .stock-badge.modern-pill-badge.danger {
-  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
-  color: #dc2626;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.12);
+  background: #DC2626;
+  color: #FFFFFF;
+  border: 1px solid #B91C1C;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.18);
 }
 
 .stock-badge.modern-pill-badge.warning {
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
-  color: #b45309;
-  border: 1px solid rgba(245, 158, 11, 0.3);
-  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.12);
+  background: #EA580C;
+  color: #FFFFFF;
+  border: 1px solid #C2410C;
+  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.18);
 }
 
 .stock-badge.modern-pill-badge.neutral {
-  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-  color: #1d4ed8;
-  border: 1px solid rgba(59, 130, 246, 0.3);
-  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.1);
+  background: #2563EB;
+  color: #FFFFFF;
+  border: 1px solid #1D4ED8;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.16);
 }
 
 /* ==========================================================================
@@ -48257,44 +48257,44 @@ textarea:focus,
 .status-in-stock,
 .status-paid,
 .badge-success {
-  background: #E8F6EF !important;
-  color: #26966D !important;
-  border: 1px solid rgba(38, 150, 109, 0.2) !important;
+  background: #16A34A !important;
+  color: #FFFFFF !important;
+  border: 1px solid #15803D !important;
 }
 
 .status-low-stock,
 .status-pending,
 .badge-warning {
-  background: #FFF5E5 !important;
-  color: #D39B3D !important;
-  border: 1px solid rgba(211, 155, 61, 0.22) !important;
+  background: #CA8A04 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #A16207 !important;
 }
 
 .status-expiring-soon {
-  background: #FFF5E5 !important;
-  color: #E89B46 !important;
-  border: 1px solid rgba(232, 155, 70, 0.24) !important;
+  background: #EA580C !important;
+  color: #FFFFFF !important;
+  border: 1px solid #C2410C !important;
 }
 
 .status-out-of-stock,
 .status-cancelled,
 .badge-danger {
-  background: #FDECEC !important;
-  color: #D85C5C !important;
-  border: 1px solid rgba(216, 92, 92, 0.22) !important;
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #B91C1C !important;
 }
 
 .status-expired {
-  background: #FDECEC !important;
-  color: #B84242 !important;
-  border: 1px solid rgba(184, 66, 66, 0.24) !important;
+  background: #B91C1C !important;
+  color: #FFFFFF !important;
+  border: 1px solid #991B1B !important;
 }
 
 .status-processing,
 .badge-info {
-  background: #EAF3FC !important;
-  color: #478EC1 !important;
-  border: 1px solid rgba(71, 142, 193, 0.22) !important;
+  background: #2563EB !important;
+  color: #FFFFFF !important;
+  border: 1px solid #1D4ED8 !important;
 }
 
 /* ==========================================================================
