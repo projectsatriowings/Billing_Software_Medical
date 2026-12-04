@@ -185,87 +185,87 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
         </div>
       </div>
 
-      {/* Bento 3D KPI Grid (3x2) */}
+      {/* Bento 3D KPI Grid (Single Row) */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: '16px',
+          gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+          gap: '12px',
         }}
       >
         <StatCard
-          icon={<AlertTriangleIcon size={16} />}
+          icon={<AlertTriangleIcon size={15} />}
           iconVariant="red"
-          label="DAMAGED STOCK"
-          statusPill={{ text: `${stats?.damagedCount ?? stats?.damaged_count ?? 0} Incidents`, variant: 'red' }}
-          count={<>{damagedQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          label="DAMAGED"
+          statusPill={{ text: `${stats?.damagedCount ?? stats?.damaged_count ?? 0}`, variant: 'red' }}
+          count={<>{damagedQty} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
           countColor={Number(damagedQty) > 0 ? '#DC2626' : '#10302C'}
-          hint={statusFilter === 'DAMAGED' ? '✓ Filter active (Click to reset)' : 'Physical / transit damage'}
+          hint={statusFilter === 'DAMAGED' ? '✓ Filter active' : 'Physical / transit'}
           isSelected={statusFilter === 'DAMAGED'}
           useSansFont={true}
           onClick={() => setStatusFilter((prev) => (prev === 'DAMAGED' ? 'ALL' : 'DAMAGED'))}
         />
 
         <StatCard
-          icon={<AlertOctagonIcon size={16} />}
+          icon={<AlertOctagonIcon size={15} />}
           iconVariant="amber"
-          label="DEFECTIVE STOCK"
-          statusPill={{ text: `${stats?.defectiveCount ?? stats?.defective_count ?? 0} Incidents`, variant: 'amber' }}
-          count={<>{defectiveQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          label="DEFECTIVE"
+          statusPill={{ text: `${stats?.defectiveCount ?? stats?.defective_count ?? 0}`, variant: 'amber' }}
+          count={<>{defectiveQty} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
           countColor={Number(defectiveQty) > 0 ? '#D97706' : '#10302C'}
-          hint={statusFilter === 'DEFECTIVE' ? '✓ Filter active (Click to reset)' : 'Quality / seal defects'}
+          hint={statusFilter === 'DEFECTIVE' ? '✓ Filter active' : 'Quality / seal'}
           isSelected={statusFilter === 'DEFECTIVE'}
           useSansFont={true}
           onClick={() => setStatusFilter((prev) => (prev === 'DEFECTIVE' ? 'ALL' : 'DEFECTIVE'))}
         />
 
         <StatCard
-          icon={<ClockIcon size={16} />}
+          icon={<ClockIcon size={15} />}
           iconVariant="indigo"
-          label="RETURN PENDING"
+          label="RETURN QUEUE"
           statusPill={{ text: 'Queue', variant: 'indigo' }}
-          count={<>{returnPendingQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          count={<>{returnPendingQty} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
           countColor={Number(returnPendingQty) > 0 ? '#4338CA' : '#10302C'}
-          hint={statusFilter === 'RETURN_PENDING' ? '✓ Filter active (Click to reset)' : 'Ready for supplier dispatch'}
+          hint={statusFilter === 'RETURN_PENDING' ? '✓ Filter active' : 'Ready to dispatch'}
           isSelected={statusFilter === 'RETURN_PENDING'}
           useSansFont={true}
           onClick={() => setStatusFilter((prev) => (prev === 'RETURN_PENDING' ? 'ALL' : 'RETURN_PENDING'))}
         />
 
         <StatCard
-          icon={<TruckIcon size={16} />}
+          icon={<TruckIcon size={15} />}
           iconVariant="amber"
-          label="SENT TO SUPPLIER"
-          statusPill={{ text: 'In Transit', variant: 'amber' }}
-          count={<>{sentToSupplierQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          label="SENT SUPPLIER"
+          statusPill={{ text: 'Transit', variant: 'amber' }}
+          count={<>{sentToSupplierQty} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
           countColor={Number(sentToSupplierQty) > 0 ? '#EA580C' : '#10302C'}
-          hint={statusFilter === 'SENT_TO_SUPPLIER' ? '✓ Filter active (Click to reset)' : 'Awaiting replacement / credit'}
+          hint={statusFilter === 'SENT_TO_SUPPLIER' ? '✓ Filter active' : 'Awaiting credit'}
           isSelected={statusFilter === 'SENT_TO_SUPPLIER'}
           useSansFont={true}
           onClick={() => setStatusFilter((prev) => (prev === 'SENT_TO_SUPPLIER' ? 'ALL' : 'SENT_TO_SUPPLIER'))}
         />
 
         <StatCard
-          icon={<CheckCircleIcon size={16} />}
+          icon={<CheckCircleIcon size={15} />}
           iconVariant="green"
-          label="RESOLVED / REPLACED"
+          label="RESOLVED"
           statusPill={{ text: 'Done', variant: 'green' }}
-          count={<>{resolvedQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          count={<>{resolvedQty} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
           countColor={Number(resolvedQty) > 0 ? '#15803D' : '#10302C'}
-          hint={statusFilter === 'RESOLVED' ? '✓ Filter active (Click to reset)' : 'Completed workflows'}
+          hint={statusFilter === 'RESOLVED' ? '✓ Filter active' : 'Completed'}
           isSelected={statusFilter === 'RESOLVED'}
           useSansFont={true}
           onClick={() => setStatusFilter((prev) => (prev === 'RESOLVED' ? 'ALL' : 'RESOLVED'))}
         />
 
         <StatCard
-          icon={<Trash2Icon size={16} />}
+          icon={<Trash2Icon size={15} />}
           iconVariant="slate"
-          label="WRITTEN OFF / SCRAP"
-          statusPill={{ text: 'Write-off', variant: 'slate' }}
-          count={<>{scrappedQty} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
+          label="WRITTEN OFF"
+          statusPill={{ text: 'Scrap', variant: 'slate' }}
+          count={<>{scrappedQty} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#647A77' }}>units</span></>}
           countColor="#10302C"
-          hint={statusFilter === 'SCRAPPED' ? '✓ Filter active (Click to reset)' : 'Loss recognized'}
+          hint={statusFilter === 'SCRAPPED' ? '✓ Filter active' : 'Loss recognized'}
           isSelected={statusFilter === 'SCRAPPED'}
           useSansFont={true}
           onClick={() => setStatusFilter((prev) => (prev === 'SCRAPPED' ? 'ALL' : 'SCRAPPED'))}
@@ -273,22 +273,22 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
       </div>
 
       {/* Bento 3D Filter Toolbar */}
-      <div className="inventory-toolbar-card bento-card-3d" style={{ marginBottom: 0 }}>
-        <div className="toolbar-top-row" style={{ marginBottom: 0 }}>
-          <div className="search-box-wrap" style={{ flex: 1, minWidth: '240px' }}>
-            <SearchIcon size={16} className="search-icon" />
-            <input
-              type="text"
-              className="search-input-styled"
-              placeholder="Search by Ref #, Product, SKU, Batch..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+      <div className="inv-table-filters-card inv-filter-bar bento-card-3d" style={{ marginBottom: 0 }}>
+        <div className="inv-search-box" style={{ flex: 1, minWidth: '240px' }}>
+          <SearchIcon size={16} style={{ position: 'absolute', left: '0.75rem', color: 'var(--text-dim)', pointerEvents: 'none' }} />
+          <input
+            type="text"
+            className="inv-search-input"
+            placeholder="Search by Ref #, Product, SKU, Batch..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
 
-          <div className="toolbar-actions-group">
+        <div className="inv-filter-group">
+          <div className="inv-selects-grid">
             <select
-              className="filter-select-styled"
+              className="inv-select"
               value={classificationFilter}
               onChange={(e) => setClassificationFilter(e.target.value)}
             >
@@ -298,7 +298,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
             </select>
 
             <select
-              className="filter-select-styled"
+              className="inv-select"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -311,16 +311,16 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
               <option value="SCRAPPED">Written Off / Scrapped</option>
               <option value="RESOLVED">Resolved</option>
             </select>
-
-            <button
-              type="button"
-              className="btn-action-small"
-              onClick={loadData}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.52rem 0.9rem', fontWeight: 600 }}
-            >
-              <RotateCcwIcon size={14} /> Refresh
-            </button>
           </div>
+
+          <button
+            type="button"
+            className="btn-action-small"
+            onClick={loadData}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', height: '38px', padding: '0 0.9rem', fontWeight: 600 }}
+          >
+            <RotateCcwIcon size={14} /> Refresh
+          </button>
         </div>
       </div>
 
