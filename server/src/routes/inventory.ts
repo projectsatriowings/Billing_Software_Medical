@@ -385,12 +385,21 @@ export function registerInventory(r: Router) {
           i.hsn,
           i.unit,
           i.category,
+          i.company,
+          i.stock_location,
+          i.units_per_pack,
+          i.mrp_minor,
           i.price_minor,
           COALESCE(i.cost_minor, 0) AS cost_minor,
           i.reorder_milli,
           i.preferred_supplier_id,
-          p.name AS preferred_supplier_name,
+          COALESCE(p.name, NULLIF(TRIM(sb.supplier_name), '')) AS preferred_supplier_name,
           p.phone AS preferred_supplier_phone,
+          COALESCE(NULLIF(TRIM(sb.location), ''), NULLIF(TRIM(i.stock_location), '')) AS resolved_location,
+          sb.batch_no AS latest_batch_no,
+          sb.expiry AS latest_expiry,
+          COALESCE(NULLIF(sb.mrp_minor, 0), NULLIF(i.mrp_minor, 0), i.price_minor) AS resolved_mrp_minor,
+          COALESCE(NULLIF(sb.units_per_pack, 0), NULLIF(i.units_per_pack, 0), 1) AS resolved_units_per_pack,
           COALESCE((SELECT SUM(sm.qty_milli) FROM stock_moves sm WHERE sm.item_id = i.id AND sm.tenant_id = i.tenant_id AND (sm.branch_id IS NOT DISTINCT FROM i.branch_id)), 0)::bigint AS stock_milli,
           COALESCE((
             SELECT json_agg(json_build_object(
@@ -416,6 +425,21 @@ export function registerInventory(r: Router) {
         FROM items i
         LEFT JOIN branches b ON b.id = i.branch_id AND b.tenant_id = i.tenant_id
         LEFT JOIN parties p ON p.id = i.preferred_supplier_id AND p.tenant_id = i.tenant_id AND (p.branch_id = i.branch_id OR p.branch_id IS NULL)
+        LEFT JOIN LATERAL (
+          SELECT
+            sb.batch_no,
+            sb.expiry,
+            sb.location,
+            sb.supplier_name,
+            sb.mrp_minor,
+            sb.units_per_pack
+          FROM stock_batches sb
+          WHERE sb.item_id = i.id
+            AND sb.tenant_id = i.tenant_id
+            AND (sb.branch_id IS NOT DISTINCT FROM i.branch_id OR sb.branch_id IS NULL OR i.branch_id IS NULL)
+          ORDER BY sb.created_at DESC
+          LIMIT 1
+        ) sb ON true
         ${whereSql}
       ),
       item_stats AS (
@@ -465,6 +489,12 @@ export function registerInventory(r: Router) {
           hsn: r.hsn ?? null,
           unit: r.unit,
           category: r.category ?? null,
+          company: r.company ?? null,
+          stockLocation: r.resolvedLocation ?? r.resolved_location ?? r.stockLocation ?? r.stock_location ?? null,
+          batchNo: r.latestBatchNo ?? r.latest_batch_no ?? null,
+          expiry: r.latestExpiry ?? r.latest_expiry ?? null,
+          unitsPerPack: Number(r.resolvedUnitsPerPack ?? r.resolved_units_per_pack ?? r.unitsPerPack ?? r.units_per_pack ?? 1),
+          mrpMinor: Number(r.resolvedMrpMinor ?? r.resolved_mrp_minor ?? r.mrpMinor ?? r.mrp_minor ?? r.priceMinor ?? r.price_minor ?? 0),
           priceMinor: Number(r.priceMinor ?? r.price_minor ?? 0),
           costMinor: isAuthorizedForCost ? Number(r.costMinor ?? r.cost_minor ?? 0) : null,
           currentStockMilli: stockMilli,

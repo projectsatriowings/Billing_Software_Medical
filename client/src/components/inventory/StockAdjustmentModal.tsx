@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { Item, Role } from '../../api.ts';
 import { adjustStock, can } from '../../api.ts';
+import { formatExpiry } from '../../../../shared/stockImport.ts';
 import {
   SlidersIcon,
   LockIcon,
@@ -272,6 +273,9 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                       {displaySku ? `SKU: ${displaySku} • ` : ''}
                       {displayBarcode ? `Barcode: ${displayBarcode} • ` : ''}
                       Category: {selectedItem?.category || 'General'}
+                      {selectedItem?.stockLocation ? ` • Location: ${selectedItem.stockLocation}` : ''}
+                      {selectedItem?.batchNo ? ` • Batch: ${selectedItem.batchNo}` : ''}
+                      {selectedItem?.expiry ? ` • Exp: ${formatExpiry(selectedItem.expiry)}` : ''}
                     </div>
                   </div>
                   <div className="item-stock-stat-badge">
