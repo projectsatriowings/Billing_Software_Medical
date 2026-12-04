@@ -81,7 +81,7 @@
 .bs-picture-page img { display: block; width: 100%; }
 .bs-picture-mark { position: absolute; left: 0; right: 0; border: 2px solid var(--warning); border-radius: 6px; background: rgba(250, 204, 21, 0.18); pointer-events: none; }
 .bs-cell.doubt { border-color: var(--warning); background: var(--warning-bg); }
-.bs-row-doubt { display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-main); }
+.bs-row-doubt { display: block; max-width: min(860px, 58vw); font-size: 0.78rem; font-weight: 600; color: var(--text-main); }
 .bs-row-doubt svg { vertical-align: -2px; }
 .bs-unused { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
 .bs-csv-name span { color: var(--text-muted); }

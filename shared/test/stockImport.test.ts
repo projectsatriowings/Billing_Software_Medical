@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { batchStock, currentBatch, type BatchInfo, type LedgerMove } from '../batches.ts';
 import {
-  CREATE_NEW, dueDateError, groupBills, stockRowValues, validateImportRow, formatExpiry, initialMapping, parseAmount, parseDay, parseExpiry, parsePack, ProductMatcher, sampleCsv,
+  CREATE_NEW, dueDateError, groupBills, stockRowValues, validateImportRow, formatExpiry, initialMapping, packQuestion, parseAmount, parseDay, parseExpiry, parsePack, ProductMatcher, sampleCsv,
   splitQty, STOCK_HEADERS, validateStockRow,
 } from '../stockImport.ts';
 import { parseCsv } from '../categories.ts';
@@ -88,4 +88,17 @@ test('batches always add up to the stock', () => {
   assert.deepEqual(run([mv(-9000)]).left, { dead: 0, soon: 0, late: 0, null: -1000 });
   assert.equal(currentBatch(run([]).list)!.id, 'soon');
   assert.deepEqual(run([]).list.map((b) => b.expired), [true, false, false]);
+});
+
+test('an unknown or different strip size is asked', () => {
+  const q = (productName: string, category: string, pack: string, saved: number | null = null) => packQuestion({ productName, category, pack }, saved);
+  assert.match(q('AUGMENTIN 625 DUO TAB', 'Medicines / Tablets', '1')!, /How many in one strip/);
+  assert.match(q('ZINCOVIT CAPSULE', '', '')!, /How many/);
+  assert.match(q('CALPOL 500MG', 'Medicines', '1')!, /How many/);
+  assert.equal(q('AUGMENTIN 625 DUO TAB', 'Medicines / Tablets', '10'), null);
+  assert.equal(q('BENADRYL COUGH SYRUP 100ML', 'Medicines / Syrups', '1'), null);
+  assert.equal(q('VOLINI GEL 30G', 'Skin & Topical / Gels', '30G'), null);
+  assert.match(q('DOLO 650 TABLET', 'Medicines / Tablets', "10's", 15)!, /10 here, but your saved product has 15/);
+  assert.equal(q('DOLO 650 TABLET', 'Medicines / Tablets', '15', 15), null);
+  assert.equal(q('DOLO 650 TABLET', 'Medicines / Tablets', '0', 15), null); // shown as an error
 });

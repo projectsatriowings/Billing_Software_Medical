@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, Camera, Check, ChevronRight, CircleCheck, Download, FileSpreadsheet, FileText, Info, Search, SquarePen, Trash2, Upload } from 'lucide-react';
 import { checkStockImport, fetchStockImportCatalog, fetchStockImportStyles, saveStockImport } from '../../api.ts';
 import {
-  CREATE_NEW, dueDateError, groupBills, initialMapping, MAX_IMPORT_ROWS, MAX_ROWS_MESSAGE, parseDay, parseExpiry, parsePack, ProductMatcher, SAMPLE_FILE_NAME, sampleCsv, formatExpiry, splitQty, stockRowValues, validateImportRow,
+  CREATE_NEW, dueDateError, groupBills, initialMapping, MAX_IMPORT_ROWS, MAX_ROWS_MESSAGE, packQuestion, parseDay, parseExpiry, parsePack, ProductMatcher, SAMPLE_FILE_NAME, sampleCsv, formatExpiry, splitQty, stockRowValues, validateImportRow,
   type CatalogProduct, type ImportBill, type ProductMatch, type RowErrors, type StockField, type StockRow,
 } from '../../../../shared/stockImport.ts';
 import { detectCategory, mergeCategory, MEDICAL_CATEGORIES } from '../../../../shared/medicalCategories.ts';
@@ -41,6 +41,9 @@ interface MappedRow {
   /** Read from a picture: its line in the bill, and the values to compare with it. */
   line?: number;
   doubts?: Doubts;
+  /** Strip size of the chosen product, and the size the user said is correct. */
+  savedPack?: number | null;
+  packChecked?: string;
 }
 type Doubts = Partial<Record<StockField, string>>;
 const FROM_PRODUCT = ['hsn', 'gstRate', 'pack'] as const;
@@ -234,7 +237,7 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
             // Not when the user typed something else in the meantime.
             if (data[f] === (r.auto?.[f] ?? none)) data[f] = auto[f]!;
           }
-          return { ...r, data, auto };
+          return { ...r, data, auto, savedPack: product?.unitsPerPack ?? null, packChecked: (product?.unitsPerPack ?? null) === (r.savedPack ?? null) ? r.packChecked : undefined };
         }),
       };
     });
@@ -337,7 +340,7 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
             return { ...r, data };
           }) })}
           reading={isPicture(session.file) ? session.file.reading : undefined}
-          onChecked={(rowNo) => setSession((s) => s && { ...s, rows: s.rows.map((r) => (r.rowNo === rowNo ? { ...r, doubts: undefined } : r)) })}
+          onChecked={(rowNo) => setSession((s) => s && { ...s, rows: s.rows.map((r) => (r.rowNo === rowNo ? { ...r, doubts: undefined, packChecked: r.data.pack } : r)) })}
           onDelete={(rowNo) => setSession((s) => s && { ...s, rows: s.rows.filter((r) => r.rowNo !== rowNo) })}
         />
       )}
@@ -534,8 +537,14 @@ const MORE: { field: StockField; label: string }[] = [
   { field: 'company', label: 'Company' }, { field: 'stockLocation', label: 'Stock Location' }, { field: 'discount', label: 'Item Discount' }, { field: 'pmbiCode', label: 'PMBI Drug Code' },
 ];
 
-const CellInput: React.FC<{ row: MappedRow; field: StockField; label: string; error?: string; tone?: string; prefix?: string; placeholder?: string; numeric?: boolean; readOnly?: boolean; onEdit: (rowNo: number, field: StockField, value: string) => void }> = ({ row, field, label, error, tone = '', prefix, placeholder, numeric, readOnly, onEdit }) => (
-  <span className={`bs-cell ${error ? 'bad' : row.doubts?.[field] ? 'doubt' : ''} ${tone}`}>
+/** Values the user should look at before saving, with the reason. */
+function doubtsOf(r: MappedRow): [StockField, string][] {
+  const pack = r.packChecked === r.data.pack ? null : packQuestion(r.data, r.savedPack);
+  return Object.entries({ ...r.doubts, ...(pack ? { pack } : {}) }).filter(([, reason]) => reason) as [StockField, string][];
+}
+
+const CellInput: React.FC<{ row: MappedRow; field: StockField; label: string; error?: string; doubt?: string; tone?: string; prefix?: string; placeholder?: string; numeric?: boolean; readOnly?: boolean; onEdit: (rowNo: number, field: StockField, value: string) => void }> = ({ row, field, label, error, doubt, tone = '', prefix, placeholder, numeric, readOnly, onEdit }) => (
+  <span className={`bs-cell ${error ? 'bad' : doubt ? 'doubt' : ''} ${tone}`}>
     {prefix && <i aria-hidden="true">{prefix}</i>}
     <input
       value={row.data[field] ?? ''}
@@ -544,13 +553,11 @@ const CellInput: React.FC<{ row: MappedRow; field: StockField; label: string; er
       inputMode={numeric ? 'decimal' : undefined}
       aria-label={`${label}, row ${row.rowNo}`}
       aria-invalid={Boolean(error)}
-      title={error ?? row.doubts?.[field] ?? (readOnly ? `${row.data[field]} (existing product)` : row.data[field])}
+      title={error ?? doubt ?? (readOnly ? `${row.data[field]} (existing product)` : field === 'pack' && row.savedPack && row.auto?.pack === row.data.pack ? `${row.data.pack} in one strip or pack, from your saved product. Compare it with the strip.` : row.data[field])}
       onChange={(e) => onEdit(row.rowNo, field, e.target.value)}
     />
   </span>
 );
-
-const doubtsOf = (r: MappedRow) => Object.entries(r.doubts ?? {}).filter(([, reason]) => reason) as [StockField, string][];
 
 const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCategory: boolean; onEdit: (rowNo: number, field: StockField, value: string) => void; onAskDelete: (row: MappedRow) => void; onActive?: (row: MappedRow) => void; onChecked: (rowNo: number) => void }>(({ row, categoryList, keepsCategory, onEdit, onAskDelete, onActive, onChecked }) => {
   const errors: RowErrors = rowErrors(row.data);
@@ -558,9 +565,10 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
   const expiryTone = !expiryIso ? '' : expiryIso < todayIso() ? 'expired' : expiryIso <= localIso(new Date(Date.now() + EXPIRING_DAYS * 86400_000)) ? 'expiring' : '';
   const messages = Object.values(errors);
   const doubts = doubtsOf(row);
+  const doubt = new Map(doubts);
   const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLTableRowElement>(null);
-  const showMore = expanded || MORE.some((m) => errors[m.field] || row.doubts?.[m.field]);
+  const showMore = expanded || MORE.some((m) => errors[m.field] || doubt.has(m.field));
   const mapped = row.target !== CREATE_NEW;
   const startEdit = () => {
     setExpanded((v) => !v);
@@ -576,7 +584,7 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
             <td key={c.field} className={`bs-cat ${row.data.category ? '' : 'empty'}`}>
               <SearchSelect id={`bs-cat-${row.rowNo}`} label={`CATEGORY, row ${row.rowNo}`} value={row.data.category} options={categoryList} placeholder="Choose category" onChange={(v) => { if (v !== row.data.category) onEdit(row.rowNo, 'category', v); }} />
             </td>
-          ) : <td key={c.field}><CellInput row={row} {...c} label={VERIFY_HEADS[i]} error={errors[c.field]} tone={c.field === 'expiry' ? expiryTone : ''} readOnly={(c.field === 'productName' && mapped) || c.field === 'category'} onEdit={onEdit} /></td>
+          ) : <td key={c.field}><CellInput row={row} {...c} label={VERIFY_HEADS[i]} error={errors[c.field]} doubt={doubt.get(c.field)} tone={c.field === 'expiry' ? expiryTone : ''} readOnly={(c.field === 'productName' && mapped) || c.field === 'category'} onEdit={onEdit} /></td>
         ))}
         <td className="bs-actions">
           <button type="button" className="ps-icon-btn" aria-expanded={showMore} title="Edit row" aria-label={`Edit row ${row.rowNo}`} onClick={startEdit}><SquarePen size={16} /></button>
@@ -589,7 +597,7 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
           <td colSpan={CELLS.length + 1}>
             {showMore && (
               <div className="bs-more-fields">
-                {MORE.map((m) => <label key={m.field}><span>{m.label}</span><CellInput row={row} field={m.field} label={m.label} error={errors[m.field]} onEdit={onEdit} /></label>)}
+                {MORE.map((m) => <label key={m.field}><span>{m.label}</span><CellInput row={row} field={m.field} label={m.label} error={errors[m.field]} doubt={doubt.get(m.field)} onEdit={onEdit} /></label>)}
               </div>
             )}
             {messages.length > 0 && <span className="bs-row-error">Row {row.rowNo}: {messages.join('. ')}</span>}
@@ -693,7 +701,8 @@ const VerifyStep: React.FC<{
 }> = ({ rows, bill, suppliers, categories, products, onBill, onFillRows, saveError, onBack, onCancel, onSave, onEdit, onDelete, reading, onChecked }) => {
   const [active, setActive] = useState<MappedRow | null>(null);
   const [unchecked, setUnchecked] = useState(false);
-  const doubtful = rows.filter((r) => doubtsOf(r).length > 0);
+  const doubtful = useMemo(() => rows.filter((r) => doubtsOf(r).length > 0), [rows]);
+  const packsOpen = useMemo(() => doubtful.filter((r) => doubtsOf(r).some(([f]) => f === 'pack')).length, [doubtful]);
   const checkedRef = useRef(onChecked);
   checkedRef.current = onChecked;
   const checked = useCallback((rowNo: number) => checkedRef.current(rowNo), []);
@@ -745,7 +754,7 @@ const VerifyStep: React.FC<{
       <div className="bs-foot">
         <span>
           {rows.length} products
-          {doubtful.length > 0 && <> · <button type="button" className="ps-link bs-no-cat" onClick={() => goToRow(doubtful[0], '.doubt input')}>{doubtful.length} {doubtful.length === 1 ? 'row' : 'rows'} to compare with the bill</button></>}
+          {doubtful.length > 0 && <> · <button type="button" className="ps-link bs-no-cat" onClick={() => goToRow(doubtful[0], '.doubt input')}>{doubtful.length} {doubtful.length === 1 ? 'row' : 'rows'} to check</button></>}
           {noCategory.length > 0 && <> · <button type="button" className="ps-link bs-no-cat" onClick={() => { const el = document.getElementById(`bs-cat-${noCategory[0].rowNo}`); el?.scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }); }}>{noCategory.length} without category</button></>}
         </span>
         {bad.length > 0 ? (
@@ -762,7 +771,7 @@ const VerifyStep: React.FC<{
         )}
       </div>
       <ConfirmModal isOpen={Boolean(deleting)} title="Remove this row?" message={`Row ${deleting?.rowNo}, "${deleting?.data.productName || 'no name'}", will not be imported. Your file is not changed.`} confirmText="Remove" variant="danger" onCancel={closeDelete} onConfirm={() => { onDelete(deleting!.rowNo); setDeleting(null); }} />
-      <ConfirmModal isOpen={unchecked} title="Some values were not clear" message={`${doubtful.length} ${doubtful.length === 1 ? 'row has' : 'rows have'} values that were not clear in the picture (yellow). Compare them with the bill first, so the stock and the prices are right.`} confirmText="Add Anyway" cancelText="Check Them" variant="warning" onCancel={() => { setUnchecked(false); goToRow(doubtful[0], '.doubt input'); }} onConfirm={() => { setUnchecked(false); onSave(); }} />
+      <ConfirmModal isOpen={unchecked} title="Some values are not checked" message={`${doubtful.length} ${doubtful.length === 1 ? 'row has' : 'rows have'} yellow values to check first${packsOpen > 0 ? `, ${packsOpen} with the strip size (PACK)` : ''}. A wrong value makes the stock or the price wrong.`} confirmText="Add Anyway" cancelText="Check Them" variant="warning" onCancel={() => { setUnchecked(false); goToRow(doubtful[0], '.doubt input'); }} onConfirm={() => { setUnchecked(false); onSave(); }} />
       <ConfirmModal isOpen={cancelling} title="Cancel this import?" message="Nothing has been saved. The file and your changes on this screen will be discarded." confirmText="Cancel Import" cancelText="Keep Editing" variant="warning" onCancel={closeCancel} onConfirm={onCancel} />
     </>
   );

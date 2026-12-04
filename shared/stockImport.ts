@@ -1,4 +1,5 @@
 import { serializeCsv } from './categories.ts';
+import { detectCategory } from './medicalCategories.ts';
 import { calcPurchase, type CalculatedPurchase } from './purchases.ts';
 
 /**
@@ -116,6 +117,21 @@ export function parsePack(s: string): number | null {
   const m = /^(?:1\s*[x*]\s*)?(\d+)\s*(?:'?s|’s|tab(?:let)?s?|cap(?:sule)?s?|units?|nos?)?\.?$/.exec(t);
   if (m) return Number(m[1]) >= 1 && Number(m[1]) <= 1000 ? Number(m[1]) : null;
   return /[a-z]/.test(t) ? 1 : null;
+}
+
+/** Sold by the strip: one pack is several pieces. */
+const isStrip = (category: string, name: string) => /tablet|capsule/i.test(category) || ['Tablet', 'Capsule'].includes(detectCategory(name)?.form ?? '') || category.trim() === 'Medicines';
+
+/**
+ * What to ask about the pack size, or null. Nobody can see how many tablets are in a strip: without a size in the bill,
+ * the name or the saved product it is 1, and billing would sell one tablet at the price of a strip.
+ */
+export function packQuestion(row: Pick<StockRow, 'pack' | 'category' | 'productName'>, savedPack: number | null | undefined): string | null {
+  const pack = parsePack(row.pack);
+  if (pack === null) return null;
+  if (pack === 1 && isStrip(row.category, row.productName)) return 'How many in one strip? Type the number printed on the strip in PACK';
+  if (savedPack && savedPack !== pack) return `PACK is ${pack} here, but your saved product has ${savedPack}, and billing uses ${savedPack}. Look at the strip and correct PACK here, or Units per Pack in Product Settings. For a second size, choose Create New Product in Step 1`;
+  return null;
 }
 
 // ── Validation ──────────────────────────────────────────────────────────────
