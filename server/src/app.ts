@@ -8,6 +8,8 @@ import { registerShop } from './routes/shop.ts';
 import { registerUsers } from './routes/users.ts';
 import { registerItems } from './routes/items.ts';
 import { registerItemsBulk } from './routes/itemsBulk.ts';
+import { registerProductSettings } from './routes/productSettings.ts';
+import { registerStockImport } from './routes/stockImport.ts';
 import { registerCategories } from './routes/categories.ts';
 import { registerParties } from './routes/parties.ts';
 import { registerInvoices } from './routes/invoices.ts';
@@ -57,6 +59,8 @@ export function buildRouter(tokens: { secret: string; ttlSeconds: number }): Rou
   registerUsers(r);
   registerItems(r);
   registerItemsBulk(r);
+  registerProductSettings(r);
+  registerStockImport(r);
   registerCategories(r);
   registerParties(r);
   registerCreditNotes(r);

@@ -1,4 +1,4 @@
-import { parseCsv, serializeCsv } from './categories.ts';
+import { serializeCsv } from './categories.ts';
 import { calcPurchase, type CalculatedPurchase } from './purchases.ts';
 
 /**
@@ -20,6 +20,8 @@ export interface StockRow {
   pack: string;
   packsQty: string;
   unitsQty: string;
+  /** Packs that came free: added to stock, not charged. Not in the sample file. */
+  freeQty?: string;
   mrp: string;
   purchaseRate: string;
   saleRate: string;
@@ -34,6 +36,8 @@ export interface StockRow {
   pmbiCode: string;
 }
 export type StockField = keyof StockRow;
+/** An upload or a form row may leave out freeQty. */
+const valueOf = (row: StockRow, f: StockField): string => row[f] ?? '';
 
 export const STOCK_COLUMNS: readonly [StockField, string][] = [
   ['productName', 'Product Name*'], ['company', 'Company'], ['hsn', 'HsnCode*'], ['batchNo', 'BatchNo'], ['expiry', 'Expiry*'],
@@ -54,25 +58,6 @@ export function sampleCsv(today = new Date()): string {
     ['Cetirizine 10mg Tablet', 'Cipla Ltd', '30049099', 'CTZ9981', `06/${yy + 2}`, '10', '50', '5', '18.50', '9.80', '17', '12', 'A2', '5', 'Sri Balaji Pharma', 'SBP-1024', inv, '240'],
     ['Betadine Ointment 20gm', 'Win Medicare Pvt Ltd', '30049099', 'BT7730', `31/03/${today.getFullYear() + 3}`, '1', '12', '0', '125', '88', '118', '12', 'C4', '0', 'Apex Distributors', 'APX-551', inv, ''],
   ]) + '\r\n';
-}
-
-const headerKey = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
-
-/** Reads the file. `error` means nothing in it can be used. */
-export function parseStockCsv(text: string): { rows: StockRow[]; error?: string } {
-  const lines = parseCsv(text);
-  if (lines.length === 0) return { rows: [], error: 'The file is empty.' };
-  const head = lines[0].map(headerKey);
-  const columns = STOCK_COLUMNS.map(([field, header]) => ({ field, header, index: head.indexOf(headerKey(header)) }));
-  const missing = columns.filter((c) => c.index < 0);
-  if (missing.length > 0) {
-    return { rows: [], error: `This is not the sample format. Missing column${missing.length > 1 ? 's' : ''}: ${missing.map((c) => c.header).join(', ')}. Download the sample csv and fill it.` };
-  }
-  const data = lines.slice(1);
-  if (data.length === 0) return { rows: [], error: 'The file has no products. Fill your stock data below the header row.' };
-  if (data.length > MAX_IMPORT_ROWS) return { rows: [], error: MAX_ROWS_MESSAGE };
-  // A Category column in an older file is not used: the category comes from the product name.
-  return { rows: data.map((cells) => ({ category: '', ...Object.fromEntries(columns.map((c) => [c.field, cells[c.index] ?? ''])) }) as unknown as StockRow) };
 }
 
 // ── Values ──────────────────────────────────────────────────────────────────
@@ -141,7 +126,7 @@ const LIMITS: Partial<Record<StockField, number>> = {
 const REQUIRED: StockField[] = ['productName', 'hsn', 'expiry', 'mrp', 'saleRate', 'gstRate'];
 const LABELS: Record<StockField, string> = {
   productName: 'Product Name', company: 'Company', hsn: 'HSN', batchNo: 'Batch', expiry: 'Expiry', pack: 'Pack', packsQty: 'Qty (Packs)',
-  unitsQty: 'Qty (Units)', mrp: 'MRP', purchaseRate: 'Rate', saleRate: 'Sale Rate', gstRate: 'GST %', stockLocation: 'Stock Location',
+  unitsQty: 'Qty (Units)', freeQty: 'Free Qty (Packs)', mrp: 'MRP', purchaseRate: 'Rate', saleRate: 'Sale Rate', gstRate: 'GST %', stockLocation: 'Stock Location',
   discount: 'Item Discount', category: 'Category', supplierName: 'Distributor Name', invoiceNo: 'Invoice No', invoiceDate: 'Invoice Date', pmbiCode: 'PMBI Drug Code',
 };
 
@@ -149,12 +134,12 @@ export type RowErrors = Partial<Record<StockField, string>>;
 
 export function validateStockRow(row: StockRow): RowErrors {
   const errors: RowErrors = {};
-  for (const f of REQUIRED) if (!row[f].trim()) errors[f] = `${LABELS[f]} is required`;
+  for (const f of REQUIRED) if (!valueOf(row, f).trim()) errors[f] = `${LABELS[f]} is required`;
   for (const [f, max] of Object.entries(LIMITS) as [StockField, number][]) {
-    if (row[f].trim().length > max) errors[f] = `${LABELS[f]} is too long (max ${max} characters)`;
+    if (valueOf(row, f).trim().length > max) errors[f] = `${LABELS[f]} is too long (max ${max} characters)`;
   }
-  for (const f of ['packsQty', 'unitsQty', 'mrp', 'purchaseRate', 'saleRate', 'gstRate', 'discount'] as const) {
-    const n = parseAmount(row[f]);
+  for (const f of ['packsQty', 'unitsQty', 'freeQty', 'mrp', 'purchaseRate', 'saleRate', 'gstRate', 'discount'] as const) {
+    const n = parseAmount(valueOf(row, f));
     if (n === null || errors[f]) continue;
     if (Number.isNaN(n)) errors[f] = `${LABELS[f]} must be a number, 0 or more`;
     else if ((f === 'gstRate' || f === 'discount') && n > 100) errors[f] = `${LABELS[f]} cannot be more than 100`;
@@ -183,7 +168,9 @@ export interface StockValues {
   batchNo: string | null;
   expiry: string;
   unitsPerPack: number;
+  /** Everything received, free goods included. */
   qtyMilli: number;
+  freeMilli: number;
   mrpMinor: number;
   costMinor: number;
   priceMinor: number;
@@ -199,8 +186,8 @@ export interface StockValues {
 
 /** Only for a row that validateStockRow() accepted. */
 export function stockRowValues(row: StockRow): StockValues {
-  const text = (f: StockField) => row[f].trim() || null;
-  const amount = (f: StockField) => parseAmount(row[f]) ?? 0;
+  const text = (f: StockField) => valueOf(row, f).trim() || null;
+  const amount = (f: StockField) => parseAmount(valueOf(row, f)) ?? 0;
   const unitsPerPack = parsePack(row.pack)!;
   return {
     productName: row.productName.trim(),
@@ -209,7 +196,8 @@ export function stockRowValues(row: StockRow): StockValues {
     batchNo: text('batchNo'),
     expiry: parseExpiry(row.expiry)!,
     unitsPerPack,
-    qtyMilli: qtyToMilli(amount('packsQty'), amount('unitsQty'), unitsPerPack),
+    qtyMilli: qtyToMilli(amount('packsQty') + amount('freeQty'), amount('unitsQty'), unitsPerPack),
+    freeMilli: qtyToMilli(amount('freeQty'), 0, unitsPerPack),
     mrpMinor: Math.round(amount('mrp') * 100),
     costMinor: Math.round(amount('purchaseRate') * 100),
     priceMinor: Math.round(amount('saleRate') * 100),
@@ -270,7 +258,7 @@ export function groupBills(values: StockValues[], hasGst: boolean): BillGroup[] 
     return {
       key, indexes, supplierName: first.supplierName ?? '', invoiceNo: first.invoiceNo ?? '', invoiceDate: first.invoiceDate ?? '',
       calc: calcPurchase({
-        lines: indexes.map((i) => ({ itemId: '', name: values[i].productName, billedQtyMilli: values[i].qtyMilli, receivedQtyMilli: values[i].qtyMilli, costMinor: values[i].costMinor, taxRateBp: values[i].gstBp })),
+        lines: indexes.map((i) => ({ itemId: '', name: values[i].productName, billedQtyMilli: values[i].qtyMilli, receivedQtyMilli: values[i].qtyMilli, costMinor: values[i].costMinor, discountMinor: Math.round((values[i].costMinor * values[i].freeMilli) / 1000), taxRateBp: values[i].gstBp })),
         // calcPurchase leaves tax out for a supplier without GSTIN. Here the user said whether the bill has GST.
         supplierGstin: hasGst ? 'GST-IS-ON-THE-BILL' : null,
       }),
@@ -287,6 +275,9 @@ export interface CatalogProduct {
   unitsPerPack: number | null;
   /** "Medicines / Tablets" */
   category?: string | null;
+  hsn?: string | null;
+  /** GST % of the product, when it has one. */
+  gstRate?: number | null;
   stockMilli?: number;
   expiry?: string | null;
   lastPurchasedDate?: string | null;

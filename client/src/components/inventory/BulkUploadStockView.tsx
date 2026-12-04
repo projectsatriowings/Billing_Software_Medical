@@ -1,12 +1,15 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Boxes, ChevronRight, CircleCheck, Download, FileDown, FileUp, Info, Search, SquarePen, Trash2, Upload } from 'lucide-react';
-import { checkStockImport, fetchStockImportCatalog, saveStockImport } from '../../api.ts';
+import { checkStockImport, fetchStockImportCatalog, fetchStockImportStyles, saveStockImport } from '../../api.ts';
 import {
-  CREATE_NEW, dueDateError, groupBills, initialMapping, parseDay, parseExpiry, parsePack, parseStockCsv, ProductMatcher, SAMPLE_FILE_NAME, sampleCsv, formatExpiry, splitQty, stockRowValues, validateImportRow,
+  CREATE_NEW, dueDateError, groupBills, initialMapping, MAX_IMPORT_ROWS, MAX_ROWS_MESSAGE, parseDay, parseExpiry, parsePack, ProductMatcher, SAMPLE_FILE_NAME, sampleCsv, formatExpiry, splitQty, stockRowValues, validateImportRow,
   type CatalogProduct, type ImportBill, type ProductMatch, type RowErrors, type StockField, type StockRow,
 } from '../../../../shared/stockImport.ts';
 import { detectCategory, mergeCategory, MEDICAL_CATEGORIES } from '../../../../shared/medicalCategories.ts';
+import { applySavedStyle, buildRows, needsCheck, productRows, readWorkbook, toSavedStyle, type FixedValues, type Layout, type StockTable } from '../../../../shared/supplierFile.ts';
+import { readStockFile } from '../../utils/readStockFile.ts';
+import { ColumnCheck } from './ColumnCheck.tsx';
 import { ConfirmModal } from '../common/ConfirmModal.tsx';
 import type { Category, Party } from '../../api.ts';
 import { categoryOptions, SearchSelect, type SelectOption } from './ProductSettingsModals.tsx';
@@ -30,8 +33,13 @@ interface MappedRow {
   data: StockRow;
   /** The user chose the category: a later change of the name does not replace it. */
   categoryChosen?: boolean;
+  /** Values the file did not have, taken from the chosen product. */
+  auto?: Partial<Record<(typeof FROM_PRODUCT)[number], string>>;
 }
-interface Session { importId: string; fileName: string; rowCount: number; confirmDuplicate: boolean; bill: ImportBill; products: CatalogProduct[]; rows: MappedRow[] }
+const FROM_PRODUCT = ['hsn', 'gstRate', 'pack'] as const;
+/** A file and how its columns are read. */
+interface StockFile { fileName: string; table: StockTable; layout: Layout; fixed: FixedValues }
+interface Session { file: StockFile;  importId: string; fileName: string; rowCount: number; confirmDuplicate: boolean; bill: ImportBill; products: CatalogProduct[]; rows: MappedRow[] }
 
 const PAGE_SIZE = 25;
 const localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -58,7 +66,8 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
   const [step, setStep] = useState<1 | 2>(1);
   const [busy, setBusy] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [duplicate, setDuplicate] = useState<{ rows: StockRow[]; fileName: string; message: string } | null>(null);
+  const [checking, setChecking] = useState<StockFile | null>(null);
+  const [duplicate, setDuplicate] = useState<{ rows: StockRow[]; file: StockFile; message: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -74,15 +83,34 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
 
   const chooseFile = async (file: File) => {
     setFileError(null);
-    if (!/\.csv$/i.test(file.name)) { setFileError('Please choose a .csv file. In Excel use Save As > CSV.'); return; }
-    const { rows, error } = parseStockCsv(await file.text());
-    if (error) { setFileError(error); return; }
+    setBusy('Reading file…');
+    try {
+      const found = readWorkbook(readStockFile(await file.arrayBuffer(), file.name));
+      if ('error' in found) { setFileError(found.error); return; }
+      const { table } = found;
+      // A style that was imported before is read the same way again. Without the list it is worked out anew.
+      const { styles } = await fetchStockImportStyles().catch(() => ({ styles: [] }));
+      const known = applySavedStyle(table, styles);
+      const stockFile: StockFile = { fileName: file.name, table, layout: known ?? table.layout, fixed: {} };
+      if (known || !needsCheck(table)) await openFile(stockFile);
+      else setChecking(stockFile);
+    } catch (err: any) {
+      setFileError(err?.message || 'The file could not be read. Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const openFile = async (file: StockFile) => {
+    setFileError(null);
+    const rows = buildRows(file.table, file.layout, file.fixed, suppliers);
+    if (rows.length > MAX_IMPORT_ROWS) { setFileError(MAX_ROWS_MESSAGE); return; }
     setBusy('Checking file…');
     try {
-      const { previous } = await checkStockImport(file.name, rows.length);
-      if (!previous) { await startMapping(rows, file.name, false); return; }
+      const { previous } = await checkStockImport(file.fileName, rows.length);
+      if (!previous) { await startMapping(rows, file, false); return; }
       const when = new Date(previous.importedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-      setDuplicate({ rows, fileName: file.name, message: `"${file.name}" with ${rows.length} rows was already imported on ${when}${previous.userName ? ` by ${previous.userName}` : ''} (${previous.saved} products). Importing it again will add the same stock a second time.` });
+      setDuplicate({ rows, file, message: `"${file.fileName}" with ${rows.length} rows was already imported on ${when}${previous.userName ? ` by ${previous.userName}` : ''} (${previous.saved} products). Importing it again will add the same stock a second time.` });
     } catch (err: any) {
       setFileError(err?.message || 'The file could not be checked. Please try again.');
     } finally {
@@ -90,7 +118,7 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
     }
   };
 
-  const startMapping = async (csvRows: StockRow[], fileName: string, confirmDuplicate: boolean) => {
+  const startMapping = async (csvRows: StockRow[], file: StockFile, confirmDuplicate: boolean) => {
     const pages = Math.ceil(csvRows.length / PAGE_SIZE);
     setBusy(`Loading 1 of ${pages} pages`);
     try {
@@ -106,7 +134,8 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
           rows.push({ rowNo: rows.length + 1, csv, matches, target: initialMapping(matches), data: forEditing(csv) });
         }
       }
-      setSession({ importId: crypto.randomUUID?.() ?? `imp-${Date.now()}-${Math.random().toString(36).slice(2)}`, fileName, rowCount: csvRows.length, confirmDuplicate, bill: { type: 'invoice', hasGst: true, dueDate: '' }, products, rows });
+      setChecking(null);
+      setSession({ file, importId: crypto.randomUUID?.() ?? `imp-${Date.now()}-${Math.random().toString(36).slice(2)}`, fileName: file.fileName, rowCount: csvRows.length, confirmDuplicate, bill: { type: 'invoice', hasGst: true, dueDate: '' }, products, rows });
       setStep(1);
     } catch (err: any) {
       setFileError(err?.message || 'Your products could not be loaded. Please try again.');
@@ -115,7 +144,7 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
     }
   };
 
-  const cancel = () => { setSession(null); setStep(1); setFileError(null); };
+  const cancel = () => { setSession(null); setChecking(null); setStep(1); setFileError(null); };
 
   const toStep2 = () => {
     setSession((s) => {
@@ -131,7 +160,17 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
           const found = detectCategory(productName)?.path ?? detectCategory(r.csv.productName)?.path ?? '';
           // An existing product keeps its own category; only what is missing is filled in.
           const category = product ? mergeCategory(product.category ?? null, found) : r.categoryChosen ? r.data.category : found;
-          return productName === r.data.productName && category === r.data.category ? r : { ...r, data: { ...r.data, productName, category } };
+          const data = { ...r.data, productName, category };
+          const auto: MappedRow['auto'] = {};
+          for (const f of FROM_PRODUCT) {
+            if (r.csv[f].trim()) continue;
+            const none = f === 'pack' ? '1' : '';
+            const value = { hsn: product?.hsn, gstRate: product?.gstRate, pack: product?.unitsPerPack }[f];
+            auto[f] = value ? String(value) : none;
+            // Not when the user typed something else in the meantime.
+            if (data[f] === (r.auto?.[f] ?? none)) data[f] = auto[f]!;
+          }
+          return { ...r, data, auto };
         }),
       };
     });
@@ -145,7 +184,7 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
     try {
       const saved = await saveStockImport(
         {
-          importId: session.importId, fileName: session.fileName, rowCount: session.rowCount, confirmDuplicate: session.confirmDuplicate, bill: session.bill,
+          importId: session.importId, fileName: session.fileName, rowCount: session.rowCount, confirmDuplicate: session.confirmDuplicate, bill: session.bill, style: toSavedStyle(session.file.table, session.file.layout),
           rows: session.rows.map((r) => ({ rowNo: r.rowNo, target: r.target, data: r.data })),
         },
         (n) => setBusy(`Saving ${Math.min(n + 1, total)} of ${total} items`),
@@ -160,6 +199,33 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
   };
   const [saveError, setSaveError] = useState<string | null>(null);
   useEffect(() => setSaveError(null), [session, step]);
+
+  const duplicateDialog = (
+    <ConfirmModal
+      isOpen={Boolean(duplicate)}
+      title="This file was already imported"
+      message={duplicate?.message}
+      confirmText="Import Again"
+      cancelText="Cancel"
+      variant="warning"
+      onCancel={() => setDuplicate(null)}
+      onConfirm={() => {
+        const d = duplicate!;
+        setDuplicate(null);
+        startMapping(d.rows, d.file, true);
+      }}
+    />
+  );
+
+  if (checking) {
+    return (
+      <div className="card bs-page bs-wide">
+        <ColumnCheck {...checking} error={fileError} onCancel={() => { setChecking(null); setFileError(null); }} onContinue={(layout, fixed) => openFile({ ...checking, layout, fixed })} />
+        {busy && <BusyPill text={busy} />}
+        {duplicateDialog}
+      </div>
+    );
+  }
 
   if (!session) {
     return (
@@ -186,9 +252,9 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
             <input
               ref={fileRef}
               type="file"
-              accept=".csv"
+              accept=".csv,.xlsx,.xls,.xlsm,.xlsb,.ods,.tsv,.txt"
               hidden
-              aria-label="Stock CSV file"
+              aria-label="Stock file"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = ''; // so the corrected file can be chosen again
@@ -197,22 +263,10 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
             />
           </li>
         </ol>
+        <p className="bs-any-file"><strong>Have the supplier's own Excel or CSV bill?</strong> Upload it as it is. The columns can be in any order and have other names; what is missing is filled or asked.</p>
         {fileError && <p className="ps-error bs-file-error" role="alert">{fileError}</p>}
         {busy && <BusyPill text={busy} />}
-        <ConfirmModal
-          isOpen={Boolean(duplicate)}
-          title="This file was already imported"
-          message={duplicate?.message}
-          confirmText="Import Again"
-          cancelText="Cancel"
-          variant="warning"
-          onCancel={() => setDuplicate(null)}
-          onConfirm={() => {
-            const d = duplicate!;
-            setDuplicate(null);
-            startMapping(d.rows, d.fileName, true);
-          }}
-        />
+        {duplicateDialog}
       </div>
     );
   }
@@ -220,7 +274,7 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
   return (
     <div className="card bs-page bs-wide">
       {step === 1 ? (
-        <MappingStep session={session} onCancel={cancel} onContinue={toStep2} onMap={(rowNo, target) => setSession((s) => s && { ...s, rows: s.rows.map((r) => (r.rowNo === rowNo ? { ...r, target } : r)) })} />
+        <MappingStep session={session} onColumns={() => setChecking(session.file)} onCancel={cancel} onContinue={toStep2} onMap={(rowNo, target) => setSession((s) => s && { ...s, rows: s.rows.map((r) => (r.rowNo === rowNo ? { ...r, target } : r)) })} />
       ) : (
         <VerifyStep
           rows={session.rows}
@@ -327,9 +381,20 @@ const InventoryInfoBadge: React.FC<{ product: CatalogProduct }> = ({ product }) 
   );
 };
 
+/** What was worked out and not simply copied from the file. */
+function readNotes({ fileName, table, layout }: StockFile): string[] {
+  const { skipped } = productRows(table, layout);
+  return [
+    `Read from ${fileName}.`,
+    layout.saleRate === undefined ? 'It has no sale rate, so the MRP is used.' : '',
+    layout.purchaseDiscount !== undefined ? `The discount in "${table.headers[layout.purchaseDiscount]}" is taken off the rate.` : '',
+    skipped.length > 0 ? `${skipped.length} ${skipped.length === 1 ? 'line that is not a product was' : 'lines that are not products were'} skipped.` : '',
+  ].filter(Boolean);
+}
+
 // ── Step 1 of 2: product mapping ────────────────────────────────────────────
 
-const MappingStep: React.FC<{ session: Session; onMap: (rowNo: number, target: string) => void; onCancel: () => void; onContinue: () => void }> = ({ session, onMap, onCancel, onContinue }) => {
+const MappingStep: React.FC<{ session: Session; onColumns: () => void; onMap: (rowNo: number, target: string) => void; onCancel: () => void; onContinue: () => void }> = ({ session, onColumns, onMap, onCancel, onContinue }) => {
   const { rows, products } = session;
   const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -345,6 +410,9 @@ const MappingStep: React.FC<{ session: Session; onMap: (rowNo: number, target: s
         <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel Import</button>
         <button type="button" className="btn btn-primary" disabled={open.length > 0} onClick={onContinue}>Continue to Step 2 <ChevronRight size={16} aria-hidden="true" /></button>
       </StepHead>
+      <p className="bs-read">
+        {readNotes(session.file).join(' ')} <button type="button" className="ps-link" onClick={onColumns}>Check columns</button>
+      </p>
       {open.length > 0 && (
         <p className="bs-notice" role="status">
           {open.length} {open.length === 1 ? 'row needs' : 'rows need'} your choice: pick a product or Create New Product.{' '}
@@ -404,8 +472,8 @@ const MappingStep: React.FC<{ session: Session; onMap: (rowNo: number, target: s
 
 /** Columns in screen order. `prefix` is shown inside the box. */
 const CELLS: { field: StockField; width: number; prefix?: string; placeholder?: string; numeric?: boolean }[] = [
-  { field: 'productName', width: 140 }, { field: 'category', width: 150 }, { field: 'hsn', width: 78 }, { field: 'batchNo', width: 78 }, { field: 'expiry', width: 84, placeholder: 'MM/YY' },
-  { field: 'pack', width: 58, prefix: '1 x' }, { field: 'packsQty', width: 54, numeric: true }, { field: 'unitsQty', width: 54, numeric: true },
+  { field: 'productName', width: 140 }, { field: 'category', width: 150 }, { field: 'hsn', width: 96 }, { field: 'batchNo', width: 78 }, { field: 'expiry', width: 84, placeholder: 'MM/YY' },
+  { field: 'pack', width: 58, prefix: '1 x' }, { field: 'packsQty', width: 54, numeric: true }, { field: 'freeQty', width: 54, numeric: true }, { field: 'unitsQty', width: 54, numeric: true },
   { field: 'mrp', width: 74, prefix: '₹', numeric: true }, { field: 'purchaseRate', width: 74, prefix: '₹', numeric: true }, { field: 'saleRate', width: 74, prefix: '₹', numeric: true },
   { field: 'gstRate', width: 44, numeric: true }, { field: 'supplierName', width: 108 }, { field: 'invoiceNo', width: 78 }, { field: 'invoiceDate', width: 94, placeholder: 'DD/MM/YYYY' },
 ];
@@ -417,7 +485,7 @@ const CellInput: React.FC<{ row: MappedRow; field: StockField; label: string; er
   <span className={`bs-cell ${error ? 'bad' : ''} ${tone}`}>
     {prefix && <i aria-hidden="true">{prefix}</i>}
     <input
-      value={row.data[field]}
+      value={row.data[field] ?? ''}
       readOnly={readOnly}
       placeholder={placeholder}
       inputMode={numeric ? 'decimal' : undefined}
@@ -555,7 +623,7 @@ const PurchaseDetails: React.FC<{ rows: MappedRow[]; bill: ImportBill; suppliers
   );
 };
 
-const VERIFY_HEADS = ['PRODUCT NAME', 'CATEGORY', 'HSN', 'BATCH', 'EXPIRY', 'PACK', 'QTY (PACKS)', 'QTY (UNITS)', 'MRP', 'RATE', 'SALE RATE', 'GST %', 'DISTRIBUTOR NAME', 'INVOICE NO', 'INVOICE DATE'];
+const VERIFY_HEADS = ['PRODUCT NAME', 'CATEGORY', 'HSN', 'BATCH', 'EXPIRY', 'PACK', 'QTY (PACKS)', 'FREE (PACKS)', 'QTY (UNITS)', 'MRP', 'RATE', 'SALE RATE', 'GST %', 'DISTRIBUTOR NAME', 'INVOICE NO', 'INVOICE DATE'];
 
 const VerifyStep: React.FC<{
   rows: MappedRow[]; bill: ImportBill; suppliers: Party[]; categories: Category[]; products: CatalogProduct[]; onBill: (patch: Partial<ImportBill>) => void; onFillRows: (field: BillField, value: string) => void; saveError: string | null; onBack: () => void; onCancel: () => void; onSave: () => void;

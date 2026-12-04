@@ -15235,7 +15235,7 @@ export function App() {
                               type="text"
                               className="cat-form-input"
                               required
-                              placeholder="e.g. Shirts, Sarees, Kurtis, Trousers..."
+                              placeholder="e.g. Tablets, Syrups, Injections, Ointments..."
                               value={newCatName}
                               onChange={(e) => setNewCatName(e.target.value)}
                             />
@@ -15683,11 +15683,15 @@ export function App() {
             {user?.role !== 'cashier' && displayTab === 'bulk-upload-stock' && (
               <div className="tab-content-wrapper" key={`bulk-upload-${selectedBranchScope}`}>
                 <BulkUploadStockView
+                  categories={categoriesList}
+                  suppliers={parties.filter((p) => p.type === 'supplier')}
                   showToast={showToast}
                   onImported={(count) => {
                     showToast(`${count} products added to stock`, 'success');
                     loadItems();
                     loadCategories();
+                    loadParties();
+                    loadPurchases();
                     setActiveTab('items');
                   }}
                 />
@@ -21278,14 +21282,14 @@ export function App() {
           });
 
           const quickPresets = [
-            'Men\'s Wear',
-            'Women\'s Wear',
-            'Kids Wear',
-            'Sarees & Dhotis',
-            'Kurtis & Tops',
-            'Shirts & Trousers',
-            'Innerwear & Lingerie',
-            'Fabrics & Materials',
+            'Medicines',
+            'Skin & Topical',
+            'First Aid',
+            'Surgical & Disposables',
+            'Medical Devices',
+            'Personal Care',
+            'Baby Care',
+            'Nutrition',
           ];
 
           return (
@@ -21412,7 +21416,7 @@ export function App() {
                             type="text"
                             className="cat-bento-input"
                             required
-                            placeholder="e.g. Shirts, Sarees, Kurtis, Trousers..."
+                            placeholder="e.g. Tablets, Syrups, Injections, Ointments..."
                             value={newCatName}
                             onChange={(e) => setNewCatName(e.target.value)}
                           />

@@ -462,6 +462,7 @@ export {
 import type { WholesaleCustomer } from '../../shared/types.ts';
 import type { BatchStock } from '../../shared/batches.ts';
 import type { CatalogProduct, ImportBill, ImportProgress, ImportRow, StockRow } from '../../shared/stockImport.ts';
+import type { SavedStyle } from '../../shared/supplierFile.ts';
 export type { WholesaleCustomer };
 export { calcPurchase, planSupplierPayment, type PurchaseLineInput, type CalculatedPurchase, type CalculatedPurchaseLine, type SupplierPaymentAllocationPlan, type OpenPurchaseForAllocation } from '../../shared/purchases.ts';
 
@@ -2087,6 +2088,8 @@ export const cancelPaymentAttempt = (attemptId: string) =>
 // Bulk Upload Stock and View Stocks APIs
 export const fetchStockImportCatalog = () => api<{ products: CatalogProduct[] }>('/api/stock-import/catalog');
 
+export const fetchStockImportStyles = () => api<{ styles: SavedStyle[] }>('/api/stock-import/styles');
+
 export const checkStockImport = (fileName: string, rowCount: number) =>
   api<{ previous: { importedAt: string; saved: number; userName: string | null } | null }>(
     `/api/stock-import/check?${new URLSearchParams({ fileName, rowCount: String(rowCount) })}`,
@@ -2097,7 +2100,7 @@ export const checkStockImport = (fileName: string, rowCount: number) =>
  * connection the same import can be sent again safely, because the server knows its importId.
  */
 export async function saveStockImport(
-  body: { importId: string; fileName: string; rowCount: number; confirmDuplicate: boolean; bill: ImportBill; rows: ImportRow[] },
+  body: { importId: string; fileName: string; rowCount: number; confirmDuplicate: boolean; bill: ImportBill; style: SavedStyle; rows: ImportRow[] },
   onSaved: (count: number) => void,
 ): Promise<number> {
   const lost = 'The connection was lost while saving. Press Add to Stock again: nothing will be added twice.';

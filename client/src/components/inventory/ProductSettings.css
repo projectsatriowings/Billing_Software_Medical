@@ -1,0 +1,178 @@
+/* Product Settings page. Layout only: colours, buttons, inputs, tables and modals come from the app theme.
+   index.css is bundled after this file, so shared elements (.card, .data-table, .modal-*) need both class names here. */
+
+.card.ps-page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--topbar-height, 64px) - 3.9rem);
+  min-height: 460px;
+  padding: 1.1rem 1.25rem 0;
+}
+
+.ps-head,
+.ps-filter-bar,
+.ps-head-actions,
+.ps-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.ps-head,
+.ps-filter-bar { justify-content: space-between; flex-wrap: wrap; }
+.ps-title { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--text-main); }
+.ps-subtitle,
+.ps-modal-subtitle { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-muted); }
+.ps-filter-bar { margin: 0.7rem 0 0.5rem; }
+.ps-count { font-size: 0.8rem; font-weight: 700; color: var(--primary-active); white-space: nowrap; }
+
+.ps-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--primary-active);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ps-link:hover { text-decoration: underline; }
+.ps-closed { display: inline-block; transform: rotate(-90deg); }
+
+.ps-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(130px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+.ps-filters .form-input { height: 40px; padding: 0 0.75rem; font-size: 0.85rem; }
+.ps-search { position: relative; }
+.ps-filters .ps-search .form-input { padding-right: 2.2rem; }
+.ps-search svg { position: absolute; right: 12px; top: 12px; color: var(--text-muted); pointer-events: none; }
+.ps-placeholder { color: var(--text-muted); }
+.ps-select-btn { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
+.ps-initials { position: relative; }
+.ps-initials-menu,
+.ps-options {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+}
+.ps-options.up { top: auto; bottom: calc(100% + 4px); }
+.ps-initials-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); }
+.ps-initials-menu label { display: flex; align-items: center; gap: 6px; padding: 6px; font-size: 0.85rem; cursor: pointer; }
+.ps-option,
+.ps-option-empty { padding: 7px 10px; font-size: 0.85rem; border-radius: 8px; }
+.ps-option { cursor: pointer; }
+.ps-option.active,
+.ps-option:hover { background: var(--primary-soft); }
+.ps-option-empty { color: var(--text-muted); }
+
+/* Table */
+.ps-table-scroll { flex: 1; min-height: 0; overflow: auto; margin: 0 -1.25rem; border-top: 1px solid var(--border); outline-offset: -2px; }
+.ps-table { min-width: 1020px; }
+.data-table.ps-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--surface-secondary);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.data-table.ps-table th,
+.data-table.ps-table td { padding: 0.45rem 0.4rem; vertical-align: middle; }
+/* The edit icon stays in view when the table scrolls sideways. */
+.data-table.ps-table th:last-child,
+.data-table.ps-table td:last-child { position: sticky; right: 0; width: 44px; background: var(--surface-secondary); }
+.data-table.ps-table thead th:last-child { z-index: 6; }
+.data-table.ps-table th:first-child,
+.data-table.ps-table td:first-child { padding-left: 1.25rem; width: 34px; }
+.data-table.ps-table td { font-size: 0.82rem; }
+.data-table.ps-table td small { display: block; margin-top: 2px; font-size: 0.74rem; color: var(--text-muted); }
+.data-table.ps-table tbody tr { scroll-margin-top: 40px; }
+.data-table.ps-table tbody tr.ps-selected td { background: var(--primary-soft); }
+.data-table.ps-table tbody tr.ps-focused td { box-shadow: inset 0 1px 0 var(--primary), inset 0 -1px 0 var(--primary); }
+.data-table.ps-table tbody tr.ps-focused td:first-child { box-shadow: inset 4px 0 0 var(--primary), inset 0 1px 0 var(--primary), inset 0 -1px 0 var(--primary); }
+.ps-page input[type='checkbox'],
+.ps-page input[type='radio'] { width: 16px; height: 16px; accent-color: var(--deep-teal); cursor: pointer; }
+.ps-sort { display: inline-flex; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.ps-sort.on { color: var(--text-main); }
+.ps-table .vs-thumb { width: 40px; height: 36px; border-radius: 8px; font-size: 0.75rem; }
+.ps-table .ps-product { min-width: 170px; }
+.ps-flag { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 6px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 800; line-height: 1; cursor: help; }
+.ps-flag.warn { background: var(--warning); }
+.ps-flag.ok { background: var(--success); }
+.ps-online { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.ps-online i { width: 9px; height: 9px; border-radius: 50%; background: var(--success); }
+.ps-icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--primary-active); cursor: pointer; }
+.ps-icon-btn:hover { background: var(--primary-soft); }
+.ps-empty { padding: 3rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.88rem; }
+.ps-shortcuts { padding: 0.65rem 1rem; text-align: center; font-size: 0.78rem; color: var(--text-muted); }
+.ps-page > .ps-shortcuts { margin: 0 -1.25rem; border-top: 1px solid var(--border); }
+
+/* Dialogs */
+.modal-content.ps-modal { display: flex; flex-direction: column; overflow: hidden; }
+.ps-modal .modal-header { gap: 1rem; padding: 1rem 1.25rem; }
+.ps-modal-title { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-main); overflow-wrap: anywhere; }
+.modal-body.ps-modal-body { flex: 1; min-height: 0; overflow-y: auto; padding: 1.1rem 1.25rem; }
+.ps-modal > .ps-shortcuts { background: var(--surface-secondary); border-top: 1px solid var(--border); }
+.ps-modal-footer { padding: 0.9rem 1.25rem; border-top: 1px solid var(--border); }
+.ps-modal-footer .btn { width: 100%; }
+.ps-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem 1rem; }
+.ps-field { min-width: 0; }
+.ps-field.full { grid-column: 1 / -1; }
+.ps-field-head { display: flex; justify-content: space-between; align-items: baseline; }
+.ps-field-hint { font-size: 0.72rem; color: var(--text-muted); }
+.ps-modal .form-input,
+.ps-check-box,
+.ps-radio-row,
+.ps-barcode-row { min-height: 42px; font-size: 0.88rem; }
+.ps-check-box,
+.ps-radio-row,
+.ps-barcode-row { display: flex; align-items: center; gap: 9px; padding: 0 0.85rem; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.ps-check-box { cursor: pointer; }
+.ps-check-box .ps-field-hint { margin-left: auto; }
+.ps-radio-row { gap: 1.75rem; }
+.ps-radio-row label { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; cursor: pointer; }
+.ps-barcode-row { justify-content: space-between; }
+.ps-counted { position: relative; }
+.ps-counted .form-input { padding-right: 3.4rem; }
+.ps-counter { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 0.78rem; color: var(--text-muted); pointer-events: none; }
+.ps-search-select { position: relative; }
+.ps-error { display: flex; align-items: center; gap: 8px; margin-bottom: 0.9rem; padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--danger-bg); color: var(--danger); font-size: 0.84rem; font-weight: 600; }
+.ps-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--border); }
+.ps-tabs button { padding: 0.7rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.ps-tabs button.active { color: var(--text-main); border-bottom-color: var(--deep-teal); }
+.ps-help-list { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.65rem; font-size: 0.88rem; color: var(--text-main); }
+
+/* Loose billing controls on a POS bill line */
+.pos-loose { display: inline-flex; align-items: center; gap: 5px; font-size: 0.7rem; font-weight: 600; color: var(--primary-active); }
+.pos-loose button { padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--primary-soft); color: inherit; font: inherit; cursor: pointer; }
+.pos-loose input { width: 46px; padding: 1px 4px; border: 1px solid var(--border); border-radius: 5px; font: inherit; text-align: center; }
+
+@media (max-width: 1100px) {
+  .ps-filters { grid-template-columns: 1fr 1fr; }
+  .ps-filters > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .ps-page { height: auto; }
+  .ps-table-scroll { max-height: 65vh; }
+}
+@media (max-width: 560px) {
+  .ps-form-grid { grid-template-columns: 1fr; }
+}

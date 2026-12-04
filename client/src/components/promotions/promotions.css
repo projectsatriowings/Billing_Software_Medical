@@ -108,7 +108,7 @@
 :is(.theme-super-admin, body.theme-super-admin).promo-page-wrapper,
 :is(.theme-super-admin, body.theme-super-admin).promo-root {
   --primary: #0E3F3A !important;
-  --primary-hover: #6CC2B6 !important;
+  --primary-hover: #1D635A !important;
   --primary-grad: linear-gradient(135deg, #6CC2B6 0%, #0E3F3A 100%) !important;
   --primary-soft: #E3F2EF !important;
   --primary-border: #D1DDDB !important;

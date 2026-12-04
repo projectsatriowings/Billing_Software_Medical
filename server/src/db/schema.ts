@@ -2736,4 +2736,66 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX IF NOT EXISTS idx_supplier_replacements_invoice ON supplier_replacements (tenant_id, UPPER(TRIM(supplier_invoice_no)))`,
     ],
   },
+  {
+    // Product Settings page. Dated version on purpose: several developers migrate the same Neon database, and a
+    // version number someone else has already applied is skipped silently (98 and 99 were both taken this way).
+    version: 20261202,
+    statements: [
+      `ALTER TABLE items
+         ADD COLUMN IF NOT EXISTS company TEXT,
+         ADD COLUMN IF NOT EXISTS composition TEXT,
+         ADD COLUMN IF NOT EXISTS product_form TEXT,
+         ADD COLUMN IF NOT EXISTS stock_location TEXT,
+         ADD COLUMN IF NOT EXISTS loose_sale BOOLEAN NOT NULL DEFAULT FALSE,
+         ADD COLUMN IF NOT EXISTS units_per_pack INTEGER CHECK (units_per_pack >= 1),
+         ADD COLUMN IF NOT EXISTS shortage_calculation TEXT NOT NULL DEFAULT 'consider' CHECK (shortage_calculation IN ('consider', 'ignore')),
+         ADD COLUMN IF NOT EXISTS min_sale_discount NUMERIC(5,2) CHECK (min_sale_discount BETWEEN 0 AND 100),
+         ADD COLUMN IF NOT EXISTS max_sale_discount NUMERIC(5,2) CHECK (max_sale_discount BETWEEN 0 AND 100),
+         ADD COLUMN IF NOT EXISTS sell_online BOOLEAN NOT NULL DEFAULT FALSE,
+         ADD COLUMN IF NOT EXISTS online_discount NUMERIC(5,2) CHECK (online_discount BETWEEN 0 AND 100)`,
+    ],
+  },
+  {
+    // Bulk Upload Stock: one row per batch received. What is left of a batch is worked out from stock_moves.
+    version: 20261203,
+    statements: [
+      `ALTER TABLE items ADD COLUMN IF NOT EXISTS pmbi_code TEXT`,
+      `CREATE TABLE IF NOT EXISTS stock_batches (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        branch_id TEXT,
+        item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+        import_id TEXT REFERENCES imports(id),
+        batch_no TEXT,
+        expiry TEXT,
+        units_per_pack INTEGER NOT NULL DEFAULT 1 CHECK (units_per_pack >= 1),
+        received_milli BIGINT NOT NULL CHECK (received_milli >= 0),
+        mrp_minor BIGINT NOT NULL DEFAULT 0,
+        cost_minor BIGINT NOT NULL DEFAULT 0,
+        price_minor BIGINT NOT NULL DEFAULT 0,
+        gst_bp INTEGER NOT NULL DEFAULT 0,
+        location TEXT,
+        discount NUMERIC(5,2) NOT NULL DEFAULT 0,
+        supplier_id TEXT REFERENCES parties(id) ON DELETE SET NULL,
+        supplier_name TEXT,
+        invoice_no TEXT,
+        invoice_date TEXT,
+        created_by TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX IF NOT EXISTS stock_batches_item ON stock_batches (tenant_id, item_id)`,
+      `CREATE INDEX IF NOT EXISTS imports_file ON imports (tenant_id, kind, lower(filename))`,
+    ],
+  },
+  {
+    // Purchase details of an upload: the bill a batch came with.
+    version: 20261204,
+    statements: [
+      `ALTER TABLE purchases ADD COLUMN IF NOT EXISTS due_date TEXT`,
+      `ALTER TABLE stock_batches
+         ADD COLUMN IF NOT EXISTS purchase_id TEXT REFERENCES purchases(id) ON DELETE SET NULL,
+         ADD COLUMN IF NOT EXISTS purchase_type TEXT CHECK (purchase_type IN ('invoice', 'challan')),
+         ADD COLUMN IF NOT EXISTS bill_has_gst BOOLEAN NOT NULL DEFAULT TRUE`,
+    ],
+  },
 ];

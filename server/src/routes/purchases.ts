@@ -41,6 +41,7 @@ function formatPurchase(r: any, lines: any[] = [], payments: any[] = []) {
     purchaseDate: r.purchaseDate ?? r.purchase_date ?? r.bdate ?? '',
     billNo: r.supplierInvoiceNumber ?? r.supplier_invoice_number ?? r.billNo ?? r.bill_no ?? '',
     bdate: r.purchaseDate ?? r.purchase_date ?? r.bdate ?? '',
+    dueDate: r.dueDate ?? r.due_date ?? null,
     status: rawStatus,
     paymentStatus,
     subtotalMinor: Number(r.subtotalMinor ?? r.subtotal_minor ?? r.taxableMinor ?? r.taxable_minor ?? 0),

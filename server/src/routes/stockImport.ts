@@ -12,6 +12,7 @@ import {
   billKey, CREATE_NEW, dueDateError, groupBills, MAX_IMPORT_ROWS, MAX_ROWS_MESSAGE, STOCK_COLUMNS, stockRowValues, validateImportRow, validateStockRow,
   type ImportBill, type ImportProgress, type StockRow, type StockValues,
 } from '../../../shared/stockImport.ts';
+import { TARGETS, type SavedStyle } from '../../../shared/supplierFile.ts';
 
 interface Branch { id: string; code: string }
 
@@ -36,7 +37,18 @@ function moveFilter(w: { branch: Branch | null; all: boolean }, alias: string): 
   };
 }
 
-const STOCK_FIELDS = [...STOCK_COLUMNS.map(([f]) => f), 'category'] as const;
+const STOCK_FIELDS = [...STOCK_COLUMNS.map(([f]) => f), 'category', 'freeQty'] as const;
+
+/** How the columns of this file were read, kept with the import so the next file of the same style is read the same way. */
+function readStyle(raw: unknown): SavedStyle | null {
+  if (raw === undefined || raw === null) return null;
+  const o = V.obj(raw, 'Column style');
+  const columns = V.obj(o.columns, 'Columns');
+  return {
+    style: V.str(o.style, 'Column style', { required: true, max: 2000 }),
+    columns: Object.fromEntries(TARGETS.filter((t) => columns[t.target] !== undefined).map((t) => [t.target, V.str(columns[t.target], 'Column', { required: true, max: 300 })])),
+  };
+}
 
 function readRow(raw: unknown, label: string, withBill = false): StockValues {
   const o = V.obj(raw, label);
@@ -89,7 +101,7 @@ async function loadTargets(q: Queryable, tenantId: string, w: { branch: Branch |
   if (!w.all && w.branch) { where += ' AND (i.branch_id = ? OR i.branch_id IS NULL)'; params.push(w.branch.id); }
   if (ids) { where += ' AND i.id = ANY(?)'; params.push(ids); }
   return q.query(
-    `SELECT i.id, i.name, i.company, i.units_per_pack, i.branch_id, MIN(v.id) AS variant_id,
+    `SELECT i.id, i.name, i.company, i.units_per_pack, i.hsn, i.tax_rate_bp, i.branch_id, MIN(v.id) AS variant_id,
             NULLIF(concat_ws(' / ', COALESCE(MIN(c.name), NULLIF(i.category, '')), MIN(s.name)), '') AS category
      FROM items i LEFT JOIN variants v ON v.product_id = i.id AND v.tenant_id = i.tenant_id
      LEFT JOIN categories c ON c.id = i.category_id AND c.tenant_id = i.tenant_id
@@ -130,6 +142,7 @@ async function saveImport(ctx: Ctx, w: { branch: Branch | null; all: boolean }, 
   const fileName = V.str(b.fileName, 'File name', { required: true, max: 255 });
   const rowCount = V.int(b.rowCount, 'Row count', { min: 1, max: MAX_IMPORT_ROWS, required: true });
   const rows = (b.rows as any[]).map((r) => ({ rowNo: V.int(r?.rowNo, 'Row number', { min: 1 }), target: V.str(r?.target, 'Product mapping', { required: true, max: 60 }), v: readRow(r?.data, `Row ${r?.rowNo}`, true) }));
+  const style = readStyle(b.style);
   const billIn = V.obj(b.bill, 'Purchase details');
   const bill: ImportBill = {
     type: V.oneOf(billIn.type, 'Purchase Type', ['invoice', 'challan'] as const),
@@ -145,9 +158,9 @@ async function saveImport(ctx: Ctx, w: { branch: Branch | null; all: boolean }, 
     await ctx.db.tx(async (q) => {
       // The import id is the key: a retry after a lost connection finds the finished import instead of adding stock again.
       const claimed = await q.exec(
-        `INSERT INTO imports (id, tenant_id, kind, filename, total_rows, accepted, rejected, status, created_by)
-         VALUES (?, ?, 'stock_csv', ?, ?, ?, ?, 'committed', ?) ON CONFLICT (id) DO NOTHING`,
-        [importId, tenantId, fileName, rowCount, rows.length, Math.max(0, rowCount - rows.length), userId],
+        `INSERT INTO imports (id, tenant_id, kind, filename, total_rows, accepted, rejected, status, created_by, mapping)
+         VALUES (?, ?, 'stock_csv', ?, ?, ?, ?, 'committed', ?, ?::jsonb) ON CONFLICT (id) DO NOTHING`,
+        [importId, tenantId, fileName, rowCount, rows.length, Math.max(0, rowCount - rows.length), userId, JSON.stringify(style ?? {})],
       );
       if (claimed === 0) {
         const done = await q.one<any>("SELECT accepted FROM imports WHERE id = ? AND tenant_id = ? AND kind = 'stock_csv'", [importId, tenantId]);
@@ -218,10 +231,10 @@ async function saveImport(ctx: Ctx, w: { branch: Branch | null; all: boolean }, 
         await q.exec(
           `INSERT INTO purchases (id, tenant_id, branch_id, supplier_id, purchase_number, bill_no, supplier_invoice_number, supplier_invoice_date, purchase_date, bdate, due_date, status,
              subtotal_minor, discount_minor, taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, itc_minor, round_off_minor, total_minor, paid_minor, balance_minor, note, created_by)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
           [
             id, tenantId, w.branch?.id ?? null, supplierId, await nextPurchaseNumber(q, tenantId, w.branch?.id ?? null), g.invoiceNo, g.invoiceNo, g.invoiceDate, today(), today(), bill.dueDate || null,
-            c.subtotalMinor, c.taxableMinor, c.taxMinor, c.cgstMinor, c.sgstMinor, c.igstMinor, registered ? c.itcMinor : 0, c.roundOffMinor, c.totalMinor, c.totalMinor,
+            c.subtotalMinor, c.discountMinor, c.taxableMinor, c.taxMinor, c.cgstMinor, c.sgstMinor, c.igstMinor, registered ? c.itcMinor : 0, c.roundOffMinor, c.totalMinor, c.totalMinor,
             `Bulk Upload Stock: ${fileName}`, userId,
           ],
         );
@@ -269,13 +282,13 @@ async function saveImport(ctx: Ctx, w: { branch: Branch | null; all: boolean }, 
         await q.exec(
           `INSERT INTO purchase_lines (id, tenant_id, branch_id, purchase_id, item_id, name, hsn, unit, qty_milli, billed_qty_milli, received_qty_milli, cost_minor, discount_minor, tax_rate_bp,
              taxable_minor, tax_minor, cgst_minor, sgst_minor, igst_minor, total_minor, batch_no, expiry)
-           SELECT l.id, ?, ?, l.pid, l.item, l.name, l.hsn, 'pcs', l.qty, l.qty, l.qty, l.cost, 0, l.rate, l.taxable, l.tax, l.cgst, l.sgst, l.igst, l.total, l.batch, l.expiry
-           FROM jsonb_to_recordset(?::jsonb) AS l(id text, pid text, item text, name text, hsn text, qty bigint, cost bigint, rate int, taxable bigint, tax bigint, cgst bigint, sgst bigint, igst bigint, total bigint, batch text, expiry text)`,
+           SELECT l.id, ?, ?, l.pid, l.item, l.name, l.hsn, 'pcs', l.qty, l.qty, l.qty, l.cost, l.disc, l.rate, l.taxable, l.tax, l.cgst, l.sgst, l.igst, l.total, l.batch, l.expiry
+           FROM jsonb_to_recordset(?::jsonb) AS l(id text, pid text, item text, name text, hsn text, qty bigint, cost bigint, disc bigint, rate int, taxable bigint, tax bigint, cgst bigint, sgst bigint, igst bigint, total bigint, batch text, expiry text)`,
           [tenantId, w.branch?.id ?? null, JSON.stringify(bills.flatMap((g) => g.indexes.map((i, n) => {
             const l = g.calc.lines[n];
             const v = values[i];
             return {
-              id: newId('prl'), pid: purchaseIds.get(g.key), item: itemOfRow[i], name: v.productName, hsn: v.hsn, qty: v.qtyMilli, cost: v.costMinor, rate: l.taxRateBp,
+              id: newId('prl'), pid: purchaseIds.get(g.key), item: itemOfRow[i], name: v.productName, hsn: v.hsn, qty: v.qtyMilli, cost: v.costMinor, disc: l.discountMinor, rate: l.taxRateBp,
               taxable: l.taxableMinor, tax: l.taxMinor, cgst: l.cgstMinor, sgst: l.sgstMinor, igst: l.igstMinor, total: l.totalMinor, batch: v.batchNo, expiry: v.expiry,
             };
           })))],
@@ -392,7 +405,7 @@ export function registerStockImport(r: Router) {
     const purBranchSql = w.all || !w.branch ? '' : ' AND (p.branch_id = ? OR p.branch_id IS NULL)';
     const [rows, batches, moves, lastPurchases] = await Promise.all([
       loadTargets(ctx.db, tenantId, w),
-      ctx.db.query<any>(`SELECT * FROM stock_batches b WHERE b.tenant_id = ?${branchSql}`, [tenantId, ...(branchSql ? [w.branch!.id] : [])]),
+      ctx.db.query<any>(`SELECT * FROM stock_batches b WHERE b.tenant_id = ?${branchSql} ORDER BY b.created_at`, [tenantId, ...(branchSql ? [w.branch!.id] : [])]),
       ctx.db.query<any>(`SELECT ${MOVE_COLUMNS} FROM stock_moves sm WHERE sm.tenant_id = ?${mf.sql} ORDER BY sm.created_at, sm.seq`, [tenantId, ...mf.params]),
       ctx.db.query<{ itemId: string; lastDate: string | null }>(
         `SELECT pl.item_id AS "itemId", MAX(p.bdate) AS "lastDate"
@@ -430,12 +443,28 @@ export function registerStockImport(r: Router) {
           company: p.company ?? null,
           unitsPerPack: p.unitsPerPack ?? null,
           category: p.category ?? null,
+          hsn: p.hsn || null,
+          // A product added by an upload has its GST on the batches: the newest one counts.
+          gstRate: (num(p.taxRateBp) || num((batchesOf.get(p.id) ?? []).filter((b) => num(b.gstBp) > 0).at(-1)?.gstBp)) / 100 || null,
           stockMilli,
           expiry: cur?.expiry ?? null,
           lastPurchasedDate,
         };
       }),
     };
+  });
+
+  // Column styles of earlier imports, the newest of each.
+  r.get('/api/stock-import/styles', requirePerm('items.write'), async (ctx) => {
+    const rows = await ctx.db.query<{ mapping: SavedStyle }>(
+      `SELECT mapping FROM (
+         SELECT DISTINCT ON (mapping->>'style') mapping, created_at FROM imports
+         WHERE tenant_id = ? AND kind = 'stock_csv' AND status = 'committed' AND mapping->>'style' IS NOT NULL
+         ORDER BY mapping->>'style', created_at DESC) s
+       ORDER BY created_at DESC LIMIT 200`,
+      [ctx.user!.tenantId],
+    );
+    return { styles: rows.map((x) => x.mapping) };
   });
 
   // Was a file with this name and number of rows imported before?

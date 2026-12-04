@@ -20,7 +20,7 @@ export interface CategoryImportResult {
 }
 
 /** RFC-4180 compliant CSV parser (handles commas in quotes, escaped quotes, multi-line values, CRLF/LF) */
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string, separator = ','): string[][] {
   if (!text) return [];
   const clean = text.replace(/^\uFEFF/, ''); // strip UTF-8 BOM if present
   const rows: string[][] = [];
@@ -46,7 +46,7 @@ export function parseCsv(text: string): string[][] {
     } else {
       if (char === '"') {
         insideQuotes = true;
-      } else if (char === ',') {
+      } else if (char === separator) {
         currentRow.push(currentCell.trim());
         currentCell = '';
       } else if (char === '\r') {

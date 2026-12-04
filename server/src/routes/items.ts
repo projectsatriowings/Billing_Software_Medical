@@ -132,6 +132,8 @@ function formatItem(r: any) {
     reorderMilli: Number(r.reorderMilli ?? r.reorder_milli ?? 0),
     preferredSupplierId: r.preferredSupplierId ?? r.preferred_supplier_id ?? null,
     preferredSupplierName: r.supplierName ?? r.supplier_name ?? r.preferredSupplierName ?? null,
+    looseSale: Boolean(r.looseSale ?? r.loose_sale),
+    unitsPerPack: (r.unitsPerPack ?? r.units_per_pack) != null ? Number(r.unitsPerPack ?? r.units_per_pack) : null,
     favorite: Boolean(r.favorite),
     imageUrl: r.imageUrl ?? r.image_url ?? (typeof r.custom === 'object' && r.custom?.image ? r.custom.image : null),
     image: r.imageUrl ?? r.image_url ?? (typeof r.custom === 'object' && r.custom?.image ? r.custom.image : null),
@@ -156,7 +158,7 @@ function formatItem(r: any) {
  * 1) It was created in this branch (i.branch_id = branchId), OR
  * 2) It has stock moves recorded in this branch (transferred, counted, sold, adjusted)
  */
-function buildBranchAssociationClause(branchId: string, branchCode: string) {
+export function buildBranchAssociationClause(branchId: string, branchCode: string) {
   return {
     sql: `(
       i.branch_id = ?
@@ -419,7 +421,7 @@ export function registerItems(r: Router) {
     const limit = Math.min(Math.max(V.int(ctx.query.limit ?? 100, 'Limit', { min: 1, max: 500 }), 1), 500);
     const offset = Math.max(V.int(ctx.query.offset ?? 0, 'Offset', { min: 0 }), 0);
 
-    sql += ' ORDER BY i.favorite DESC, i.name ASC LIMIT ? OFFSET ?';
+    sql += ' ORDER BY i.favorite DESC, i.name ASC, i.id ASC LIMIT ? OFFSET ?';
     params.push(limit, offset);
 
     const rows = await ctx.db.query(sql, params);
