@@ -39,6 +39,7 @@ import {
   type HsnItem,
   getPaymentSettings,
   updatePaymentSettings,
+  updateProductSettings,
   createPaymentAttempt,
   getPaymentAttemptStatus,
   verifyPaymentAttempt,
@@ -2522,6 +2523,8 @@ export function App() {
   const [itemFormStock, setItemFormStock] = useState('0');
   const [itemFormReorder, setItemFormReorder] = useState('0');
   const [itemFormSupplierId, setItemFormSupplierId] = useState('');
+  const [itemFormLooseSale, setItemFormLooseSale] = useState(false);
+  const [itemFormUnitsPerPack, setItemFormUnitsPerPack] = useState('');
   const [itemFormImageUrl, setItemFormImageUrl] = useState('');
   const [isUploadingItemImage, setIsUploadingItemImage] = useState(false);
 
@@ -7963,6 +7966,8 @@ export function App() {
     setItemFormStock('50');
     setItemFormReorder('10');
     setItemFormSupplierId('');
+    setItemFormLooseSale(false);
+    setItemFormUnitsPerPack('');
     setItemFormImageUrl('');
     setHsnSuggestions([]);
     setHsnSearchResults([]);
@@ -8005,6 +8010,8 @@ export function App() {
     setItemFormStock(String(item.currentStockMilli / 1000));
     setItemFormReorder(String(((item.reorderMilli ?? item.reorderLevelMilli) || 0) / 1000));
     setItemFormSupplierId(item.preferredSupplierId || '');
+    setItemFormLooseSale(Boolean(item.looseSale));
+    setItemFormUnitsPerPack(item.unitsPerPack != null ? String(item.unitsPerPack) : '');
     setItemFormImageUrl(item.imageUrl || (item as any).image || item.custom?.image || '');
     setHsnSuggestions([]);
     setHsnSearchResults([]);
@@ -8156,6 +8163,18 @@ export function App() {
         });
         savedItemId = createRes?.item?.id || null;
         showToast(`Item "${itemFormName}" added to inventory!`);
+      }
+
+      if (savedItemId) {
+        const parsedPack = itemFormUnitsPerPack.trim() ? parseInt(itemFormUnitsPerPack.trim(), 10) : null;
+        try {
+          await updateProductSettings(savedItemId, {
+            looseSale: itemFormLooseSale,
+            ...(parsedPack && parsedPack >= 1 ? { unitsPerPack: parsedPack } : {}),
+          });
+        } catch (psErr) {
+          console.error('Failed to save loose sale settings:', psErr);
+        }
       }
 
       if (savedItemId && itemFormItemType === 'variant' && itemFormVariants.length > 0) {
@@ -20401,6 +20420,58 @@ export function App() {
                             </option>
                           ))}
                         </select>
+                      </div>
+
+                      {/* Loose Sale / Strip Billing Settings */}
+                      <div
+                        style={{
+                          marginTop: '0.25rem',
+                          padding: '0.7rem 0.85rem',
+                          background: '#f6faf9',
+                          border: '1px solid #d7e6e2',
+                          borderRadius: '10px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.55rem',
+                        }}
+                      >
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.55rem',
+                            cursor: 'pointer',
+                            fontSize: '0.83rem',
+                            fontWeight: 600,
+                            color: '#10302C',
+                            margin: 0,
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={itemFormLooseSale}
+                            onChange={(e) => setItemFormLooseSale(e.target.checked)}
+                            style={{ width: '16px', height: '16px', accentColor: '#285D5A', cursor: 'pointer' }}
+                          />
+                          <span>Enable Loose Sale (Sell individual tablets / units from pack)</span>
+                        </label>
+                        {itemFormLooseSale && (
+                          <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontSize: '0.76rem' }}>
+                              Units per Pack / Strip (e.g. 10 or 15 tablets)
+                            </label>
+                            <input
+                              type="number"
+                              min="1"
+                              max="1000"
+                              step="1"
+                              className="form-input"
+                              value={itemFormUnitsPerPack}
+                              onChange={(e) => setItemFormUnitsPerPack(e.target.value.replace(/[^0-9]/g, ''))}
+                              placeholder="e.g. 15"
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
