@@ -496,23 +496,23 @@ export interface PaymentModesRealProps {
 }
 
 const COLORFUL_PAYMENT_PALETTE = [
-  '#7C3AED', // UPI / Violet
-  '#10B981', // Cash / Emerald Green
-  '#3B82F6', // Card / Electric Blue
-  '#F59E0B', // Credit / Amber Gold
-  '#EC4899', // Pink / Coral
-  '#06B6D4', // Teal
+  '#49364A', // Deep Plum
+  '#6B4F6D', // Medium Plum
+  '#8C6E8E', // Soft Plum
+  '#AD91AF', // Pastel Plum
+  '#C8B3C9', // Light Plum
+  '#382A39', // Dark Plum
 ];
 
 const MODE_COLOR_MAP: Record<string, string> = {
-  cash: '#10B981',       // Vibrant Emerald Green
-  upi: '#7C3AED',        // Vibrant Violet
-  card: '#3B82F6',       // Vibrant Electric Blue
-  credit: '#F59E0B',     // Vibrant Amber Gold
-  khata: '#F97316',      // Vibrant Warm Orange
-  cheque: '#06B6D4',     // Vibrant Cyan
-  bank: '#0284C7',       // Sky Blue
-  netbanking: '#6366F1', // Indigo
+  cash: '#49364A',
+  upi: '#6B4F6D',
+  card: '#8C6E8E',
+  credit: '#AD91AF',
+  khata: '#C8B3C9',
+  cheque: '#382A39',
+  bank: '#7E5F80',
+  netbanking: '#9D809F',
 };
 
 export const getPaymentModeColor = (
@@ -522,14 +522,6 @@ export const getPaymentModeColor = (
   const key = (mode.mode || mode.label || '').toLowerCase().trim();
   for (const [k, color] of Object.entries(MODE_COLOR_MAP)) {
     if (key.includes(k)) return color;
-  }
-  if (
-    mode.color &&
-    mode.color !== '#49364A' &&
-    !mode.color.startsWith('#5C') &&
-    !mode.color.startsWith('#7D')
-  ) {
-    return mode.color;
   }
   return COLORFUL_PAYMENT_PALETTE[index % COLORFUL_PAYMENT_PALETTE.length];
 };

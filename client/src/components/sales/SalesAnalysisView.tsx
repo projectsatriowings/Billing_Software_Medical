@@ -1071,30 +1071,18 @@ const DualSplineAreaChart: React.FC<{
 
 
 const COLORFUL_CATEGORY_PALETTE = [
-  '#6366F1', // Indigo / Purple
-  '#10B981', // Emerald Green
-  '#F59E0B', // Amber
-  '#3B82F6', // Royal Blue
-  '#EC4899', // Rose Pink
-  '#06B6D4', // Cyan
-  '#8B5CF6', // Violet
-  '#F97316', // Orange
-  '#746D75', // Slate / Others
+  '#49364A', // Deep Plum (Primary)
+  '#6B4F6D', // Medium Plum
+  '#8C6E8E', // Soft Plum
+  '#AD91AF', // Muted Pastel Plum
+  '#C8B3C9', // Light Plum
+  '#382A39', // Plum Hover
+  '#7E5F80', // Rich Plum
+  '#9D809F', // Lavender Plum
+  '#BFA8C0', // Pale Plum
 ];
 
-const getCategoryColor = (cat: { color?: string; category?: string }, idx: number): string => {
-  if (
-    cat.color &&
-    !cat.color.startsWith('#3B') &&
-    !cat.color.startsWith('#4E') &&
-    !cat.color.startsWith('#633') &&
-    !cat.color.startsWith('#7B4') &&
-    !cat.color.startsWith('#945') &&
-    !cat.color.startsWith('#AD7') &&
-    !cat.color.startsWith('#C48')
-  ) {
-    return cat.color;
-  }
+const getCategoryColor = (_cat: { color?: string; category?: string }, idx: number): string => {
   return COLORFUL_CATEGORY_PALETTE[idx % COLORFUL_CATEGORY_PALETTE.length];
 };
 
@@ -2628,7 +2616,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                           className={`cat-ribbon-segment ${hoveredCatIdx === idx ? 'hovered' : ''}`}
                           style={{
                             width: `${Math.max(2, cat.sharePct)}%`,
-                            backgroundColor: cat.color,
+                            backgroundColor: getCategoryColor(cat, idx),
                           }}
                           onMouseEnter={() => setHoveredCatIdx(idx)}
                           onMouseLeave={() => setHoveredCatIdx(null)}
@@ -2660,6 +2648,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                       const isTop3 = idx < 3;
                       const isHovered = hoveredCatIdx === idx;
                       const avgTicket = Math.round(cat.netSalesMinor / Math.max(1, cat.billsCount));
+                      const catColor = getCategoryColor(cat, idx);
 
                       return (
                         <div
@@ -2669,7 +2658,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                           onMouseLeave={() => setHoveredCatIdx(null)}
                           style={{
                             cursor: 'default',
-                            borderTop: `3px solid ${cat.color}`,
+                            borderTop: `3px solid ${catColor}`,
                           }}
                         >
                           <div className="cat-bento-card-top">
@@ -2679,7 +2668,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                               {idx === 2 && <AwardMedalIcon color="#92400e" size={12} />}
                               <span>#{idx + 1}</span>
                             </span>
-                            <span className="cat-share-pill" style={{ color: cat.color, backgroundColor: `${cat.color}15`, borderColor: `${cat.color}35` }}>
+                            <span className="cat-share-pill" style={{ color: catColor, backgroundColor: `${catColor}15`, borderColor: `${catColor}35` }}>
                               {cat.sharePct}% share
                             </span>
                           </div>
@@ -2704,7 +2693,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                               className="cat-bento-progress-fill"
                               style={{
                                 width: `${Math.min(100, Math.max(6, cat.sharePct))}%`,
-                                background: `linear-gradient(90deg, ${cat.color} 0%, ${cat.color}cc 100%)`,
+                                background: `linear-gradient(90deg, ${catColor} 0%, ${catColor}cc 100%)`,
                               }}
                             />
                           </div>
@@ -2721,6 +2710,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                       const iconMeta = getCategoryIcon(cat.category);
                       const isHovered = hoveredCatIdx === idx;
                       const avgTicket = Math.round(cat.netSalesMinor / Math.max(1, cat.billsCount));
+                      const catColor = getCategoryColor(cat, idx);
 
                       return (
                         <div
@@ -2752,7 +2742,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                                 className="cat-lead-fill"
                                 style={{
                                   width: `${Math.min(100, Math.max(4, cat.sharePct))}%`,
-                                  backgroundColor: cat.color,
+                                  backgroundColor: catColor,
                                 }}
                               />
                             </div>
@@ -2760,7 +2750,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
 
                           <div className="cat-lead-amount-col">
                             <span className="cat-lead-val mono">{formatRupees(cat.netSalesMinor)}</span>
-                            <span className="cat-lead-share mono" style={{ color: cat.color, backgroundColor: `${cat.color}15`, borderColor: `${cat.color}35` }}>
+                            <span className="cat-lead-share mono" style={{ color: catColor, backgroundColor: `${catColor}15`, borderColor: `${catColor}35` }}>
                               {cat.sharePct}%
                             </span>
                           </div>
