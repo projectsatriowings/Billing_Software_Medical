@@ -192,7 +192,7 @@ export function GstOverviewView({ tenantGstin = '', onNavigateTab }: GstOverview
                     <strong>{fmtMoney(metrics.reviewedEligibleItcMinor)}</strong>
                   </div>
                   <span className="gst-formula-op">=</span>
-                  <div className="gst-formula-chip" style={{ background: 'rgba(255, 255, 255, 0.16)', borderColor: 'rgba(214, 232, 230, 0.35)' }}>
+                  <div className="gst-formula-chip" style={{ background: 'rgba(255, 255, 255, 0.16)', borderColor: 'rgba(221, 214, 222, 0.35)' }}>
                     <span>Net Cash:</span>
                     <strong>{fmtMoney(metrics.estimatedNetGstLiabilityMinor)}</strong>
                   </div>

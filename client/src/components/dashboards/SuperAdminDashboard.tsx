@@ -447,7 +447,7 @@ export function SuperAdminDashboard({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                boxShadow: '0 2px 8px rgba(74, 225, 205, 0.3)',
+                boxShadow: '0 2px 8px rgba(73, 54, 74, 0.3)',
               }}
             >
               <span>🌐</span> Branches Hub

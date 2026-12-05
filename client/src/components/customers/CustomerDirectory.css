@@ -322,7 +322,7 @@
 
 .customer-search-input-wrap input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(70, 225, 204, 0.12);
+  box-shadow: 0 0 0 3px rgba(73, 54, 74, 0.12);
 }
 
 .clear-search-btn {
@@ -1197,7 +1197,7 @@
   background: #fae8ff;
   border-color: #d946ef;
   transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(82, 227, 208, 0.15);
+  box-shadow: 0 3px 10px rgba(73, 54, 74, 0.15);
 }
 
 .loyalty-rule-text {
@@ -1511,13 +1511,13 @@
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(70, 225, 204, 0.3);
+  box-shadow: 0 2px 8px rgba(73, 54, 74, 0.3);
   transition: all 0.15s ease;
 }
 
 .btn-modal-save:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(70, 225, 204, 0.4);
+  box-shadow: 0 4px 12px rgba(73, 54, 74, 0.4);
 }
 
 /* ==========================================================================

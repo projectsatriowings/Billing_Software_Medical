@@ -1669,7 +1669,7 @@ export function WholesaleBillingView({
                     alignItems: 'center',
                     gap: '0.5rem',
                     background: 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)',
-                    boxShadow: '0 4px 12px rgba(74, 225, 205, 0.25)',
+                    boxShadow: '0 4px 12px rgba(73, 54, 74, 0.25)',
                   }}
                 >
                   {isSubmitting ? (

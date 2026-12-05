@@ -4997,7 +4997,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                                 display: 'inline-flex',
                                                 alignItems: 'center',
                                                 gap: '5px',
-                                                boxShadow: isNewChosen ? '0 1px 3px rgba(74, 225, 205, 0.25)' : 'none',
+                                                boxShadow: isNewChosen ? '0 1px 3px rgba(73, 54, 74, 0.25)' : 'none',
                                                 transition: 'all 0.15s ease',
                                               }}
                                             >

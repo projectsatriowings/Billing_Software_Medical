@@ -40,7 +40,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(67, 224, 203, 0.28);
+  box-shadow: 0 4px 12px rgba(73, 54, 74, 0.28);
 }
 
 .auth-brand-title {
@@ -55,7 +55,7 @@
   border: 1px solid #E6E4F0;
   border-radius: 16px;
   padding: 32px;
-  box-shadow: 0 4px 24px rgba(67, 224, 203, 0.06);
+  box-shadow: 0 4px 24px rgba(73, 54, 74, 0.06);
 }
 
 .auth-card-header {
@@ -150,7 +150,7 @@
 .auth-input:focus {
   outline: none;
   border-color: #49364A;
-  box-shadow: 0 0 0 3px rgba(67, 224, 203, 0.15);
+  box-shadow: 0 0 0 3px rgba(73, 54, 74, 0.15);
 }
 
 .auth-input.has-error {
@@ -303,7 +303,7 @@
   justify-content: center;
   gap: 8px;
   transition: background-color 0.15s ease, transform 0.05s ease, opacity 0.15s ease;
-  box-shadow: 0 4px 14px rgba(67, 224, 203, 0.25);
+  box-shadow: 0 4px 14px rgba(73, 54, 74, 0.25);
   margin-top: 6px;
 }
 

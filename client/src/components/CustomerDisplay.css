@@ -461,7 +461,7 @@ body:has(.cfd-root) {
 }
 
 .cfd-item-table tbody tr:hover {
-  background: rgba(230, 244, 243, 0.35);
+  background: rgba(221, 214, 222, 0.35);
 }
 
 .cfd-item-table tbody tr.new-item-pulse {
@@ -819,7 +819,7 @@ body:has(.cfd-root) {
   color: #DDD6DE !important;
   letter-spacing: -0.02em !important;
   font-variant-numeric: tabular-nums !important;
-  text-shadow: 0 2px 8px rgba(45, 212, 191, 0.25) !important;
+  text-shadow: 0 2px 8px rgba(73, 54, 74, 0.25) !important;
 }
 
 /* ================= 2. INTERACTIVE PAYMENT & HUB ================= */
@@ -1058,7 +1058,7 @@ body:has(.cfd-root) {
 }
 
 .cfd-loyalty-promo {
-  background: linear-gradient(135deg, rgba(230, 244, 243, 0.6) 0%, rgba(204, 236, 232, 0.35) 100%);
+  background: linear-gradient(135deg, rgba(221, 214, 222, 0.6) 0%, rgba(221, 214, 222, 0.35) 100%);
   border: 1.5px solid rgba(73, 54, 74, 0.35);
   border-radius: 10px;
   padding: 0.55rem 0.75rem;

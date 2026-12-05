@@ -1653,7 +1653,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn[title]:hov
 body.theme-super-admin .app-sidebar.icon-only .sidebar-nav-item[title]:hover::after {
   background: #49364A !important;
   color: #FFFFFF !important;
-  border: 1px solid rgba(200, 219, 216, 0.3) !important;
+  border: 1px solid rgba(221, 214, 222, 0.3) !important;
   box-shadow: 0 8px 24px rgba(73, 54, 74, 0.45) !important;
 }
 

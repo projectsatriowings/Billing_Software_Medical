@@ -190,7 +190,7 @@
 .vs-add { padding: 0.65rem 1rem; border-top: 1px solid var(--border); text-align: right; }
 .vs-header-top { padding: 1.15rem 1.25rem 0.95rem; }
 .vs-title { display: flex; align-items: flex-start; gap: 16px; width: 100%; min-width: 0; }
-.vs-title .vs-thumb { width: 82px; height: 82px; border-radius: 12px; border: 1px solid #E8E3E8; box-shadow: 0 2px 8px rgba(62, 145, 141, 0.08); }
+.vs-title .vs-thumb { width: 82px; height: 82px; border-radius: 12px; border: 1px solid #E8E3E8; box-shadow: 0 2px 8px rgba(73, 54, 74, 0.08); }
 .vs-title-info { flex: 1; min-width: 0; }
 .vs-title-top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .vs-title-meta { flex: 1; min-width: 180px; }

@@ -692,7 +692,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                       fontSize: '0.75rem',
                       fontWeight: 700,
                       cursor: 'pointer',
-                      boxShadow: '0 2px 6px rgba(74, 225, 205, 0.3)',
+                      boxShadow: '0 2px 6px rgba(73, 54, 74, 0.3)',
                     }}
                   >
                     Approve ➔
@@ -763,7 +763,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                 fontSize: '0.75rem',
                 fontWeight: 700,
                 cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(74, 225, 205, 0.3)',
+                boxShadow: '0 2px 6px rgba(73, 54, 74, 0.3)',
               }}
             >
               ➕ Add Cashier
@@ -1009,7 +1009,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     fontSize: '0.8rem',
                     fontWeight: 700,
                     cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(74, 225, 205, 0.3)',
+                    boxShadow: '0 2px 8px rgba(73, 54, 74, 0.3)',
                   }}
                 >
                   Add Counter
@@ -1270,7 +1270,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     fontWeight: 700,
                     cursor: 'pointer',
                     opacity: isSubmittingCashier ? 0.6 : 1,
-                    boxShadow: '0 2px 8px rgba(74, 225, 205, 0.3)',
+                    boxShadow: '0 2px 8px rgba(73, 54, 74, 0.3)',
                   }}
                 >
                   {isSubmittingCashier ? 'Creating...' : 'Create Cashier Account'}
@@ -1404,7 +1404,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '6px',
-                    boxShadow: '0 4px 12px rgba(74, 225, 205, 0.25)',
+                    boxShadow: '0 4px 12px rgba(73, 54, 74, 0.25)',
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -1589,7 +1589,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     fontWeight: 700,
                     cursor: 'pointer',
                     opacity: isSubmittingReset ? 0.6 : 1,
-                    boxShadow: '0 2px 8px rgba(74, 225, 205, 0.3)',
+                    boxShadow: '0 2px 8px rgba(73, 54, 74, 0.3)',
                   }}
                 >
                   {isSubmittingReset ? 'Updating...' : 'Save & Share Credentials'}

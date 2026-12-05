@@ -66,7 +66,7 @@
 
 .sales-section-card {
   background: linear-gradient(175deg, #ffffff 0%, #fcfbfd 58%, #f1f6f5 100%);
-  border: 1px solid rgba(196, 216, 213, 0.88);
+  border: 1px solid rgba(221, 214, 222, 0.88);
   border-radius: 18px;
   padding: 1.35rem 1.5rem;
   position: relative;
@@ -78,7 +78,7 @@
     0 10px 22px -6px rgba(73, 54, 74, 0.11),
     0 22px 40px -12px rgba(73, 54, 74, 0.12),
     inset 0 2px 0 0 rgba(255, 255, 255, 0.98),
-    inset 0 -3px 0 0 rgba(188, 210, 207, 0.72);
+    inset 0 -3px 0 0 rgba(221, 214, 222, 0.72);
   transition:
     transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
@@ -88,18 +88,18 @@
 
 .sales-section-card:not(.is-borderless-loaded):hover {
   transform: translateY(-4px) translateZ(0);
-  border-color: rgba(78, 162, 151, 0.48);
+  border-color: rgba(73, 54, 74, 0.48);
   box-shadow:
     0 4px 10px -2px rgba(73, 54, 74, 0.09),
     0 16px 32px -6px rgba(73, 54, 74, 0.15),
     0 28px 50px -10px rgba(73, 54, 74, 0.16),
     inset 0 2px 0 0 #ffffff,
-    inset 0 -3px 0 0 rgba(152, 206, 199, 0.8);
+    inset 0 -3px 0 0 rgba(221, 214, 222, 0.8);
 }
 
 .sales-kpi-card-wrapper {
   background: linear-gradient(175deg, #ffffff 0%, #fcfbfd 58%, #f1f6f5 100%);
-  border: 1px solid rgba(196, 216, 213, 0.88);
+  border: 1px solid rgba(221, 214, 222, 0.88);
   border-radius: 18px;
   padding: 1.25rem 1.35rem;
   position: relative;
@@ -112,7 +112,7 @@
     0 10px 22px -6px rgba(73, 54, 74, 0.11),
     0 20px 36px -12px rgba(73, 54, 74, 0.12),
     inset 0 2px 0 0 rgba(255, 255, 255, 0.98),
-    inset 0 -3px 0 0 rgba(188, 210, 207, 0.72);
+    inset 0 -3px 0 0 rgba(221, 214, 222, 0.72);
   transition:
     transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
@@ -145,13 +145,13 @@
 
 .sales-kpi-card-wrapper:hover {
   transform: translateY(-5px) translateZ(0);
-  border-color: rgba(78, 162, 151, 0.5);
+  border-color: rgba(73, 54, 74, 0.5);
   box-shadow:
     0 5px 12px -2px rgba(73, 54, 74, 0.09),
     0 16px 32px -6px rgba(73, 54, 74, 0.16),
     0 28px 52px -10px rgba(73, 54, 74, 0.17),
     inset 0 2px 0 0 #ffffff,
-    inset 0 -3px 0 0 rgba(146, 202, 195, 0.85);
+    inset 0 -3px 0 0 rgba(221, 214, 222, 0.85);
 }
 
 /* Scoped 3D Bento Depth for all remaining Sales Analysis cards */
@@ -161,14 +161,14 @@
 .sales-analysis-container .sales-daywise-card {
   position: relative;
   background: linear-gradient(175deg, #ffffff 0%, #fcfbfd 58%, #f1f6f5 100%);
-  border: 1px solid rgba(196, 216, 213, 0.88);
+  border: 1px solid rgba(221, 214, 222, 0.88);
   border-radius: 18px;
   box-shadow:
     0 2px 4px -1px rgba(73, 54, 74, 0.07),
     0 10px 22px -6px rgba(73, 54, 74, 0.11),
     0 22px 40px -12px rgba(73, 54, 74, 0.12),
     inset 0 2px 0 0 rgba(255, 255, 255, 0.98),
-    inset 0 -3px 0 0 rgba(188, 210, 207, 0.72);
+    inset 0 -3px 0 0 rgba(221, 214, 222, 0.72);
   transition:
     transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
@@ -178,19 +178,19 @@
 .sales-analysis-container .inspire-chart-card:hover,
 .sales-analysis-container .sales-panel-card:hover {
   transform: translateY(-4px) translateZ(0);
-  border-color: rgba(78, 162, 151, 0.48);
+  border-color: rgba(73, 54, 74, 0.48);
   box-shadow:
     0 4px 10px -2px rgba(73, 54, 74, 0.09),
     0 16px 32px -6px rgba(73, 54, 74, 0.15),
     0 28px 50px -10px rgba(73, 54, 74, 0.16),
     inset 0 2px 0 0 #ffffff,
-    inset 0 -3px 0 0 rgba(152, 206, 199, 0.8);
+    inset 0 -3px 0 0 rgba(221, 214, 222, 0.8);
 }
 
 .sales-analysis-container .sales-header-card:hover,
 .sales-analysis-container .sales-daywise-card:hover {
   transform: translateY(-2px) translateZ(0);
-  border-color: rgba(78, 162, 151, 0.42);
+  border-color: rgba(73, 54, 74, 0.42);
   box-shadow:
     0 4px 10px -2px rgba(73, 54, 74, 0.08),
     0 14px 28px -6px rgba(73, 54, 74, 0.13),
@@ -202,13 +202,13 @@
 /* Tactile 3D Inner Category Tiles */
 .sales-analysis-container .cat-bento-card {
   background: linear-gradient(175deg, #ffffff 0%, #fafdfc 65%, #eff5f4 100%);
-  border: 1px solid rgba(196, 216, 213, 0.85);
+  border: 1px solid rgba(221, 214, 222, 0.85);
   border-radius: 15px;
   box-shadow:
     0 2px 4px -1px rgba(73, 54, 74, 0.06),
     0 6px 14px -4px rgba(73, 54, 74, 0.09),
     inset 0 1.5px 0 0 rgba(255, 255, 255, 0.96),
-    inset 0 -2.5px 0 0 rgba(188, 210, 207, 0.68);
+    inset 0 -2.5px 0 0 rgba(221, 214, 222, 0.68);
   transition:
     transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),

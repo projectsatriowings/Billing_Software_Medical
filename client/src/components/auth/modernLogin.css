@@ -352,7 +352,7 @@
 }
 
 .felix-bolt-icon {
-  filter: drop-shadow(0 2px 8px var(--role-shadow, rgba(93, 229, 211, 0.3)));
+  filter: drop-shadow(0 2px 8px var(--role-shadow, rgba(73, 54, 74, 0.3)));
 }
 
 .felix-role-tabs-strip {
@@ -545,7 +545,7 @@
 
 .felix-input:focus {
   border-color: var(--role-primary, #5B4DF5);
-  box-shadow: 0 0 0 3px var(--role-ring-soft, rgba(93, 229, 211, 0.12));
+  box-shadow: 0 0 0 3px var(--role-ring-soft, rgba(73, 54, 74, 0.12));
 }
 
 .felix-input-relative .felix-input {
@@ -628,7 +628,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px var(--role-shadow, rgba(93, 229, 211, 0.35));
+  box-shadow: 0 4px 14px var(--role-shadow, rgba(73, 54, 74, 0.35));
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   margin-top: 0.75rem;
 }
@@ -636,7 +636,7 @@
 .felix-btn-submit:hover:not(:disabled) {
   background: var(--role-primary-hover, #4838E6);
   transform: translateY(-1px);
-  box-shadow: 0 8px 22px var(--role-shadow, rgba(93, 229, 211, 0.42));
+  box-shadow: 0 8px 22px var(--role-shadow, rgba(73, 54, 74, 0.42));
 }
 
 .felix-btn-submit:active:not(:disabled) {
@@ -2129,7 +2129,7 @@
   -webkit-backdrop-filter: blur(8px);
   border-radius: 22px;
   padding: 1.65rem 2rem;
-  border: 1px solid rgba(200, 219, 216, 0.72);
+  border: 1px solid rgba(221, 214, 222, 0.72);
   box-shadow:
     0 24px 48px -14px rgba(48, 42, 49, 0.16),
     0 8px 18px -6px rgba(48, 42, 49, 0.08),

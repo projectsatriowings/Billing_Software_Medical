@@ -11634,7 +11634,7 @@ export function App() {
                               alignItems: 'center',
                               gap: '6px',
                               cursor: 'pointer',
-                              boxShadow: user?.role === 'cashier' ? '0 2px 4px rgba(73, 54, 74, 0.25)' : isSuperAdminUser ? '0 2px 4px rgba(48, 42, 49, 0.25)' : '0 2px 4px rgba(74, 225, 205, 0.2)',
+                              boxShadow: user?.role === 'cashier' ? '0 2px 4px rgba(73, 54, 74, 0.25)' : isSuperAdminUser ? '0 2px 4px rgba(48, 42, 49, 0.25)' : '0 2px 4px rgba(73, 54, 74, 0.2)',
                             }}
                             onClick={() => setShowReturnExchangeModal(true)}
                             title="Scan bill barcode or search by phone to return/exchange items (F3)"

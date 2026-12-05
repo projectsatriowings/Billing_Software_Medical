@@ -40,7 +40,7 @@
 .theme-cashier.login-split-page .login-left-pane,
 .theme-cashier .login-left-pane {
   background: var(--sidebar) !important;
-  border-right: 1px solid rgba(217, 229, 229, 0.15) !important;
+  border-right: 1px solid rgba(221, 214, 222, 0.15) !important;
   color: #FFFFFF !important;
   position: relative;
   overflow: hidden;
@@ -79,7 +79,7 @@
 .theme-cashier.login-split-page .preview-tablet-frame,
 .theme-cashier .preview-tablet-frame {
   background: #FFFFFF !important;
-  border: 1px solid rgba(217, 229, 229, 0.3) !important;
+  border: 1px solid rgba(221, 214, 222, 0.3) !important;
   box-shadow: 0 20px 45px -10px rgba(48, 42, 49, 0.45) !important;
 }
 
@@ -300,7 +300,7 @@
 .theme-cashier.app-container,
 .theme-cashier .app-sidebar {
   background: var(--sidebar) !important;
-  border-right: 1px solid rgba(217, 229, 229, 0.12) !important;
+  border-right: 1px solid rgba(221, 214, 222, 0.12) !important;
   box-shadow: 4px 0 24px rgba(48, 42, 49, 0.25) !important;
 }
 
@@ -2400,7 +2400,7 @@ body:is(.theme-cashier, .theme-manager) .kpi-tile-footer,
 :is(.theme-cashier, .theme-manager) .cat-kpi-footer,
 :is(.theme-cashier, .theme-manager) .kpi-tile-footer {
   color: var(--text-muted) !important;
-  border-top: 1px solid rgba(217, 229, 229, 0.6) !important;
+  border-top: 1px solid rgba(221, 214, 222, 0.6) !important;
 }
 
 /* Card 3: Non-Cash (UPI / Card) - Themed to Teal & Slate */
@@ -2902,7 +2902,7 @@ div.app-container:is(.theme-cashier, .theme-manager) .shifts-table td,
 body:is(.theme-cashier, .theme-manager) .shifts-table td,
 :is(.theme-cashier, .theme-manager) .shifts-table td {
   background: var(--surface) !important;
-  border-bottom: 1px solid rgba(217, 229, 229, 0.5) !important;
+  border-bottom: 1px solid rgba(221, 214, 222, 0.5) !important;
 }
 
 div.app-container:is(.theme-cashier, .theme-manager) .table-total-row,
@@ -3423,7 +3423,7 @@ body:is(.theme-cashier, .theme-manager) .report-table th,
 
 body:is(.theme-cashier, .theme-manager) .report-table td,
 :is(.theme-cashier, .theme-manager) .report-table td {
-  border-bottom: 1px solid rgba(217, 229, 229, 0.5) !important;
+  border-bottom: 1px solid rgba(221, 214, 222, 0.5) !important;
   color: var(--text) !important;
 }
 

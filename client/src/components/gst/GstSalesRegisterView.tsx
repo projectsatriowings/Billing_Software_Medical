@@ -181,7 +181,7 @@ export const MonthYearPicker: React.FC<MonthYearPickerProps> = ({ value, onChang
                     cursor: isFuture ? 'not-allowed' : 'pointer',
                     background: isSelected ? '#5B4CF5' : 'transparent',
                     color: isSelected ? '#FFFFFF' : isFuture ? '#DDD6DE' : '#302A31',
-                    boxShadow: isSelected ? '0 2px 6px rgba(92, 229, 210, 0.3)' : 'none',
+                    boxShadow: isSelected ? '0 2px 6px rgba(73, 54, 74, 0.3)' : 'none',
                     transition: 'all 0.15s ease',
                   }}
                   onMouseEnter={(e) => {

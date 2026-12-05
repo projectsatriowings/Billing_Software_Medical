@@ -211,7 +211,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               fontSize: '0.88rem',
               fontWeight: 750,
               cursor: 'pointer',
-              boxShadow: `0 4px 12px ${isDanger || isError ? 'rgba(220, 38, 38, 0.25)' : 'rgba(74, 225, 205, 0.25)'}`,
+              boxShadow: `0 4px 12px ${isDanger || isError ? 'rgba(220, 38, 38, 0.25)' : 'rgba(73, 54, 74, 0.25)'}`,
               transition: 'all 0.15s ease',
             }}
             onMouseEnter={(e) => (e.currentTarget.style.background = confirmHoverBg)}

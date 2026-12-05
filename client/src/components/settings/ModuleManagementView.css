@@ -668,7 +668,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 10px 28px rgba(17, 69, 62, 0.45);
+  box-shadow: 0 10px 28px rgba(73, 54, 74, 0.45);
   z-index: 999;
   animation: mmSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -705,7 +705,7 @@
   height: 8px;
   border-radius: 50%;
   background: #F4F0F4;
-  box-shadow: 0 0 0 3px rgba(236, 243, 242, 0.25);
+  box-shadow: 0 0 0 3px rgba(221, 214, 222, 0.25);
 }
 
 .mm-savebar-actions {

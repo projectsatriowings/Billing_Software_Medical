@@ -1328,7 +1328,7 @@ body.theme-manager .gstr3b-view-wrapper .gst-pill-btn.primary:hover,
 body.theme-manager .gstr3b-hero-card,
 .theme-manager .gstr3b-hero-card {
   background: linear-gradient(135deg, #49364A 0%, #49364A 40%, #49364A 75%, #49364A 100%) !important;
-  border: 1px solid rgba(214, 232, 230, 0.28) !important;
+  border: 1px solid rgba(221, 214, 222, 0.28) !important;
   box-shadow: 0 20px 40px -10px rgba(73, 54, 74, 0.45) !important;
   color: #FFFFFF !important;
 }
@@ -1343,7 +1343,7 @@ body.theme-manager .gstr3b-hero-badge,
 body.theme-manager .gstr3b-tax-split-item,
 .theme-manager .gstr3b-tax-split-item {
   background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(214, 232, 230, 0.22) !important;
+  border-color: rgba(221, 214, 222, 0.22) !important;
 }
 
 body.theme-manager .gstr3b-tax-split-label,
@@ -1421,7 +1421,7 @@ body.theme-manager .gst-view-wrapper .gst-header-card,
 body.theme-manager .gst-hero-liability,
 .theme-manager .gst-hero-liability {
   background: linear-gradient(135deg, #49364A 0%, #49364A 40%, #49364A 75%, #49364A 100%) !important;
-  border: 1px solid rgba(214, 232, 230, 0.28) !important;
+  border: 1px solid rgba(221, 214, 222, 0.28) !important;
   box-shadow: 0 20px 40px -10px rgba(73, 54, 74, 0.45) !important;
   color: #FFFFFF !important;
 }
