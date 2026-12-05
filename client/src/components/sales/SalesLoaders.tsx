@@ -17,7 +17,7 @@ export interface PulseBarProps {
 
 /**
  * 1. PulseBar
- * Reusable placeholder bar (#DFEAE9) with gentle opacity pulse (0.5 -> 1 -> 0.5, 1.6s)
+ * Reusable placeholder bar (#EAE5EA) with gentle opacity pulse (0.5 -> 1 -> 0.5, 1.6s)
  */
 export const PulseBar: React.FC<PulseBarProps> = ({
   width = '100%',
@@ -97,7 +97,7 @@ export interface SplineChartLoaderProps {
 
 /**
  * 2b. SplineChartLoader
- * Calm pulsating dual spline curves for Revenue Breakdown placeholder (#DFEAE9, #D2E2E0)
+ * Calm pulsating dual spline curves for Revenue Breakdown placeholder (#EAE5EA, #D2E2E0)
  */
 export const SplineChartLoader: React.FC<SplineChartLoaderProps> = ({
   height = 240,
@@ -113,17 +113,17 @@ export const SplineChartLoader: React.FC<SplineChartLoaderProps> = ({
         <svg viewBox="0 0 600 240" className="spline-loader-svg" preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
           <defs>
             <linearGradient id="splineLoaderGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#DFEAE9" stopOpacity="0.8" />
-              <stop offset="100%" stopColor="#DFEAE9" stopOpacity="0.05" />
+              <stop offset="0%" stopColor="#EAE5EA" stopOpacity="0.8" />
+              <stop offset="100%" stopColor="#EAE5EA" stopOpacity="0.05" />
             </linearGradient>
             <linearGradient id="splineLoaderGrad2" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#D2E2E0" stopOpacity="0.9" />
               <stop offset="100%" stopColor="#D2E2E0" stopOpacity="0.1" />
             </linearGradient>
           </defs>
-          <line x1="0" y1="60" x2="600" y2="60" stroke="#EDF3F2" strokeWidth="1" strokeDasharray="3 3" />
-          <line x1="0" y1="120" x2="600" y2="120" stroke="#EDF3F2" strokeWidth="1" strokeDasharray="3 3" />
-          <line x1="0" y1="180" x2="600" y2="180" stroke="#EDF3F2" strokeWidth="1" strokeDasharray="3 3" />
+          <line x1="0" y1="60" x2="600" y2="60" stroke="#F4F0F4" strokeWidth="1" strokeDasharray="3 3" />
+          <line x1="0" y1="120" x2="600" y2="120" stroke="#F4F0F4" strokeWidth="1" strokeDasharray="3 3" />
+          <line x1="0" y1="180" x2="600" y2="180" stroke="#F4F0F4" strokeWidth="1" strokeDasharray="3 3" />
 
           <path
             className="spline-loader-path-area"
@@ -168,7 +168,7 @@ export interface DonutLoaderProps {
 
 /**
  * 3. DonutLoader
- * 168px donut ring (26px thick, #DFEAE9) with darker segment (#AECECA) turning around it (1.4s linear infinite)
+ * 168px donut ring (26px thick, #EAE5EA) with darker segment (#AECECA) turning around it (1.4s linear infinite)
  * 4 real mode names (Cash, UPI, Card, Credit) below it with 56px value bars.
  */
 export const DonutLoader: React.FC<DonutLoaderProps> = ({
@@ -192,7 +192,7 @@ export const DonutLoader: React.FC<DonutLoaderProps> = ({
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="#DFEAE9"
+            stroke="#EAE5EA"
             strokeWidth={thickness}
           />
           <circle
@@ -417,7 +417,7 @@ export interface KPICardProps {
 
 /**
  * 7. KPICard
- * Real label (13px semibold, #3E6762), 30px value bar (40-70% wide), 72x20 pill for trend %.
+ * Real label (13px semibold, #49364A), 30px value bar (40-70% wide), 72x20 pill for trend %.
  */
 export const KPICard: React.FC<KPICardProps> = ({
   label,
@@ -525,7 +525,7 @@ export const getPaymentModeColor = (
   }
   if (
     mode.color &&
-    mode.color !== '#14453E' &&
+    mode.color !== '#49364A' &&
     !mode.color.startsWith('#5C') &&
     !mode.color.startsWith('#7D')
   ) {
@@ -612,7 +612,7 @@ export const PaymentModesReal: React.FC<PaymentModesRealProps> = ({
               >
                 {formatRupeesFn(hoveredMode.totalMinor)}
               </span>
-              <span className="payment-modes-center-sub" style={{ color: '#3E6762' }}>
+              <span className="payment-modes-center-sub" style={{ color: '#49364A' }}>
                 {hoveredMode.label} • {hoveredMode.sharePct}%
               </span>
             </>
@@ -684,7 +684,7 @@ export const TopCashiersReal: React.FC<TopCashiersRealProps> = ({
 
   if (top5.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#568F87', fontSize: '13px' }}>
+      <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#49364A', fontSize: '13px' }}>
         No cashier performance activity for this period.
       </div>
     );

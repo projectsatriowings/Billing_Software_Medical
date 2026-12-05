@@ -73,9 +73,9 @@ const StoreIllustration: React.FC = () => (
     <polygon points="352,262 352,42 378,56 378,262" fill="url(#plumSide)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
     {[62, 88, 114, 140, 166].map((y) => (
       <g key={y}>
-        <rect x="282" y={y} width="10" height="14" rx="2" fill="#DFEAE9" stroke="#302A31" strokeWidth="1.6" />
-        <rect x="304" y={y} width="10" height="14" rx="2" fill="#DFEAE9" stroke="#302A31" strokeWidth="1.6" />
-        <rect x="326" y={y} width="10" height="14" rx="2" fill="#DFEAE9" stroke="#302A31" strokeWidth="1.6" />
+        <rect x="282" y={y} width="10" height="14" rx="2" fill="#EAE5EA" stroke="#302A31" strokeWidth="1.6" />
+        <rect x="304" y={y} width="10" height="14" rx="2" fill="#EAE5EA" stroke="#302A31" strokeWidth="1.6" />
+        <rect x="326" y={y} width="10" height="14" rx="2" fill="#EAE5EA" stroke="#302A31" strokeWidth="1.6" />
       </g>
     ))}
 
@@ -85,7 +85,7 @@ const StoreIllustration: React.FC = () => (
 
     {/* 3D Shaded Foliage Trees */}
     <g>
-      <circle cx="80" cy="212" r="19" fill="#DFEAE9" stroke="#302A31" strokeWidth="2.2" />
+      <circle cx="80" cy="212" r="19" fill="#EAE5EA" stroke="#302A31" strokeWidth="2.2" />
       <path d="M80 193a19 19 0 0 1 0 38c6 0 12-8 12-19s-6-19-12-19z" fill="#BFD9D5" />
       <line x1="80" y1="224" x2="80" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>
@@ -95,7 +95,7 @@ const StoreIllustration: React.FC = () => (
       <line x1="230" y1="216" x2="230" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>
     <g>
-      <circle cx="392" cy="218" r="16" fill="#DFEAE9" stroke="#302A31" strokeWidth="2.2" />
+      <circle cx="392" cy="218" r="16" fill="#EAE5EA" stroke="#302A31" strokeWidth="2.2" />
       <path d="M392 202a16 16 0 0 1 0 32c5 0 10-7 10-16s-5-16-10-16z" fill="#BFD9D5" />
       <line x1="392" y1="228" x2="392" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>

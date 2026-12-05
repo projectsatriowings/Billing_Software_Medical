@@ -2891,7 +2891,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                   width: 42,
                   height: 42,
                   borderRadius: '10px',
-                  background: 'var(--primary, #14453E)',
+                  background: 'var(--primary, #49364A)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -3055,7 +3055,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
               }
             }
             .bulk-table-input:focus {
-              border-color: var(--primary, #14453E) !important;
+              border-color: var(--primary, #49364A) !important;
               box-shadow: 0 0 0 2px var(--primary-glow, rgba(73, 54, 74, 0.18)) !important;
               outline: none !important;
             }
@@ -3260,8 +3260,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                               <div
                                 className="bulk-template-download-btn"
                                 style={{
-                                  background: 'var(--primary, #14453E)',
-                                  borderColor: 'var(--primary, #14453E)',
+                                  background: 'var(--primary, #49364A)',
+                                  borderColor: 'var(--primary, #49364A)',
                                   color: '#ffffff',
                                   display: 'flex',
                                   alignItems: 'center',
@@ -4260,7 +4260,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         padding: '0.45rem 1.05rem',
                         borderRadius: '20px',
                         border: '1.5px solid #17897d',
-                        background: '#f0fdfa',
+                        background: '#F4F0F4',
                         color: '#49364A',
                         fontWeight: 700,
                         fontSize: '0.82rem',
@@ -4268,7 +4268,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.45rem',
-                        boxShadow: '0 1px 4px rgba(13, 148, 136, 0.12)',
+                        boxShadow: '0 1px 4px rgba(73, 54, 74, 0.12)',
                         transition: 'all 0.15s ease',
                       }}
                     >
@@ -4655,9 +4655,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                                 fontWeight: 800,
                                                 padding: '1px 5px',
                                                 borderRadius: '4px',
-                                                background: '#ccfbf1',
+                                                background: '#EAE5EA',
                                                 color: '#49364A',
-                                                border: '1px solid #99f6e4',
+                                                border: '1px solid #DDD6DE',
                                                 display: 'inline-flex',
                                                 alignItems: 'center',
                                                 gap: '3px',

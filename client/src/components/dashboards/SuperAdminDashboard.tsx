@@ -760,7 +760,7 @@ export function SuperAdminDashboard({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid #E8E3E8' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <span style={{ padding: '3px 8px', background: '#EDF3F2', color: '#302A31', fontFamily: 'monospace', fontWeight: 800, fontSize: '0.8rem', borderRadius: '6px' }}>
+                <span style={{ padding: '3px 8px', background: '#F4F0F4', color: '#302A31', fontFamily: 'monospace', fontWeight: 800, fontSize: '0.8rem', borderRadius: '6px' }}>
                   {branchSummary.branch.code}
                 </span>
                 <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#302A31' }}>{branchSummary.branch.name}</h2>
@@ -809,7 +809,7 @@ export function SuperAdminDashboard({
             <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Configured Counters</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {branchSummary.branch.counters.map((c) => (
-                <span key={c} style={{ padding: '4px 10px', background: '#EDF3F2', color: '#302A31', border: '1px solid #CBD8D6', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 700, borderRadius: '6px' }}>
+                <span key={c} style={{ padding: '4px 10px', background: '#F4F0F4', color: '#302A31', border: '1px solid #CBD8D6', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 700, borderRadius: '6px' }}>
                   🖥️ {c}
                 </span>
               ))}
@@ -1128,7 +1128,7 @@ export function SuperAdminDashboard({
             {/* Modal Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #F4F0F4' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <div style={{ width: '34px', height: '34px', borderRadius: '8px', background: '#EDF3F2', color: '#302A31', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>
+                <div style={{ width: '34px', height: '34px', borderRadius: '8px', background: '#F4F0F4', color: '#302A31', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>
                   ✏️
                 </div>
                 <div>
@@ -1335,7 +1335,7 @@ export function SuperAdminDashboard({
                             <span style={{ fontSize: '0.9rem' }}>🖥️</span>
                             <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#302A31' }}>{cnt}</span>
                             {idx === 0 && (
-                              <span style={{ fontSize: '0.65rem', background: '#EDF3F2', color: '#302A31', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.65rem', background: '#F4F0F4', color: '#302A31', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
                                 Primary
                               </span>
                             )}

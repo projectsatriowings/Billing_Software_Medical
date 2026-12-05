@@ -30,7 +30,7 @@ const PROVIDER_METADATA: Record<TerminalProvider, { label: string; desc: string;
   pinelabs: { label: 'Pine Labs Plutus', desc: 'Plutus Cloud API (Sale 4001)', color: '#0d6832', bg: '#e7f7ed' },
   hdfc: { label: 'HDFC Bank POS', desc: 'SmartHub Vyapar / Merchant ECR', color: '#004c8f', bg: '#e8f2fc' },
   icici: { label: 'ICICI Bank POS', desc: 'IMS Merchant Services ECR', color: '#a83232', bg: '#fcedec' },
-  verifone: { label: 'Verifone Point / ECR', desc: 'Engage & Point terminals (P400, V200)', color: '#134e4a', bg: '#e6fffa' },
+  verifone: { label: 'Verifone Point / ECR', desc: 'Engage & Point terminals (P400, V200)', color: '#49364A', bg: '#e6fffa' },
   standalone: { label: 'Standalone EDC Machine', desc: 'Cashier manual RRN & slip confirmation', color: '#746D75', bg: '#F4F0F4' },
   mock: { label: 'Sandbox Mock Terminal', desc: 'Software simulator for testing & demo', color: '#6d28d9', bg: '#f5f3ff' },
 };

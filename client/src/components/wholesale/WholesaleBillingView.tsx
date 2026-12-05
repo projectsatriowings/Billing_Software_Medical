@@ -1283,7 +1283,7 @@ export function WholesaleBillingView({
                   className="ws-series-badge"
                   style={{
                     fontSize: '0.8rem',
-                    background: isSuperAdmin ? '#EDF3F2' : '#ede9fe',
+                    background: isSuperAdmin ? '#F4F0F4' : '#ede9fe',
                     color: isSuperAdmin ? '#302A31' : '#6d4aff',
                     border: isSuperAdmin ? '1px solid #CBD8D6' : 'none',
                     padding: '2px 8px',
@@ -1552,7 +1552,7 @@ export function WholesaleBillingView({
                           ? (isSuperAdmin ? '2px solid #302A31' : '2px solid #6d4aff')
                           : '1px solid #DDD6DE',
                         background: active
-                          ? (isSuperAdmin ? '#EDF3F2' : '#f5f3ff')
+                          ? (isSuperAdmin ? '#F4F0F4' : '#f5f3ff')
                           : '#ffffff',
                         color: active
                           ? (isSuperAdmin ? '#302A31' : '#6d4aff')

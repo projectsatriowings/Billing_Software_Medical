@@ -8,7 +8,7 @@
   --branch-plum-hover: #0F342F;
   --branch-plum-subtle: #F8FAFA;
   --branch-plum-badge: #EFF4F3;
-  --branch-plum-border: #E2E8E7;
+  --branch-plum-border: #F4F0F4;
   --branch-plum-border-hover: #C5D4D2;
   --branch-plum-focus-ring: rgba(73, 54, 74, 0.25);
   --branch-plum-muted: #558E86;
@@ -25,7 +25,7 @@
   max-height: 42px;
   padding: 0 10px 0 12px;
   background: #ffffff;
-  border: 1px solid #E2E8E7;
+  border: 1px solid #F4F0F4;
   border-radius: 12px;
   box-sizing: border-box;
   font-size: 13.5px;
@@ -121,7 +121,7 @@
   height: 32px;
   padding: 0 10px 0 12px;
   background: #F8FAFA;
-  border: 1px solid #E2E8E7;
+  border: 1px solid #F4F0F4;
   border-radius: 8px;
   font-family: inherit;
   font-size: 13px;
@@ -192,7 +192,7 @@
   font-weight: 500;
   color: #49364A !important;
   background: #F6F8F8;
-  border: 1px solid #E2E8E7;
+  border: 1px solid #F4F0F4;
   padding: 0 10px;
   height: 26px;
   border-radius: 9999px;
@@ -220,7 +220,7 @@
   min-width: 300px;
   max-width: 360px;
   background: #ffffff;
-  border: 1px solid #E2E8E7;
+  border: 1px solid #F4F0F4;
   border-radius: 12px;
   box-shadow: 0 12px 28px -4px rgba(73, 54, 74, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
   padding: 6px;
@@ -247,7 +247,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 6px 8px 8px 8px;
-  border-bottom: 1px solid #EDF3F2;
+  border-bottom: 1px solid #F4F0F4;
   margin-bottom: 4px;
 }
 
@@ -304,7 +304,7 @@
 
 .top-branch-menu-divider {
   height: 1px;
-  background: #EDF3F2;
+  background: #F4F0F4;
   margin: 4px 6px;
 }
 
@@ -449,7 +449,7 @@
    ========================================================================== */
 .theme-manager .top-branch-selector-pill,
 body.theme-manager .top-branch-selector-pill {
-  border-color: #E2E8E7;
+  border-color: #F4F0F4;
 }
 
 .theme-manager .top-branch-selector-pill:hover,
@@ -481,7 +481,7 @@ body.theme-manager .top-branch-label {
 .theme-manager .top-branch-select-trigger,
 body.theme-manager .top-branch-select-trigger {
   background: #F8FAFA;
-  border-color: #E2E8E7;
+  border-color: #F4F0F4;
   color: #49364A !important;
 }
 
@@ -507,7 +507,7 @@ body.theme-manager .top-branch-chevron {
 body.theme-manager .top-branch-count-pill {
   color: #49364A !important;
   background: #F6F8F8;
-  border-color: #E2E8E7;
+  border-color: #F4F0F4;
 }
 
 .theme-manager .top-branch-count-pill:hover,
@@ -519,7 +519,7 @@ body.theme-manager .top-branch-count-pill:hover {
 
 .theme-manager .top-branch-popover-menu,
 body.theme-manager .top-branch-popover-menu {
-  border-color: #E2E8E7;
+  border-color: #F4F0F4;
   box-shadow: 0 12px 28px -4px rgba(73, 54, 74, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
 }
 

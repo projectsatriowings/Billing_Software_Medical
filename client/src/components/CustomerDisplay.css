@@ -20,7 +20,7 @@ body:has(.cfd-root) {
 
 .cfd-root {
   --primary: #49364A;
-  --primary-hover: #115E59;
+  --primary-hover: #382A39;
   --primary-soft: #EAE5EA;
   --ring: #49364A;
   --sidebar: #49364A;
@@ -808,7 +808,7 @@ body:has(.cfd-root) {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 0.68rem;
   font-weight: 500;
-  color: #99F6E4;
+  color: #DDD6DE;
   margin-top: 1px;
 }
 
@@ -816,7 +816,7 @@ body:has(.cfd-root) {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 1.55rem !important;
   font-weight: 800 !important;
-  color: #2DD4BF !important;
+  color: #DDD6DE !important;
   letter-spacing: -0.02em !important;
   font-variant-numeric: tabular-nums !important;
   text-shadow: 0 2px 8px rgba(45, 212, 191, 0.25) !important;

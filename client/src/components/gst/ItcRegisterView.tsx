@@ -152,7 +152,7 @@ export const ItcRegisterView: React.FC<ItcRegisterViewProps> = ({ onNavigate }) 
         );
       case 'missing_in_books':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border" style={{ background: '#F4F0F4', color: '#1D635A', borderColor: '#E8E3E8' }}>
+          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border" style={{ background: '#F4F0F4', color: '#49364A', borderColor: '#E8E3E8' }}>
             <AlertTriangleIcon className="h-3 w-3" style={{ color: '#49364A' }} /> Not in Books
           </span>
         );

@@ -212,7 +212,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                   <span className="gstr1-kpi-badge font-mono">Table 4 + 7</span>
                 </div>
                 <div className="gstr1-kpi-label">Total Taxable Turnover</div>
-                <div className="gstr1-kpi-val font-mono" style={{ color: '#103530' }}>
+                <div className="gstr1-kpi-val font-mono" style={{ color: '#302A31' }}>
                   {formatRupees(grandTaxable)}
                 </div>
               </div>
@@ -252,7 +252,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                   <span className="gstr1-kpi-badge font-mono">Table 7</span>
                 </div>
                 <div className="gstr1-kpi-label">B2C Retail Consumer Sales</div>
-                <div className="gstr1-kpi-val font-mono" style={{ color: '#103530' }}>
+                <div className="gstr1-kpi-val font-mono" style={{ color: '#302A31' }}>
                   {formatRupees(b2cTaxable)}
                 </div>
               </div>
@@ -272,7 +272,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                   <span className="gstr1-kpi-badge font-mono">Total Tax</span>
                 </div>
                 <div className="gstr1-kpi-label">Total GST Output Liability</div>
-                <div className="gstr1-kpi-val font-mono" style={{ color: '#1D635A' }}>
+                <div className="gstr1-kpi-val font-mono" style={{ color: '#49364A' }}>
                   {formatRupees(grandTax)}
                 </div>
               </div>
@@ -460,7 +460,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                     </span>
                   </div>
                   <div className="gstr1-b2c-label">B2C Bills Count</div>
-                  <div className="gstr1-b2c-val font-mono" style={{ color: '#103530' }}>
+                  <div className="gstr1-b2c-val font-mono" style={{ color: '#302A31' }}>
                     {b2cInvoices.length}
                   </div>
                 </div>
@@ -481,7 +481,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                     </span>
                   </div>
                   <div className="gstr1-b2c-label">Taxable Value</div>
-                  <div className="gstr1-b2c-val font-mono" style={{ color: '#103530' }}>
+                  <div className="gstr1-b2c-val font-mono" style={{ color: '#302A31' }}>
                     {formatRupees(b2cTaxable)}
                   </div>
                 </div>
@@ -518,12 +518,12 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                     <div className="gstr1-b2c-icon-badge badge-purple">
                       <Scale size={20} />
                     </div>
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full" style={{ color: '#1D635A', background: '#F4F0F4' }}>
+                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full" style={{ color: '#49364A', background: '#F4F0F4' }}>
                       State / UT (50%)
                     </span>
                   </div>
                   <div className="gstr1-b2c-label">State / UT Tax (SGST)</div>
-                  <div className="gstr1-b2c-val font-mono" style={{ color: '#1D635A' }}>
+                  <div className="gstr1-b2c-val font-mono" style={{ color: '#49364A' }}>
                     {formatRupees(b2cSgst)}
                   </div>
                 </div>

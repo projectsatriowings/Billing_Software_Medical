@@ -498,7 +498,7 @@ export const GstSalesRegisterView: React.FC<GstSalesRegisterViewProps> = ({ onNa
                       <td className="p-3">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${isB2B
-                            ? 'bg-[#F4F0F4] text-[#1D635A] border border-[#E8E3E8]'
+                            ? 'bg-[#F4F0F4] text-[#49364A] border border-[#E8E3E8]'
                             : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
                             }`}
                         >

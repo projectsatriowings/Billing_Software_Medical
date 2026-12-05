@@ -9642,7 +9642,7 @@ export function App() {
                   <span>Locked</span>
                 </span>
               ) : (
-                <span className="top-pos-code-tag" style={{ color: '#17897d', background: '#ccfbf1', borderColor: '#99f6e4' }}>
+                <span className="top-pos-code-tag" style={{ color: '#17897d', background: '#EAE5EA', borderColor: '#DDD6DE' }}>
                   {badgeTag}
                 </span>
               )}
@@ -12139,9 +12139,9 @@ export function App() {
                                               <span
                                                 className="bento-cart-tax-badge"
                                                 style={{
-                                                  background: '#f0fdfa',
+                                                  background: '#F4F0F4',
                                                   color: '#49364A',
-                                                  border: '1px solid #99f6e4',
+                                                  border: '1px solid #DDD6DE',
                                                   borderRadius: '4px',
                                                   padding: '1px 5px',
                                                   fontSize: '0.68rem',
@@ -15960,7 +15960,7 @@ export function App() {
                   <div className="card" style={{ border: '1.5px solid #E8E3E8', marginTop: '20px', borderRadius: '18px', background: '#ffffff', boxShadow: '0 4px 18px -2px rgba(73, 54, 74, 0.05)' }}>
                     <div className="card-title" style={{ flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
                       <div>
-                        <div style={{ fontSize: '0.8rem', color: '#45746D', fontWeight: 500, margin: 0 }}>
+                        <div style={{ fontSize: '0.8rem', color: '#49364A', fontWeight: 500, margin: 0 }}>
                           Record supplier invoices, inward goods stock into ledger, and track input GST credit
                         </div>
                       </div>
@@ -15969,7 +15969,7 @@ export function App() {
                         <input
                           type="text"
                           className="form-input"
-                          style={{ width: '230px', padding: '0.45rem 0.75rem', fontSize: '0.85rem', border: '1.5px solid #E8E3E8', borderRadius: '10px', background: '#FAF9FA', color: '#103530' }}
+                          style={{ width: '230px', padding: '0.45rem 0.75rem', fontSize: '0.85rem', border: '1.5px solid #E8E3E8', borderRadius: '10px', background: '#FAF9FA', color: '#302A31' }}
                           placeholder="Search bill #, supplier, invoice #..."
                           value={purchaseSearch}
                           onChange={(e) => {
@@ -16041,11 +16041,11 @@ export function App() {
                                     </div>
                                   )}
                                 </td>
-                                <td className="mono" style={{ color: '#103530' }}>{formatRupees(p.taxableMinor)}</td>
+                                <td className="mono" style={{ color: '#302A31' }}>{formatRupees(p.taxableMinor)}</td>
                                 <td className="mono" style={{ color: '#49364A', fontWeight: 600 }}>
                                   {formatRupees(p.itcMinor ?? (p.cgstMinor + p.sgstMinor + p.igstMinor))}
                                 </td>
-                                <td className="mono" style={{ fontWeight: 800, color: '#103530' }}>
+                                <td className="mono" style={{ fontWeight: 800, color: '#302A31' }}>
                                   {formatRupees(p.totalMinor)}
                                 </td>
                                 <td>
@@ -16083,10 +16083,10 @@ export function App() {
                                   >
                                     <InboxIcon size={28} />
                                   </div>
-                                  <div style={{ fontWeight: 700, fontSize: '1rem', color: '#103530' }}>
+                                  <div style={{ fontWeight: 700, fontSize: '1rem', color: '#302A31' }}>
                                     No purchase bills found matching your filter
                                   </div>
-                                  <div style={{ fontSize: '0.825rem', color: '#45746D', maxWidth: '380px', lineHeight: 1.5 }}>
+                                  <div style={{ fontSize: '0.825rem', color: '#49364A', maxWidth: '380px', lineHeight: 1.5 }}>
                                     Record supplier invoices to inward products into your stock ledger and track input GST credit.
                                   </div>
                                   <button
@@ -16430,7 +16430,7 @@ export function App() {
                     background: '#FFFFFF',
                     padding: '0 1.25rem',
                     borderRadius: '12px',
-                    border: '1px solid #E7ECEB',
+                    border: '1px solid #F4F0F4',
                     boxShadow: '0 2px 8px rgba(0, 0, 0, 0.02)',
                     display: 'flex',
                     alignItems: 'center',
@@ -17281,7 +17281,7 @@ export function App() {
                                   { id: 'cash', label: 'Cash', desc: 'Physical currency & change drawer tracking', icon: <BanknoteIcon size={20} />, color: '#16a34a', bg: '#f0fdf4' },
                                   { id: 'upi', label: 'UPI / QR', desc: 'Scan & Pay via Google Pay, PhonePe, Paytm, BHIM', icon: <QrCodeIcon size={20} />, color: '#2563eb', bg: '#eff6ff' },
                                   { id: 'card', label: 'Debit / Credit Card', desc: 'Swipe / Tap terminal card processing', icon: <CreditCardIcon size={20} />, color: '#6366f1', bg: '#f5f3ff' },
-                                  { id: 'bank', label: 'Bank Transfer', desc: 'Direct NEFT, RTGS, IMPS & Net Banking to shop account', icon: <LandmarkIcon size={20} />, color: '#17897d', bg: '#f0fdfa' },
+                                  { id: 'bank', label: 'Bank Transfer', desc: 'Direct NEFT, RTGS, IMPS & Net Banking to shop account', icon: <LandmarkIcon size={20} />, color: '#17897d', bg: '#F4F0F4' },
                                   { id: 'credit', label: 'Customer Credit / Udhaar', desc: 'Account ledger credit billing & customer dues', icon: <BookUserIcon size={20} />, color: '#9333ea', bg: '#faf5ff' },
                                 ].map((item) => {
                                   const isChecked = item.id === 'bank' ? payBankEnabled : payMethodsEnabled.includes(item.id);

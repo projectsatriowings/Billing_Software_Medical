@@ -1475,7 +1475,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                     }}
                     onMouseEnter={(e) => {
                       if (isSuperAdmin && !showOverviewSkeleton) {
-                        e.currentTarget.style.background = '#416C66';
+                        e.currentTarget.style.background = '#49364A';
                         e.currentTarget.style.borderColor = '#302A31';
                       }
                     }}
@@ -1492,7 +1492,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                     }}
                     onMouseUp={(e) => {
                       if (isSuperAdmin && !showOverviewSkeleton) {
-                        e.currentTarget.style.background = '#416C66';
+                        e.currentTarget.style.background = '#49364A';
                       }
                     }}
                   >
@@ -2494,7 +2494,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
             })()}
             {isOverviewRefreshing && tableItems.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '10px 0', color: '#746D75', fontSize: '13px' }}>
-                <div className="slow-load-spinner" style={{ width: 14, height: 14, borderTopColor: '#14453E', borderColor: '#E8E3E8' }} />
+                <div className="slow-load-spinner" style={{ width: 14, height: 14, borderTopColor: '#49364A', borderColor: '#E8E3E8' }} />
                 <span>Loading 25 more…</span>
               </div>
             )}

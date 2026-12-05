@@ -7,14 +7,14 @@
 
 :root {
   --primary:        #49364A;   /* modern warm plum */
-  --primary-hover:  #1D635A;
+  --primary-hover:  #49364A;
   --primary-grad:   linear-gradient(135deg, #49364A 0%, #49364A 100%);
   --primary-soft:   #F4F0F4;   /* warm blush tint */
-  --primary-border: #D7E8E6;
+  --primary-border: #EAE5EA;
   --primary-glow:   rgba(73, 54, 74, 0.25);
   --page-bg:        transparent;   /* transparent to show app page bg */
   --card-bg:        #FFFFFF;
-  --card-border:    #D7E8E6;
+  --card-border:    #EAE5EA;
   --text-heading:   #0B2522;
   --text-body:      #49364A;
   --text-muted:     #7A6872;
@@ -45,7 +45,7 @@
 
   --tag-chip-bg:            #F4F0F4;
   --tag-chip-text:          #49364A;
-  --tag-chip-border:        #D7E8E6;
+  --tag-chip-border:        #EAE5EA;
 
   --promo-font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --promo-font-mono: 'JetBrains Mono', monospace;
@@ -82,23 +82,23 @@
 :is(.theme-manager, body.theme-manager).promo-page-wrapper,
 :is(.theme-manager, body.theme-manager).promo-root {
   --primary: #49364A !important;
-  --primary-hover: #1D635A !important;
+  --primary-hover: #49364A !important;
   --primary-grad: linear-gradient(135deg, #49364A 0%, #49364A 100%) !important;
   --primary-soft: #F4F0F4 !important;
-  --primary-border: #D7E8E6 !important;
+  --primary-border: #EAE5EA !important;
   --primary-glow: rgba(73, 54, 74, 0.25) !important;
   --page-bg: transparent !important;
   --promo-bg-page: transparent !important;
-  --card-border: #D7E8E6 !important;
-  --promo-border: #D7E8E6 !important;
-  --promo-border-input: #D7E8E6 !important;
-  --promo-border-divider: #D7E8E6 !important;
+  --card-border: #EAE5EA !important;
+  --promo-border: #EAE5EA !important;
+  --promo-border-input: #EAE5EA !important;
+  --promo-border-divider: #EAE5EA !important;
   --promo-border-dashed: #B8D4D0 !important;
   --tag-chip-bg: #F4F0F4 !important;
   --tag-chip-text: #49364A !important;
-  --tag-chip-border: #D7E8E6 !important;
+  --tag-chip-border: #EAE5EA !important;
   --promo-green: #49364A !important;
-  --promo-green-hover: #1D635A !important;
+  --promo-green-hover: #49364A !important;
   --promo-green-tint: #F4F0F4 !important;
   --promo-green-text: #49364A !important;
   --promo-bg-chip: #F4F0F4 !important;
@@ -108,23 +108,23 @@
 :is(.theme-super-admin, body.theme-super-admin).promo-page-wrapper,
 :is(.theme-super-admin, body.theme-super-admin).promo-root {
   --primary: #49364A !important;
-  --primary-hover: #1D635A !important;
-  --primary-grad: linear-gradient(135deg, #6CC2B6 0%, #49364A 100%) !important;
+  --primary-hover: #49364A !important;
+  --primary-grad: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
   --primary-soft: #EAE5EA !important;
-  --primary-border: #D1DDDB !important;
+  --primary-border: #EAE5EA !important;
   --primary-glow: rgba(48, 42, 49, 0.25) !important;
   --page-bg: transparent !important;
   --promo-bg-page: transparent !important;
-  --card-border: #D1DDDB !important;
-  --promo-border: #D1DDDB !important;
-  --promo-border-input: #D1DDDB !important;
-  --promo-border-divider: #D1DDDB !important;
+  --card-border: #EAE5EA !important;
+  --promo-border: #EAE5EA !important;
+  --promo-border-input: #EAE5EA !important;
+  --promo-border-divider: #EAE5EA !important;
   --promo-border-dashed: #B0CFCB !important;
   --tag-chip-bg: #EAE5EA !important;
   --tag-chip-text: #49364A !important;
-  --tag-chip-border: #D1DDDB !important;
+  --tag-chip-border: #EAE5EA !important;
   --promo-green: #49364A !important;
-  --promo-green-hover: #6CC2B6 !important;
+  --promo-green-hover: #DDD6DE !important;
   --promo-green-tint: #EAE5EA !important;
   --promo-green-text: #49364A !important;
   --promo-bg-chip: #EAE5EA !important;

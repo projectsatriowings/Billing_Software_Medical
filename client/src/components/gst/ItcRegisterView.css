@@ -116,7 +116,7 @@
 }
 
 .itc-import-btn:hover {
-  background: linear-gradient(135deg, #49364A 0%, #1D635A 100%);
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
   box-shadow: 0 6px 16px rgba(73, 54, 74, 0.35);
   transform: translateY(-1px);
 }

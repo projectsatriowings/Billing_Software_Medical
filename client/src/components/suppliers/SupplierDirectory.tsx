@@ -33,7 +33,7 @@ function getAvatarColor(name: string): { bg: string; text: string; border: strin
     { bg: '#ecfdf5', text: '#059669', border: '#a7f3d0' }, // Emerald
     { bg: '#fdf4ff', text: '#9333ea', border: '#f0abfc' }, // Purple
     { bg: '#fff7ed', text: '#ea580c', border: '#fed7aa' }, // Orange
-    { bg: '#f0fdfa', text: '#17897d', border: '#99f6e4' }, // Teal
+    { bg: '#F4F0F4', text: '#17897d', border: '#DDD6DE' }, // Teal
     { bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe' }, // Blue
   ];
   let hash = 0;

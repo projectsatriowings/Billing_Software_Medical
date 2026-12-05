@@ -6,7 +6,7 @@
 .theme-cashier {
   --sidebar: #49364A;
   --primary: #49364A;
-  --primary-hover: #115E59;
+  --primary-hover: #382A39;
   --primary-soft: #EAE5EA;
   --bg: #FAF9FA;
   /* Deeper warm sand/oat cream canvas to contrast with bento cards */
@@ -244,7 +244,7 @@
 .theme-cashier.login-split-page .btn-primary-login:hover:not(:disabled),
 .theme-cashier .btn-primary-login:hover:not(:disabled) {
   background: var(--primary-hover) !important;
-  box-shadow: 0 6px 18px rgba(17, 94, 89, 0.35) !important;
+  box-shadow: 0 6px 18px rgba(73, 54, 74, 0.35) !important;
   transform: translateY(-1px);
 }
 
@@ -595,7 +595,7 @@ div.app-container.theme-cashier .bento-checkout-btn:not(:disabled),
 div.app-container.theme-cashier .bento-checkout-btn:not(:disabled):hover,
 .theme-cashier .bento-checkout-btn:not(:disabled):hover {
   background: var(--primary-hover) !important;
-  box-shadow: 0 6px 22px rgba(17, 94, 89, 0.45) !important;
+  box-shadow: 0 6px 22px rgba(73, 54, 74, 0.45) !important;
   transform: translateY(-2px) scale(1.015) !important;
 }
 
@@ -660,7 +660,7 @@ div.app-container.theme-cashier .bento-find-product-btn,
 
 div.app-container.theme-cashier .bento-find-product-btn:hover,
 .theme-cashier .bento-find-product-btn:hover {
-  background: #CCFBF1 !important;
+  background: #EAE5EA !important;
   border-color: var(--primary) !important;
   color: var(--primary-hover) !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.2) !important;
@@ -1246,7 +1246,7 @@ body:is(.theme-cashier, .theme-manager) .bento-cust-browse-btn,
 div.app-container:is(.theme-cashier, .theme-manager) .bento-cust-browse-btn:hover,
 body:is(.theme-cashier, .theme-manager) .bento-cust-browse-btn:hover,
 :is(.theme-cashier, .theme-manager) .bento-cust-browse-btn:hover {
-  background: #CCFBF1 !important;
+  background: #EAE5EA !important;
   color: var(--primary-hover) !important;
 }
 
@@ -1541,7 +1541,7 @@ body:is(.theme-cashier, .theme-manager) .bento-find-product-btn,
 div.app-container:is(.theme-cashier, .theme-manager) .bento-find-product-btn:hover,
 body:is(.theme-cashier, .theme-manager) .bento-find-product-btn:hover,
 :is(.theme-cashier, .theme-manager) .bento-find-product-btn:hover {
-  background: #CCFBF1 !important;
+  background: #EAE5EA !important;
   border-color: var(--primary) !important;
   color: var(--primary-hover) !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.2) !important;
@@ -2320,7 +2320,7 @@ body:is(.theme-cashier, .theme-manager) .bento-hero-btn.primary:hover,
 :is(.theme-cashier, .theme-manager) .cat-btn-primary:hover,
 :is(.theme-cashier, .theme-manager) .bento-hero-btn.primary:hover {
   background: var(--primary-hover) !important;
-  box-shadow: 0 6px 18px rgba(17, 94, 89, 0.4) !important;
+  box-shadow: 0 6px 18px rgba(73, 54, 74, 0.4) !important;
   transform: translateY(-2px) !important;
 }
 
@@ -3578,13 +3578,13 @@ body:is(.theme-cashier, .theme-manager) .cash-rec-expected-box,
 div.app-container:is(.theme-cashier, .theme-manager) .cash-rec-expected-label,
 body:is(.theme-cashier, .theme-manager) .cash-rec-expected-label,
 :is(.theme-cashier, .theme-manager) .cash-rec-expected-label {
-  color: #99F6E4 !important;
+  color: #DDD6DE !important;
 }
 
 div.app-container:is(.theme-cashier, .theme-manager) .cash-rec-expected-val,
 body:is(.theme-cashier, .theme-manager) .cash-rec-expected-val,
 :is(.theme-cashier, .theme-manager) .cash-rec-expected-val {
-  color: #5EEAD4 !important;
+  color: #DDD6DE !important;
 }
 
 /* Net Sales Hero Highlight in Cashier Theme */
@@ -3620,7 +3620,7 @@ body:is(.theme-cashier, .theme-manager) .cash-rec-submit-btn,
 :is(.theme-cashier, .theme-manager) .cash-rec-submit-btn {
   background: var(--primary, #49364A) !important;
   color: #FFFFFF !important;
-  border: 1.5px solid var(--primary-hover, #115E59) !important;
+  border: 1.5px solid var(--primary-hover, #382A39) !important;
   border-radius: 14px !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.35) !important;
 }
@@ -3628,7 +3628,7 @@ body:is(.theme-cashier, .theme-manager) .cash-rec-submit-btn,
 div.app-container:is(.theme-cashier, .theme-manager) .cash-rec-submit-btn:hover:not(:disabled),
 body:is(.theme-cashier, .theme-manager) .cash-rec-submit-btn:hover:not(:disabled),
 :is(.theme-cashier, .theme-manager) .cash-rec-submit-btn:hover:not(:disabled) {
-  background: var(--primary-hover, #115E59) !important;
+  background: var(--primary-hover, #382A39) !important;
   box-shadow: 0 8px 22px rgba(73, 54, 74, 0.45) !important;
 }
 
@@ -3637,14 +3637,14 @@ body:is(.theme-cashier, .theme-manager) .smart-audit-toggle-btn,
 :is(.theme-cashier, .theme-manager) .smart-audit-toggle-btn {
   background: var(--primary, #49364A) !important;
   color: #FFFFFF !important;
-  border: 1.5px solid var(--primary-hover, #115E59) !important;
+  border: 1.5px solid var(--primary-hover, #382A39) !important;
   box-shadow: 0 2px 8px rgba(73, 54, 74, 0.3) !important;
 }
 
 div.app-container:is(.theme-cashier, .theme-manager) .smart-audit-toggle-btn:hover,
 body:is(.theme-cashier, .theme-manager) .smart-audit-toggle-btn:hover,
 :is(.theme-cashier, .theme-manager) .smart-audit-toggle-btn:hover {
-  background: var(--primary-hover, #115E59) !important;
+  background: var(--primary-hover, #382A39) !important;
 }
 
 div.app-container:is(.theme-cashier, .theme-manager) .bento-kpi-hero-card,
@@ -4237,7 +4237,7 @@ div.app-container.theme-cashier .sidebar-store-icon-tile {
 body.theme-cashier .sidebar-store-btn:hover .sidebar-store-icon-tile,
 .theme-cashier .sidebar-store-btn:hover .sidebar-store-icon-tile,
 div.app-container.theme-cashier .sidebar-store-btn:hover .sidebar-store-icon-tile {
-  background: linear-gradient(135deg, #115E59 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #382A39 0%, #49364A 100%) !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.45) !important;
 }
 
@@ -4755,7 +4755,7 @@ body:is(.theme-cashier, .theme-manager) .invoices-empty-action-btn,
 
 body:is(.theme-cashier, .theme-manager) .invoices-empty-action-btn:hover,
 :is(.theme-cashier, .theme-manager) .invoices-empty-action-btn:hover {
-  background: var(--primary-hover, #115E59) !important;
+  background: var(--primary-hover, #382A39) !important;
   transform: translateY(-1px) !important;
   box-shadow: 0 6px 16px rgba(73, 54, 74, 0.35) !important;
 }
@@ -4900,14 +4900,14 @@ body.theme-cashier .scanner-copy-btn:hover,
 body.theme-cashier .scanner-open-btn,
 .theme-cashier .scanner-open-btn {
   background: var(--primary, #49364A) !important;
-  border: 1px solid var(--primary-hover, #115E59) !important;
+  border: 1px solid var(--primary-hover, #382A39) !important;
   color: #ffffff !important;
   box-shadow: 0 2px 6px rgba(73, 54, 74, 0.3) !important;
 }
 
 body.theme-cashier .scanner-open-btn:hover,
 .theme-cashier .scanner-open-btn:hover {
-  background: var(--primary-hover, #115E59) !important;
+  background: var(--primary-hover, #382A39) !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.4) !important;
 }
 

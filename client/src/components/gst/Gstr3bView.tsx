@@ -487,7 +487,7 @@ export const Gstr3bView: React.FC<Gstr3bViewProps> = ({ onNavigate }) => {
                     <th className="gstr3b-col-sticky" style={{ width: '40%' }}>Description</th>
                     <th className="num">Tax Payable (Output)</th>
                     <th className="num">Paid Through ITC</th>
-                    <th className="num" style={{ background: '#F4F0F4', color: '#1D635A', borderBottom: '2px solid #E8E3E8' }}>
+                    <th className="num" style={{ background: '#F4F0F4', color: '#49364A', borderBottom: '2px solid #E8E3E8' }}>
                       Tax Paid in Cash (Net)
                     </th>
                   </tr>

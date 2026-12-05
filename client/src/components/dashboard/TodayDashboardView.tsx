@@ -410,7 +410,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         };
       case 'bills':
         return {
-          color: '#6CC2B6',
+          color: '#DDD6DE',
           stopColor: '#EAE5EA',
           label: 'Bills',
         };
@@ -1390,7 +1390,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                     y1={paddingTop}
                     x2={activeTooltipPoint.x}
                     y2={baselineY}
-                    stroke="#6CC2B6"
+                    stroke="#DDD6DE"
                     strokeWidth="1.2"
                     strokeDasharray="3 3"
                     opacity="0.85"

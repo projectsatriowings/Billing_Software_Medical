@@ -1239,7 +1239,7 @@ body.theme-super-admin .cat-kpi-title {
 body.theme-super-admin .cat-card-heading,
 .theme-super-admin .cat-table-title,
 body.theme-super-admin .cat-table-title {
-  color: #103530 !important;
+  color: #302A31 !important;
 }
 
 .theme-super-admin .cat-card-subheading,
@@ -1321,7 +1321,7 @@ body.theme-super-admin .cat-guide-item:hover {
 
 .theme-super-admin .cat-guide-item strong,
 body.theme-super-admin .cat-guide-item strong {
-  color: #103530 !important;
+  color: #302A31 !important;
 }
 
 /* Table Toolbar, Filter Tabs & Search in Deep Plum */
@@ -1558,7 +1558,7 @@ body.theme-super-admin .expense-calc-pill-val {
 
 body.theme-super-admin .btn-record-expense:hover,
 .theme-super-admin .btn-record-expense:hover {
-  background: linear-gradient(135deg, #49364A 0%, #164c45 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   box-shadow: 0 6px 18px rgba(73, 54, 74, 0.45) !important;
 }
 
@@ -1573,7 +1573,7 @@ body.theme-super-admin .expense-preset-btn.active,
 body.theme-super-admin .expense-preset-btn:hover:not(.active),
 .theme-super-admin .expense-preset-btn:hover:not(.active) {
   background: #EFF5F4 !important;
-  border-color: #E2E8E7 !important;
+  border-color: #F4F0F4 !important;
   color: #49364A !important;
 }
 
@@ -2979,18 +2979,18 @@ div.app-container.theme-super-admin .promo-root {
   --primary-hover: #382A39 !important;
   --primary-grad: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
   --primary-soft: #EAE5EA !important;
-  --primary-border: #D1DDDB !important;
+  --primary-border: #EAE5EA !important;
   --primary-glow: rgba(73, 54, 74, 0.25) !important;
   --page-bg: transparent !important;
   --promo-bg-page: transparent !important;
-  --card-border: #D1DDDB !important;
-  --promo-border: #D1DDDB !important;
-  --promo-border-input: #D1DDDB !important;
-  --promo-border-divider: #D1DDDB !important;
+  --card-border: #EAE5EA !important;
+  --promo-border: #EAE5EA !important;
+  --promo-border-input: #EAE5EA !important;
+  --promo-border-divider: #EAE5EA !important;
   --promo-border-dashed: #B0CFCB !important;
   --tag-chip-bg: #EAE5EA !important;
   --tag-chip-text: #49364A !important;
-  --tag-chip-border: #D1DDDB !important;
+  --tag-chip-border: #EAE5EA !important;
   --promo-green: #49364A !important;
   --promo-green-hover: #DDD6DE !important;
   --promo-green-tint: #EAE5EA !important;

@@ -60,7 +60,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #49364A 0%, #6CC2B6 50%, #10b981 100%);
+  background: linear-gradient(90deg, #49364A 0%, #DDD6DE 50%, #10b981 100%);
 }
 
 .pbm-header-left {

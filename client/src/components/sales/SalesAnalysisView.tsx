@@ -250,7 +250,7 @@ function addDaysYMD(ymd: string, days: number): string {
    ========================================================================== */
 
 const AnalyticsHeaderIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14453E" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#49364A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <line x1="18" y1="20" x2="18" y2="10" />
     <line x1="12" y1="20" x2="12" y2="4" />
     <line x1="6" y1="20" x2="6" y2="14" />
@@ -752,7 +752,7 @@ const BeadedDotMatrixBarChart: React.FC<{
                       cx={cx}
                       cy={cy}
                       r={isHovered && isActive ? dotRadius * 1.15 : dotRadius}
-                      fill={isActive ? (isHovered ? '#0F322E' : '#14453E') : '#E8E3E8'}
+                      fill={isActive ? (isHovered ? '#0F322E' : '#49364A') : '#E8E3E8'}
                       opacity={isActive ? 0.95 : 0.45}
                       style={{
                         animationDelay: `${cIdx * 35 + dIdx * 25}ms`,
@@ -790,7 +790,7 @@ const BeadedDotMatrixBarChart: React.FC<{
               {hoveredPt.label && hoveredPt.label.includes('–') ? hoveredPt.label : formatDMMMYYYY(hoveredPt.date)}
             </div>
             <div className="tooltip-val-row">
-              <span className="tooltip-dot" style={{ background: '#14453E' }} />
+              <span className="tooltip-dot" style={{ background: '#49364A' }} />
               <span className="tooltip-metric-label">Sales:</span>
               <strong className="mono">{formatRupees(hoveredPt.salesMinor)}</strong>
             </div>
@@ -901,12 +901,12 @@ const DualSplineAreaChart: React.FC<{
         >
           <defs>
             <linearGradient id="inspireSalesArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#14453E" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#14453E" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="#49364A" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#49364A" stopOpacity="0.0" />
             </linearGradient>
             <linearGradient id="inspireProfitArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#416C66" stopOpacity="0.25" />
-              <stop offset="100%" stopColor="#416C66" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="#49364A" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="#49364A" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
@@ -959,7 +959,7 @@ const DualSplineAreaChart: React.FC<{
               className="inspire-spline-line sales-line"
               d={salesPath}
               fill="none"
-              stroke="#14453E"
+              stroke="#49364A"
               strokeWidth="2.4"
               strokeLinecap="round"
               pathLength="100"
@@ -971,7 +971,7 @@ const DualSplineAreaChart: React.FC<{
               className="inspire-spline-line profit-line"
               d={profitPath}
               fill="none"
-              stroke="#416C66"
+              stroke="#49364A"
               strokeWidth="2.4"
               strokeLinecap="round"
               pathLength="100"
@@ -1023,7 +1023,7 @@ const DualSplineAreaChart: React.FC<{
                 cx={pointsSales[hoveredIdx].x}
                 cy={pointsSales[hoveredIdx].y}
                 r="5"
-                fill="#14453E"
+                fill="#49364A"
                 stroke="#ffffff"
                 strokeWidth="2.5"
               />
@@ -1031,7 +1031,7 @@ const DualSplineAreaChart: React.FC<{
                 cx={pointsProfit[hoveredIdx].x}
                 cy={pointsProfit[hoveredIdx].y}
                 r="5"
-                fill="#416C66"
+                fill="#49364A"
                 stroke="#ffffff"
                 strokeWidth="2.5"
               />
@@ -1052,12 +1052,12 @@ const DualSplineAreaChart: React.FC<{
               {hoveredPt.label && hoveredPt.label.includes('–') ? hoveredPt.label : formatDMMMYYYY(hoveredPt.date)}
             </div>
             <div className="tooltip-legend-row">
-              <span className="tooltip-dot" style={{ background: '#14453E' }} />
+              <span className="tooltip-dot" style={{ background: '#49364A' }} />
               <span className="tooltip-metric-label">Net Sales</span>
               <span className="tooltip-metric-val mono">{formatRupees(hoveredPt.salesMinor)}</span>
             </div>
             <div className="tooltip-legend-row">
-              <span className="tooltip-dot" style={{ background: '#416C66' }} />
+              <span className="tooltip-dot" style={{ background: '#49364A' }} />
               <span className="tooltip-metric-label">Gross Profit</span>
               <span className="tooltip-metric-val mono">{formatRupees(hoveredPt.grossProfitMinor)}</span>
             </div>
@@ -1491,7 +1491,7 @@ function renderInsightIcon(iconStr: string, theme?: string) {
   }
   if (iconStr === '💳' || iconStr.includes('credit') || iconStr.includes('khata') || theme === 'purple') {
     return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14453E" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
         <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
         <line x1="1" y1="10" x2="23" y2="10" />
       </svg>
@@ -2143,7 +2143,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
       <div className="card sales-header-card">
         <div className="sales-header-top">
           <div className="sales-header-title-row">
-            <div className="sales-module-brand-icon" style={{ background: 'transparent', boxShadow: 'none', color: '#14453E' }}>
+            <div className="sales-module-brand-icon" style={{ background: 'transparent', boxShadow: 'none', color: '#49364A' }}>
               <AnalyticsHeaderIcon />
             </div>
             <div>
@@ -2232,7 +2232,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
             <div className="kpi-real-content">
               <div className="kpi-real-header">
                 <span className="kpi-real-label">Net sales</span>
-                <div className="inspire-kpi-icon-pill" style={{ background: 'rgba(73, 54, 74, 0.08)', color: '#14453E' }}>
+                <div className="inspire-kpi-icon-pill" style={{ background: 'rgba(73, 54, 74, 0.08)', color: '#49364A' }}>
                   <NetSalesIcon />
                 </div>
               </div>
@@ -2258,7 +2258,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                 </span>
                 <MicroSparkBars
                   values={data.series.map((s) => s.salesMinor)}
-                  color="#14453E"
+                  color="#49364A"
                 />
               </div>
             </div>
@@ -2328,7 +2328,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
             <div className="kpi-real-content">
               <div className="kpi-real-header">
                 <span className="kpi-real-label">Bills</span>
-                <div className="inspire-kpi-icon-pill" style={{ background: 'rgba(54, 111, 104, 0.08)', color: '#3E6762' }}>
+                <div className="inspire-kpi-icon-pill" style={{ background: 'rgba(73, 54, 74, 0.08)', color: '#49364A' }}>
                   <BillsReceiptIcon />
                 </div>
               </div>
@@ -2353,7 +2353,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                 </span>
                 <MicroSparkBars
                   values={data.series.map((s) => s.billsCount)}
-                  color="#3E6762"
+                  color="#49364A"
                 />
               </div>
             </div>
@@ -2375,7 +2375,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
             <div className="kpi-real-content">
               <div className="kpi-real-header">
                 <span className="kpi-real-label">Avg bill value</span>
-                <div className="inspire-kpi-icon-pill" style={{ background: 'rgba(57, 119, 111, 0.08)', color: '#426E68' }}>
+                <div className="inspire-kpi-icon-pill" style={{ background: 'rgba(73, 54, 74, 0.08)', color: '#49364A' }}>
                   <AvgBillIcon />
                 </div>
               </div>
@@ -2401,7 +2401,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                 </span>
                 <MicroSparkBars
                   values={data.series.map((s) => s.avgBillMinor || 0)}
-                  color="#426E68"
+                  color="#49364A"
                 />
               </div>
             </div>
@@ -2475,7 +2475,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
               <div className="heatmap-hours-row">
                 <div className="heatmap-weekday-spacer"></div>
                 {['8a', '9a', '10a', '11a', '12p', '1p', '2p', '3p', '4p', '5p', '6p', '7p'].map((hr, idx) => (
-                  <div key={idx} className="heatmap-hour-header" style={{ color: '#568F87', fontSize: '10px', fontWeight: 600 }}>
+                  <div key={idx} className="heatmap-hour-header" style={{ color: '#49364A', fontSize: '10px', fontWeight: 600 }}>
                     {hr}
                   </div>
                 ))}
@@ -2487,7 +2487,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
 
                 return (
                   <div key={rowIdx} className="heatmap-row" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                    <div className="heatmap-row-label" style={{ width: '38px', fontSize: '11px', fontWeight: 600, color: '#3E6762' }}>
+                    <div className="heatmap-row-label" style={{ width: '38px', fontSize: '11px', fontWeight: 600, color: '#49364A' }}>
                       {dayName}
                     </div>
                     <div className="heatmap-cells-track" style={{ display: 'flex', gap: '6px' }}>
@@ -2521,12 +2521,12 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
 
               {/* Heatmap Legend */}
               <div className="heatmap-footer-legend" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '12px' }}>
-                <span className="legend-label" style={{ fontSize: '11px', color: '#568F87' }}>Low</span>
+                <span className="legend-label" style={{ fontSize: '11px', color: '#49364A' }}>Low</span>
                 <div className="heatmap-legend-bar" style={{ width: '80px', height: '6px', borderRadius: '3px', background: 'linear-gradient(to right, rgba(73, 54, 74, 0.1), rgba(73, 54, 74, 0.95))' }} />
-                <span className="legend-label" style={{ fontSize: '11px', color: '#568F87' }}>High</span>
+                <span className="legend-label" style={{ fontSize: '11px', color: '#49364A' }}>High</span>
                 <span className="legend-dot" style={{ color: '#D2DDDC' }}>•</span>
-                <span className="legend-peak-text" style={{ fontSize: '12px', color: '#14453E', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <span className="peak-flame-icon" style={{ color: '#14453E' }}>
+                <span className="legend-peak-text" style={{ fontSize: '12px', color: '#49364A', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span className="peak-flame-icon" style={{ color: '#49364A' }}>
                     <FlamePeakIcon />
                   </span>
                   <span>Peak: <strong>{data.heatmap.peakSlot}</strong></span>
@@ -3048,7 +3048,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                     >
                       <td className="col-date-text col-sticky-date">{row.formattedDate}</td>
                       <td className="col-num mono">{row.billsCount}</td>
-                      <td className="col-num mono font-bold" style={{ color: '#14453E' }}>
+                      <td className="col-num mono font-bold" style={{ color: '#49364A' }}>
                         {formatRupees(row.netSalesMinor)}
                       </td>
                       <td className="col-num mono text-red">
@@ -3125,7 +3125,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                           <div className="cashier-name font-bold">{cashier.userName}</div>
                           <div className="cashier-counter text-muted">{cashier.counterName}</div>
                         </td>
-                        <td className="col-num mono font-bold" style={{ color: '#14453E' }}>
+                        <td className="col-num mono font-bold" style={{ color: '#49364A' }}>
                           {formatRupees(cashier.salesMinor)}
                         </td>
                         <td className="col-num mono">{cashier.billsCount.toLocaleString('en-IN')}</td>
@@ -3186,7 +3186,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
           >
             <div className="sales-modal-header">
               <div className="sales-modal-title-wrap">
-                <div className="sales-modal-icon-badge" style={{ background: 'rgba(73, 54, 74, 0.1)', color: '#14453E' }}>
+                <div className="sales-modal-icon-badge" style={{ background: 'rgba(73, 54, 74, 0.1)', color: '#49364A' }}>
                   <MailReportIcon />
                 </div>
                 <div>
@@ -3216,7 +3216,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                     style={{
                       position: 'absolute',
                       left: '12px',
-                      color: '#14453E',
+                      color: '#49364A',
                       display: 'flex',
                       alignItems: 'center',
                       pointerEvents: 'none',
@@ -3268,7 +3268,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                 className="sales-modal-btn-apply"
                 onClick={handleSendScheduleReport}
                 disabled={scheduleSent || !isValidEmail}
-                style={{ background: '#14453E' }}
+                style={{ background: '#49364A' }}
               >
                 {scheduleSent ? 'Sending & Saving Schedule...' : 'Save & Enable Email Report'}
               </button>

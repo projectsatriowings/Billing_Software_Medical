@@ -94,10 +94,10 @@
 .bs-info-btn:hover,
 .bs-info-btn:focus-visible { background: #49364A; border-color: #49364A; color: #FFFFFF; outline: none; }
 .bs-info-popover { position: fixed; z-index: 9999; width: 236px; padding: 10px 12px; border-radius: 10px; border: 1px solid #E8E3E8; background: #FFFFFF; box-shadow: 0 8px 24px rgba(73, 54, 74, 0.14); pointer-events: none; }
-.bs-info-title { font-size: 0.8rem; font-weight: 700; color: #263B3A; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #EDF3F2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bs-info-title { font-size: 0.8rem; font-weight: 700; color: #302A31; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #F4F0F4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bs-info-grid { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 0.76rem; align-items: center; }
-.bs-info-grid span { color: #718785; }
-.bs-info-grid strong { text-align: right; color: #263B3A; font-weight: 700; }
+.bs-info-grid span { color: #746D75; }
+.bs-info-grid strong { text-align: right; color: #302A31; font-weight: 700; }
 .bs-info-grid strong.in { color: #16A34A; }
 .bs-info-grid strong.out { color: #DC2626; }
 .bs-chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; scrollbar-width: thin; }

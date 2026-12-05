@@ -2340,7 +2340,7 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 32px;
   font-weight: 700;
-  color: #263B3A;
+  color: #302A31;
   letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
@@ -19212,7 +19212,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
   width: 46px;
   height: 46px;
   border-radius: 13px;
-  background: linear-gradient(135deg, #EDF3F2 0%, #DFE9E8 100%);
+  background: linear-gradient(135deg, #F4F0F4 0%, #DFE9E8 100%);
   color: #49364A;
   display: flex;
   align-items: center;
@@ -19336,7 +19336,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
   padding: 0.52rem 1.15rem;
   border-radius: 10px;
   border: none;
-  background: linear-gradient(135deg, #416C66 0%, #49364A 100%);
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
   color: #ffffff;
   font-size: 0.82rem;
   font-weight: 700;
@@ -19684,7 +19684,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 
 /* Distinct 3D Themed Glowing Aura on Hover */
 .cat-bento-kpi-card.bento-cat-kpi-total:hover {
-  border-color: rgba(165, 180, 252, 0.95);
+  border-color: rgba(221, 214, 222, 0.95);
   box-shadow:
     0 3px 8px 0 rgba(48, 42, 49, 0.03),
     0 14px 28px -4px rgba(48, 42, 49, 0.08),
@@ -20090,7 +20090,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
   font-weight: 700;
   white-space: nowrap;
   border-radius: 10px;
-  background: linear-gradient(135deg, #416C66 0%, #49364A 100%);
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
   color: #ffffff;
   border: none;
   cursor: pointer;
@@ -21986,7 +21986,7 @@ select.expense-input-control {
   position: relative;
   overflow: hidden;
   border-radius: 20px;
-  background: linear-gradient(135deg, #081D1A 0%, #103530 40%, #19554D 75%, #49364A 100%);
+  background: linear-gradient(135deg, #081D1A 0%, #302A31 40%, #19554D 75%, #49364A 100%);
   border: 1px solid rgba(214, 232, 230, 0.28);
   box-shadow: 0 20px 40px -10px rgba(73, 54, 74, 0.45);
   padding: 1.75rem 2rem;
@@ -22120,7 +22120,7 @@ select.expense-input-control {
 .gst-hero-btn-primary:hover {
   transform: translateY(-2px);
   box-shadow: 0 12px 26px rgba(73, 54, 74, 0.45);
-  background: linear-gradient(135deg, #49364A 0%, #1D635A 100%);
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
 }
 
 .gst-hero-btn-secondary {
@@ -22372,7 +22372,7 @@ select.expense-input-control {
 
 .gst-journey-subtitle {
   font-size: 0.78rem;
-  color: #45746D;
+  color: #49364A;
   margin: 0;
 }
 
@@ -22428,7 +22428,7 @@ select.expense-input-control {
 
 .gst-journey-step-desc {
   font-size: 0.78rem;
-  color: #45746D;
+  color: #49364A;
   line-height: 1.45;
   margin: 0;
 }
@@ -22556,7 +22556,7 @@ select.expense-input-control {
   position: relative;
   overflow: hidden;
   border-radius: 20px;
-  background: linear-gradient(135deg, #081D1A 0%, #103530 40%, #19554D 75%, #49364A 100%);
+  background: linear-gradient(135deg, #081D1A 0%, #302A31 40%, #19554D 75%, #49364A 100%);
   border: 1px solid rgba(214, 232, 230, 0.28);
   box-shadow: 0 20px 40px -10px rgba(73, 54, 74, 0.45);
   padding: 1.75rem 2rem;
@@ -22738,7 +22738,7 @@ select.expense-input-control {
 
 .gstr3b-table-note {
   font-size: 0.76rem;
-  color: #45746D;
+  color: #49364A;
   margin: 0;
 }
 
@@ -22786,7 +22786,7 @@ select.expense-input-control {
 /* Distinct Table Rows */
 .gstr3b-stat-table tr.section-header td {
   background: #F4F0F4;
-  color: #1D635A;
+  color: #49364A;
   font-weight: 800;
   font-size: 0.78rem;
   text-transform: uppercase;
@@ -22819,13 +22819,13 @@ select.expense-input-control {
 }
 
 .gstr3b-view-wrapper .gst-period-input {
-  color: #103530;
+  color: #302A31;
   font-weight: 800;
 }
 
 .gstr3b-view-wrapper .gst-pill-btn {
   border: 1.5px solid #E8E3E8;
-  color: #1D635A;
+  color: #49364A;
   background: #ffffff;
 }
 
@@ -22847,7 +22847,7 @@ select.expense-input-control {
 }
 
 .gstr3b-view-wrapper .gst-pill-btn.primary:hover {
-  background: linear-gradient(135deg, #49364A 0%, #1D635A 100%);
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
   box-shadow: 0 6px 16px rgba(73, 54, 74, 0.35);
 }
 
@@ -24202,7 +24202,7 @@ select.expense-input-control {
 }
 
 .cfd-action-btn-large.primary:hover {
-  background: linear-gradient(135deg, #0A2021 0%, var(--primary-hover, #115E59) 50%, var(--primary, #49364A) 100%);
+  background: linear-gradient(135deg, #0A2021 0%, var(--primary-hover, #382A39) 50%, var(--primary, #49364A) 100%);
   color: #ffffff;
   box-shadow: 0 6px 18px rgba(73, 54, 74, 0.38);
 }
@@ -26598,7 +26598,7 @@ select.expense-input-control {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #14453E;
+  color: #49364A;
   box-shadow: none;
   flex-shrink: 0;
   transition: transform 0.2s ease;
@@ -26612,7 +26612,7 @@ select.expense-input-control {
 .sales-module-title {
   font-size: 1.55rem;
   font-weight: 800;
-  color: #14453E;
+  color: #49364A;
   letter-spacing: -0.025em;
   margin: 0;
   line-height: 1.2;
@@ -26697,7 +26697,7 @@ select.expense-input-control {
   font-size: 0.82rem;
   font-weight: 600;
   border-radius: 9px;
-  background: #14453E;
+  background: #49364A;
   color: #ffffff;
   border: none;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.25);
@@ -28831,19 +28831,19 @@ select.expense-input-control {
   flex-direction: column;
   gap: 3px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #EDF3F2;
+  border-bottom: 1px solid #F4F0F4;
 }
 
 .today-overview-bento-header .wholesale-section-title {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #263B3A;
+  color: #302A31;
 }
 
 .today-overview-bento-header .wholesale-section-subtitle {
   font-size: 13px;
-  color: #718785;
+  color: #746D75;
 }
 
 /* ==========================================================================
@@ -29522,7 +29522,7 @@ select.expense-input-control {
 }
 
 .bento-card-top-sellers:hover {
-  border-color: rgba(165, 180, 252, 0.9);
+  border-color: rgba(221, 214, 222, 0.9);
   box-shadow:
     0 2px 6px 0 rgba(48, 42, 49, 0.03),
     0 14px 28px -4px rgba(48, 42, 49, 0.06),
@@ -33666,7 +33666,7 @@ select.expense-input-control {
 .cat-bento-progress-fill {
   height: 100%;
   border-radius: 99px;
-  background-color: #14453E !important;
+  background-color: #49364A !important;
   transition: width 0.35s ease;
 }
 
@@ -33767,7 +33767,7 @@ select.expense-input-control {
 .cat-lead-fill {
   height: 100%;
   border-radius: 99px;
-  background-color: #14453E !important;
+  background-color: #49364A !important;
   transition: width 0.35s ease;
 }
 
@@ -34210,7 +34210,7 @@ select.expense-input-control {
   line-height: 36px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #263B3A;
+  color: #302A31;
   margin: 0;
   padding: 0;
 }
@@ -34220,7 +34220,7 @@ select.expense-input-control {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #718785;
+  color: #746D75;
   margin: 0;
   padding: 0;
   line-height: 1.4;
@@ -34240,7 +34240,7 @@ select.expense-input-control {
 }
 
 .top-global-bar.dashboard-top-bar .header-gstin-label {
-  color: #718785;
+  color: #746D75;
   font-weight: 500;
 }
 
@@ -34252,7 +34252,7 @@ select.expense-input-control {
 }
 
 .top-global-bar.dashboard-top-bar .header-calendar-icon {
-  color: #718785;
+  color: #746D75;
   width: 15px;
   height: 15px;
   flex-shrink: 0;
@@ -34360,7 +34360,7 @@ select.expense-input-control {
 .bento-notif-title {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #263B3A;
+  color: #302A31;
   white-space: nowrap;
 }
 
@@ -34477,7 +34477,7 @@ select.expense-input-control {
 .bento-notif-card-title {
   font-size: 0.85rem;
   font-weight: 700;
-  color: #263B3A;
+  color: #302A31;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -34554,18 +34554,18 @@ select.expense-input-control {
 .bento-notif-action-btn:hover {
   background: var(--primary-soft, #EAE5EA);
   border-color: var(--primary, #49364A);
-  color: var(--primary-hover, #115E59);
+  color: var(--primary-hover, #382A39);
   transform: translateY(-1px);
 }
 
 .bento-notif-action-btn.primary {
   background: var(--primary, #49364A);
-  border-color: var(--primary-hover, #115E59);
+  border-color: var(--primary-hover, #382A39);
   color: #FFFFFF;
 }
 
 .bento-notif-action-btn.primary:hover {
-  background: var(--primary-hover, #115E59);
+  background: var(--primary-hover, #382A39);
   color: #FFFFFF;
 }
 
@@ -34613,7 +34613,7 @@ select.expense-input-control {
 .bento-notif-mark-read-btn:hover {
   background: var(--primary-soft, #EAE5EA);
   border-color: var(--primary, #49364A);
-  color: var(--primary-hover, #115E59);
+  color: var(--primary-hover, #382A39);
 }
 
 .bento-notif-open-full-btn {
@@ -34837,14 +34837,14 @@ select.expense-input-control {
 .top-global-bar .top-user-name {
   font-size: 14px;
   font-weight: 700;
-  color: #263B3A;
+  color: #302A31;
   line-height: 1.2;
 }
 
 .top-global-bar .top-user-role {
   font-size: 12px;
   font-weight: 500;
-  color: #718785;
+  color: #746D75;
   line-height: 1.2;
 }
 
@@ -34901,7 +34901,7 @@ select.expense-input-control {
     border-radius: 6px !important;
     background: rgba(0, 0, 0, 0.04) !important;
     font-size: 0.74rem !important;
-    color: var(--text-muted, #718785) !important;
+    color: var(--text-muted, #746D75) !important;
   }
 
   .top-global-bar.dashboard-top-bar .top-global-actions {
@@ -35938,7 +35938,7 @@ select.expense-input-control {
 .bento-hero-btn.primary {
   background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
   color: #ffffff;
-  border-color: rgba(165, 180, 252, 0.3);
+  border-color: rgba(221, 214, 222, 0.3);
 }
 
 .bento-hero-btn.danger {
@@ -38692,7 +38692,7 @@ select.expense-input-control {
 }
 
 .invoices-empty-action-btn:hover {
-  background: var(--primary-hover, #115E59);
+  background: var(--primary-hover, #382A39);
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(73, 54, 74, 0.35);
 }
@@ -39159,13 +39159,13 @@ select.expense-input-control {
 
 .product-catalog-action-btn.scan-barcodes-btn {
   color: #49364A;
-  border-color: #99f6e4;
-  background: #f0fdfa;
+  border-color: #DDD6DE;
+  background: #F4F0F4;
 }
 
 .product-catalog-action-btn.scan-barcodes-btn:hover {
-  background: #ccfbf1;
-  border-color: #5eead4;
+  background: #EAE5EA;
+  border-color: #DDD6DE;
 }
 
 /* Mobile Screens (<= 768px) */
@@ -39718,7 +39718,7 @@ select.expense-input-control {
   gap: 0.5rem;
   font-size: 1.05rem;
   font-weight: 700;
-  color: #103530;
+  color: #302A31;
 }
 
 .purchases-count-pill {
@@ -39733,7 +39733,7 @@ select.expense-input-control {
 
 .purchases-subheading {
   font-size: 0.8rem;
-  color: #45746D;
+  color: #49364A;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -39774,7 +39774,7 @@ select.expense-input-control {
 .purchases-search-icon {
   position: absolute;
   left: 0.75rem;
-  color: #63A299;
+  color: #746D75;
   pointer-events: none;
 }
 
@@ -39785,7 +39785,7 @@ select.expense-input-control {
   border: 1.5px solid #E8E3E8;
   border-radius: 10px;
   background: #FAF9FA;
-  color: #103530;
+  color: #302A31;
   outline: none;
   transition: all 0.18s ease;
   box-sizing: border-box;
@@ -39802,7 +39802,7 @@ select.expense-input-control {
   right: 0.6rem;
   border: none;
   background: transparent;
-  color: #63A299;
+  color: #746D75;
   cursor: pointer;
   font-size: 0.85rem;
   padding: 2px 6px;
@@ -39829,7 +39829,7 @@ select.expense-input-control {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #45746D;
+  color: #49364A;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -39870,7 +39870,7 @@ select.expense-input-control {
   cursor: pointer;
   font-weight: 600;
   background: #FAF9FA;
-  color: #45746D;
+  color: #49364A;
   white-space: nowrap;
   transition: all 0.18s ease;
   flex-shrink: 0;
@@ -39878,7 +39878,7 @@ select.expense-input-control {
 
 .purchases-status-tab:hover {
   background: #F4F0F4;
-  color: #103530;
+  color: #302A31;
 }
 
 .purchases-status-tab.active {
@@ -39965,7 +39965,7 @@ select.expense-input-control {
   align-items: center;
   gap: 3px;
   font-size: 0.74rem;
-  color: #63A299;
+  color: #746D75;
 }
 
 /* Vendor & Invoice Block */
@@ -39990,7 +39990,7 @@ select.expense-input-control {
 .purchase-m-vendor-name {
   font-weight: 700;
   font-size: 0.9rem;
-  color: #103530;
+  color: #302A31;
   word-break: break-word;
 }
 
@@ -39999,7 +39999,7 @@ select.expense-input-control {
   align-items: center;
   gap: 4px;
   font-size: 0.75rem;
-  color: #45746D;
+  color: #49364A;
 }
 
 .purchase-m-inv-pill {
@@ -40019,13 +40019,13 @@ select.expense-input-control {
 }
 
 .purchase-m-gstin {
-  color: #1D635A;
+  color: #49364A;
   font-size: 0.72rem;
   font-weight: 600;
 }
 
 .purchase-m-unregistered {
-  color: #63A299;
+  color: #746D75;
   font-size: 0.72rem;
   font-style: italic;
 }
@@ -40070,7 +40070,7 @@ select.expense-input-control {
 
 .purchase-m-finance-label {
   font-size: 0.68rem;
-  color: #63A299;
+  color: #746D75;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   font-weight: 600;
@@ -40078,14 +40078,14 @@ select.expense-input-control {
 
 .purchase-m-finance-val {
   font-size: 0.8rem;
-  color: #103530;
+  color: #302A31;
   word-break: break-all;
 }
 
 .purchase-m-finance-val.total {
   font-size: 0.92rem;
   font-weight: 800;
-  color: #103530;
+  color: #302A31;
 }
 
 .purchase-m-finance-bottom {
@@ -40098,7 +40098,7 @@ select.expense-input-control {
   justify-content: space-between;
   align-items: center;
   font-size: 0.78rem;
-  color: #45746D;
+  color: #49364A;
 }
 
 .purchase-m-balance-chip {
@@ -40184,12 +40184,12 @@ select.expense-input-control {
 .purchases-mobile-empty-title {
   font-weight: 700;
   font-size: 1rem;
-  color: #103530;
+  color: #302A31;
 }
 
 .purchases-mobile-empty-desc {
   font-size: 0.825rem;
-  color: #45746D;
+  color: #49364A;
   max-width: 320px;
   line-height: 1.45;
 }
@@ -40205,7 +40205,7 @@ select.expense-input-control {
   align-items: center;
   gap: 0.35rem;
   font-size: 0.74rem;
-  color: #63A299;
+  color: #746D75;
   padding: 0.5rem 0.85rem;
   background: #FAF9FA;
   border-bottom: 1px solid #F4F0F4;
@@ -40362,7 +40362,7 @@ select.expense-input-control {
   border-color: #49364A;
   box-shadow: 0 12px 28px -4px rgba(73, 54, 74, 0.16), 0 4px 10px rgba(73, 54, 74, 0.08);
 }
-.purchases-bento-card.bento-card-stock .purchases-bento-val { color: #103530; }
+.purchases-bento-card.bento-card-stock .purchases-bento-val { color: #302A31; }
 .purchases-bento-card.bento-card-stock .purchases-bento-label { color: #49364A; }
 
 /* Card 2: ITC Recorded - Emerald Green Theme */
@@ -46401,7 +46401,7 @@ tbody tr:hover td.col-sticky-invoice {
   gap: 0.5rem;
   font-size: 1.05rem;
   font-weight: 700;
-  color: #103530;
+  color: #302A31;
 }
 
 .purchases-count-pill {
@@ -46416,7 +46416,7 @@ tbody tr:hover td.col-sticky-invoice {
 
 .purchases-subheading {
   font-size: 0.8rem;
-  color: #45746D;
+  color: #49364A;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -46457,7 +46457,7 @@ tbody tr:hover td.col-sticky-invoice {
 .purchases-search-icon {
   position: absolute;
   left: 0.75rem;
-  color: #63A299;
+  color: #746D75;
   pointer-events: none;
 }
 
@@ -46468,7 +46468,7 @@ tbody tr:hover td.col-sticky-invoice {
   border: 1.5px solid #E8E3E8;
   border-radius: 10px;
   background: #FAF9FA;
-  color: #103530;
+  color: #302A31;
   outline: none;
   transition: all 0.18s ease;
   box-sizing: border-box;
@@ -46485,7 +46485,7 @@ tbody tr:hover td.col-sticky-invoice {
   right: 0.6rem;
   border: none;
   background: transparent;
-  color: #63A299;
+  color: #746D75;
   cursor: pointer;
   font-size: 0.85rem;
   padding: 2px 6px;
@@ -46512,7 +46512,7 @@ tbody tr:hover td.col-sticky-invoice {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #45746D;
+  color: #49364A;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -46553,7 +46553,7 @@ tbody tr:hover td.col-sticky-invoice {
   cursor: pointer;
   font-weight: 600;
   background: #FAF9FA;
-  color: #45746D;
+  color: #49364A;
   white-space: nowrap;
   transition: all 0.18s ease;
   flex-shrink: 0;
@@ -46561,7 +46561,7 @@ tbody tr:hover td.col-sticky-invoice {
 
 .purchases-status-tab:hover {
   background: #F4F0F4;
-  color: #103530;
+  color: #302A31;
 }
 
 .purchases-status-tab.active {
@@ -46648,7 +46648,7 @@ tbody tr:hover td.col-sticky-invoice {
   align-items: center;
   gap: 3px;
   font-size: 0.74rem;
-  color: #63A299;
+  color: #746D75;
 }
 
 /* Vendor & Invoice Block */
@@ -46673,7 +46673,7 @@ tbody tr:hover td.col-sticky-invoice {
 .purchase-m-vendor-name {
   font-weight: 700;
   font-size: 0.9rem;
-  color: #103530;
+  color: #302A31;
   word-break: break-word;
 }
 
@@ -46682,7 +46682,7 @@ tbody tr:hover td.col-sticky-invoice {
   align-items: center;
   gap: 4px;
   font-size: 0.75rem;
-  color: #45746D;
+  color: #49364A;
 }
 
 .purchase-m-inv-pill {
@@ -46702,13 +46702,13 @@ tbody tr:hover td.col-sticky-invoice {
 }
 
 .purchase-m-gstin {
-  color: #1D635A;
+  color: #49364A;
   font-size: 0.72rem;
   font-weight: 600;
 }
 
 .purchase-m-unregistered {
-  color: #63A299;
+  color: #746D75;
   font-size: 0.72rem;
   font-style: italic;
 }
@@ -46753,7 +46753,7 @@ tbody tr:hover td.col-sticky-invoice {
 
 .purchase-m-finance-label {
   font-size: 0.68rem;
-  color: #63A299;
+  color: #746D75;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   font-weight: 600;
@@ -46761,14 +46761,14 @@ tbody tr:hover td.col-sticky-invoice {
 
 .purchase-m-finance-val {
   font-size: 0.8rem;
-  color: #103530;
+  color: #302A31;
   word-break: break-all;
 }
 
 .purchase-m-finance-val.total {
   font-size: 0.92rem;
   font-weight: 800;
-  color: #103530;
+  color: #302A31;
 }
 
 .purchase-m-finance-bottom {
@@ -46781,7 +46781,7 @@ tbody tr:hover td.col-sticky-invoice {
   justify-content: space-between;
   align-items: center;
   font-size: 0.78rem;
-  color: #45746D;
+  color: #49364A;
 }
 
 .purchase-m-balance-chip {
@@ -46867,12 +46867,12 @@ tbody tr:hover td.col-sticky-invoice {
 .purchases-mobile-empty-title {
   font-weight: 700;
   font-size: 1rem;
-  color: #103530;
+  color: #302A31;
 }
 
 .purchases-mobile-empty-desc {
   font-size: 0.825rem;
-  color: #45746D;
+  color: #49364A;
   max-width: 320px;
   line-height: 1.45;
 }
@@ -46888,7 +46888,7 @@ tbody tr:hover td.col-sticky-invoice {
   align-items: center;
   gap: 0.35rem;
   font-size: 0.74rem;
-  color: #63A299;
+  color: #746D75;
   padding: 0.5rem 0.85rem;
   background: #FAF9FA;
   border-bottom: 1px solid #F4F0F4;
@@ -47045,7 +47045,7 @@ tbody tr:hover td.col-sticky-invoice {
   border-color: #49364A;
   box-shadow: 0 12px 28px -4px rgba(73, 54, 74, 0.16), 0 4px 10px rgba(73, 54, 74, 0.08);
 }
-.purchases-bento-card.bento-card-stock .purchases-bento-val { color: #103530; }
+.purchases-bento-card.bento-card-stock .purchases-bento-val { color: #302A31; }
 .purchases-bento-card.bento-card-stock .purchases-bento-label { color: #49364A; }
 
 /* Card 2: ITC Recorded - Emerald Green Theme */
@@ -48519,7 +48519,7 @@ textarea.form-input {
   body:not(#mint-theme) .top-global-bar .top-header-title {
     font-size: 22px !important;
     font-weight: 700 !important;
-    color: #263B3A !important;
+    color: #302A31 !important;
     margin-left: 0 !important;
     letter-spacing: -0.02em !important;
   }
@@ -48553,7 +48553,7 @@ textarea.form-input {
   }
 
   body:not(#mint-theme) .top-global-bar .top-user-name {
-    color: #263B3A !important;
+    color: #302A31 !important;
   }
 
   body:not(#mint-theme) .top-global-bar .top-user-role {

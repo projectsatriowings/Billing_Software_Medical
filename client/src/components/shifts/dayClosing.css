@@ -12,9 +12,9 @@
   --dc-primary-hover: #3E918D;
   --dc-primary-soft: #D8F1EF;
   --dc-ring: #49364A;
-  --dc-sidebar: #263B3A;
-  --dc-text: #263B3A;
-  --dc-text-muted: #718785;
+  --dc-sidebar: #302A31;
+  --dc-text: #302A31;
+  --dc-text-muted: #746D75;
 }
 
 /* Explicit Role Palette Binding for Day Closing */
@@ -32,9 +32,9 @@ body.theme-cashier,
   --dc-primary-hover: #3E918D !important;
   --dc-primary-soft: #D8F1EF !important;
   --dc-ring: #49364A !important;
-  --dc-sidebar: #263B3A !important;
-  --dc-text: #263B3A !important;
-  --dc-text-muted: #718785 !important;
+  --dc-sidebar: #302A31 !important;
+  --dc-text: #302A31 !important;
+  --dc-text-muted: #746D75 !important;
 }
 
 .day-closing-wrapper {
@@ -289,7 +289,7 @@ body.theme-cashier,
 .cat-btn-primary:hover:not(:disabled) {
   background: var(--dc-primary-hover);
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(17, 94, 89, 0.4);
+  box-shadow: 0 6px 18px rgba(73, 54, 74, 0.4);
 }
 
 .cat-btn-primary:disabled {
@@ -639,9 +639,9 @@ body.theme-cashier,
 }
 
 .bento-ops-alert-chip.reminder {
-  background: #f0fdfa;
-  border: 1.5px solid #99f6e4;
-  color: #115e59;
+  background: #F4F0F4;
+  border: 1.5px solid #DDD6DE;
+  color: #382A39;
 }
 
 .bento-ops-alert-content {
@@ -1579,14 +1579,14 @@ body.theme-cashier .detail-list-val.purple,
 .cash-rec-expected-label {
   font-size: 0.88rem;
   font-weight: 700;
-  color: #99F6E4;
+  color: #DDD6DE;
   letter-spacing: 0.02em;
 }
 
 .cash-rec-expected-val {
   font-size: 1.5rem;
   font-weight: 900;
-  color: #5EEAD4;
+  color: #DDD6DE;
   font-feature-settings: "tnum";
   font-variant-numeric: tabular-nums;
 }

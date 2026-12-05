@@ -118,9 +118,9 @@ export function ExpensesView({
     (typeof document !== 'undefined' && document.body?.classList?.contains('theme-manager'))
   );
   const primaryColor = isStoreManager ? '#49364A' : '#302A31';
-  const primaryHover = isStoreManager ? '#1D635A' : '#164c45';
+  const primaryHover = isStoreManager ? '#49364A' : '#382A39';
   const primarySoft = isStoreManager ? '#F4F0F4' : '#EFF5F4';
-  const primaryBorder = isStoreManager ? '#E8E3E8' : '#E2E8E7';
+  const primaryBorder = isStoreManager ? '#E8E3E8' : '#F4F0F4';
   const primaryShadow = isStoreManager ? 'rgba(73, 54, 74, 0.35)' : 'rgba(48, 42, 49, 0.35)';
   const primaryGradient = isStoreManager
     ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
@@ -656,7 +656,7 @@ export function ExpensesView({
             </span>
             <BriefcaseIcon size={18} style={{ color: primaryColor }} />
           </div>
-          <div className="expense-kpi-value" style={{ color: isStoreManager ? '#103530' : '#113C36' }}>
+          <div className="expense-kpi-value" style={{ color: isStoreManager ? '#302A31' : '#302A31' }}>
             {fmtMoney(summary.totalMinor)}
           </div>
           <div className="expense-kpi-sub" style={{ color: primaryColor }}>
@@ -1204,7 +1204,7 @@ export function ExpensesView({
                         background: isVoided ? '#fafafa' : '#ffffff',
                       }}
                     >
-                      <td style={{ padding: '0.85rem 1rem', fontWeight: '700', color: isStoreManager ? '#103530' : '#113C36' }}>
+                      <td style={{ padding: '0.85rem 1rem', fontWeight: '700', color: isStoreManager ? '#302A31' : '#302A31' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                           <span>{exp.expenseNumber}</span>
                           {(exp.supplierName === 'Drawer Cash-Out' || exp.notes?.includes('drawer cash-out')) && (
@@ -2027,7 +2027,7 @@ export function ExpensesView({
                   >
                     ◀
                   </button>
-                  <span style={{ fontWeight: 800, fontSize: '0.95rem', color: isStoreManager ? '#103530' : '#113C36', minWidth: '45px', textAlign: 'center' }}>
+                  <span style={{ fontWeight: 800, fontSize: '0.95rem', color: isStoreManager ? '#302A31' : '#302A31', minWidth: '45px', textAlign: 'center' }}>
                     {modalYear}
                   </span>
                   <button

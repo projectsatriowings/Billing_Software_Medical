@@ -9,10 +9,10 @@
   --notif-surface-inner: var(--surface-inner, #F4F0F4);
   --notif-border: var(--border, #E8E3E8);
   --notif-primary: var(--primary, #49364A);
-  --notif-primary-hover: var(--primary-hover, #115E59);
+  --notif-primary-hover: var(--primary-hover, #382A39);
   --notif-primary-soft: var(--primary-soft, #EAE5EA);
   --notif-ring: var(--ring, #49364A);
-  --notif-sidebar: #263B3A;
+  --notif-sidebar: #302A31;
   --notif-text: var(--text, #302A31);
   --notif-text-muted: var(--text-muted, #5C584E);
 }
@@ -27,7 +27,7 @@ body.theme-cashier,
   --notif-surface-inner: #F4F0F4 !important;
   --notif-border: #E8E3E8 !important;
   --notif-primary: #49364A !important;
-  --notif-primary-hover: #115E59 !important;
+  --notif-primary-hover: #382A39 !important;
   --notif-primary-soft: #EAE5EA !important;
   --notif-ring: #49364A !important;
   --notif-sidebar: #49364A !important;
@@ -68,7 +68,7 @@ body.theme-cashier,
   gap: 1.25rem;
   flex-wrap: wrap;
   padding-bottom: 14px;
-  border-bottom: 1px solid #EDF3F2;
+  border-bottom: 1px solid #F4F0F4;
 }
 
 /* --------------------------------------------------------------------------
@@ -247,7 +247,7 @@ body.theme-cashier,
 .notif-btn-mark-all:hover {
   background: var(--notif-primary-hover);
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(17, 94, 89, 0.4);
+  box-shadow: 0 6px 18px rgba(73, 54, 74, 0.4);
 }
 
 /* --------------------------------------------------------------------------

@@ -38,7 +38,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #49364A 0%, #49364A 50%, #1D635A 100%);
+  background: linear-gradient(90deg, #49364A 0%, #49364A 50%, #49364A 100%);
 }
 
 .gstr1-control-left {
@@ -67,7 +67,7 @@
 
 .gstr1-action-btn-outline:hover {
   background: #F4F0F4;
-  color: #1D635A;
+  color: #49364A;
   border-color: #49364A;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.18);
@@ -160,7 +160,7 @@
 
 .gstr1-period-nav-btn:hover {
   background: #F4F0F4;
-  color: #1D635A;
+  color: #49364A;
 }
 
 .gstr1-period-label {
@@ -174,7 +174,7 @@
 .gstr1-month-input {
   border: none;
   background: transparent;
-  color: #103530;
+  color: #302A31;
   font-size: 0.84rem;
   font-weight: 700;
   font-family: inherit;
@@ -202,7 +202,7 @@
 .gstr1-export-btn:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(73, 54, 74, 0.38), 0 2px 5px rgba(73, 54, 74, 0.2);
-  background: linear-gradient(135deg, #49364A 0%, #1D635A 100%);
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
 }
 
 .gstr1-export-btn:active:not(:disabled) {
@@ -313,7 +313,7 @@
   box-shadow: 0 12px 28px -4px rgba(73, 54, 74, 0.18), 0 4px 10px rgba(73, 54, 74, 0.08);
 }
 .gstr1-kpi-tile.tile-tax .gstr1-kpi-label { color: #49364A; }
-.gstr1-kpi-tile.tile-tax .gstr1-kpi-val { color: #1D635A !important; }
+.gstr1-kpi-tile.tile-tax .gstr1-kpi-val { color: #49364A !important; }
 .gstr1-kpi-tile.tile-tax .gstr1-kpi-badge { background: #FAF9FA; color: #49364A; border-color: #E8E3E8; }
 
 .gstr1-kpi-top {
@@ -467,7 +467,7 @@
 .gstr1-bento-title {
   font-size: 1.05rem;
   font-weight: 800;
-  color: #103530;
+  color: #302A31;
   letter-spacing: -0.015em;
   margin: 0;
 }
@@ -505,7 +505,7 @@
   border-radius: 10px;
   border: 1px solid #E8E3E8;
   background: #FAF9FA;
-  color: #103530;
+  color: #302A31;
   font-size: 0.8rem;
   font-family: inherit;
   outline: none;
@@ -577,7 +577,7 @@
 }
 
 .gstr1-table tbody tr:hover td {
-  color: #103530;
+  color: #302A31;
 }
 
 .gstr1-inv-pill {
@@ -607,7 +607,7 @@
 .gstr1-table tfoot td {
   padding: 0.95rem 1.15rem;
   background: #FAF9FA;
-  color: #103530;
+  color: #302A31;
   font-weight: 800;
   border-top: 2px solid #E8E3E8;
   border-bottom: none;
@@ -687,7 +687,7 @@
   border-color: #E8E3E8;
 }
 .gstr1-b2c-card.card-purple:hover {
-  border-color: #1D635A;
+  border-color: #49364A;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.08), 0 18px 36px -6px rgba(73, 54, 74, 0.22);
 }
 
@@ -731,7 +731,7 @@
 
 .badge-purple {
   background: #F4F0F4;
-  color: #1D635A;
+  color: #49364A;
 }
 
 .gstr1-b2c-label {

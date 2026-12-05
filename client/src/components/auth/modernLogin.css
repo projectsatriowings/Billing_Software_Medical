@@ -1,9 +1,9 @@
 /* ==========================================================================
    MODERN FULL-SCREEN SPLIT LOGIN DESIGN (Matching Image 2 Reference)
    Role-Adaptive Themes:
-   - Super Admin: Deep Plum (#49364A, #164c45, #EFF5F4)
+   - Super Admin: Deep Plum (#49364A, #382A39, #EFF5F4)
    - Store Manager: Deep Burgundy (#49364A, #1C6158, #F4FAF9)
-   - Cashier Counter: Deep Emerald Teal (#49364A, #115E59, #EAE5EA)
+   - Cashier Counter: Deep Emerald Teal (#49364A, #382A39, #EAE5EA)
    ========================================================================== */
 
 /* Full Screen Edge-to-Edge Container */
@@ -60,12 +60,12 @@
 
 .modern-login-card.role-cashier {
   --role-primary: #49364A;
-  --role-primary-hover: #115E59;
+  --role-primary-hover: #382A39;
   --role-primary-soft: #EAE5EA;
   --role-ring: #49364A;
   --role-ring-soft: rgba(73, 54, 74, 0.12);
   --role-shadow: rgba(73, 54, 74, 0.35);
-  --role-border: #99F6E4;
+  --role-border: #DDD6DE;
   --role-banner-bg: linear-gradient(145deg, #49364A 0%, #49364A 100%);
 }
 
@@ -1929,7 +1929,7 @@
   text-align: center;
   margin: 0.45rem 0 1.65rem;
   font-size: 0.85rem;
-  color: #6CC2B6;
+  color: #DDD6DE;
   font-weight: 500;
 }
 
@@ -2090,7 +2090,7 @@
 .rl-footer-links {
   text-align: center;
   font-size: 0.76rem;
-  color: #6CC2B6;
+  color: #DDD6DE;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -2140,7 +2140,7 @@
   font-size: 2.5rem;
   line-height: 1;
   font-weight: 900;
-  color: #6CC2B6;
+  color: #DDD6DE;
   font-family: Georgia, serif;
   display: block;
   margin-bottom: -0.3rem;
@@ -2190,7 +2190,7 @@
 
 .rl-author-sub {
   font-size: 0.75rem;
-  color: #6CC2B6;
+  color: #DDD6DE;
 }
 
 .rl-illustration-wrap {

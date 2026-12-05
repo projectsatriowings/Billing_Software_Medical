@@ -41,7 +41,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #49364A 0%, #6CC2B6 50%, #10b981 100%);
+  background: linear-gradient(90deg, #49364A 0%, #DDD6DE 50%, #10b981 100%);
 }
 
 .srb-header-left {
@@ -543,7 +543,7 @@
 .srb-pillar-fill {
   width: 100%;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #6CC2B6 0%, #49364A 100%);
+  background: linear-gradient(180deg, #DDD6DE 0%, #49364A 100%);
   box-shadow: 0 2px 6px rgba(234, 229, 234, 0.2);
   transition: height 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
   animation: srbPulseShimmer 3s ease-in-out infinite alternate;
@@ -602,14 +602,14 @@
 .srb-sold-fill {
   width: 100%;
   border-radius: 4px 4px 1px 1px;
-  background: linear-gradient(180deg, #6CC2B6 0%, #49364A 100%);
+  background: linear-gradient(180deg, #DDD6DE 0%, #49364A 100%);
   transition: height 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .srb-sold-bars.dense .srb-sold-fill {
   border-radius: 2px 2px 0 0;
 }
 .srb-sold-fill.peak {
-  background: linear-gradient(180deg, #6CC2B6 0%, #5b21b6 100%);
+  background: linear-gradient(180deg, #DDD6DE 0%, #5b21b6 100%);
 }
 .srb-sold-fill.zero {
   background: #E8E3E8;
@@ -1150,7 +1150,7 @@
 .srb-leader-bar-fill-gradient {
   height: 100%;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #49364A 0%, #6CC2B6 55%, #ec4899 100%);
+  background: linear-gradient(90deg, #49364A 0%, #DDD6DE 55%, #ec4899 100%);
   transition: width 0.95s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 1px 5px rgba(234, 229, 234, 0.35);
 }

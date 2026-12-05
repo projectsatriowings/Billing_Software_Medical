@@ -40,7 +40,7 @@
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
 }
 
-.customer-kpi-card.purple:hover { border-color: #6CC2B6; }
+.customer-kpi-card.purple:hover { border-color: #DDD6DE; }
 .customer-kpi-card.amber:hover { border-color: #f59e0b; }
 .customer-kpi-card.emerald:hover { border-color: #10b981; }
 
