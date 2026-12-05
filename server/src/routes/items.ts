@@ -134,6 +134,10 @@ function formatItem(r: any) {
     preferredSupplierName: r.supplierName ?? r.supplier_name ?? r.preferredSupplierName ?? null,
     looseSale: Boolean(r.looseSale ?? r.loose_sale),
     unitsPerPack: (r.unitsPerPack ?? r.units_per_pack) != null ? Number(r.unitsPerPack ?? r.units_per_pack) : null,
+    stockLocation: r.resolvedLocation ?? r.resolved_location ?? r.stockLocation ?? r.stock_location ?? null,
+    batchNo: r.latestBatchNo ?? r.latest_batch_no ?? null,
+    expiry: r.latestExpiry ?? r.latest_expiry ?? null,
+    company: r.company ?? null,
     favorite: Boolean(r.favorite),
     imageUrl: r.imageUrl ?? r.image_url ?? (typeof r.custom === 'object' && r.custom?.image ? r.custom.image : null),
     image: r.imageUrl ?? r.image_url ?? (typeof r.custom === 'object' && r.custom?.image ? r.custom.image : null),
@@ -211,6 +215,9 @@ export function registerItems(r: Router) {
                c_main.name AS category_name,
                c_sub.name AS subcategory_name,
                p_sup.name AS supplier_name,
+               COALESCE(NULLIF(TRIM(sb.location), ''), NULLIF(TRIM(i.stock_location), '')) AS resolved_location,
+               sb.batch_no AS latest_batch_no,
+               sb.expiry AS latest_expiry,
                ? AS branch_id,
                ? AS branch_name,
                ? AS branch_code,
@@ -259,6 +266,13 @@ export function registerItems(r: Router) {
         LEFT JOIN categories c_main ON c_main.id = i.category_id AND c_main.tenant_id = i.tenant_id
         LEFT JOIN categories c_sub ON c_sub.id = i.subcategory_id AND c_sub.tenant_id = i.tenant_id
         LEFT JOIN parties p_sup ON p_sup.id = i.preferred_supplier_id AND p_sup.tenant_id = i.tenant_id
+        LEFT JOIN LATERAL (
+          SELECT sb.batch_no, sb.expiry, sb.location
+          FROM stock_batches sb
+          WHERE sb.item_id = i.id AND sb.tenant_id = i.tenant_id
+          ORDER BY sb.created_at DESC
+          LIMIT 1
+        ) sb ON true
         WHERE i.tenant_id = ?
       `;
       params.push(
@@ -277,6 +291,9 @@ export function registerItems(r: Router) {
                c_main.name AS category_name,
                c_sub.name AS subcategory_name,
                p_sup.name AS supplier_name,
+               COALESCE(NULLIF(TRIM(sb.location), ''), NULLIF(TRIM(i.stock_location), '')) AS resolved_location,
+               sb.batch_no AS latest_batch_no,
+               sb.expiry AS latest_expiry,
                b.name AS branch_name,
                b.code AS branch_code,
                COALESCE((
@@ -319,6 +336,13 @@ export function registerItems(r: Router) {
         LEFT JOIN categories c_main ON c_main.id = i.category_id AND c_main.tenant_id = i.tenant_id
         LEFT JOIN categories c_sub ON c_sub.id = i.subcategory_id AND c_sub.tenant_id = i.tenant_id
         LEFT JOIN parties p_sup ON p_sup.id = i.preferred_supplier_id AND p_sup.tenant_id = i.tenant_id
+        LEFT JOIN LATERAL (
+          SELECT sb.batch_no, sb.expiry, sb.location
+          FROM stock_batches sb
+          WHERE sb.item_id = i.id AND sb.tenant_id = i.tenant_id
+          ORDER BY sb.created_at DESC
+          LIMIT 1
+        ) sb ON true
         WHERE i.tenant_id = ?
       `;
       params.push(tenantId);

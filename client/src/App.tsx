@@ -195,6 +195,7 @@ import { PhysicalStockCountView } from './components/inventory/PhysicalStockCoun
 import { BulkUploadStockView } from './components/inventory/BulkUploadStockView';
 import { ViewStocks } from './components/inventory/ViewStocks';
 import { looseQtyMilli, looseUnitsInStock } from '../../shared/productSettings';
+import { formatExpiry } from '../../shared/stockImport';
 import { ScanManufacturerBarcodeModal } from './components/ScanManufacturerBarcodeModal.tsx';
 import { type BarcodeTargetItem } from '../../shared/barcodeScannerUtils.ts';
 import { ToggleSwitch } from './components/ToggleSwitch';
@@ -11999,6 +12000,16 @@ export function App() {
                                               type="button"
                                               onClick={() => toggleCartLoose(cartIdx)}
                                               title={cartItem.looseUnits ? 'Sell full packs instead' : 'Sell single units out of a pack'}
+                                              style={{
+                                                background: cartItem.looseUnits ? '#49364A' : '#EAE5EA',
+                                                color: cartItem.looseUnits ? '#FFFFFF' : '#49364A',
+                                                border: '1px solid #DDD6DE',
+                                                borderRadius: '6px',
+                                                padding: '2px 8px',
+                                                fontSize: '0.7rem',
+                                                fontWeight: 700,
+                                                cursor: 'pointer',
+                                              }}
                                             >
                                               {cartItem.looseUnits ? 'Sell Pack' : 'Sell Loose'}
                                             </button>
@@ -12080,6 +12091,46 @@ export function App() {
                                             <span className="bento-cart-cat-badge">
                                               {item.category || 'General'}
                                             </span>
+                                            {item.stockLocation && (
+                                              <span
+                                                style={{
+                                                  background: '#F4F0F4',
+                                                  color: '#49364A',
+                                                  border: '1px solid #DDD6DE',
+                                                  padding: '1px 6px',
+                                                  borderRadius: '4px',
+                                                  fontSize: '0.68rem',
+                                                  fontWeight: 700,
+                                                }}
+                                              >
+                                                Rack: {item.stockLocation}
+                                              </span>
+                                            )}
+                                            {item.expiry && (() => {
+                                              const nowYm = new Date().toISOString().slice(0, 7);
+                                              const soonDate = new Date();
+                                              soonDate.setMonth(soonDate.getMonth() + 3);
+                                              const soonYm = soonDate.toISOString().slice(0, 7);
+                                              const expStr = String(item.expiry).slice(0, 7);
+                                              const isExpired = expStr < nowYm;
+                                              const isExpiringSoon = !isExpired && expStr <= soonYm;
+                                              return (
+                                                <span
+                                                  title={item.batchNo ? `Batch: ${item.batchNo}` : undefined}
+                                                  style={{
+                                                    background: isExpired ? '#FEE2E2' : isExpiringSoon ? '#FEF3C7' : '#FAF9FA',
+                                                    color: isExpired ? '#B91C1C' : isExpiringSoon ? '#92400E' : '#746D75',
+                                                    border: `1px solid ${isExpired ? '#FECACA' : isExpiringSoon ? '#FDE68A' : '#E8E3E8'}`,
+                                                    padding: '1px 6px',
+                                                    borderRadius: '4px',
+                                                    fontSize: '0.68rem',
+                                                    fontWeight: isExpired || isExpiringSoon ? 700 : 600,
+                                                  }}
+                                                >
+                                                  {isExpired ? `EXPIRED (${formatExpiry(item.expiry)})` : isExpiringSoon ? `Expiring: ${formatExpiry(item.expiry)}` : `Exp: ${formatExpiry(item.expiry)}`}
+                                                </span>
+                                              );
+                                            })()}
                                             {/* Textile Variant Size & Colour Badges + Exchange */}
                                             {cartItem.variant && (
                                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
