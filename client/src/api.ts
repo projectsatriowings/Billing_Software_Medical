@@ -4576,6 +4576,81 @@ export const createSupplierReplacement = (data: {
     },
   );
 
+// ── Supplier Restock Orders (Shortbook / Refill Slips) ────────────────────────
+export interface SupplierOrderLine {
+  id?: string;
+  orderId?: string;
+  itemId?: string | null;
+  itemName: string;
+  company?: string | null;
+  sku?: string | null;
+  hsn?: string | null;
+  unitsPerPack: number;
+  orderPacks: number;
+  unitCostMinor: number;
+  lineTotalMinor?: number;
+}
+
+export interface SupplierOrder {
+  id: string;
+  branchId?: string | null;
+  orderNumber: string;
+  supplierId?: string | null;
+  supplierName: string;
+  supplierPhone?: string | null;
+  status: 'draft' | 'sent' | 'received' | 'cancelled';
+  notes?: string | null;
+  estimatedTotalMinor: number;
+  purchaseId?: string | null;
+  lineCount: number;
+  totalPacks: number;
+  createdBy?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export const fetchSupplierOrders = (status?: string) => {
+  const qs = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+  return api<{ orders: SupplierOrder[] }>(`/api/supplier-orders${qs}`);
+};
+
+export const fetchSupplierOrderDetail = (id: string) =>
+  api<{ order: SupplierOrder; lines: SupplierOrderLine[] }>(`/api/supplier-orders/${encodeURIComponent(id)}`);
+
+export const createSupplierOrder = (payload: {
+  supplierId?: string | null;
+  supplierName?: string;
+  supplierPhone?: string | null;
+  notes?: string | null;
+  status?: 'draft' | 'sent';
+  lines: SupplierOrderLine[];
+}) =>
+  api<{ order: SupplierOrder; lines: SupplierOrderLine[] }>('/api/supplier-orders', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateSupplierOrderStatus = (id: string, status: 'draft' | 'sent' | 'received' | 'cancelled') =>
+  api<{ order: SupplierOrder }>(`/api/supplier-orders/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+
+export const openSupplierOrderPrintWindow = async (id: string) => {
+  const token = getToken();
+  const res = await fetch(`/api/supplier-orders/${encodeURIComponent(id)}/print`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error('Failed to load printable supplier order');
+  const html = await res.text();
+  const win = window.open('', '_blank');
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+  }
+};
+
+
 
 
 

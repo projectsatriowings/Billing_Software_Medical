@@ -2,7 +2,7 @@ import { handleProductImageError } from '../../imageUtils';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 
-import type { Item, Party, Role, InventoryDashboardStats, InventoryInsights, Category } from '../../api.ts';
+import type { Item, Party, Role, InventoryDashboardStats, InventoryInsights, Category, SupplierOrderLine } from '../../api.ts';
 import {
   formatIndianCurrency,
   formatStockQuantity,
@@ -28,6 +28,8 @@ import { ReorderConfigModal } from './ReorderConfigModal.tsx';
 import { DamagedDefectiveStockView } from './DamagedDefectiveStockView.tsx';
 import { SupplierReturnsView } from './SupplierReturnsView.tsx';
 import { SupplierReplacementsView } from './SupplierReplacementsView.tsx';
+import { SupplierOrdersView } from './SupplierOrdersView.tsx';
+import { SupplierOrderModal } from './SupplierOrderModal.tsx';
 import { Skeleton } from '../common/Skeleton.tsx';
 import { TableSkeleton, type TableSkeletonColumn } from '../common/TableSkeleton.tsx';
 import { CardSkeleton } from '../common/CardSkeleton.tsx';
@@ -73,7 +75,7 @@ interface InventoryDashboardProps {
   userRole?: Role;
   businessType?: string;
   allowNegativeStock?: boolean;
-  initialTab?: 'overview' | 'ledger' | 'counts' | 'replenish' | 'insights' | 'damaged' | 'returns' | 'replacements';
+  initialTab?: 'overview' | 'ledger' | 'counts' | 'replenish' | 'insights' | 'damaged' | 'returns' | 'replacements' | 'supplier_orders';
   onNavigateToPurchases?: (supplierId?: string, itemId?: string) => void;
   onNavigateToCategories?: () => void;
   onNavigateToProductAnalysis?: () => void;
@@ -101,7 +103,9 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
   showToast,
   onReloadItems,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'ledger' | 'counts' | 'replenish' | 'insights' | 'damaged' | 'returns' | 'replacements'>(initialTab);
+  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'ledger' | 'counts' | 'replenish' | 'insights' | 'damaged' | 'returns' | 'replacements' | 'supplier_orders'>(initialTab);
+  const [showReplenishOrderModal, setShowReplenishOrderModal] = useState<boolean>(false);
+  const [replenishOrderDraft, setReplenishOrderDraft] = useState<{ lines: SupplierOrderLine[]; supplierId?: string | null; notes?: string }>({ lines: [] });
 
   const isSuperAdmin = userRole === 'owner' || String(userRole).toUpperCase() === 'SUPER_ADMIN';
   const isOwnerOrManager = can(userRole, 'stock.adjust');
@@ -1369,6 +1373,14 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
         </button>
         <button
           type="button"
+          className={`inv-tab-btn ${activeSubTab === 'supplier_orders' ? 'active' : ''}`}
+          onClick={() => handleSwitchTab('supplier_orders' as any)}
+        >
+          <Building2Icon size={16} />
+          <span>Supplier Orders</span>
+        </button>
+        <button
+          type="button"
           className={`inv-tab-btn ${activeSubTab === 'insights' ? 'active' : ''}`}
           onClick={() => handleSwitchTab('insights')}
         >
@@ -2589,6 +2601,60 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
             </div>
           ) : (
             <div className={`ledger-table-wrap ${isReplenishRefreshing ? 'table-refreshing-dim' : 'skeleton-fade-in'}`}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '0.75rem',
+                  padding: '0.85rem 1rem',
+                  borderBottom: '1px solid #E8E3E8',
+                  background: '#FAF9FA',
+                }}
+              >
+                <div style={{ fontSize: '0.84rem', color: '#746D75' }}>
+                  <strong style={{ color: '#302A31' }}>{stats.replenishmentNeeded.length}</strong> low-stock / out-of-stock item(s) ready to reorder
+                </div>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    const draftLines: SupplierOrderLine[] = (stats.replenishmentNeeded || []).map((r) => {
+                      const matched = items.find((i) => i.id === r.itemId);
+                      return {
+                        itemId: r.itemId,
+                        itemName: r.name,
+                        company: matched?.company || null,
+                        sku: r.sku || null,
+                        hsn: matched?.hsn || null,
+                        unitsPerPack: matched?.unitsPerPack || 1,
+                        orderPacks: Math.max(1, Math.ceil((r.suggestedOrderQtyMilli || 1000) / 1000)),
+                        unitCostMinor: matched?.costMinor || 0,
+                      };
+                    });
+                    setReplenishOrderDraft({
+                      lines: draftLines,
+                      supplierId: stats.replenishmentNeeded[0]?.preferredSupplierId || null,
+                      notes: 'Low-stock replenishment order',
+                    });
+                    setShowReplenishOrderModal(true);
+                  }}
+                  style={{
+                    backgroundColor: '#49364A',
+                    borderColor: '#49364A',
+                    borderRadius: '8px',
+                    padding: '0.45rem 0.95rem',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <FileTextIcon size={14} /> Create Supplier Order ({stats.replenishmentNeeded.length})
+                </button>
+              </div>
               <table className="inventory-data-table replenishment-table">
                 <thead>
                   <tr>
@@ -2667,20 +2733,46 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                               </span>
                             )}
                           </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <button
-                              type="button"
-                              className="btn-primary-small"
-                              onClick={() => {
-                                if (onNavigateToPurchases) {
-                                  onNavigateToPurchases(r.preferredSupplierId || undefined, r.itemId);
-                                } else {
-                                  showToast(`Navigate to Purchases to place order for ${r.name}`);
-                                }
-                              }}
-                            >
-                              <DownloadIcon size={13} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} /> Inward / Order
-                            </button>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                              <button
+                                type="button"
+                                className="btn-action-small"
+                                onClick={() => {
+                                  const matched = items.find((i) => i.id === r.itemId);
+                                  setReplenishOrderDraft({
+                                    lines: [{
+                                      itemId: r.itemId,
+                                      itemName: r.name,
+                                      company: matched?.company || null,
+                                      sku: r.sku || null,
+                                      hsn: matched?.hsn || null,
+                                      unitsPerPack: matched?.unitsPerPack || 1,
+                                      orderPacks: Math.max(1, Math.ceil((r.suggestedOrderQtyMilli || 1000) / 1000)),
+                                      unitCostMinor: matched?.costMinor || 0,
+                                    }],
+                                    supplierId: r.preferredSupplierId || null,
+                                    notes: `Refill order for ${r.name}`,
+                                  });
+                                  setShowReplenishOrderModal(true);
+                                }}
+                              >
+                                Order Slip
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-primary-small"
+                                onClick={() => {
+                                  if (onNavigateToPurchases) {
+                                    onNavigateToPurchases(r.preferredSupplierId || undefined, r.itemId);
+                                  } else {
+                                    showToast(`Navigate to Purchases to place order for ${r.name}`);
+                                  }
+                                }}
+                              >
+                                <DownloadIcon size={13} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} /> Inward / Order
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -3156,6 +3248,30 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
           />
         </div>
       )}
+      {/* SUB-VIEW 9: Supplier Orders */}
+      {activeSubTab === 'supplier_orders' && (
+        <div className="inv-subview-content">
+          <SupplierOrdersView
+            items={items}
+            suppliers={suppliers}
+            onNavigateToPurchases={(supId) => onNavigateToPurchases?.(supId)}
+            showToast={showToast}
+          />
+        </div>
+      )}
+
+      <SupplierOrderModal
+        isOpen={showReplenishOrderModal}
+        onClose={() => setShowReplenishOrderModal(false)}
+        items={items}
+        suppliers={suppliers}
+        initialLines={replenishOrderDraft.lines}
+        initialSupplierId={replenishOrderDraft.supplierId}
+        initialNotes={replenishOrderDraft.notes}
+        onCreated={() => setActiveSubTab('supplier_orders')}
+        showToast={showToast}
+      />
+
       {showAdjustmentModal && (
         <StockAdjustmentModal
           isOpen={showAdjustmentModal}

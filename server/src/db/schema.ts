@@ -2798,4 +2798,40 @@ export const MIGRATIONS: Migration[] = [
          ADD COLUMN IF NOT EXISTS bill_has_gst BOOLEAN NOT NULL DEFAULT TRUE`,
     ],
   },
+  {
+    version: 20261205,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS supplier_orders (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        branch_id TEXT,
+        order_number TEXT NOT NULL,
+        supplier_id TEXT REFERENCES parties(id) ON DELETE SET NULL,
+        supplier_name TEXT NOT NULL,
+        supplier_phone TEXT,
+        status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'sent', 'received', 'cancelled')),
+        notes TEXT,
+        estimated_total_minor BIGINT NOT NULL DEFAULT 0,
+        purchase_id TEXT REFERENCES purchases(id) ON DELETE SET NULL,
+        created_by TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX IF NOT EXISTS supplier_orders_tenant ON supplier_orders (tenant_id, created_at DESC)`,
+      `CREATE TABLE IF NOT EXISTS supplier_order_lines (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL REFERENCES supplier_orders(id) ON DELETE CASCADE,
+        item_id TEXT REFERENCES items(id) ON DELETE SET NULL,
+        item_name TEXT NOT NULL,
+        company TEXT,
+        sku TEXT,
+        hsn TEXT,
+        units_per_pack INTEGER NOT NULL DEFAULT 1,
+        order_packs INTEGER NOT NULL DEFAULT 1,
+        unit_cost_minor BIGINT NOT NULL DEFAULT 0,
+        line_total_minor BIGINT NOT NULL DEFAULT 0
+      )`,
+      `CREATE INDEX IF NOT EXISTS supplier_order_lines_order ON supplier_order_lines (order_id)`,
+    ],
+  },
 ];

@@ -41,6 +41,7 @@ import { registerExchanges } from './routes/exchanges.ts';
 import { registerDayClosing } from './routes/dayClosing.ts';
 import { registerReturnReports } from './routes/returnReports.ts';
 import { registerSupplierInvoices } from './routes/supplierInvoices.ts';
+import { registerSupplierOrders } from './routes/supplierOrders.ts';
 import { registerInvoiceConverter } from './modules/invoice-converter/invoice.routes.ts';
 import { registerWholesaleCustomers } from './routes/wholesaleCustomers.ts';
 import { registerModuleManagement } from './routes/moduleManagement.ts';
@@ -93,6 +94,7 @@ export function buildRouter(tokens: { secret: string; ttlSeconds: number }): Rou
   registerDayClosing(r);
   registerReturnReports(r);
   registerSupplierInvoices(r);
+  registerSupplierOrders(r);
   registerWholesaleCustomers(r);
   registerVariants(r);
   registerTailoring(r);
