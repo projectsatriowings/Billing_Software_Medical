@@ -204,7 +204,7 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                   <path
                                     d="M12 2.25l2.24 1.62 2.75-.34 1.11 2.53 2.53 1.11-.34 2.75L21.75 12l-1.62 2.24.34 2.75-2.53 1.11-1.11 2.53-2.75-.34L12 21.75l-2.24-1.62-2.75.34-1.11-2.53-2.53-1.11.34-2.75L2.25 12l1.62-2.24-.34-2.75 2.53-1.11 1.11-2.53 2.75.34L12 2.25z"
-                                    fill="#26966D"
+                                    fill="#16865F"
                                   />
                                   <path
                                     d="M8.75 12.25l2.2 2.2 4.5-4.7"

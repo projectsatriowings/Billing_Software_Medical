@@ -320,7 +320,7 @@ export const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ counterId = 'c
         className="cfd-top-accent-bar"
         style={{
           height: '4px',
-          background: 'linear-gradient(90deg, #0B2B27 0%, #0E5E55 50%, #1BA394 100%)',
+          background: 'linear-gradient(90deg, #382A39 0%, #49364A 50%, #49364A 100%)',
           width: '100%',
           flexShrink: 0,
         }}
@@ -329,18 +329,18 @@ export const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ counterId = 'c
       <header
         className="cfd-header"
         style={{
-          background: 'var(--bg, #f6faf9)',
-          backgroundColor: 'var(--bg, #f6faf9)',
-          borderBottom: '1.5px solid var(--border, #dde9e6)',
+          background: 'var(--bg, #FAF9FA)',
+          backgroundColor: 'var(--bg, #FAF9FA)',
+          borderBottom: '1.5px solid var(--border, #E8E3E8)',
         }}
       >
         <div className="cfd-header-left">
           <div
             className="cfd-store-icon"
             style={{
-              background: 'linear-gradient(135deg, var(--sidebar, #0B2B27) 0%, var(--primary, #0E5E55) 100%)',
+              background: 'linear-gradient(135deg, var(--sidebar, #382A39) 0%, var(--primary, #49364A) 100%)',
               color: '#ffffff',
-              boxShadow: '0 4px 12px rgba(14, 63, 58, 0.25)',
+              boxShadow: '0 4px 12px rgba(73, 54, 74, 0.25)',
             }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -349,17 +349,17 @@ export const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ counterId = 'c
             </svg>
           </div>
           <div className="cfd-store-info">
-            <h1 className="cfd-store-title" style={{ color: 'var(--sidebar, #0B2B27)' }}>
+            <h1 className="cfd-store-title" style={{ color: 'var(--sidebar, #382A39)' }}>
               {state.shopName || 'Retail Store'}
             </h1>
-            <div className="cfd-store-sub" style={{ color: 'var(--text-muted, #4a625f)' }}>
+            <div className="cfd-store-sub" style={{ color: 'var(--text-muted, #746D75)' }}>
               <span>{state.tagline || 'GST Compliant Retail POS • Instant Digital Receipts'}</span>
               <span
                 className="cfd-gst-pill"
                 style={{
-                  background: 'var(--primary-soft, #E3F2EF)',
-                  color: 'var(--primary, #0E5E55)',
-                  border: '1px solid rgba(27, 163, 148, 0.4)',
+                  background: 'var(--primary-soft, #EAE5EA)',
+                  color: 'var(--primary, #49364A)',
+                  border: '1px solid rgba(73, 54, 74, 0.4)',
                 }}
               >
                 GST Verified
@@ -372,9 +372,9 @@ export const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ counterId = 'c
           <div
             className="cfd-sync-badge"
             style={{
-              background: 'var(--primary-soft, #E3F2EF)',
-              border: '1px solid rgba(27, 163, 148, 0.4)',
-              color: 'var(--primary, #0E5E55)',
+              background: 'var(--primary-soft, #EAE5EA)',
+              border: '1px solid rgba(73, 54, 74, 0.4)',
+              color: 'var(--primary, #49364A)',
             }}
           >
             <span className="cfd-sync-dot" />
@@ -385,8 +385,8 @@ export const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ counterId = 'c
             className="cfd-time-pill cfd-num"
             style={{
               background: 'var(--surface, #ffffff)',
-              border: '1.5px solid var(--border, #dde9e6)',
-              color: 'var(--sidebar, #0B2B27)',
+              border: '1.5px solid var(--border, #E8E3E8)',
+              color: 'var(--sidebar, #382A39)',
             }}
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -403,8 +403,8 @@ export const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ counterId = 'c
             title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
             style={{
               background: 'var(--surface, #ffffff)',
-              border: '1.5px solid var(--border, #dde9e6)',
-              color: 'var(--sidebar, #0B2B27)',
+              border: '1.5px solid var(--border, #E8E3E8)',
+              color: 'var(--sidebar, #382A39)',
             }}
           >
             {isFullscreen ? (
@@ -564,7 +564,7 @@ export const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ counterId = 'c
           <div className="cfd-summary-card">
             <div className="cfd-summary-head">
               <span className="cfd-summary-title">Bill Breakdown</span>
-              <span style={{ fontSize: '0.74rem', color: '#647a77' }}>
+              <span style={{ fontSize: '0.74rem', color: '#746D75' }}>
                 {state.items.length} {state.items.length === 1 ? 'item' : 'items'}
               </span>
             </div>
@@ -644,7 +644,7 @@ export const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ counterId = 'c
               <div className="cfd-gst-pill-box">
                 <div className="cfd-gst-top">
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary, #0E5E55)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary, #49364A)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                     </svg>
                     <span>Consolidated GST Tax</span>

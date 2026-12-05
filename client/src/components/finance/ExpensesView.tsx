@@ -117,14 +117,14 @@ export function ExpensesView({
     (userRole && (userRole.toLowerCase() === 'manager' || userRole.toLowerCase() === 'store_manager')) ||
     (typeof document !== 'undefined' && document.body?.classList?.contains('theme-manager'))
   );
-  const primaryColor = isStoreManager ? '#0E3F3A' : '#10302C';
+  const primaryColor = isStoreManager ? '#49364A' : '#302A31';
   const primaryHover = isStoreManager ? '#1D635A' : '#164c45';
-  const primarySoft = isStoreManager ? '#EEF5F3' : '#EFF5F4';
-  const primaryBorder = isStoreManager ? '#D6E6E2' : '#E2E8E7';
-  const primaryShadow = isStoreManager ? 'rgba(14, 63, 58, 0.35)' : 'rgba(16, 48, 44, 0.35)';
+  const primarySoft = isStoreManager ? '#F4F0F4' : '#EFF5F4';
+  const primaryBorder = isStoreManager ? '#E8E3E8' : '#E2E8E7';
+  const primaryShadow = isStoreManager ? 'rgba(73, 54, 74, 0.35)' : 'rgba(48, 42, 49, 0.35)';
   const primaryGradient = isStoreManager
-    ? 'linear-gradient(135deg, #477A73 0%, #0E3F3A 100%)'
-    : 'linear-gradient(135deg, #3D6560 0%, #10302C 100%)';
+    ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
+    : 'linear-gradient(135deg, #3D6560 0%, #302A31 100%)';
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(false);
@@ -555,7 +555,7 @@ export function ExpensesView({
           }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><ZapIcon size={14} style={{ color: primaryColor }} /> Expense Register &amp; ITC Tracker</span>
           </span>
-          <span style={{ fontSize: '0.85rem', color: '#647a77' }}>
+          <span style={{ fontSize: '0.85rem', color: '#746D75' }}>
             • {totalCount} total entries recorded
           </span>
         </div>
@@ -568,8 +568,8 @@ export function ExpensesView({
             title="Download Expense Register CSV"
             style={{
               background: '#ffffff',
-              color: '#2b4a46',
-              border: '1.5px solid #c9dad6',
+              color: '#302A31',
+              border: '1.5px solid #DDD6DE',
               borderRadius: '10px',
               padding: '0.5rem 0.95rem',
               fontSize: '0.85rem',
@@ -590,8 +590,8 @@ export function ExpensesView({
             title="Refresh records"
             style={{
               background: '#ffffff',
-              color: '#2b4a46',
-              border: '1.5px solid #c9dad6',
+              color: '#302A31',
+              border: '1.5px solid #DDD6DE',
               borderRadius: '10px',
               padding: '0.5rem 0.95rem',
               fontSize: '0.85rem',
@@ -649,7 +649,7 @@ export function ExpensesView({
       <div className="expense-kpi-grid">
         {/* Card 1: Total Expenses */}
         <div className="expense-kpi-card" style={{ border: `1.5px solid ${primaryBorder}` }}>
-          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: isStoreManager ? 'linear-gradient(90deg, #477A73, #569088)' : 'linear-gradient(90deg, #3D6560, #10302C)' }} />
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: isStoreManager ? 'linear-gradient(90deg, #49364A, #569088)' : 'linear-gradient(90deg, #3D6560, #302A31)' }} />
           <div className="expense-kpi-top">
             <span className="expense-kpi-label" style={{ color: primaryColor }}>
               Total Expenses
@@ -676,7 +676,7 @@ export function ExpensesView({
           <div className="expense-kpi-value" style={{ color: '#2563eb' }}>
             {fmtMoney(summary.taxableMinor)}
           </div>
-          <div className="expense-kpi-sub" style={{ color: '#647a77' }}>
+          <div className="expense-kpi-sub" style={{ color: '#746D75' }}>
             Base overhead cost
           </div>
         </div>
@@ -724,7 +724,7 @@ export function ExpensesView({
             </span>
             <CreditCardIcon size={18} style={{ color: '#be123c' }} />
           </div>
-          <div className="expense-kpi-value" style={{ color: '#10302c' }}>
+          <div className="expense-kpi-value" style={{ color: '#302A31' }}>
             {fmtMoney(summary.paidMinor)}
           </div>
           <div className="expense-kpi-sub" style={{ color: summary.balanceMinor > 0 ? '#dc2626' : '#166534' }}>
@@ -739,7 +739,7 @@ export function ExpensesView({
         <div className="expense-datebar-tier">
           {/* Preset Buttons */}
           <div className="expense-preset-scroll">
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4a625f', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '0.2rem', whiteSpace: 'nowrap', flexShrink: 0 }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '0.2rem', whiteSpace: 'nowrap', flexShrink: 0 }}>
               Period:
             </span>
             {([
@@ -758,9 +758,9 @@ export function ExpensesView({
                   onClick={() => handleSelectPreset(p.id)}
                   className={`expense-preset-btn ${active ? 'active' : ''}`}
                   style={{
-                    border: active ? `1.5px solid ${primaryColor}` : '1.5px solid #dde9e6',
-                    background: active ? primaryColor : (isStoreManager ? '#F5F9F8' : '#F6FAF9'),
-                    color: active ? '#ffffff' : '#4a625f',
+                    border: active ? `1.5px solid ${primaryColor}` : '1.5px solid #E8E3E8',
+                    background: active ? primaryColor : (isStoreManager ? '#F5F9F8' : '#FAF9FA'),
+                    color: active ? '#ffffff' : '#746D75',
                     boxShadow: active ? `0 2px 6px ${primaryShadow}` : 'none',
                   }}
                 >
@@ -781,12 +781,12 @@ export function ExpensesView({
                 alignItems: 'center',
                 gap: '0.45rem',
                 background: datePreset === 'custom' || from || to ? primarySoft : '#ffffff',
-                border: datePreset === 'custom' || from || to ? `1.5px solid ${primaryColor}` : '1.5px solid #c9dad6',
+                border: datePreset === 'custom' || from || to ? `1.5px solid ${primaryColor}` : '1.5px solid #DDD6DE',
                 borderRadius: '8px',
                 padding: '0.45rem 0.85rem',
                 fontSize: '0.82rem',
                 fontWeight: 600,
-                color: datePreset === 'custom' || from || to ? primaryColor : '#2b4a46',
+                color: datePreset === 'custom' || from || to ? primaryColor : '#302A31',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
                 boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
@@ -810,8 +810,8 @@ export function ExpensesView({
                 type="button"
                 onClick={() => handleSelectPreset('all')}
                 style={{
-                  background: '#eef5f3',
-                  border: '1px solid #c9dad6',
+                  background: '#F4F0F4',
+                  border: '1px solid #DDD6DE',
                   borderRadius: '50%',
                   width: '26px',
                   height: '26px',
@@ -820,7 +820,7 @@ export function ExpensesView({
                   justifyContent: 'center',
                   cursor: 'pointer',
                   fontSize: '0.75rem',
-                  color: '#647a77',
+                  color: '#746D75',
                   flexShrink: 0,
                 }}
                 title="Reset date filter"
@@ -830,12 +830,12 @@ export function ExpensesView({
         </div>
 
         {/* Divider */}
-        <div style={{ height: '1px', background: '#eef5f3' }} />
+        <div style={{ height: '1px', background: '#F4F0F4' }} />
 
         {/* Tier 2: Category, Payment, ITC & Search Filter (Fully Responsive Grid) */}
         <div className="expense-filter-grid">
           <div>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#4a625f', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#746D75', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Category
             </label>
             <select
@@ -847,9 +847,9 @@ export function ExpensesView({
                 padding: '0.5rem 0.65rem',
                 fontSize: '0.84rem',
                 borderRadius: '8px',
-                border: '1.5px solid #c9dad6',
+                border: '1.5px solid #DDD6DE',
                 background: '#ffffff',
-                color: '#173a36',
+                color: '#302A31',
                 outline: 'none',
               }}
             >
@@ -861,7 +861,7 @@ export function ExpensesView({
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#4a625f', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#746D75', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Payment Status
             </label>
             <select
@@ -873,9 +873,9 @@ export function ExpensesView({
                 padding: '0.5rem 0.65rem',
                 fontSize: '0.84rem',
                 borderRadius: '8px',
-                border: '1.5px solid #c9dad6',
+                border: '1.5px solid #DDD6DE',
                 background: '#ffffff',
-                color: '#173a36',
+                color: '#302A31',
                 outline: 'none',
               }}
             >
@@ -887,7 +887,7 @@ export function ExpensesView({
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#4a625f', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#746D75', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               ITC Eligibility
             </label>
             <select
@@ -899,9 +899,9 @@ export function ExpensesView({
                 padding: '0.5rem 0.65rem',
                 fontSize: '0.84rem',
                 borderRadius: '8px',
-                border: '1.5px solid #c9dad6',
+                border: '1.5px solid #DDD6DE',
                 background: '#ffffff',
-                color: '#173a36',
+                color: '#302A31',
                 outline: 'none',
               }}
             >
@@ -914,7 +914,7 @@ export function ExpensesView({
           </div>
 
           <div className="expense-search-filter-col">
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#4a625f', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#746D75', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Search Records
             </label>
             <div style={{ position: 'relative' }}>
@@ -933,20 +933,20 @@ export function ExpensesView({
                   padding: '0.5rem 2rem 0.5rem 2.2rem',
                   fontSize: '0.84rem',
                   borderRadius: '8px',
-                  border: '1.5px solid #c9dad6',
+                  border: '1.5px solid #DDD6DE',
                   background: '#ffffff',
-                  color: '#173a36',
+                  color: '#302A31',
                   outline: 'none',
                 }}
               />
-              <span style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', color: '#94a9a5', display: 'flex', alignItems: 'center' }}>
+              <span style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', color: '#A29AA3', display: 'flex', alignItems: 'center' }}>
                 <SearchIcon size={14} />
               </span>
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => { setSearchQuery(''); }}
-                  style={{ position: 'absolute', right: '0.5rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a9a5', fontSize: '0.8rem' }}
+                  style={{ position: 'absolute', right: '0.5rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#A29AA3', fontSize: '0.8rem' }}
                 ><XIcon size={14} /></button>
               )}
             </div>
@@ -986,11 +986,11 @@ export function ExpensesView({
       </div>
 
       {/* Main Expense Table Card */}
-      <div style={{ background: '#ffffff', borderRadius: '14px', border: '1.5px solid #dde9e6', boxShadow: '0 2px 8px rgba(49, 46, 129, 0.04)' }}>
+      <div style={{ background: '#ffffff', borderRadius: '14px', border: '1.5px solid #E8E3E8', boxShadow: '0 2px 8px rgba(49, 46, 129, 0.04)' }}>
         {loading ? (
-          <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', color: '#647a77' }}>
+          <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', color: '#746D75' }}>
             <span style={{ fontSize: '1.75rem', display: 'block', marginBottom: '0.5rem' }}>⏳</span>
-            <div style={{ fontWeight: 600, color: '#2b4a46' }}>Loading expense records...</div>
+            <div style={{ fontWeight: 600, color: '#302A31' }}>Loading expense records...</div>
           </div>
         ) : expenses.length === 0 ? (
           <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', background: '#fafbfc' }}>
@@ -1008,10 +1008,10 @@ export function ExpensesView({
             }}>
               <FileSpreadsheetIcon size={26} />
             </div>
-            <h4 style={{ margin: '0 0 0.35rem', fontSize: '1.1rem', fontWeight: 700, color: '#173a36' }}>
+            <h4 style={{ margin: '0 0 0.35rem', fontSize: '1.1rem', fontWeight: 700, color: '#302A31' }}>
               No expenses found
             </h4>
-            <p style={{ margin: '0 auto 1.25rem', maxWidth: '420px', fontSize: '0.875rem', color: '#647a77', lineHeight: 1.5 }}>
+            <p style={{ margin: '0 auto 1.25rem', maxWidth: '420px', fontSize: '0.875rem', color: '#746D75', lineHeight: 1.5 }}>
               {activeFilterCount > 0
                 ? 'No expense records match the applied date range or category filters. Try resetting the filters to view all entries.'
                 : 'No operational expenses have been recorded yet. Click below to record your first business expense.'}
@@ -1023,8 +1023,8 @@ export function ExpensesView({
                   onClick={handleClearFilters}
                   style={{
                     background: '#ffffff',
-                    color: '#2b4a46',
-                    border: '1.5px solid #c9dad6',
+                    color: '#302A31',
+                    border: '1.5px solid #DDD6DE',
                     borderRadius: '10px',
                     padding: '0.5rem 1rem',
                     fontSize: '0.85rem',
@@ -1128,8 +1128,8 @@ export function ExpensesView({
                       <span
                         className="expense-m-status-pill"
                         style={{
-                          background: exp.itcEligibility === 'eligible' ? '#e0f2fe' : exp.itcEligibility === 'blocked_17_5' ? '#fee2e2' : '#eef5f3',
-                          color: exp.itcEligibility === 'eligible' ? '#0369a1' : exp.itcEligibility === 'blocked_17_5' ? '#b91c1c' : '#4a625f',
+                          background: exp.itcEligibility === 'eligible' ? '#e0f2fe' : exp.itcEligibility === 'blocked_17_5' ? '#fee2e2' : '#F4F0F4',
+                          color: exp.itcEligibility === 'eligible' ? '#0369a1' : exp.itcEligibility === 'blocked_17_5' ? '#b91c1c' : '#746D75',
                         }}
                       >
                         {exp.itcEligibility === 'blocked_17_5' ? 'Blocked 17(5)' : `ITC: ${exp.itcEligibility}`}
@@ -1175,7 +1175,7 @@ export function ExpensesView({
           <div className="expense-desktop-table-wrap" style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
               <thead>
-                <tr style={{ background: '#f6faf9', borderBottom: '1.5px solid #dde9e6', color: '#4a625f', fontWeight: '700', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <tr style={{ background: '#FAF9FA', borderBottom: '1.5px solid #E8E3E8', color: '#746D75', fontWeight: '700', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   <th style={{ padding: '0.85rem 1rem' }}>Expense #</th>
                   <th style={{ padding: '0.85rem 1rem' }}>Date</th>
                   <th style={{ padding: '0.85rem 1rem' }}>Category</th>
@@ -1199,7 +1199,7 @@ export function ExpensesView({
                     <tr
                       key={exp.id}
                       style={{
-                        borderBottom: '1px solid #eef5f3',
+                        borderBottom: '1px solid #F4F0F4',
                         opacity: isVoided ? 0.6 : 1,
                         background: isVoided ? '#fafafa' : '#ffffff',
                       }}
@@ -1219,54 +1219,54 @@ export function ExpensesView({
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '0.85rem 1rem', color: '#4a625f', whiteSpace: 'nowrap' }}>{exp.expenseDate}</td>
+                      <td style={{ padding: '0.85rem 1rem', color: '#746D75', whiteSpace: 'nowrap' }}>{exp.expenseDate}</td>
                       <td style={{ padding: '0.85rem 1rem' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
                           <span style={{ background: primarySoft, color: primaryColor, border: `1px solid ${primaryBorder}`, padding: '0.2rem 0.55rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: '600' }}>
                             {catLabel}
                           </span>
                           {exp.description && (
-                            <span style={{ fontSize: '0.78rem', color: '#173a36', fontWeight: 600 }}>
+                            <span style={{ fontSize: '0.78rem', color: '#302A31', fontWeight: 600 }}>
                               {exp.description}
                             </span>
                           )}
                         </div>
                       </td>
                       <td style={{ padding: '0.85rem 1rem' }}>
-                        <div style={{ fontWeight: '600', color: '#173a36' }}>
+                        <div style={{ fontWeight: '600', color: '#302A31' }}>
                           {exp.supplierName || (exp.notes?.includes('drawer cash-out') ? 'Drawer Cash-Out' : '—')}
                         </div>
                         {exp.supplierGstin ? (
-                          <div style={{ fontSize: '0.72rem', color: '#647a77', fontFamily: 'monospace' }}>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', fontFamily: 'monospace' }}>
                             {exp.supplierGstin}
                           </div>
                         ) : exp.notes?.includes('Shift #') ? (
-                          <div style={{ fontSize: '0.72rem', color: '#647a77' }}>Shift Drawer Payout</div>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75' }}>Shift Drawer Payout</div>
                         ) : null}
                       </td>
-                      <td style={{ padding: '0.85rem 1rem', color: '#4a625f' }}>
+                      <td style={{ padding: '0.85rem 1rem', color: '#746D75' }}>
                         {exp.supplierInvoiceNumber ? (
                           <>
                             <div style={{ fontWeight: 600 }}>{exp.supplierInvoiceNumber}</div>
                             {exp.supplierInvoiceDate && (
-                              <div style={{ fontSize: '0.72rem', color: '#94a9a5' }}>{exp.supplierInvoiceDate}</div>
+                              <div style={{ fontSize: '0.72rem', color: '#A29AA3' }}>{exp.supplierInvoiceDate}</div>
                             )}
                           </>
                         ) : exp.notes?.includes('Shift #') ? (
-                          <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#4a625f' }}>
+                          <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#746D75' }}>
                             {exp.notes.split(' · ')[0] || 'Drawer Shift'}
                           </div>
                         ) : (
-                          <span style={{ color: '#c9dad6' }}>—</span>
+                          <span style={{ color: '#DDD6DE' }}>—</span>
                         )}
                       </td>
-                      <td style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#2b4a46', fontFamily: 'monospace' }}>
+                      <td style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#302A31', fontFamily: 'monospace' }}>
                         {fmtMoney(exp.taxableMinor)}
                       </td>
                       <td style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#d97706', fontWeight: '600', fontFamily: 'monospace' }}>
                         {fmtMoney(exp.cgstMinor + exp.sgstMinor + exp.igstMinor)}
                       </td>
-                      <td style={{ padding: '0.85rem 1rem', textAlign: 'right', fontWeight: '800', color: '#10302c', fontFamily: 'monospace' }}>
+                      <td style={{ padding: '0.85rem 1rem', textAlign: 'right', fontWeight: '800', color: '#302A31', fontFamily: 'monospace' }}>
                         {fmtMoney(exp.totalMinor)}
                       </td>
                       <td style={{ padding: '0.85rem 1rem' }}>
@@ -1308,13 +1308,13 @@ export function ExpensesView({
                                 ? '#e0f2fe'
                                 : exp.itcEligibility === 'blocked_17_5'
                                   ? '#fee2e2'
-                                  : '#eef5f3',
+                                  : '#F4F0F4',
                             color:
                               exp.itcEligibility === 'eligible'
                                 ? '#0369a1'
                                 : exp.itcEligibility === 'blocked_17_5'
                                   ? '#b91c1c'
-                                  : '#4a625f',
+                                  : '#746D75',
                           }}
                         >
                           {exp.itcEligibility === 'blocked_17_5' ? 'Blocked 17(5)' : exp.itcEligibility}
@@ -1334,13 +1334,13 @@ export function ExpensesView({
                             padding: '0.25rem 0.5rem',
                             fontSize: '0.8rem',
                             background: '#ffffff',
-                            border: '1.5px solid #c9dad6',
+                            border: '1.5px solid #DDD6DE',
                             borderRadius: '6px',
                             cursor: 'pointer',
                           }}
                           title="View Details"
                         >
-                          <EyeIcon size={14} style={{ color: '#4a625f' }} />
+                          <EyeIcon size={14} style={{ color: '#746D75' }} />
                         </button>
                         {canWrite && !isVoided && (
                           <button
@@ -1351,13 +1351,13 @@ export function ExpensesView({
                               padding: '0.25rem 0.5rem',
                               fontSize: '0.8rem',
                               background: '#ffffff',
-                              border: '1.5px solid #c9dad6',
+                              border: '1.5px solid #DDD6DE',
                               borderRadius: '6px',
                               cursor: 'pointer',
                             }}
                             title="Edit Expense"
                           >
-                            <Edit3Icon size={14} style={{ color: '#4a625f' }} />
+                            <Edit3Icon size={14} style={{ color: '#746D75' }} />
                           </button>
                         )}
                         {canVoid && !isVoided && (
@@ -1403,7 +1403,7 @@ export function ExpensesView({
             limitLabel="Limit:"
             itemLabel="expenses"
             style={{
-              borderTop: '1px solid #dde9e6',
+              borderTop: '1px solid #E8E3E8',
               padding: '0.85rem 1.25rem',
               background: '#ffffff',
               borderBottomLeftRadius: '14px',
@@ -1425,10 +1425,10 @@ export function ExpensesView({
               <div className="expense-modal-title-wrap">
                 <div className="expense-modal-icon-badge" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><BriefcaseIcon size={20} style={{ color: primaryColor }} /></div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#10302c' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#302A31' }}>
                     {editingExpense ? `Edit Expense (${editingExpense.expenseNumber})` : 'Record Business Expense'}
                   </h3>
-                  <div style={{ fontSize: '0.8rem', color: '#647a77', marginTop: '0.15rem' }}>
+                  <div style={{ fontSize: '0.8rem', color: '#746D75', marginTop: '0.15rem' }}>
                     Log non-inventory overheads, vendor invoices, and ITC tax treatments
                   </div>
                 </div>
@@ -1437,14 +1437,14 @@ export function ExpensesView({
                 type="button"
                 onClick={() => setShowFormModal(false)}
                 style={{
-                  background: '#eef5f3',
-                  border: '1px solid #dde9e6',
+                  background: '#F4F0F4',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '10px',
                   width: '34px',
                   height: '34px',
                   cursor: 'pointer',
                   fontSize: '1rem',
-                  color: '#647a77',
+                  color: '#746D75',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1643,7 +1643,7 @@ export function ExpensesView({
                     padding: '0.65rem 0.85rem',
                     background: '#ffffff',
                     borderRadius: '10px',
-                    border: '1.5px solid #dde9e6',
+                    border: '1.5px solid #E8E3E8',
                     cursor: 'pointer',
                   }}
                   onClick={() => setFormTaxInclusive(!formTaxInclusive)}
@@ -1660,7 +1660,7 @@ export function ExpensesView({
                     <label htmlFor="taxInclusiveCheck" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e1b4b', cursor: 'pointer' }}>
                       Amount is Tax-Inclusive
                     </label>
-                    <div style={{ fontSize: '0.72rem', color: '#647a77' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#746D75' }}>
                       Auto reverse-calculates base taxable amount and CGST/SGST/IGST portions
                     </div>
                   </div>
@@ -1682,7 +1682,7 @@ export function ExpensesView({
                       <span className="expense-calc-pill-val" style={{ color: primaryColor }}>{fmtMoney(liveCalc.totalMinor)}</span>
                     </div>
                     <div className="expense-calc-pill-item" style={{ gridColumn: 'span 3', borderTop: '1px solid #e0e7ff', paddingTop: '0.45rem', marginTop: '0.15rem', display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#2b4a46' }}>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#302A31' }}>
                         Eligible ITC Credit (GSTR-3B):
                       </span>
                       <span style={{
@@ -1691,8 +1691,8 @@ export function ExpensesView({
                         fontFamily: 'JetBrains Mono, monospace',
                         padding: '0.2rem 0.55rem',
                         borderRadius: '6px',
-                        background: liveCalc.itcMinor > 0 ? '#dcfce7' : '#eef5f3',
-                        color: liveCalc.itcMinor > 0 ? '#166534' : '#647a77',
+                        background: liveCalc.itcMinor > 0 ? '#dcfce7' : '#F4F0F4',
+                        color: liveCalc.itcMinor > 0 ? '#166534' : '#746D75',
                       }}>
                         {fmtMoney(liveCalc.itcMinor)}
                       </span>
@@ -1766,8 +1766,8 @@ export function ExpensesView({
               </div>
 
               {/* Action Buttons */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', borderTop: '1.5px solid #eef5f3', paddingTop: '1.15rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-                <span style={{ fontSize: '0.75rem', color: '#94a9a5' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', borderTop: '1.5px solid #F4F0F4', paddingTop: '1.15rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                <span style={{ fontSize: '0.75rem', color: '#A29AA3' }}>
                   * Required fields • Amounts in INR (₹)
                 </span>
                 <div style={{ display: 'flex', gap: '0.65rem' }}>
@@ -1777,11 +1777,11 @@ export function ExpensesView({
                     disabled={isSubmitting}
                     style={{
                       background: '#ffffff',
-                      border: '1.5px solid #c9dad6',
+                      border: '1.5px solid #DDD6DE',
                       borderRadius: '10px',
                       padding: '0.65rem 1.35rem',
                       fontWeight: 600,
-                      color: '#4a625f',
+                      color: '#746D75',
                       cursor: 'pointer',
                       fontSize: '0.85rem',
                       transition: 'all 0.15s ease',
@@ -1822,12 +1822,12 @@ export function ExpensesView({
             onClick={(e) => e.stopPropagation()}
             style={{ maxWidth: '580px', padding: '1.5rem' }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1.5px solid #eef5f3', paddingBottom: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1.5px solid #F4F0F4', paddingBottom: '0.75rem' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#10302c', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                   <FileTextIcon size={18} style={{ color: primaryColor }} /> Expense Voucher #{viewingExpense.expenseNumber}
                 </h3>
-                <div style={{ fontSize: '0.78rem', color: '#647a77', marginTop: '0.15rem' }}>
+                <div style={{ fontSize: '0.78rem', color: '#746D75', marginTop: '0.15rem' }}>
                   Recorded on {formatDateDisplay(viewingExpense.expenseDate)}
                 </div>
               </div>
@@ -1835,8 +1835,8 @@ export function ExpensesView({
                 type="button"
                 onClick={() => setViewingExpense(null)}
                 style={{
-                  background: '#f6faf9',
-                  border: '1px solid #dde9e6',
+                  background: '#FAF9FA',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '6px',
                   width: '28px',
                   height: '28px',
@@ -1845,28 +1845,28 @@ export function ExpensesView({
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '0.85rem',
-                  color: '#647a77',
+                  color: '#746D75',
                 }}
               ><XIcon size={14} /></button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem', fontSize: '0.85rem', background: '#f6faf9', padding: '1rem', borderRadius: '10px', border: '1px solid #dde9e6' }}>
-              <div><strong style={{ color: '#647a77' }}>Date:</strong> <span style={{ color: '#10302c', fontWeight: 600 }}>{formatDateDisplay(viewingExpense.expenseDate)}</span></div>
-              <div><strong style={{ color: '#647a77' }}>Category:</strong> <span style={{ color: '#10302c', fontWeight: 600 }}>{viewingExpense.category}</span></div>
-              <div><strong style={{ color: '#647a77' }}>Vendor:</strong> <span style={{ color: '#10302c', fontWeight: 600 }}>{viewingExpense.supplierName || '—'}</span></div>
-              <div><strong style={{ color: '#647a77' }}>Vendor GSTIN:</strong> <span style={{ color: '#10302c', fontWeight: 600, fontFamily: 'monospace' }}>{viewingExpense.supplierGstin || '—'}</span></div>
-              <div><strong style={{ color: '#647a77' }}>Invoice #:</strong> <span style={{ color: '#10302c', fontWeight: 600 }}>{viewingExpense.supplierInvoiceNumber || '—'}</span></div>
-              <div><strong style={{ color: '#647a77' }}>Invoice Date:</strong> <span style={{ color: '#10302c' }}>{viewingExpense.supplierInvoiceDate ? formatDateDisplay(viewingExpense.supplierInvoiceDate) : '—'}</span></div>
-              <div><strong style={{ color: '#647a77' }}>Taxable Base:</strong> <span style={{ color: '#1e1b4b', fontWeight: 700, fontFamily: 'monospace' }}>{fmtMoney(viewingExpense.taxableMinor)}</span></div>
-              <div><strong style={{ color: '#647a77' }}>Total GST:</strong> <span style={{ color: '#d97706', fontWeight: 700, fontFamily: 'monospace' }}>{fmtMoney(viewingExpense.cgstMinor + viewingExpense.sgstMinor + viewingExpense.igstMinor)}</span></div>
-              <div style={{ gridColumn: '1 / -1', background: '#ffffff', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid #dde9e6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, color: '#2b4a46' }}>Total Expense Amount:</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem', fontSize: '0.85rem', background: '#FAF9FA', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
+              <div><strong style={{ color: '#746D75' }}>Date:</strong> <span style={{ color: '#302A31', fontWeight: 600 }}>{formatDateDisplay(viewingExpense.expenseDate)}</span></div>
+              <div><strong style={{ color: '#746D75' }}>Category:</strong> <span style={{ color: '#302A31', fontWeight: 600 }}>{viewingExpense.category}</span></div>
+              <div><strong style={{ color: '#746D75' }}>Vendor:</strong> <span style={{ color: '#302A31', fontWeight: 600 }}>{viewingExpense.supplierName || '—'}</span></div>
+              <div><strong style={{ color: '#746D75' }}>Vendor GSTIN:</strong> <span style={{ color: '#302A31', fontWeight: 600, fontFamily: 'monospace' }}>{viewingExpense.supplierGstin || '—'}</span></div>
+              <div><strong style={{ color: '#746D75' }}>Invoice #:</strong> <span style={{ color: '#302A31', fontWeight: 600 }}>{viewingExpense.supplierInvoiceNumber || '—'}</span></div>
+              <div><strong style={{ color: '#746D75' }}>Invoice Date:</strong> <span style={{ color: '#302A31' }}>{viewingExpense.supplierInvoiceDate ? formatDateDisplay(viewingExpense.supplierInvoiceDate) : '—'}</span></div>
+              <div><strong style={{ color: '#746D75' }}>Taxable Base:</strong> <span style={{ color: '#1e1b4b', fontWeight: 700, fontFamily: 'monospace' }}>{fmtMoney(viewingExpense.taxableMinor)}</span></div>
+              <div><strong style={{ color: '#746D75' }}>Total GST:</strong> <span style={{ color: '#d97706', fontWeight: 700, fontFamily: 'monospace' }}>{fmtMoney(viewingExpense.cgstMinor + viewingExpense.sgstMinor + viewingExpense.igstMinor)}</span></div>
+              <div style={{ gridColumn: '1 / -1', background: '#ffffff', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid #E8E3E8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontWeight: 700, color: '#302A31' }}>Total Expense Amount:</span>
                 <span style={{ fontSize: '1.15rem', fontWeight: 800, color: primaryColor, fontFamily: 'monospace' }}>{fmtMoney(viewingExpense.totalMinor)}</span>
               </div>
-              <div><strong style={{ color: '#647a77' }}>Payment Mode:</strong> <span style={{ textTransform: 'capitalize' }}>{viewingExpense.paymentMethod} ({viewingExpense.paymentStatus})</span></div>
-              <div><strong style={{ color: '#647a77' }}>ITC Status:</strong> <span style={{ color: viewingExpense.itcEligibility === 'eligible' ? '#059669' : '#dc2626', fontWeight: 700 }}>{viewingExpense.itcEligibility}</span> ({fmtMoney(viewingExpense.itcMinor)})</div>
+              <div><strong style={{ color: '#746D75' }}>Payment Mode:</strong> <span style={{ textTransform: 'capitalize' }}>{viewingExpense.paymentMethod} ({viewingExpense.paymentStatus})</span></div>
+              <div><strong style={{ color: '#746D75' }}>ITC Status:</strong> <span style={{ color: viewingExpense.itcEligibility === 'eligible' ? '#059669' : '#dc2626', fontWeight: 700 }}>{viewingExpense.itcEligibility}</span> ({fmtMoney(viewingExpense.itcMinor)})</div>
               {viewingExpense.description && (
-                <div style={{ gridColumn: '1 / -1' }}><strong style={{ color: '#647a77' }}>Description:</strong> <span style={{ color: '#2b4a46' }}>{viewingExpense.description}</span></div>
+                <div style={{ gridColumn: '1 / -1' }}><strong style={{ color: '#746D75' }}>Description:</strong> <span style={{ color: '#302A31' }}>{viewingExpense.description}</span></div>
               )}
             </div>
 
@@ -1876,11 +1876,11 @@ export function ExpensesView({
                 onClick={() => setViewingExpense(null)}
                 style={{
                   background: '#ffffff',
-                  border: '1.5px solid #c9dad6',
+                  border: '1.5px solid #DDD6DE',
                   borderRadius: '8px',
                   padding: '0.5rem 1.25rem',
                   fontWeight: 600,
-                  color: '#4a625f',
+                  color: '#746D75',
                   cursor: 'pointer',
                   fontSize: '0.85rem',
                 }}
@@ -1903,11 +1903,11 @@ export function ExpensesView({
             <h3 style={{ margin: '0 0 0.5rem', color: '#dc2626', fontSize: '1.15rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <XCircleIcon size={18} style={{ color: '#dc2626' }} /> Void Expense #{voidingExpense.expenseNumber}
             </h3>
-            <p style={{ fontSize: '0.85rem', color: '#647a77', marginBottom: '1rem', lineHeight: 1.4 }}>
+            <p style={{ fontSize: '0.85rem', color: '#746D75', marginBottom: '1rem', lineHeight: 1.4 }}>
               Voiding this expense reverses financial entries and marks linked ITC credit as ineligible. This cannot be undone.
             </p>
             <div style={{ marginBottom: '1.15rem' }}>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', color: '#2b4a46', marginBottom: '0.35rem' }}>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', color: '#302A31', marginBottom: '0.35rem' }}>
                 Reason for Voiding *
               </label>
               <textarea
@@ -1927,11 +1927,11 @@ export function ExpensesView({
                 disabled={isSubmitting}
                 style={{
                   background: '#ffffff',
-                  border: '1.5px solid #c9dad6',
+                  border: '1.5px solid #DDD6DE',
                   borderRadius: '8px',
                   padding: '0.5rem 1rem',
                   fontWeight: 600,
-                  color: '#4a625f',
+                  color: '#746D75',
                   cursor: 'pointer',
                   fontSize: '0.85rem',
                 }}
@@ -1975,12 +1975,12 @@ export function ExpensesView({
             }}
           >
             {/* Modal Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #eef5f3', paddingBottom: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.75rem' }}>
               <div>
-                <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#10302c', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <CalendarIcon size={18} style={{ color: primaryColor }} /> Select Accounting Period
                 </h4>
-                <div style={{ fontSize: '0.78rem', color: '#647a77', marginTop: '0.15rem' }}>
+                <div style={{ fontSize: '0.78rem', color: '#746D75', marginTop: '0.15rem' }}>
                   Pick a calendar month or choose an exact custom date range
                 </div>
               </div>
@@ -1988,8 +1988,8 @@ export function ExpensesView({
                 type="button"
                 onClick={() => setShowDateModal(false)}
                 style={{
-                  background: '#f6faf9',
-                  border: '1px solid #dde9e6',
+                  background: '#FAF9FA',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '6px',
                   width: '28px',
                   height: '28px',
@@ -1998,7 +1998,7 @@ export function ExpensesView({
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '0.85rem',
-                  color: '#647a77',
+                  color: '#746D75',
                 }}
               ><XIcon size={14} /></button>
             </div>
@@ -2015,13 +2015,13 @@ export function ExpensesView({
                     onClick={() => setModalYear((y) => y - 1)}
                     style={{
                       background: '#ffffff',
-                      border: '1px solid #c9dad6',
+                      border: '1px solid #DDD6DE',
                       borderRadius: '6px',
                       padding: '0.15rem 0.5rem',
                       cursor: 'pointer',
                       fontSize: '0.75rem',
                       fontWeight: 700,
-                      color: '#4a625f',
+                      color: '#746D75',
                     }}
                     title="Previous Year"
                   >
@@ -2035,13 +2035,13 @@ export function ExpensesView({
                     onClick={() => setModalYear((y) => y + 1)}
                     style={{
                       background: '#ffffff',
-                      border: '1px solid #c9dad6',
+                      border: '1px solid #DDD6DE',
                       borderRadius: '6px',
                       padding: '0.15rem 0.5rem',
                       cursor: 'pointer',
                       fontSize: '0.75rem',
                       fontWeight: 700,
-                      color: '#4a625f',
+                      color: '#746D75',
                     }}
                     title="Next Year"
                   >
@@ -2066,9 +2066,9 @@ export function ExpensesView({
                         fontSize: '0.8rem',
                         fontWeight: isCurrentSelection ? 700 : 500,
                         borderRadius: '7px',
-                        border: isCurrentSelection ? `1.5px solid ${primaryColor}` : '1px solid #dde9e6',
+                        border: isCurrentSelection ? `1.5px solid ${primaryColor}` : '1px solid #E8E3E8',
                         background: isCurrentSelection ? primaryColor : '#ffffff',
-                        color: isCurrentSelection ? '#ffffff' : '#2b4a46',
+                        color: isCurrentSelection ? '#ffffff' : '#302A31',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
                       }}
@@ -2081,13 +2081,13 @@ export function ExpensesView({
             </div>
 
             {/* Custom Date Range (From & To) */}
-            <div style={{ background: '#f6faf9', border: '1px solid #dde9e6', borderRadius: '10px', padding: '0.85rem' }}>
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#4a625f', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <div style={{ background: '#FAF9FA', border: '1px solid #E8E3E8', borderRadius: '10px', padding: '0.85rem' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#746D75', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Or Custom Start &amp; End Dates
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#647a77', marginBottom: '0.25rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#746D75', marginBottom: '0.25rem' }}>
                     From Date
                   </label>
                   <input
@@ -2099,15 +2099,15 @@ export function ExpensesView({
                       padding: '0.45rem 0.6rem',
                       fontSize: '0.82rem',
                       borderRadius: '7px',
-                      border: '1.5px solid #c9dad6',
+                      border: '1.5px solid #DDD6DE',
                       outline: 'none',
                       background: '#ffffff',
-                      color: '#10302c',
+                      color: '#302A31',
                     }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#647a77', marginBottom: '0.25rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#746D75', marginBottom: '0.25rem' }}>
                     To Date
                   </label>
                   <input
@@ -2119,10 +2119,10 @@ export function ExpensesView({
                       padding: '0.45rem 0.6rem',
                       fontSize: '0.82rem',
                       borderRadius: '7px',
-                      border: '1.5px solid #c9dad6',
+                      border: '1.5px solid #DDD6DE',
                       outline: 'none',
                       background: '#ffffff',
-                      color: '#10302c',
+                      color: '#302A31',
                     }}
                   />
                 </div>
@@ -2140,7 +2140,7 @@ export function ExpensesView({
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#647a77',
+                  color: '#746D75',
                   fontSize: '0.8rem',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -2156,12 +2156,12 @@ export function ExpensesView({
                   onClick={() => setShowDateModal(false)}
                   style={{
                     background: '#ffffff',
-                    border: '1.5px solid #c9dad6',
+                    border: '1.5px solid #DDD6DE',
                     borderRadius: '8px',
                     padding: '0.45rem 0.85rem',
                     fontSize: '0.82rem',
                     fontWeight: 600,
-                    color: '#4a625f',
+                    color: '#746D75',
                     cursor: 'pointer',
                   }}
                 >
@@ -2200,7 +2200,7 @@ export function ExpensesView({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'rgba(16, 48, 44, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(3px)',
             padding: '1rem',
           }}
@@ -2240,7 +2240,7 @@ export function ExpensesView({
                 margin: '0 0 0.5rem',
                 fontSize: '1.2rem',
                 fontWeight: 800,
-                color: '#10302C',
+                color: '#302A31',
                 letterSpacing: '-0.02em',
               }}
             >
@@ -2251,7 +2251,7 @@ export function ExpensesView({
               style={{
                 margin: '0 0 1.5rem',
                 fontSize: '0.88rem',
-                color: '#647A77',
+                color: '#746D75',
                 lineHeight: 1.55,
                 wordBreak: 'break-word',
               }}

@@ -319,7 +319,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
 
           <div className="search-and-sort-group">
             <div className="customer-search-input-wrap">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a9a5" strokeWidth="2.2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A29AA3" strokeWidth="2.2">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
@@ -463,7 +463,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                 <div className="customer-m-stats-row">
                   <div className="customer-m-stat-box spend">
                     <span className="stat-label">Total Spend</span>
-                    <div className="stat-val-bold mono" style={{ color: '#10302c' }}>
+                    <div className="stat-val-bold mono" style={{ color: '#302A31' }}>
                       {formatRupees(data.totalSpendMinor)}
                     </div>
                     <div className="customer-m-val-sub">
@@ -498,7 +498,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
           {filteredCustomers.length === 0 && (
             <div className="customer-empty-state">
               <div className="empty-icon-box">
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a9a5" strokeWidth="1.8">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#A29AA3" strokeWidth="1.8">
                   <circle cx="11" cy="11" r="8"></circle>
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
@@ -631,7 +631,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                   <td colSpan={4}>
                     <div className="customer-empty-state">
                       <div className="empty-icon-box">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a9a5" strokeWidth="1.8">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#A29AA3" strokeWidth="1.8">
                           <circle cx="11" cy="11" r="8"></circle>
                           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                         </svg>
@@ -785,7 +785,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                           );
                         })
                       ) : (
-                        <div style={{ fontSize: '0.82rem', color: '#94a9a5', fontStyle: 'italic', padding: '0.5rem 0' }}>
+                        <div style={{ fontSize: '0.82rem', color: '#A29AA3', fontStyle: 'italic', padding: '0.5rem 0' }}>
                           No purchases recorded yet.
                         </div>
                       )}

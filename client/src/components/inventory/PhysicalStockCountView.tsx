@@ -415,7 +415,7 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                 </div>
                 <div>
                   <div className="cat-bento-title-row" style={{ margin: 0, marginBottom: '2px', gap: '8px' }}>
-                    <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#10302C', margin: 0 }}>
+                    <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#302A31', margin: 0 }}>
                       Physical Stock Count Sessions
                     </h2>
                     <span className="cat-badge-live-sync">
@@ -442,12 +442,12 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.45rem',
-                      backgroundColor: '#285D5A',
-                      borderColor: '#285D5A',
+                      backgroundColor: '#49364A',
+                      borderColor: '#49364A',
                       borderRadius: '10px',
                       padding: '0.6rem 1.15rem',
                       fontWeight: 600,
-                      boxShadow: '0 2px 6px rgba(40, 93, 90, 0.22)',
+                      boxShadow: '0 2px 6px rgba(73, 54, 74, 0.22)',
                     }}
                   >
                     <PlusIcon size={16} /> Start New Physical Count
@@ -472,7 +472,7 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                   label="TOTAL SESSIONS"
                   statusPill={{ text: 'Store', variant: 'indigo' }}
                   count={counts.length}
-                  countColor="#10302C"
+                  countColor="#302A31"
                   hint="Audits registered in store"
                   useSansFont={true}
                 />
@@ -482,7 +482,7 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                   label="IN PROGRESS"
                   statusPill={{ text: 'Active', variant: 'amber' }}
                   count={inProgressCount}
-                  countColor={inProgressCount > 0 ? '#D97706' : '#10302C'}
+                  countColor={inProgressCount > 0 ? '#D97706' : '#302A31'}
                   hint="Active counts being audited"
                   useSansFont={true}
                 />
@@ -492,7 +492,7 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                   label="COMPLETED"
                   statusPill={{ text: 'Finalized', variant: 'green' }}
                   count={completedCount}
-                  countColor={completedCount > 0 ? '#15803D' : '#10302C'}
+                  countColor={completedCount > 0 ? '#15803D' : '#302A31'}
                   hint="Finalized with ledger adjustments"
                   useSansFont={true}
                 />
@@ -502,7 +502,7 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                   label="DISCREPANCIES"
                   statusPill={{ text: 'Variances', variant: 'red' }}
                   count={totalDiscrepancies}
-                  countColor={totalDiscrepancies > 0 ? '#DC2626' : '#10302C'}
+                  countColor={totalDiscrepancies > 0 ? '#DC2626' : '#302A31'}
                   hint="Physical vs system variances"
                   useSansFont={true}
                 />
@@ -550,7 +550,7 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                 <button
                   type="button"
                   className="btn-primary"
-                  style={{ marginTop: '1rem', backgroundColor: '#285D5A', borderColor: '#285D5A', borderRadius: '10px', padding: '0.6rem 1.25rem', fontWeight: 600 }}
+                  style={{ marginTop: '1rem', backgroundColor: '#49364A', borderColor: '#49364A', borderRadius: '10px', padding: '0.6rem 1.25rem', fontWeight: 600 }}
                   onClick={() => setShowNewModal(true)}
                 >
                   Start First Count Session

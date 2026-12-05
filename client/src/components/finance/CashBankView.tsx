@@ -32,7 +32,7 @@ export function CashBankView() {
 
   if (loading) {
     return (
-      <div style={{ padding: '3.5rem', textAlign: 'center', color: '#647a77', fontSize: '0.9rem' }}>
+      <div style={{ padding: '3.5rem', textAlign: 'center', color: '#746D75', fontSize: '0.9rem' }}>
         ⏳ Loading Cash &amp; Bank balances...
       </div>
     );
@@ -134,28 +134,28 @@ export function CashBankView() {
             <div style={{
               background: '#ffffff',
               borderRadius: '14px',
-              border: '1px solid #dde9e6',
+              border: '1px solid #E8E3E8',
               padding: '1.25rem',
               boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
             }}>
-              <h3 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#173a36', marginBottom: '0.85rem' }}>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#302A31', marginBottom: '0.85rem' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><TrendingUpIcon size={17} style={{ color: '#059669' }} /> Inward Collections by Method</span>
               </h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.82rem' }}>
                 <tbody>
                   {(data.collectionsByMethod || []).map((c: any) => (
-                    <tr key={c.method} style={{ borderBottom: '1px solid #eef5f3' }}>
-                      <td style={{ padding: '0.65rem 0', fontWeight: 600, textTransform: 'capitalize', color: '#2b4a46' }}>
+                    <tr key={c.method} style={{ borderBottom: '1px solid #F4F0F4' }}>
+                      <td style={{ padding: '0.65rem 0', fontWeight: 600, textTransform: 'capitalize', color: '#302A31' }}>
                         {c.method}
                       </td>
-                      <td style={{ padding: '0.65rem 0', textAlign: 'right', fontWeight: 800, color: '#10302c', fontFamily: 'monospace' }}>
+                      <td style={{ padding: '0.65rem 0', textAlign: 'right', fontWeight: 800, color: '#302A31', fontFamily: 'monospace' }}>
                         {fmtMoney(c.totalMinor)}
                       </td>
                     </tr>
                   ))}
                   {(!data.collectionsByMethod || data.collectionsByMethod.length === 0) && (
                     <tr>
-                      <td colSpan={2} style={{ padding: '1.5rem', textAlign: 'center', color: '#94a9a5' }}>
+                      <td colSpan={2} style={{ padding: '1.5rem', textAlign: 'center', color: '#A29AA3' }}>
                         No collections recorded yet today
                       </td>
                     </tr>
@@ -167,18 +167,18 @@ export function CashBankView() {
             <div style={{
               background: '#ffffff',
               borderRadius: '14px',
-              border: '1px solid #dde9e6',
+              border: '1px solid #E8E3E8',
               padding: '1.25rem',
               boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
             }}>
-              <h3 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#173a36', marginBottom: '0.85rem' }}>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#302A31', marginBottom: '0.85rem' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><TrendingDownIcon size={17} style={{ color: '#e11d48' }} /> Outward Payouts by Method (Suppliers &amp; Expenses)</span>
               </h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.82rem' }}>
                 <tbody>
                   {(data.supplierPaymentsByMethod || []).map((c: any) => (
-                    <tr key={c.method} style={{ borderBottom: '1px solid #eef5f3' }}>
-                      <td style={{ padding: '0.65rem 0', fontWeight: 600, textTransform: 'capitalize', color: '#2b4a46' }}>
+                    <tr key={c.method} style={{ borderBottom: '1px solid #F4F0F4' }}>
+                      <td style={{ padding: '0.65rem 0', fontWeight: 600, textTransform: 'capitalize', color: '#302A31' }}>
                         Supplier Payouts ({c.method})
                       </td>
                       <td style={{ padding: '0.65rem 0', textAlign: 'right', fontWeight: 800, color: '#e11d48', fontFamily: 'monospace' }}>
@@ -187,8 +187,8 @@ export function CashBankView() {
                     </tr>
                   ))}
                   {(data.expensesByMethod || []).map((c: any) => (
-                    <tr key={c.method} style={{ borderBottom: '1px solid #eef5f3' }}>
-                      <td style={{ padding: '0.65rem 0', fontWeight: 600, textTransform: 'capitalize', color: '#2b4a46' }}>
+                    <tr key={c.method} style={{ borderBottom: '1px solid #F4F0F4' }}>
+                      <td style={{ padding: '0.65rem 0', fontWeight: 600, textTransform: 'capitalize', color: '#302A31' }}>
                         Expenses ({c.method})
                       </td>
                       <td style={{ padding: '0.65rem 0', textAlign: 'right', fontWeight: 800, color: '#d97706', fontFamily: 'monospace' }}>
@@ -199,7 +199,7 @@ export function CashBankView() {
                   {(!data.supplierPaymentsByMethod || data.supplierPaymentsByMethod.length === 0) &&
                     (!data.expensesByMethod || data.expensesByMethod.length === 0) && (
                       <tr>
-                        <td colSpan={2} style={{ padding: '1.5rem', textAlign: 'center', color: '#94a9a5' }}>
+                        <td colSpan={2} style={{ padding: '1.5rem', textAlign: 'center', color: '#A29AA3' }}>
                           No disbursements recorded yet today
                         </td>
                       </tr>

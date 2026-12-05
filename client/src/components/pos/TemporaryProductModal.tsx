@@ -121,7 +121,7 @@ export function TemporaryProductModal({
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
-        background: 'rgba(16, 48, 44, 0.65)',
+        background: 'rgba(48, 42, 49, 0.65)',
         backdropFilter: 'blur(4px)',
         display: 'flex',
         alignItems: 'center',
@@ -143,7 +143,7 @@ export function TemporaryProductModal({
           display: 'flex',
           flexDirection: 'column',
           maxHeight: '90vh',
-          border: '1px solid #dde9e6',
+          border: '1px solid #E8E3E8',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -211,7 +211,7 @@ export function TemporaryProductModal({
           <div style={{ padding: '1.25rem 1.4rem', overflowY: 'auto', flex: 1 }}>
             {/* Supplier Invoice Number */}
             <div style={{ marginBottom: '1.25rem' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#173a36', marginBottom: '6px' }}>
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#302A31', marginBottom: '6px' }}>
                 Supplier Invoice Number <span style={{ color: '#ef4444' }}>*</span>
               </label>
               <input
@@ -231,13 +231,13 @@ export function TemporaryProductModal({
                   fontFamily: 'monospace',
                   fontWeight: 700,
                   borderRadius: '10px',
-                  border: '1.5px solid #c9dad6',
-                  background: '#f6faf9',
+                  border: '1.5px solid #DDD6DE',
+                  background: '#FAF9FA',
                   outline: 'none',
                   boxSizing: 'border-box',
                 }}
               />
-              <span style={{ fontSize: '0.74rem', color: '#647a77', marginTop: '4px', display: 'block' }}>
+              <span style={{ fontSize: '0.74rem', color: '#746D75', marginTop: '4px', display: 'block' }}>
                 Reference ID used to automatically reconcile stock when supplier invoice is imported later
               </span>
             </div>
@@ -272,10 +272,10 @@ export function TemporaryProductModal({
                   gridTemplateColumns: '1fr 140px 100px 36px',
                   gap: '10px',
                   paddingBottom: '8px',
-                  borderBottom: '1px solid #dde9e6',
+                  borderBottom: '1px solid #E8E3E8',
                   fontSize: '0.78rem',
                   fontWeight: 700,
-                  color: '#4a625f',
+                  color: '#746D75',
                   textTransform: 'uppercase',
                   letterSpacing: '0.03em',
                 }}
@@ -308,14 +308,14 @@ export function TemporaryProductModal({
                         fontSize: '0.88rem',
                         fontWeight: 600,
                         borderRadius: '8px',
-                        border: '1px solid #c9dad6',
+                        border: '1px solid #DDD6DE',
                         outline: 'none',
                         width: '100%',
                         boxSizing: 'border-box',
                       }}
                     />
                     <div style={{ position: 'relative' }}>
-                      <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#647a77', fontWeight: 600, fontSize: '0.85rem' }}>
+                      <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#746D75', fontWeight: 600, fontSize: '0.85rem' }}>
                         ₹
                       </span>
                       <input
@@ -331,7 +331,7 @@ export function TemporaryProductModal({
                           fontSize: '0.88rem',
                           fontWeight: 700,
                           borderRadius: '8px',
-                          border: '1px solid #c9dad6',
+                          border: '1px solid #DDD6DE',
                           outline: 'none',
                           width: '100%',
                           boxSizing: 'border-box',
@@ -351,7 +351,7 @@ export function TemporaryProductModal({
                         fontSize: '0.88rem',
                         fontWeight: 700,
                         borderRadius: '8px',
-                        border: '1px solid #c9dad6',
+                        border: '1px solid #DDD6DE',
                         outline: 'none',
                         textAlign: 'center',
                         width: '100%',
@@ -366,7 +366,7 @@ export function TemporaryProductModal({
                         background: rows.length > 1 ? '#fee2e2' : 'transparent',
                         border: 'none',
                         cursor: rows.length > 1 ? 'pointer' : 'not-allowed',
-                        color: rows.length > 1 ? '#dc2626' : '#c9dad6',
+                        color: rows.length > 1 ? '#dc2626' : '#DDD6DE',
                         width: '36px',
                         height: '36px',
                         borderRadius: '8px',
@@ -394,13 +394,13 @@ export function TemporaryProductModal({
                 onClick={handleAddRow}
                 style={{
                   marginTop: '12px',
-                  background: '#f6faf9',
-                  border: '1.5px dashed #c9dad6',
+                  background: '#FAF9FA',
+                  border: '1.5px dashed #DDD6DE',
                   borderRadius: '8px',
                   padding: '0.45rem 0.85rem',
                   fontSize: '0.82rem',
                   fontWeight: 700,
-                  color: '#4a625f',
+                  color: '#746D75',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -416,8 +416,8 @@ export function TemporaryProductModal({
           <div
             style={{
               padding: '0.9rem 1.4rem',
-              background: '#f6faf9',
-              borderTop: '1px solid #dde9e6',
+              background: '#FAF9FA',
+              borderTop: '1px solid #E8E3E8',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'flex-end',
@@ -431,9 +431,9 @@ export function TemporaryProductModal({
                 padding: '0.6rem 1.1rem',
                 fontSize: '0.85rem',
                 fontWeight: 650,
-                color: '#4a625f',
+                color: '#746D75',
                 background: '#ffffff',
-                border: '1px solid #c9dad6',
+                border: '1px solid #DDD6DE',
                 borderRadius: '8px',
                 cursor: 'pointer',
               }}

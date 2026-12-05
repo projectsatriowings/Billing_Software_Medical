@@ -91,8 +91,8 @@ export const LoyaltySchemeModal: React.FC<LoyaltySchemeModalProps> = ({
           <div
             className={`loyalty-toggle-banner ${editLoyaltyEnabled ? 'active' : 'inactive'}`}
             style={{
-              background: editLoyaltyEnabled ? 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)' : '#f6faf9',
-              border: editLoyaltyEnabled ? '1.5px solid #c4b5fd' : '1.5px solid #dde9e6',
+              background: editLoyaltyEnabled ? 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)' : '#FAF9FA',
+              border: editLoyaltyEnabled ? '1.5px solid #c4b5fd' : '1.5px solid #E8E3E8',
               borderRadius: '12px',
               padding: '0.85rem 1.15rem',
               marginBottom: '1rem',
@@ -103,10 +103,10 @@ export const LoyaltySchemeModal: React.FC<LoyaltySchemeModalProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <span style={{ fontSize: '1.35rem' }}>{editLoyaltyEnabled ? '⭐' : '⏸️'}</span>
                 <div>
-                  <div style={{ fontWeight: 800, fontSize: '0.94rem', color: editLoyaltyEnabled ? '#4c1d95' : '#4a625f' }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.94rem', color: editLoyaltyEnabled ? '#4c1d95' : '#746D75' }}>
                     Enable Customer Loyalty Rewards Program
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: editLoyaltyEnabled ? '#6d28d9' : '#647a77', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.78rem', color: editLoyaltyEnabled ? '#6d28d9' : '#746D75', marginTop: '2px' }}>
                     {editLoyaltyEnabled
                       ? 'Program is ACTIVE — points are calculated on sales and redeemable at checkout'
                       : 'Program is DISABLED — points calculation and counter redemption are turned OFF'}
@@ -156,7 +156,7 @@ export const LoyaltySchemeModal: React.FC<LoyaltySchemeModalProps> = ({
                       value={editPointsPer100}
                       onChange={(e) => setEditPointsPer100(Number(e.target.value))}
                     />
-                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#4a625f' }}>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#746D75' }}>
                       pts for every ₹100 spent
                     </span>
                   </div>
@@ -218,7 +218,7 @@ export const LoyaltySchemeModal: React.FC<LoyaltySchemeModalProps> = ({
                       value={editPointValueRupees}
                       onChange={(e) => setEditPointValueRupees(Number(e.target.value))}
                     />
-                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#4a625f' }}>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#746D75' }}>
                       off bill per 1 pt
                     </span>
                   </div>
@@ -244,7 +244,7 @@ export const LoyaltySchemeModal: React.FC<LoyaltySchemeModalProps> = ({
 
                   {/* Minimum Points to Redeem */}
                   <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#2b4a46', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#302A31', whiteSpace: 'nowrap' }}>
                       Min Balance to Redeem:
                     </span>
                     <input
@@ -257,7 +257,7 @@ export const LoyaltySchemeModal: React.FC<LoyaltySchemeModalProps> = ({
                       value={editMinRedeem}
                       onChange={(e) => setEditMinRedeem(Number(e.target.value))}
                     />
-                    <span style={{ fontSize: '0.74rem', color: '#647a77' }}>pts required at POS</span>
+                    <span style={{ fontSize: '0.74rem', color: '#746D75' }}>pts required at POS</span>
                   </div>
 
                   {/* Live Redemption Preview */}
@@ -282,8 +282,8 @@ export const LoyaltySchemeModal: React.FC<LoyaltySchemeModalProps> = ({
             <div
               className="loyalty-disabled-state"
               style={{
-                background: '#f6faf9',
-                border: '1.5px dashed #c9dad6',
+                background: '#FAF9FA',
+                border: '1.5px dashed #DDD6DE',
                 borderRadius: '12px',
                 padding: '2.5rem 1.5rem',
                 textAlign: 'center',
@@ -300,22 +300,22 @@ export const LoyaltySchemeModal: React.FC<LoyaltySchemeModalProps> = ({
                   width: '52px',
                   height: '52px',
                   borderRadius: '50%',
-                  background: '#eef5f3',
+                  background: '#F4F0F4',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '1.75rem',
                 }}
               >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#647a77" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#746D75" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="6" y="4" width="4" height="16"></rect>
                   <rect x="14" y="4" width="4" height="16"></rect>
                 </svg>
               </div>
-              <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#2b4a46' }}>
+              <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#302A31' }}>
                 Loyalty Rewards Program is Currently Disabled
               </h4>
-              <p style={{ margin: 0, maxWidth: '440px', fontSize: '0.82rem', color: '#647a77', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, maxWidth: '440px', fontSize: '0.82rem', color: '#746D75', lineHeight: 1.5 }}>
                 When disabled, points earning and redemption schemes are hidden and inactive. Customers will not accrue points, and the redemption button will not appear at POS checkout.
               </p>
               <button
@@ -360,7 +360,7 @@ export const LoyaltySchemeModal: React.FC<LoyaltySchemeModalProps> = ({
             onClick={handleSave}
             disabled={isSaving}
             style={{
-              background: editLoyaltyEnabled ? 'var(--primary, #7c3aed)' : '#4a625f',
+              background: editLoyaltyEnabled ? 'var(--primary, #7c3aed)' : '#746D75',
             }}
           >
             {isSaving

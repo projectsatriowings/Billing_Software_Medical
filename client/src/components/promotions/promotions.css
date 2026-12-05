@@ -1,26 +1,26 @@
 /* ==========================================================================
    Discounts & Promotions Module - Clean, Accessible, Responsive
    Font: "Geist", "Geist Mono"
-   Palette: Background #E8F3F1, Cards #FFFFFF, Border #E6E4F0, Radius 16px
-   Accent: Deep Green var(--primary), Light Green Tint var(--primary-soft) (#0E3F3A)
+   Palette: Background #F8F7F8, Cards #FFFFFF, Border #E6E4F0, Radius 16px
+   Accent: Deep Green var(--primary), Light Green Tint var(--primary-soft) (#49364A)
    ========================================================================== */
 
 :root {
-  --primary:        #0E3F3A;   /* modern warm plum */
+  --primary:        #49364A;   /* modern warm plum */
   --primary-hover:  #1D635A;
-  --primary-grad:   linear-gradient(135deg, #477A73 0%, #0E3F3A 100%);
-  --primary-soft:   #EEF5F3;   /* warm blush tint */
+  --primary-grad:   linear-gradient(135deg, #49364A 0%, #49364A 100%);
+  --primary-soft:   #F4F0F4;   /* warm blush tint */
   --primary-border: #D7E8E6;
-  --primary-glow:   rgba(14, 63, 58, 0.25);
+  --primary-glow:   rgba(73, 54, 74, 0.25);
   --page-bg:        transparent;   /* transparent to show app page bg */
   --card-bg:        #FFFFFF;
   --card-border:    #D7E8E6;
   --text-heading:   #0B2522;
-  --text-body:      #1E665D;
+  --text-body:      #49364A;
   --text-muted:     #7A6872;
   --radius-card:    20px;
   --radius-btn:     12px;
-  --shadow-card:    0 1px 3px rgba(14, 63, 58, 0.05), 0 8px 24px rgba(14, 63, 58, 0.08);
+  --shadow-card:    0 1px 3px rgba(73, 54, 74, 0.05), 0 8px 24px rgba(73, 54, 74, 0.08);
 
   /* Status colours (pastel pill background + darker text): */
   --status-active-bg:       #DCFCE7;
@@ -38,13 +38,13 @@
   --status-expired-dot:     #EF4444;
   --status-expired-border:  #FECACA;
 
-  --status-draft-bg:        #EEF5F3;
-  --status-draft-text:      #4a625f;
-  --status-draft-dot:       #94A9A5;
-  --status-draft-border:    #DDE9E6;
+  --status-draft-bg:        #F4F0F4;
+  --status-draft-text:      #746D75;
+  --status-draft-dot:       #A29AA3;
+  --status-draft-border:    #E8E3E8;
 
-  --tag-chip-bg:            #EEF5F3;
-  --tag-chip-text:          #0E3F3A;
+  --tag-chip-bg:            #F4F0F4;
+  --tag-chip-text:          #49364A;
   --tag-chip-border:        #D7E8E6;
 
   --promo-font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -52,7 +52,7 @@
   --promo-bg-page: transparent;
   --promo-bg-card: var(--card-bg);
   --promo-bg-input: #FFFFFF;
-  --promo-bg-strip: #F6FAF9;
+  --promo-bg-strip: #FAF9FA;
   --promo-bg-chip: var(--primary-soft);
   --promo-border: var(--card-border);
   --promo-border-input: var(--card-border);
@@ -71,9 +71,9 @@
   --promo-green-text: var(--primary);
   --promo-amber: #B45309;
   --promo-amber-tint: #FEF3C7;
-  --promo-grey-status: #647A77;
-  --promo-grey-tint: #EEF5F3;
-  --promo-draft-dot: #94A9A5;
+  --promo-grey-status: #746D75;
+  --promo-grey-tint: #F4F0F4;
+  --promo-draft-dot: #A29AA3;
   --promo-red-delete: #DC2626;
 }
 
@@ -81,12 +81,12 @@
 :is(.theme-manager, body.theme-manager) :is(.promo-page-wrapper, .promo-root),
 :is(.theme-manager, body.theme-manager).promo-page-wrapper,
 :is(.theme-manager, body.theme-manager).promo-root {
-  --primary: #0E3F3A !important;
+  --primary: #49364A !important;
   --primary-hover: #1D635A !important;
-  --primary-grad: linear-gradient(135deg, #477A73 0%, #0E3F3A 100%) !important;
-  --primary-soft: #EEF5F3 !important;
+  --primary-grad: linear-gradient(135deg, #49364A 0%, #49364A 100%) !important;
+  --primary-soft: #F4F0F4 !important;
   --primary-border: #D7E8E6 !important;
-  --primary-glow: rgba(14, 63, 58, 0.25) !important;
+  --primary-glow: rgba(73, 54, 74, 0.25) !important;
   --page-bg: transparent !important;
   --promo-bg-page: transparent !important;
   --card-border: #D7E8E6 !important;
@@ -94,25 +94,25 @@
   --promo-border-input: #D7E8E6 !important;
   --promo-border-divider: #D7E8E6 !important;
   --promo-border-dashed: #B8D4D0 !important;
-  --tag-chip-bg: #EEF5F3 !important;
-  --tag-chip-text: #0E3F3A !important;
+  --tag-chip-bg: #F4F0F4 !important;
+  --tag-chip-text: #49364A !important;
   --tag-chip-border: #D7E8E6 !important;
-  --promo-green: #0E3F3A !important;
+  --promo-green: #49364A !important;
   --promo-green-hover: #1D635A !important;
-  --promo-green-tint: #EEF5F3 !important;
-  --promo-green-text: #0E3F3A !important;
-  --promo-bg-chip: #EEF5F3 !important;
+  --promo-green-tint: #F4F0F4 !important;
+  --promo-green-text: #49364A !important;
+  --promo-bg-chip: #F4F0F4 !important;
 }
 
 :is(.theme-super-admin, body.theme-super-admin) :is(.promo-page-wrapper, .promo-root),
 :is(.theme-super-admin, body.theme-super-admin).promo-page-wrapper,
 :is(.theme-super-admin, body.theme-super-admin).promo-root {
-  --primary: #0E3F3A !important;
+  --primary: #49364A !important;
   --primary-hover: #1D635A !important;
-  --primary-grad: linear-gradient(135deg, #6CC2B6 0%, #0E3F3A 100%) !important;
-  --primary-soft: #E3F2EF !important;
+  --primary-grad: linear-gradient(135deg, #6CC2B6 0%, #49364A 100%) !important;
+  --primary-soft: #EAE5EA !important;
   --primary-border: #D1DDDB !important;
-  --primary-glow: rgba(16, 48, 44, 0.25) !important;
+  --primary-glow: rgba(48, 42, 49, 0.25) !important;
   --page-bg: transparent !important;
   --promo-bg-page: transparent !important;
   --card-border: #D1DDDB !important;
@@ -120,14 +120,14 @@
   --promo-border-input: #D1DDDB !important;
   --promo-border-divider: #D1DDDB !important;
   --promo-border-dashed: #B0CFCB !important;
-  --tag-chip-bg: #E3F2EF !important;
-  --tag-chip-text: #0E3F3A !important;
+  --tag-chip-bg: #EAE5EA !important;
+  --tag-chip-text: #49364A !important;
   --tag-chip-border: #D1DDDB !important;
-  --promo-green: #0E3F3A !important;
+  --promo-green: #49364A !important;
   --promo-green-hover: #6CC2B6 !important;
-  --promo-green-tint: #E3F2EF !important;
-  --promo-green-text: #0E3F3A !important;
-  --promo-bg-chip: #E3F2EF !important;
+  --promo-green-tint: #EAE5EA !important;
+  --promo-green-text: #49364A !important;
+  --promo-bg-chip: #EAE5EA !important;
 }
 
 /* Page Root Container */
@@ -209,7 +209,7 @@
   border: 1px solid var(--card-border);
   font-weight: 600;
   border-radius: var(--radius-btn);
-  box-shadow: 0 1px 2px rgba(16, 48, 44, 0.04);
+  box-shadow: 0 1px 2px rgba(48, 42, 49, 0.04);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1379,7 +1379,7 @@
 .promo-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(16, 48, 44, 0.45);
+  background: rgba(48, 42, 49, 0.45);
   backdrop-filter: blur(4px);
   z-index: 1200;
   display: flex;
@@ -1964,8 +1964,8 @@
 .cat-bento-kpi-card.bento-cat-kpi-active-promo:hover {
   border-color: rgba(167, 243, 208, 0.95);
   box-shadow:
-    0 3px 8px 0 rgba(16, 48, 44, 0.03),
-    0 14px 28px -4px rgba(16, 48, 44, 0.08),
+    0 3px 8px 0 rgba(48, 42, 49, 0.03),
+    0 14px 28px -4px rgba(48, 42, 49, 0.08),
     0 28px 48px -8px rgba(16, 185, 129, 0.18),
     inset 0 1px 0 0 #ffffff;
 }
@@ -1973,8 +1973,8 @@
 .cat-bento-kpi-card.bento-cat-kpi-sched-promo:hover {
   border-color: rgba(253, 230, 138, 0.95);
   box-shadow:
-    0 3px 8px 0 rgba(16, 48, 44, 0.03),
-    0 14px 28px -4px rgba(16, 48, 44, 0.08),
+    0 3px 8px 0 rgba(48, 42, 49, 0.03),
+    0 14px 28px -4px rgba(48, 42, 49, 0.08),
     0 28px 48px -8px rgba(245, 158, 11, 0.18),
     inset 0 1px 0 0 #ffffff;
 }
@@ -1982,8 +1982,8 @@
 .cat-bento-kpi-card.bento-cat-kpi-exp-promo:hover {
   border-color: rgba(254, 202, 202, 0.95);
   box-shadow:
-    0 3px 8px 0 rgba(16, 48, 44, 0.03),
-    0 14px 28px -4px rgba(16, 48, 44, 0.08),
+    0 3px 8px 0 rgba(48, 42, 49, 0.03),
+    0 14px 28px -4px rgba(48, 42, 49, 0.08),
     0 28px 48px -8px rgba(239, 68, 68, 0.18),
     inset 0 1px 0 0 #ffffff;
 }
@@ -1991,8 +1991,8 @@
 .cat-bento-kpi-card.bento-cat-kpi-draft-promo:hover {
   border-color: rgba(203, 213, 225, 0.95);
   box-shadow:
-    0 3px 8px 0 rgba(16, 48, 44, 0.03),
-    0 14px 28px -4px rgba(16, 48, 44, 0.08),
+    0 3px 8px 0 rgba(48, 42, 49, 0.03),
+    0 14px 28px -4px rgba(48, 42, 49, 0.08),
     0 28px 48px -8px rgba(100, 116, 139, 0.18),
     inset 0 1px 0 0 #ffffff;
 }
@@ -2001,7 +2001,7 @@
   border: 2px solid var(--primary) !important;
   box-shadow:
     0 0 0 2.5px var(--primary-glow),
-    0 4px 12px 0 rgba(16, 48, 44, 0.04),
+    0 4px 12px 0 rgba(48, 42, 49, 0.04),
     0 16px 30px -4px var(--primary-glow),
     inset 0 1.5px 0 0 #ffffff !important;
   background: linear-gradient(180deg, #ffffff 0%, var(--primary-soft) 100%) !important;

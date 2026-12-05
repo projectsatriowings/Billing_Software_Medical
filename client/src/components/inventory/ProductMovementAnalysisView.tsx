@@ -543,11 +543,11 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
       {/* Custom Date Range Popover */}
       {showCustomPicker && (
         <form onSubmit={handleApplyCustomRange} className="srb-custom-popover">
-          <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#10302c', display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#302A31', display: 'flex', alignItems: 'center', gap: '5px' }}>
             <CalendarIcon size={14} color="#6d4aff" /> Custom Date Range:
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.78rem', color: '#647a77', fontWeight: 600 }}>From:</label>
+            <label style={{ fontSize: '0.78rem', color: '#746D75', fontWeight: 600 }}>From:</label>
             <input
               type="date"
               className="srb-input-date"
@@ -558,7 +558,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
             />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.78rem', color: '#647a77', fontWeight: 600 }}>To:</label>
+            <label style={{ fontSize: '0.78rem', color: '#746D75', fontWeight: 600 }}>To:</label>
             <input
               type="date"
               className="srb-input-date"
@@ -618,7 +618,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                 </div>
                 <div>
                   <span className="srb-tile-label">Stock Activity</span>
-                  <span style={{ fontSize: '0.72rem', color: '#647a77', display: 'block' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#746D75', display: 'block' }}>
                     Products that sold in the last {summary.rangeDays} days
                   </span>
                 </div>
@@ -711,14 +711,14 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                     style={{
                       fontSize: '0.72rem',
                       fontWeight: 800,
-                      color: '#647a77',
+                      color: '#746D75',
                       letterSpacing: '0.04em',
                       textTransform: 'uppercase',
                     }}
                   >
                     ITEMS SOLD
                   </span>
-                  <span style={{ fontSize: '0.72rem', color: '#94a9a5', display: 'block' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#A29AA3', display: 'block' }}>
                     Sales Summary
                   </span>
                 </div>
@@ -731,7 +731,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
             <div style={{ marginTop: '0.5rem' }}>
               <div className="srb-pulse-num">
                 <AnimatedCounter value={summary.totalUnitsSold} formatter={formatUnitsIN} triggerKey={animationKey} />
-                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#647a77' }}>
+                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#746D75' }}>
                   units
                 </span>
               </div>
@@ -806,7 +806,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                   <span className="srb-tile-label" style={{ color: '#991b1b' }}>
                     Needs Attention
                   </span>
-                  <span style={{ fontSize: '0.72rem', color: '#647a77', display: 'block' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#746D75', display: 'block' }}>
                     Items to Review
                   </span>
                 </div>
@@ -1040,7 +1040,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                 style={{
                   padding: '2.5rem 1rem',
                   textAlign: 'center',
-                  color: '#94a9a5',
+                  color: '#A29AA3',
                   fontSize: '0.84rem',
                 }}
               >
@@ -1350,7 +1350,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                 style={{
                   position: 'absolute',
                   left: '0.85rem',
-                  color: '#94a9a5',
+                  color: '#A29AA3',
                   pointerEvents: 'none',
                 }}
               />
@@ -1376,7 +1376,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                     right: '0.75rem',
                     background: 'transparent',
                     border: 'none',
-                    color: '#94a9a5',
+                    color: '#A29AA3',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -1531,11 +1531,11 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
         {/* 1. Mobile Cards View (Visible on mobile <= 768px when Cards view is selected) */}
         <div className={`srb-mobile-cards-wrap ${mobileTableView === 'cards' ? 'active' : ''}`}>
           {paginatedProducts.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#94a9a5' }}>
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.6rem', color: '#94a9a5' }}>
+            <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#A29AA3' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.6rem', color: '#A29AA3' }}>
                 <SearchIcon size={28} />
               </div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#4a625f' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#746D75' }}>
                 No matching products found
               </div>
             </div>
@@ -1587,7 +1587,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                       <span className="srb-mobile-spec-label">Sold</span>
                       <span className="srb-mobile-spec-val" style={{ color: '#6d4aff', fontWeight: 800 }}>
                         {p.unitsSold.toLocaleString('en-IN')}{' '}
-                        <span style={{ fontSize: '0.72rem', color: '#647a77', fontWeight: 500 }}>{p.unit}</span>
+                        <span style={{ fontSize: '0.72rem', color: '#746D75', fontWeight: 500 }}>{p.unit}</span>
                       </span>
                     </div>
 
@@ -1595,13 +1595,13 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                       <span className="srb-mobile-spec-label">Bills</span>
                       <span className="srb-mobile-spec-val">
                         {p.salesTxns}{' '}
-                        <span style={{ fontSize: '0.72rem', color: '#647a77', fontWeight: 500 }}>bills</span>
+                        <span style={{ fontSize: '0.72rem', color: '#746D75', fontWeight: 500 }}>bills</span>
                       </span>
                     </div>
 
                     <div className="srb-mobile-spec-item">
                       <span className="srb-mobile-spec-label">Last Sold</span>
-                      <span className="srb-mobile-spec-val" style={{ fontSize: '0.78rem', color: '#647a77', fontWeight: 600 }}>
+                      <span className="srb-mobile-spec-val" style={{ fontSize: '0.78rem', color: '#746D75', fontWeight: 600 }}>
                         {formatLastSold(p.lastSoldAt)}
                       </span>
                     </div>
@@ -1675,12 +1675,12 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                 <tr>
                   <td
                     colSpan={8}
-                    style={{ textAlign: 'center', padding: '3.5rem', color: '#94a9a5' }}
+                    style={{ textAlign: 'center', padding: '3.5rem', color: '#A29AA3' }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.6rem', color: '#94a9a5' }}>
+                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.6rem', color: '#A29AA3' }}>
                       <SearchIcon size={32} />
                     </div>
-                    <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#4a625f' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#746D75' }}>
                       No matching products found
                     </div>
                   </td>
@@ -1723,19 +1723,19 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                           style={{ color: '#6d4aff', fontWeight: 800, fontSize: '0.92rem' }}
                         >
                           {p.unitsSold.toLocaleString('en-IN')}{' '}
-                          <span style={{ fontSize: '0.74rem', color: '#647a77' }}>{p.unit}</span>
+                          <span style={{ fontSize: '0.74rem', color: '#746D75' }}>{p.unit}</span>
                         </span>
                       </td>
 
                       {/* Invoice Bills */}
                       <td>
-                        <span style={{ fontWeight: 700, color: '#2b4a46' }}>
+                        <span style={{ fontWeight: 700, color: '#302A31' }}>
                           {p.salesTxns} bills
                         </span>
                       </td>
 
                       {/* Last Sold Date */}
-                      <td style={{ color: '#647a77', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                      <td style={{ color: '#746D75', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                         {formatLastSold(p.lastSoldAt)}
                       </td>
 
@@ -1771,7 +1771,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                             + Restock
                           </button>
                         ) : (
-                          <span style={{ fontSize: '0.74rem', color: '#94a9a5' }}>
+                          <span style={{ fontSize: '0.74rem', color: '#A29AA3' }}>
                             {p.movementStatus === 'non_moving' ? "Don't Reorder" : 'Stock OK'}
                           </span>
                         )}
@@ -1806,7 +1806,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                   style={{
                     padding: '0.2rem 0.45rem',
                     borderRadius: '8px',
-                    border: '1px solid #c9dad6',
+                    border: '1px solid #DDD6DE',
                     background: '#ffffff',
                     fontSize: '0.74rem',
                     cursor: 'pointer',
@@ -1833,7 +1833,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                     style={{
                       fontSize: '0.78rem',
                       fontWeight: 700,
-                      color: '#10302c',
+                      color: '#302A31',
                       padding: '0 0.35rem',
                     }}
                   >

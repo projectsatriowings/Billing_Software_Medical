@@ -395,7 +395,7 @@ const OverviewChartIcon = () => (
 
 const EmptyChartIllustration = () => (
   <svg width="56" height="56" viewBox="0 0 64 64" fill="none" style={{ opacity: 0.6 }}>
-    <rect x="8" y="12" width="48" height="40" rx="8" stroke="#c9dad6" strokeWidth="2" strokeDasharray="4 4" />
+    <rect x="8" y="12" width="48" height="40" rx="8" stroke="#DDD6DE" strokeWidth="2" strokeDasharray="4 4" />
     <path d="M16 42l10-14 8 8 14-16" stroke="#6d4aff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     <circle cx="16" cy="42" r="3" fill="#6d4aff" />
     <circle cx="26" cy="28" r="3" fill="#6d4aff" />
@@ -700,7 +700,7 @@ const BeadedDotMatrixBarChart: React.FC<{
                   y1={y}
                   x2={width - padRight}
                   y2={y}
-                  stroke="#eef5f3"
+                  stroke="#F4F0F4"
                   strokeWidth="1"
                   strokeDasharray="3 3"
                 />
@@ -709,7 +709,7 @@ const BeadedDotMatrixBarChart: React.FC<{
                   y={y + 3.5}
                   textAnchor="end"
                   fontSize="10"
-                  fill="#94a9a5"
+                  fill="#A29AA3"
                   fontFamily="Inter, sans-serif"
                 >
                   {labelStr}
@@ -752,7 +752,7 @@ const BeadedDotMatrixBarChart: React.FC<{
                       cx={cx}
                       cy={cy}
                       r={isHovered && isActive ? dotRadius * 1.15 : dotRadius}
-                      fill={isActive ? (isHovered ? '#0F322E' : '#14453E') : '#dde9e6'}
+                      fill={isActive ? (isHovered ? '#0F322E' : '#14453E') : '#E8E3E8'}
                       opacity={isActive ? 0.95 : 0.45}
                       style={{
                         animationDelay: `${cIdx * 35 + dIdx * 25}ms`,
@@ -768,7 +768,7 @@ const BeadedDotMatrixBarChart: React.FC<{
                   textAnchor="middle"
                   fontSize="10"
                   fontWeight={isHovered ? '700' : '500'}
-                  fill={isHovered ? '#10302c' : '#94a9a5'}
+                  fill={isHovered ? '#302A31' : '#A29AA3'}
                 >
                   {pt.label || formatDMMM(pt.date)}
                 </text>
@@ -919,7 +919,7 @@ const DualSplineAreaChart: React.FC<{
                   y1={y}
                   x2={width - padRight}
                   y2={y}
-                  stroke="#eef5f3"
+                  stroke="#F4F0F4"
                   strokeWidth="1"
                   strokeDasharray="3 3"
                 />
@@ -928,7 +928,7 @@ const DualSplineAreaChart: React.FC<{
                   y={y + 3.5}
                   textAnchor="end"
                   fontSize="10"
-                  fill="#94a9a5"
+                  fill="#A29AA3"
                 >
                   {formatCompactRupees(tickVal)}
                 </text>
@@ -1000,7 +1000,7 @@ const DualSplineAreaChart: React.FC<{
                   textAnchor="middle"
                   fontSize="10"
                   fontWeight={isHovered ? '700' : '500'}
-                  fill={isHovered ? '#10302c' : '#94a9a5'}
+                  fill={isHovered ? '#302A31' : '#A29AA3'}
                 >
                   {pt.label || formatDMMM(pt.date)}
                 </text>
@@ -1015,7 +1015,7 @@ const DualSplineAreaChart: React.FC<{
                 y1={padTop}
                 x2={pointsSales[hoveredIdx].x}
                 y2={padTop + chartH}
-                stroke="#94a9a5"
+                stroke="#A29AA3"
                 strokeWidth="1.2"
                 strokeDasharray="2 2"
               />
@@ -1079,7 +1079,7 @@ const COLORFUL_CATEGORY_PALETTE = [
   '#06B6D4', // Cyan
   '#8B5CF6', // Violet
   '#F97316', // Orange
-  '#647A77', // Slate / Others
+  '#746D75', // Slate / Others
 ];
 
 const getCategoryColor = (cat: { color?: string; category?: string }, idx: number): string => {
@@ -1117,7 +1117,7 @@ const CategorySalesDonutCard: React.FC<{
   const arcs = useMemo(() => {
     let currentAngle = 0;
     const items = categories && categories.length > 0 ? categories : [
-      { category: 'No Data', netSalesMinor: 0, sharePct: 100, billsCount: 0, color: '#dde9e6' }
+      { category: 'No Data', netSalesMinor: 0, sharePct: 100, billsCount: 0, color: '#E8E3E8' }
     ];
 
     return items.map((cat, idx) => {
@@ -1214,7 +1214,7 @@ const CategorySalesDonutCard: React.FC<{
                   dominantBaseline="central"
                   fontSize="9.5"
                   fontWeight="700"
-                  fill="#4a625f"
+                  fill="#746D75"
                   style={{ animationDelay: `${arcs.length * 75 + 160}ms` }}
                 >
                   {arc.share}%
@@ -1257,23 +1257,23 @@ const CategorySalesDonutCard: React.FC<{
                   style={{
                     fontSize: '0.86rem',
                     fontWeight: 800,
-                    color: '#10302c',
+                    color: '#302A31',
                     marginTop: '1px',
                   }}
                   className="mono"
                 >
                   {formatRupees(arcs[hoveredIdx].netSalesMinor)}
                 </div>
-                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: '#647a77' }}>
+                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: '#746D75' }}>
                   {arcs[hoveredIdx].share}%
                 </div>
               </>
             ) : (
               <>
-                <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#647a77', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#746D75', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                   TOTAL
                 </div>
-                <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#10302c', marginTop: '1px' }} className="mono">
+                <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#302A31', marginTop: '1px' }} className="mono">
                   <AnimatedCounter
                     value={totalCatSalesMinor}
                     formatter={(v) => formatRupees(v)}
@@ -1406,7 +1406,7 @@ const CategoryGroceryIcon = ({ color = '#f59e0b', size = 18 }: { color?: string;
   </svg>
 );
 
-const CategoryDefaultIcon = ({ color = '#647a77', size = 18 }: { color?: string; size?: number }) => (
+const CategoryDefaultIcon = ({ color = '#746D75', size = 18 }: { color?: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <path d="m7.5 4.27 9 5.15" />
     <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
@@ -1460,7 +1460,7 @@ function getCategoryIcon(catName: string): { icon: React.ReactNode; bg: string; 
   if (lower.includes('grocery') || lower.includes('kirana') || lower.includes('general')) {
     return { icon: <CategoryGroceryIcon color="#f59e0b" size={17} />, bg: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b' };
   }
-  return { icon: <CategoryDefaultIcon color="#647a77" size={17} />, bg: 'rgba(100, 116, 139, 0.12)', color: '#647a77' };
+  return { icon: <CategoryDefaultIcon color="#746D75" size={17} />, bg: 'rgba(100, 116, 139, 0.12)', color: '#746D75' };
 }
 
 /** Render modern vector SVG icon for insights */
@@ -2232,7 +2232,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
             <div className="kpi-real-content">
               <div className="kpi-real-header">
                 <span className="kpi-real-label">Net sales</span>
-                <div className="inspire-kpi-icon-pill" style={{ background: 'rgba(18, 71, 64, 0.08)', color: '#14453E' }}>
+                <div className="inspire-kpi-icon-pill" style={{ background: 'rgba(73, 54, 74, 0.08)', color: '#14453E' }}>
                   <NetSalesIcon />
                 </div>
               </div>
@@ -2280,7 +2280,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
             <div className="kpi-real-content">
               <div className="kpi-real-header">
                 <span className="kpi-real-label">Gross profit</span>
-                <div className="inspire-kpi-icon-pill" style={{ background: 'rgba(16, 48, 44, 0.08)', color: '#10302C' }}>
+                <div className="inspire-kpi-icon-pill" style={{ background: 'rgba(48, 42, 49, 0.08)', color: '#302A31' }}>
                   <GrossProfitIcon />
                 </div>
               </div>
@@ -2306,7 +2306,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                 </span>
                 <MicroSparkBars
                   values={data.series.map((s) => s.grossProfitMinor)}
-                  color="#10302C"
+                  color="#302A31"
                 />
               </div>
             </div>
@@ -2506,7 +2506,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                               width: '22px',
                               height: '22px',
                               borderRadius: '4px',
-                              backgroundColor: `rgba(18, 71, 64, ${bgAlpha.toFixed(2)})`,
+                              backgroundColor: `rgba(73, 54, 74, ${bgAlpha.toFixed(2)})`,
                               cursor: 'pointer',
                               transition: 'transform 0.15s ease',
                             }}
@@ -2522,7 +2522,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
               {/* Heatmap Legend */}
               <div className="heatmap-footer-legend" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '12px' }}>
                 <span className="legend-label" style={{ fontSize: '11px', color: '#568F87' }}>Low</span>
-                <div className="heatmap-legend-bar" style={{ width: '80px', height: '6px', borderRadius: '3px', background: 'linear-gradient(to right, rgba(18, 71, 64, 0.1), rgba(18, 71, 64, 0.95))' }} />
+                <div className="heatmap-legend-bar" style={{ width: '80px', height: '6px', borderRadius: '3px', background: 'linear-gradient(to right, rgba(73, 54, 74, 0.1), rgba(73, 54, 74, 0.95))' }} />
                 <span className="legend-label" style={{ fontSize: '11px', color: '#568F87' }}>High</span>
                 <span className="legend-dot" style={{ color: '#D2DDDC' }}>•</span>
                 <span className="legend-peak-text" style={{ fontSize: '12px', color: '#14453E', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -2675,7 +2675,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                           <div className="cat-bento-card-top">
                             <span className={`cat-rank-pill rank-${idx + 1}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                               {idx === 0 && <AwardMedalIcon color="#b45309" size={12} />}
-                              {idx === 1 && <AwardMedalIcon color="#4a625f" size={12} />}
+                              {idx === 1 && <AwardMedalIcon color="#746D75" size={12} />}
                               {idx === 2 && <AwardMedalIcon color="#92400e" size={12} />}
                               <span>#{idx + 1}</span>
                             </span>
@@ -2733,7 +2733,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                           <div className="cat-leaderboard-rank-col">
                             <span className={`cat-lead-rank-badge rank-${idx + 1}`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '2px' }}>
                               {idx === 0 ? <AwardMedalIcon color="#b45309" size={13} /> :
-                                idx === 1 ? <AwardMedalIcon color="#4a625f" size={13} /> :
+                                idx === 1 ? <AwardMedalIcon color="#746D75" size={13} /> :
                                   idx === 2 ? <AwardMedalIcon color="#92400e" size={13} /> :
                                     `#${idx + 1}`}
                             </span>
@@ -2975,7 +2975,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
               ))}
 
               {sortedDaywiseRows.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#94a9a5' }}>
+                <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#A29AA3' }}>
                   No completed bills found in this period.
                 </div>
               )}
@@ -3186,7 +3186,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
           >
             <div className="sales-modal-header">
               <div className="sales-modal-title-wrap">
-                <div className="sales-modal-icon-badge" style={{ background: 'rgba(18, 71, 64, 0.1)', color: '#14453E' }}>
+                <div className="sales-modal-icon-badge" style={{ background: 'rgba(73, 54, 74, 0.1)', color: '#14453E' }}>
                   <MailReportIcon />
                 </div>
                 <div>
@@ -3204,7 +3204,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
               </button>
             </div>
             <div className="sales-modal-body">
-              <p style={{ color: '#647a77', fontSize: '0.88rem', margin: '0 0 1.25rem 0', lineHeight: 1.55 }}>
+              <p style={{ color: '#746D75', fontSize: '0.88rem', margin: '0 0 1.25rem 0', lineHeight: 1.55 }}>
                 Receive a comprehensive daily store closing report directly in your inbox containing Total Revenue, Completed Bills, Gross Profit, Top Products Sold, and Payment Breakdown.
               </p>
               <div className="sales-date-input-wrap">

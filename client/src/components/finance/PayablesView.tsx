@@ -99,7 +99,7 @@ export function PayablesView({ onPaySupplier }: PayablesViewProps) {
           label="VENDORS WITH DUES"
           statusPill={{ text: "Active Creditors", variant: "slate" }}
           count={suppliersWithDuesCount}
-          countColor="#173A36"
+          countColor="#302A31"
           hint="Distributors with pending credit balances"
           title="Vendors awaiting payment"
           cardVariant="bento-cat-kpi-sub"
@@ -288,18 +288,18 @@ export function PayablesView({ onPaySupplier }: PayablesViewProps) {
                   <tbody>
                     {suppliers.map((s: any) => (
                       <tr key={s.supplierId}>
-                        <td className="col-sticky-finance" style={{ fontWeight: 700, color: '#10302c' }}>
+                        <td className="col-sticky-finance" style={{ fontWeight: 700, color: '#302A31' }}>
                           {s.supplierName || 'Unknown Vendor'}
                         </td>
-                        <td className="mono" style={{ color: '#4a625f' }}>
-                          {s.supplierGstin || <span style={{ color: '#94a9a5', fontStyle: 'italic', fontFamily: 'inherit' }}>Unregistered</span>}
+                        <td className="mono" style={{ color: '#746D75' }}>
+                          {s.supplierGstin || <span style={{ color: '#A29AA3', fontStyle: 'italic', fontFamily: 'inherit' }}>Unregistered</span>}
                         </td>
                         <td style={{ textAlign: 'center' }}>
                           <span className="finance-table-count-chip">
                             {s.openPurchasesCount}
                           </span>
                         </td>
-                        <td style={{ color: '#647a77' }}>
+                        <td style={{ color: '#746D75' }}>
                           {s.oldestBillDate || '—'}
                         </td>
                         <td className="mono bold" style={{ textAlign: 'right', color: '#e11d48', fontSize: '0.9rem' }}>

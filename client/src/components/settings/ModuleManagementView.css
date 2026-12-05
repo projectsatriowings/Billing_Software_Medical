@@ -1,5 +1,5 @@
 /* client/src/components/settings/ModuleManagementView.css
-   Theme: Deep Plum (#0E3F3A) exclusively for Super Admin Module Management
+   Theme: Deep Plum (#49364A) exclusively for Super Admin Module Management
 */
 
 .mm-container {
@@ -37,7 +37,7 @@
 
 .mm-breadcrumb a:hover,
 .mm-breadcrumb span.crumb-parent:hover {
-  color: #0E3F3A;
+  color: #49364A;
 }
 
 .mm-breadcrumb span.crumb-separator {
@@ -45,7 +45,7 @@
 }
 
 .mm-breadcrumb span.crumb-current {
-  color: #0E3F3A;
+  color: #49364A;
   font-weight: 700;
 }
 
@@ -64,7 +64,7 @@
   border-radius: 9px;
   border: 1px solid #E7ECEB;
   background: #FFFFFF;
-  color: #0E3F3A;
+  color: #49364A;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -103,12 +103,12 @@
 }
 
 .mm-tab-item:hover {
-  color: #0E3F3A;
+  color: #49364A;
 }
 
 .mm-tab-item.active {
-  color: #0E3F3A;
-  border-bottom-color: #0E3F3A;
+  color: #49364A;
+  border-bottom-color: #49364A;
   font-weight: 700;
 }
 
@@ -152,7 +152,7 @@
   border-radius: 9999px;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #0E3F3A;
+  color: #49364A;
   animation: mmPillPulse 2s infinite ease-in-out;
 }
 
@@ -167,7 +167,7 @@
   border-radius: 10px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #0E3F3A;
+  color: #49364A;
   background: #FFFFFF;
   border: 1px solid #CAD8D6;
   cursor: pointer;
@@ -179,7 +179,7 @@
 
 .mm-btn-outline:hover:not(:disabled) {
   background: #EDF2F1;
-  border-color: #0E3F3A;
+  border-color: #49364A;
   color: #18524A;
 }
 
@@ -195,13 +195,13 @@
   font-size: 0.85rem;
   font-weight: 600;
   color: #FFFFFF;
-  background: #0E3F3A;
+  background: #49364A;
   border: 1px solid #13433c;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  box-shadow: 0 2px 8px rgba(16, 48, 44, 0.28);
+  box-shadow: 0 2px 8px rgba(48, 42, 49, 0.28);
   transition: all 0.15s ease;
 }
 
@@ -209,7 +209,7 @@
   background: #18524A;
   border-color: #0E322D;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(16, 48, 44, 0.35);
+  box-shadow: 0 4px 12px rgba(48, 42, 49, 0.35);
 }
 
 .mm-btn-primary:active:not(:disabled) {
@@ -224,7 +224,7 @@
 
 .mm-btn-primary:focus-visible,
 .mm-btn-outline:focus-visible {
-  outline: 2px solid #0E3F3A;
+  outline: 2px solid #49364A;
   outline-offset: 2px;
 }
 
@@ -233,7 +233,7 @@
   background: #FFFFFF;
   border: 1px solid #E7ECEB;
   border-radius: 16px;
-  box-shadow: 0 2px 12px rgba(16, 48, 44, 0.05);
+  box-shadow: 0 2px 12px rgba(48, 42, 49, 0.05);
   overflow: hidden;
 }
 
@@ -296,8 +296,8 @@
 
 .mm-search-input:focus {
   background: #FFFFFF;
-  border-color: #0E3F3A;
-  box-shadow: 0 0 0 2px rgba(16, 48, 44, 0.15);
+  border-color: #49364A;
+  box-shadow: 0 0 0 2px rgba(48, 42, 49, 0.15);
 }
 
 .mm-segmented-filter {
@@ -326,9 +326,9 @@
 }
 
 .mm-filter-btn.active {
-  background: #0E3F3A;
+  background: #49364A;
   color: #FFFFFF;
-  box-shadow: 0 1px 4px rgba(16, 48, 44, 0.25);
+  box-shadow: 0 1px 4px rgba(48, 42, 49, 0.25);
 }
 
 /* 6. Configuration Table */
@@ -364,7 +364,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #0E3F3A;
+  background: #49364A;
   margin-right: 6px;
   vertical-align: 1px;
 }
@@ -407,7 +407,7 @@
 }
 
 .mm-chevron-btn:hover {
-  color: #0E3F3A;
+  color: #49364A;
   background: #EDF2F1;
 }
 
@@ -426,7 +426,7 @@
   height: 34px;
   border-radius: 9px;
   background: #EDF2F1;
-  color: #0E3F3A;
+  color: #49364A;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -460,7 +460,7 @@
   border: 1px solid #CAD8D6;
   font-size: 0.7rem;
   font-weight: 600;
-  color: #0E3F3A;
+  color: #49364A;
 }
 
 .mm-toplevel-badge {
@@ -545,11 +545,11 @@
 }
 
 .mm-switch-track.on {
-  background: #0E3F3A;
+  background: #49364A;
 }
 
 .mm-switch-track:focus-visible {
-  outline: 2px solid #0E3F3A;
+  outline: 2px solid #49364A;
   outline-offset: 2px;
 }
 
@@ -578,7 +578,7 @@
 }
 
 .mm-switch-label.on {
-  color: #0E3F3A;
+  color: #49364A;
 }
 
 .mm-switch-label.off {
@@ -587,17 +587,17 @@
 
 /* Super Admin Settings Lock */
 .mm-switch-track.locked-admin {
-  background: #0E3F3A !important;
+  background: #49364A !important;
   cursor: not-allowed;
   opacity: 0.95;
 }
 
 .mm-switch-knob.locked {
-  color: #0E3F3A;
+  color: #49364A;
 }
 
 .mm-switch-label.locked {
-  color: #0E3F3A;
+  color: #49364A;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -651,7 +651,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: #0E3F3A;
+  color: #49364A;
   font-weight: 600;
 }
 

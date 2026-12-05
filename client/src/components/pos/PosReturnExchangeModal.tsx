@@ -370,7 +370,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(16, 48, 44, 0.65)',
+        background: 'rgba(48, 42, 49, 0.65)',
         backdropFilter: 'blur(8px)',
         display: 'flex',
         alignItems: 'center',
@@ -393,8 +393,8 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
           flexDirection: 'column',
           background: 'var(--surface, #ffffff)',
           borderRadius: '20px',
-          boxShadow: '0 25px 60px -15px rgba(11, 43, 39, 0.28), 0 10px 24px -5px rgba(11, 43, 39, 0.08)',
-          border: '1.5px solid var(--border, #dde9e6)',
+          boxShadow: '0 25px 60px -15px rgba(48, 42, 49, 0.28), 0 10px 24px -5px rgba(48, 42, 49, 0.08)',
+          border: '1.5px solid var(--border, #E8E3E8)',
           overflow: 'hidden',
           transition: 'max-width 0.25s ease',
         }}
@@ -405,7 +405,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
           className="modal-top-accent green-accent"
           style={{
             height: '4px',
-            background: 'linear-gradient(90deg, var(--sidebar, #0B2B27) 0%, var(--primary, #0E5E55) 50%, var(--ring, #1BA394) 100%)',
+            background: 'linear-gradient(90deg, var(--sidebar, #382A39) 0%, var(--primary, #49364A) 50%, var(--ring, #49364A) 100%)',
           }}
         />
 
@@ -414,7 +414,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
           style={{
             padding: '1.2rem 1.6rem',
             background: 'var(--surface, #ffffff)',
-            borderBottom: '1px solid var(--border, #dde9e6)',
+            borderBottom: '1px solid var(--border, #E8E3E8)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -426,13 +426,13 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                 width: '44px',
                 height: '44px',
                 borderRadius: '13px',
-                background: 'var(--primary-soft, #E3F2EF)',
-                color: 'var(--primary, #0E5E55)',
-                border: '1.2px solid rgba(27, 163, 148, 0.4)',
+                background: 'var(--primary-soft, #EAE5EA)',
+                color: 'var(--primary, #49364A)',
+                border: '1.2px solid rgba(73, 54, 74, 0.4)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 2px 8px rgba(14, 63, 58, 0.15)',
+                boxShadow: '0 2px 8px rgba(73, 54, 74, 0.15)',
               }}
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
@@ -443,15 +443,15 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h3 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: 'var(--sidebar, #0B2B27)' }}>
+                <h3 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                   POS Return & Exchange Terminal
                 </h3>
                 {isPhoneScannerConnected ? (
                   <span
                     style={{
-                      background: 'var(--primary-soft, #E3F2EF)',
-                      color: 'var(--primary, #0E5E55)',
-                      border: '1px solid rgba(27, 163, 148, 0.35)',
+                      background: 'var(--primary-soft, #EAE5EA)',
+                      color: 'var(--primary, #49364A)',
+                      border: '1px solid rgba(73, 54, 74, 0.35)',
                       padding: '2px 8px',
                       borderRadius: '12px',
                       fontSize: '0.7rem',
@@ -462,15 +462,15 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                       gap: '4px',
                     }}
                   >
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary, #0E5E55)' }}></span>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary, #49364A)' }}></span>
                     Mobile Scanner Connected
                   </span>
                 ) : (
                   <span
                     style={{
-                      background: 'var(--primary-soft, #E3F2EF)',
-                      color: 'var(--primary, #0E5E55)',
-                      border: '1px solid rgba(27, 163, 148, 0.35)',
+                      background: 'var(--primary-soft, #EAE5EA)',
+                      color: 'var(--primary, #49364A)',
+                      border: '1px solid rgba(73, 54, 74, 0.35)',
                       padding: '2px 8px',
                       borderRadius: '12px',
                       fontSize: '0.7rem',
@@ -481,12 +481,12 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                       gap: '4px',
                     }}
                   >
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary, #0E5E55)' }}></span>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary, #49364A)' }}></span>
                     Scanner Ready
                   </span>
                 )}
               </div>
-              <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: 'var(--text-muted, #4a625f)' }}>
+              <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: 'var(--text-muted, #746D75)' }}>
                 Scan original bill barcode via mobile phone or scanner gun, or lookup by customer mobile
               </p>
             </div>
@@ -500,8 +500,8 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
             }}
             style={{
               background: 'var(--surface, #ffffff)',
-              border: '1px solid var(--border, #dde9e6)',
-              color: 'var(--text-muted, #4a625f)',
+              border: '1px solid var(--border, #E8E3E8)',
+              color: 'var(--text-muted, #746D75)',
               width: '32px',
               height: '32px',
               borderRadius: '10px',
@@ -554,8 +554,8 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
               <div
                 style={{
                   display: 'flex',
-                  background: 'var(--bg, #f6faf9)',
-                  border: '1px solid var(--border, #dde9e6)',
+                  background: 'var(--bg, #FAF9FA)',
+                  border: '1px solid var(--border, #E8E3E8)',
                   padding: '4px',
                   borderRadius: '12px',
                   marginBottom: '1.25rem',
@@ -573,13 +573,13 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                     flex: 1,
                     padding: '0.6rem 0.8rem',
                     borderRadius: '9px',
-                    border: lookupMode === 'barcode' ? '1px solid rgba(27, 163, 148, 0.3)' : '1px solid transparent',
+                    border: lookupMode === 'barcode' ? '1px solid rgba(73, 54, 74, 0.3)' : '1px solid transparent',
                     background: lookupMode === 'barcode' ? 'var(--surface, #ffffff)' : 'transparent',
-                    color: lookupMode === 'barcode' ? 'var(--primary, #0E5E55)' : 'var(--text-muted, #4a625f)',
+                    color: lookupMode === 'barcode' ? 'var(--primary, #49364A)' : 'var(--text-muted, #746D75)',
                     fontWeight: lookupMode === 'barcode' ? 800 : 650,
                     fontSize: '0.84rem',
                     cursor: 'pointer',
-                    boxShadow: lookupMode === 'barcode' ? '0 2px 6px rgba(11, 43, 39, 0.08)' : 'none',
+                    boxShadow: lookupMode === 'barcode' ? '0 2px 6px rgba(48, 42, 49, 0.08)' : 'none',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -604,13 +604,13 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                     flex: 1,
                     padding: '0.6rem 0.8rem',
                     borderRadius: '9px',
-                    border: lookupMode === 'phone' ? '1px solid rgba(27, 163, 148, 0.3)' : '1px solid transparent',
+                    border: lookupMode === 'phone' ? '1px solid rgba(73, 54, 74, 0.3)' : '1px solid transparent',
                     background: lookupMode === 'phone' ? 'var(--surface, #ffffff)' : 'transparent',
-                    color: lookupMode === 'phone' ? 'var(--primary, #0E5E55)' : 'var(--text-muted, #4a625f)',
+                    color: lookupMode === 'phone' ? 'var(--primary, #49364A)' : 'var(--text-muted, #746D75)',
                     fontWeight: lookupMode === 'phone' ? 800 : 650,
                     fontSize: '0.84rem',
                     cursor: 'pointer',
-                    boxShadow: lookupMode === 'phone' ? '0 2px 6px rgba(11, 43, 39, 0.08)' : 'none',
+                    boxShadow: lookupMode === 'phone' ? '0 2px 6px rgba(48, 42, 49, 0.08)' : 'none',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -636,13 +636,13 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                     flex: 1,
                     padding: '0.6rem 0.8rem',
                     borderRadius: '9px',
-                    border: lookupMode === 'invoice' ? '1px solid rgba(27, 163, 148, 0.3)' : '1px solid transparent',
+                    border: lookupMode === 'invoice' ? '1px solid rgba(73, 54, 74, 0.3)' : '1px solid transparent',
                     background: lookupMode === 'invoice' ? 'var(--surface, #ffffff)' : 'transparent',
-                    color: lookupMode === 'invoice' ? 'var(--primary, #0E5E55)' : 'var(--text-muted, #4a625f)',
+                    color: lookupMode === 'invoice' ? 'var(--primary, #49364A)' : 'var(--text-muted, #746D75)',
                     fontWeight: lookupMode === 'invoice' ? 800 : 650,
                     fontSize: '0.84rem',
                     cursor: 'pointer',
-                    boxShadow: lookupMode === 'invoice' ? '0 2px 6px rgba(11, 43, 39, 0.08)' : 'none',
+                    boxShadow: lookupMode === 'invoice' ? '0 2px 6px rgba(48, 42, 49, 0.08)' : 'none',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -664,7 +664,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
               {lookupMode === 'barcode' && (
                 <div
                   style={{
-                    border: '2px dashed var(--border, #dde9e6)',
+                    border: '2px dashed var(--border, #E8E3E8)',
                     borderRadius: '16px',
                     background: 'rgba(255, 255, 255, 0.75)',
                     padding: '1.5rem',
@@ -680,7 +680,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         width: '120px',
                         height: '70px',
                         margin: '0 auto',
-                        border: '1.5px solid var(--border, #dde9e6)',
+                        border: '1.5px solid var(--border, #E8E3E8)',
                         borderRadius: '8px',
                         background: '#ffffff',
                         display: 'flex',
@@ -688,11 +688,11 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         justifyContent: 'center',
                         position: 'relative',
                         overflow: 'hidden',
-                        boxShadow: '0 4px 12px rgba(11, 43, 39, 0.06)',
+                        boxShadow: '0 4px 12px rgba(48, 42, 49, 0.06)',
                       }}
                     >
                       {/* Barcode Lines Graphic */}
-                      <svg width="84" height="42" viewBox="0 0 100 50" fill="var(--sidebar, #0B2B27)">
+                      <svg width="84" height="42" viewBox="0 0 100 50" fill="var(--sidebar, #382A39)">
                         <rect x="5" y="0" width="3" height="50" />
                         <rect x="12" y="0" width="6" height="50" />
                         <rect x="22" y="0" width="2" height="50" />
@@ -720,10 +720,10 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                     </div>
                   </div>
 
-                  <div style={{ fontWeight: 800, fontSize: '0.98rem', color: 'var(--sidebar, #0B2B27)', marginBottom: '4px' }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.98rem', color: 'var(--sidebar, #382A39)', marginBottom: '4px' }}>
                     Scan Bill Receipt Barcode
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #4a625f)', maxWidth: '440px', margin: '0 auto 1.25rem auto' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #746D75)', maxWidth: '440px', margin: '0 auto 1.25rem auto' }}>
                     Point your barcode scanner gun or your wireless smartphone scanner at the bill barcode.
                   </div>
 
@@ -744,11 +744,11 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                           padding: '0.75rem 1rem 0.75rem 2.6rem',
                           fontSize: '0.94rem',
                           borderRadius: '10px',
-                          border: '2px solid var(--primary, #0E5E55)',
+                          border: '2px solid var(--primary, #49364A)',
                           fontWeight: 700,
                           letterSpacing: '0.5px',
                           background: '#ffffff',
-                          boxShadow: '0 0 0 3px rgba(27, 163, 148, 0.2)',
+                          boxShadow: '0 0 0 3px rgba(73, 54, 74, 0.2)',
                         }}
                       />
                       <svg
@@ -756,7 +756,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         height="18"
                         viewBox="0 0 24 24"
                         fill="none"
-                        stroke="var(--primary, #0E5E55)"
+                        stroke="var(--primary, #49364A)"
                         strokeWidth="2.3"
                         style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }}
                       >
@@ -770,7 +770,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         padding: '0.75rem 1.2rem',
                         fontWeight: 750,
                         borderRadius: '10px',
-                        background: 'var(--primary, #0E5E55)',
+                        background: 'var(--primary, #49364A)',
                         color: '#ffffff',
                         border: 'none',
                         cursor: searching || !searchQuery.trim() ? 'not-allowed' : 'pointer',
@@ -779,7 +779,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         alignItems: 'center',
                         gap: '6px',
                         whiteSpace: 'nowrap',
-                        boxShadow: '0 2px 6px rgba(14, 63, 58, 0.25)',
+                        boxShadow: '0 2px 6px rgba(73, 54, 74, 0.25)',
                       }}
                     >
                       {searching ? 'Finding...' : 'Identify Bill'}
@@ -796,9 +796,9 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         setShowPhonePairing((prev) => !prev);
                       }}
                       style={{
-                        background: isPhoneScannerConnected ? '#f0fdf4' : 'var(--primary-soft, #E3F2EF)',
-                        border: isPhoneScannerConnected ? '1.5px solid #86efac' : '1.5px solid rgba(27, 163, 148, 0.4)',
-                        color: isPhoneScannerConnected ? '#15803d' : 'var(--primary, #0E5E55)',
+                        background: isPhoneScannerConnected ? '#f0fdf4' : 'var(--primary-soft, #EAE5EA)',
+                        border: isPhoneScannerConnected ? '1.5px solid #86efac' : '1.5px solid rgba(73, 54, 74, 0.4)',
+                        color: isPhoneScannerConnected ? '#15803d' : 'var(--primary, #49364A)',
                         borderRadius: '9px',
                         padding: '0.45rem 0.9rem',
                         fontSize: '0.8rem',
@@ -835,8 +835,8 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         }}
                         style={{
                           background: '#ffffff',
-                          border: '1px solid var(--border, #dde9e6)',
-                          color: 'var(--text-muted, #4a625f)',
+                          border: '1px solid var(--border, #E8E3E8)',
+                          color: 'var(--text-muted, #746D75)',
                           borderRadius: '9px',
                           padding: '0.45rem 0.85rem',
                           fontSize: '0.8rem',
@@ -878,12 +878,12 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                     <div
                       style={{
                         background: '#ffffff',
-                        border: '1.5px solid var(--border, #dde9e6)',
+                        border: '1.5px solid var(--border, #E8E3E8)',
                         borderRadius: '14px',
                         padding: '1.25rem',
                         marginTop: '1rem',
                         textAlign: 'center',
-                        boxShadow: '0 4px 15px rgba(11, 43, 39, 0.05)',
+                        boxShadow: '0 4px 15px rgba(48, 42, 49, 0.05)',
                       }}
                     >
                       {isPhoneScannerConnected ? (
@@ -901,22 +901,22 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         </div>
                       ) : (
                         <div>
-                          <div style={{ fontWeight: 800, fontSize: '0.94rem', color: 'var(--sidebar, #0B2B27)', marginBottom: '4px' }}>
+                          <div style={{ fontWeight: 800, fontSize: '0.94rem', color: 'var(--sidebar, #382A39)', marginBottom: '4px' }}>
                             Connect Your Smartphone as a Wireless Barcode Scanner
                           </div>
-                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #4a625f)', marginBottom: '0.85rem', maxWidth: '420px', margin: '0 auto 0.85rem auto' }}>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #746D75)', marginBottom: '0.85rem', maxWidth: '420px', margin: '0 auto 0.85rem auto' }}>
                             Zero installation required! Open your phone's camera, scan the QR code below, and your smartphone will instantly function as a high-speed wireless barcode scanner gun for this terminal.
                           </div>
 
                           {scannerPairingUrl ? (
-                            <div style={{ display: 'inline-block', background: '#ffffff', padding: '10px', borderRadius: '12px', border: '1.5px solid var(--border, #dde9e6)', boxShadow: '0 4px 12px rgba(11, 43, 39, 0.08)' }}>
+                            <div style={{ display: 'inline-block', background: '#ffffff', padding: '10px', borderRadius: '12px', border: '1.5px solid var(--border, #E8E3E8)', boxShadow: '0 4px 12px rgba(48, 42, 49, 0.08)' }}>
                               <div dangerouslySetInnerHTML={{ __html: qrSvg(scannerPairingUrl, { size: 145, margin: 1 }) }} />
-                              <div style={{ fontSize: '0.72rem', color: 'var(--primary, #0E5E55)', fontWeight: 750, marginTop: '4px' }}>
+                              <div style={{ fontSize: '0.72rem', color: 'var(--primary, #49364A)', fontWeight: 750, marginTop: '4px' }}>
                                 Point Phone Camera Here
                               </div>
                             </div>
                           ) : (
-                            <div style={{ padding: '1rem', color: 'var(--text-muted, #4a625f)', fontSize: '0.8rem' }}>
+                            <div style={{ padding: '1rem', color: 'var(--text-muted, #746D75)', fontSize: '0.8rem' }}>
                               Generating wireless pairing link...
                             </div>
                           )}
@@ -932,13 +932,13 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                                 type="button"
                                 style={{
                                   background: 'var(--surface, #ffffff)',
-                                  border: '1px solid var(--border, #dde9e6)',
+                                  border: '1px solid var(--border, #E8E3E8)',
                                   borderRadius: '6px',
                                   fontSize: '0.74rem',
                                   fontWeight: 700,
                                   padding: '0.35rem 0.75rem',
                                   cursor: 'pointer',
-                                  color: 'var(--sidebar, #0B2B27)',
+                                  color: 'var(--sidebar, #382A39)',
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: '6px',
@@ -971,7 +971,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                           margin: '0 auto',
                           borderRadius: '12px',
                           overflow: 'hidden',
-                          border: '2px solid var(--primary, #0E5E55)',
+                          border: '2px solid var(--primary, #49364A)',
                         }}
                       />
                     </div>
@@ -1028,7 +1028,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                           </svg>
                           <span>Scan via Mobile Phone Instead</span>
                         </button>
-                        <span style={{ fontSize: '0.74rem', color: '#647a77' }}>or type the barcode above</span>
+                        <span style={{ fontSize: '0.74rem', color: '#746D75' }}>or type the barcode above</span>
                       </div>
                     </div>
                   )}
@@ -1039,14 +1039,14 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
               {lookupMode === 'phone' && (
                 <div
                   style={{
-                    border: '1.5px solid var(--border, #dde9e6)',
+                    border: '1.5px solid var(--border, #E8E3E8)',
                     borderRadius: '16px',
                     background: 'rgba(255, 255, 255, 0.75)',
                     padding: '1.5rem',
                     marginBottom: '1.25rem',
                   }}
                 >
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--sidebar, #0B2B27)', marginBottom: '0.5rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--sidebar, #382A39)', marginBottom: '0.5rem' }}>
                     Customer 10-Digit Mobile Number
                   </label>
                   <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '0.6rem' }}>
@@ -1065,7 +1065,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                           padding: '0.75rem 1rem 0.75rem 3.4rem',
                           fontSize: '0.94rem',
                           borderRadius: '10px',
-                          border: '1.5px solid var(--border, #dde9e6)',
+                          border: '1.5px solid var(--border, #E8E3E8)',
                           fontWeight: 700,
                           letterSpacing: '0.5px',
                         }}
@@ -1078,7 +1078,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                           transform: 'translateY(-50%)',
                           fontSize: '0.82rem',
                           fontWeight: 800,
-                          color: 'var(--text-muted, #4a625f)',
+                          color: 'var(--text-muted, #746D75)',
                         }}
                       >
                         +91
@@ -1091,7 +1091,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         padding: '0.75rem 1.25rem',
                         fontWeight: 750,
                         borderRadius: '10px',
-                        background: 'var(--primary, #0E5E55)',
+                        background: 'var(--primary, #49364A)',
                         color: '#ffffff',
                         border: 'none',
                         cursor: searching || !searchQuery.trim() ? 'not-allowed' : 'pointer',
@@ -1099,13 +1099,13 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '6px',
-                        boxShadow: '0 2px 6px rgba(14, 63, 58, 0.25)',
+                        boxShadow: '0 2px 6px rgba(73, 54, 74, 0.25)',
                       }}
                     >
                       {searching ? 'Finding...' : 'Find Customer Bills'}
                     </button>
                   </form>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #4a625f)', marginTop: '6px' }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #746D75)', marginTop: '6px' }}>
                     Retrieves all past invoices billed to this customer phone number.
                   </div>
                 </div>
@@ -1115,14 +1115,14 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
               {lookupMode === 'invoice' && (
                 <div
                   style={{
-                    border: '1.5px solid var(--border, #dde9e6)',
+                    border: '1.5px solid var(--border, #E8E3E8)',
                     borderRadius: '16px',
                     background: 'rgba(255, 255, 255, 0.75)',
                     padding: '1.5rem',
                     marginBottom: '1.25rem',
                   }}
                 >
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--sidebar, #0B2B27)', marginBottom: '0.5rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--sidebar, #382A39)', marginBottom: '0.5rem' }}>
                     Invoice / Bill Number
                   </label>
                   <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '0.6rem' }}>
@@ -1141,7 +1141,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                           padding: '0.75rem 1rem 0.75rem 2.4rem',
                           fontSize: '0.94rem',
                           borderRadius: '10px',
-                          border: '1.5px solid var(--border, #dde9e6)',
+                          border: '1.5px solid var(--border, #E8E3E8)',
                           fontWeight: 700,
                         }}
                       />
@@ -1153,7 +1153,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                           transform: 'translateY(-50%)',
                           fontSize: '0.9rem',
                           fontWeight: 800,
-                          color: 'var(--text-muted, #4a625f)',
+                          color: 'var(--text-muted, #746D75)',
                         }}
                       >
                         #
@@ -1166,12 +1166,12 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         padding: '0.75rem 1.25rem',
                         fontWeight: 750,
                         borderRadius: '10px',
-                        background: 'var(--primary, #0E5E55)',
+                        background: 'var(--primary, #49364A)',
                         color: '#ffffff',
                         border: 'none',
                         cursor: searching || !searchQuery.trim() ? 'not-allowed' : 'pointer',
                         fontSize: '0.88rem',
-                        boxShadow: '0 2px 6px rgba(14, 63, 58, 0.25)',
+                        boxShadow: '0 2px 6px rgba(73, 54, 74, 0.25)',
                       }}
                     >
                       {searching ? 'Finding...' : 'Search Bill'}
@@ -1183,7 +1183,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
               {/* Matching Invoices Selection List */}
               {searchResults.length > 0 && !selectedInvoice && (
                 <div>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 750, color: 'var(--sidebar, #0B2B27)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.6rem' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 750, color: 'var(--sidebar, #382A39)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.6rem' }}>
                     Matching Invoices in Database ({searchResults.length})
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', maxHeight: '240px', overflowY: 'auto' }}>
@@ -1194,33 +1194,33 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         style={{
                           padding: '0.85rem 1.1rem',
                           borderRadius: '12px',
-                          border: '1px solid var(--border, #dde9e6)',
+                          border: '1px solid var(--border, #E8E3E8)',
                           background: '#ffffff',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           cursor: 'pointer',
                           transition: 'all 0.15s ease',
-                          boxShadow: '0 2px 4px rgba(11, 43, 39, 0.04)',
+                          boxShadow: '0 2px 4px rgba(48, 42, 49, 0.04)',
                         }}
                         onMouseEnter={(e) => {
-                          e.currentTarget.style.borderColor = 'var(--primary, #0E5E55)';
-                          e.currentTarget.style.background = 'var(--primary-soft, #E3F2EF)';
+                          e.currentTarget.style.borderColor = 'var(--primary, #49364A)';
+                          e.currentTarget.style.background = 'var(--primary-soft, #EAE5EA)';
                         }}
                         onMouseLeave={(e) => {
-                          e.currentTarget.style.borderColor = 'var(--border, #dde9e6)';
+                          e.currentTarget.style.borderColor = 'var(--border, #E8E3E8)';
                           e.currentTarget.style.background = '#ffffff';
                         }}
                       >
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontWeight: 800, color: 'var(--sidebar, #0B2B27)', fontSize: '0.94rem' }}>#{inv.number}</span>
-                            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #4a625f)' }}>
+                            <span style={{ fontWeight: 800, color: 'var(--sidebar, #382A39)', fontSize: '0.94rem' }}>#{inv.number}</span>
+                            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #746D75)' }}>
                               {inv.bdate || (inv.created_at ? new Date(inv.created_at).toLocaleDateString('en-IN') : 'Recent')}
                             </span>
                           </div>
-                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #4a625f)', marginTop: '2px' }}>
-                            Customer: <strong style={{ color: 'var(--sidebar, #0B2B27)' }}>{inv.customer_name || 'Walk-in'}</strong>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #746D75)', marginTop: '2px' }}>
+                            Customer: <strong style={{ color: 'var(--sidebar, #382A39)' }}>{inv.customer_name || 'Walk-in'}</strong>
                             {inv.customer_phone && (
                               <span style={{ marginLeft: '6px', color: '#16a34a', fontWeight: 600 }}>
                                 (+91 {inv.customer_phone})
@@ -1230,7 +1230,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                           <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontWeight: 800, color: 'var(--sidebar, #0B2B27)', fontSize: '0.96rem' }} className="mono">
+                            <div style={{ fontWeight: 800, color: 'var(--sidebar, #382A39)', fontSize: '0.96rem' }} className="mono">
                               {formatRupees(inv.total_minor || inv.totalMinor || 0)}
                             </div>
                             <span style={{ fontSize: '0.7rem', color: '#16a34a', background: '#dcfce7', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
@@ -1240,7 +1240,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                           <button
                             type="button"
                             className="btn btn-primary"
-                            style={{ padding: '0.35rem 0.8rem', fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--primary, #0E5E55)' }}
+                            style={{ padding: '0.35rem 0.8rem', fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--primary, #49364A)' }}
                           >
                             <span>Select</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -1259,13 +1259,13 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
 
           {/* Loading invoice items spinner */}
           {loadingInvoice && (
-            <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted, #4a625f)' }}>
+            <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted, #746D75)' }}>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}>
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--primary, #0E5E55)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ animation: 'spin 1s linear infinite' }}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--primary, #49364A)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ animation: 'spin 1s linear infinite' }}>
                   <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
                 </svg>
               </div>
-              <div style={{ fontWeight: 700, color: 'var(--sidebar, #0B2B27)' }}>Loading bill items from database...</div>
+              <div style={{ fontWeight: 700, color: 'var(--sidebar, #382A39)' }}>Loading bill items from database...</div>
               <div style={{ fontSize: '0.78rem' }}>Verifying previously returned units & remaining quantities</div>
             </div>
           )}
@@ -1276,8 +1276,8 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
               {/* Bento Identified Bill Summary Card */}
               <div
                 style={{
-                  background: 'var(--primary-soft, #E3F2EF)',
-                  border: '1.5px solid rgba(27, 163, 148, 0.4)',
+                  background: 'var(--primary-soft, #EAE5EA)',
+                  border: '1.5px solid rgba(73, 54, 74, 0.4)',
                   borderRadius: '14px',
                   padding: '1rem 1.25rem',
                   display: 'flex',
@@ -1286,26 +1286,26 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                   flexWrap: 'wrap',
                   gap: '0.75rem',
                   marginBottom: '1.25rem',
-                  boxShadow: '0 2px 8px rgba(14, 63, 58, 0.08)',
+                  boxShadow: '0 2px 8px rgba(73, 54, 74, 0.08)',
                 }}
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--sidebar, #0B2B27)' }}>
+                    <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                       Bill #{selectedInvoice.number}
                     </span>
                     <span style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '1px 7px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 750 }}>
                       Verified in Database
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #4a625f)', marginTop: '4px' }}>
-                    Customer: <strong style={{ color: 'var(--sidebar, #0B2B27)' }}>{selectedInvoice.customer_name || 'Walk-in Customer'}</strong>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #746D75)', marginTop: '4px' }}>
+                    Customer: <strong style={{ color: 'var(--sidebar, #382A39)' }}>{selectedInvoice.customer_name || 'Walk-in Customer'}</strong>
                     {selectedInvoice.customer_phone && (
                       <span style={{ marginLeft: '6px', color: '#15803d', fontWeight: 700 }}>
                         (Mobile: +91 {selectedInvoice.customer_phone})
                       </span>
                     )}
-                    <span style={{ marginLeft: '8px', color: '#94a9a5' }}>•</span>
+                    <span style={{ marginLeft: '8px', color: '#A29AA3' }}>•</span>
                     <span style={{ marginLeft: '8px' }}>
                       Date: {selectedInvoice.bdate || (selectedInvoice.created_at ? new Date(selectedInvoice.created_at).toLocaleDateString('en-IN') : 'Recent')}
                     </span>
@@ -1314,8 +1314,8 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #4a625f)', textTransform: 'uppercase', fontWeight: 700 }}>Original Bill Total</div>
-                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--sidebar, #0B2B27)' }} className="mono">
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #746D75)', textTransform: 'uppercase', fontWeight: 700 }}>Original Bill Total</div>
+                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }} className="mono">
                       {formatRupees(selectedInvoice.total_minor || selectedInvoice.totalMinor || 0)}
                     </div>
                   </div>
@@ -1329,12 +1329,12 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                     }}
                     style={{
                       background: 'var(--surface, #ffffff)',
-                      border: '1px solid var(--border, #dde9e6)',
+                      border: '1px solid var(--border, #E8E3E8)',
                       padding: '0.45rem 0.85rem',
                       borderRadius: '8px',
                       fontSize: '0.78rem',
                       fontWeight: 700,
-                      color: 'var(--sidebar, #0B2B27)',
+                      color: 'var(--sidebar, #382A39)',
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1351,17 +1351,17 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
               </div>
 
               {/* Items Return Table */}
-              <div style={{ fontSize: '0.84rem', fontWeight: 750, color: 'var(--sidebar, #0B2B27)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ fontSize: '0.84rem', fontWeight: 750, color: 'var(--sidebar, #382A39)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span>Select Products to Return / Exchange:</span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #4a625f)', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #746D75)', fontWeight: 600 }}>
                   Check item to return and choose restock condition
                 </span>
               </div>
 
-              <div style={{ border: '1.5px solid var(--border, #dde9e6)', borderRadius: '12px', overflow: 'hidden', marginBottom: '1.25rem', boxShadow: '0 1px 3px rgba(11, 43, 39, 0.04)', background: '#ffffff' }}>
+              <div style={{ border: '1.5px solid var(--border, #E8E3E8)', borderRadius: '12px', overflow: 'hidden', marginBottom: '1.25rem', boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)', background: '#ffffff' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
                   <thead>
-                    <tr style={{ background: 'var(--bg, #f6faf9)', color: 'var(--sidebar, #0B2B27)', textAlign: 'left', borderBottom: '1px solid var(--border, #dde9e6)' }}>
+                    <tr style={{ background: 'var(--bg, #FAF9FA)', color: 'var(--sidebar, #382A39)', textAlign: 'left', borderBottom: '1px solid var(--border, #E8E3E8)' }}>
                       <th style={{ padding: '0.65rem 0.75rem', width: '38px', textAlign: 'center' }}>Select</th>
                       <th style={{ padding: '0.65rem 0.75rem' }}>Product</th>
                       <th style={{ padding: '0.65rem 0.75rem', textAlign: 'center' }}>Sold / Ret.</th>
@@ -1381,7 +1381,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         <tr
                           key={l.id}
                           style={{
-                            borderBottom: '1px solid var(--border, #dde9e6)',
+                            borderBottom: '1px solid var(--border, #E8E3E8)',
                             background: st.selected ? '#fef2f2' : '#ffffff',
                             opacity: isReturnable ? 1 : 0.6,
                             transition: 'background 0.15s ease',
@@ -1393,18 +1393,18 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                               checked={st.selected}
                               disabled={!isReturnable}
                               onChange={() => toggleLineSelect(l.id, maxUnits)}
-                              style={{ width: '16px', height: '16px', cursor: isReturnable ? 'pointer' : 'not-allowed', accentColor: 'var(--primary, #0E5E55)' }}
+                              style={{ width: '16px', height: '16px', cursor: isReturnable ? 'pointer' : 'not-allowed', accentColor: 'var(--primary, #49364A)' }}
                             />
                           </td>
                           <td style={{ padding: '0.65rem 0.75rem' }}>
-                            <div style={{ fontWeight: 750, color: st.selected ? '#991b1b' : 'var(--sidebar, #0B2B27)' }}>{l.name}</div>
-                            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #4a625f)' }} className="mono">
+                            <div style={{ fontWeight: 750, color: st.selected ? '#991b1b' : 'var(--sidebar, #382A39)' }}>{l.name}</div>
+                            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #746D75)' }} className="mono">
                               Rate: {formatRupees(l.priceMinor)} {l.inclusive ? '(Tax Incl.)' : ''}
                             </div>
                           </td>
                           <td style={{ padding: '0.65rem 0.75rem', textAlign: 'center' }}>
                             <div><strong className="mono">{l.billedQtyMilli / 1000}</strong> {l.unit || 'pcs'}</div>
-                            <div style={{ fontSize: '0.72rem', color: l.alreadyReturnedQtyMilli > 0 ? '#dc2626' : '#94a9a5' }}>
+                            <div style={{ fontSize: '0.72rem', color: l.alreadyReturnedQtyMilli > 0 ? '#dc2626' : '#A29AA3' }}>
                               {l.alreadyReturnedQtyMilli > 0 ? `Prev Ret: ${l.alreadyReturnedQtyMilli / 1000}` : 'No prior returns'}
                             </div>
                           </td>
@@ -1423,7 +1423,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                                     width: '60px',
                                     padding: '3px 6px',
                                     borderRadius: '6px',
-                                    border: '1px solid var(--border, #dde9e6)',
+                                    border: '1px solid var(--border, #E8E3E8)',
                                     fontWeight: 750,
                                     fontSize: '0.84rem',
                                     textAlign: 'center',
@@ -1435,21 +1435,21 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                                   disabled={!st.selected}
                                   onClick={() => updateLine(l.id, { returnQtyUnits: maxUnits })}
                                   style={{
-                                    background: 'var(--bg, #f6faf9)',
-                                    border: '1px solid var(--border, #dde9e6)',
+                                    background: 'var(--bg, #FAF9FA)',
+                                    border: '1px solid var(--border, #E8E3E8)',
                                     borderRadius: '4px',
                                     padding: '2px 5px',
                                     fontSize: '0.68rem',
                                     fontWeight: 700,
                                     cursor: 'pointer',
-                                    color: 'var(--sidebar, #0B2B27)',
+                                    color: 'var(--sidebar, #382A39)',
                                   }}
                                 >
                                   Max
                                 </button>
                               </div>
                             ) : (
-                              <span style={{ fontSize: '0.74rem', color: '#94a9a5', fontStyle: 'italic' }}>Fully returned</span>
+                              <span style={{ fontSize: '0.74rem', color: '#A29AA3', fontStyle: 'italic' }}>Fully returned</span>
                             )}
                           </td>
                           <td style={{ padding: '0.65rem 0.75rem' }}>
@@ -1460,7 +1460,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                               style={{
                                 padding: '4px 7px',
                                 borderRadius: '6px',
-                                border: '1px solid var(--border, #dde9e6)',
+                                border: '1px solid var(--border, #E8E3E8)',
                                 fontSize: '0.78rem',
                                 fontWeight: 700,
                                 color: st.condition === 'resellable' ? '#15803d' : st.condition === 'damaged' ? '#b45309' : '#b91c1c',
@@ -1488,7 +1488,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                                 style={{
                                   padding: '3px 6px',
                                   borderRadius: '6px',
-                                  border: '1px solid var(--border, #dde9e6)',
+                                  border: '1px solid var(--border, #E8E3E8)',
                                   fontSize: '0.75rem',
                                   background: '#ffffff',
                                 }}
@@ -1506,7 +1506,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                                 style={{
                                   padding: '2px 5px',
                                   borderRadius: '6px',
-                                  border: '1px solid var(--border, #dde9e6)',
+                                  border: '1px solid var(--border, #E8E3E8)',
                                   fontSize: '0.72rem',
                                 }}
                               />
@@ -1526,7 +1526,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
               <div
                 style={{
                   background: 'rgba(255, 255, 255, 0.8)',
-                  border: '1.5px solid var(--border, #dde9e6)',
+                  border: '1.5px solid var(--border, #E8E3E8)',
                   borderRadius: '14px',
                   padding: '1.25rem',
                 }}
@@ -1534,11 +1534,11 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                 {/* Live Return Credit Summary Bar */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '0.84rem', color: 'var(--text-muted, #4a625f)' }}>Selected Return Items:</span>
-                    <strong style={{ fontSize: '0.98rem', color: 'var(--sidebar, #0B2B27)' }}>{selectedLinesList.length} product(s)</strong>
+                    <span style={{ fontSize: '0.84rem', color: 'var(--text-muted, #746D75)' }}>Selected Return Items:</span>
+                    <strong style={{ fontSize: '0.98rem', color: 'var(--sidebar, #382A39)' }}>{selectedLinesList.length} product(s)</strong>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                    <span style={{ fontSize: '0.84rem', color: 'var(--text-muted, #4a625f)', fontWeight: 600 }}>Total Exchange Credit:</span>
+                    <span style={{ fontSize: '0.84rem', color: 'var(--text-muted, #746D75)', fontWeight: 600 }}>Total Exchange Credit:</span>
                     <strong style={{ fontSize: '1.3rem', color: '#dc2626' }} className="mono">
                       {formatRupees(totalEstimatedCreditMinor)}
                     </strong>
@@ -1554,9 +1554,9 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                       flex: 1,
                       padding: '0.75rem',
                       borderRadius: '10px',
-                      border: actionTab === 'exchange' ? '2px solid var(--primary, #0E5E55)' : '1px solid var(--border, #dde9e6)',
-                      background: actionTab === 'exchange' ? 'var(--primary-soft, #E3F2EF)' : '#ffffff',
-                      color: actionTab === 'exchange' ? 'var(--primary, #0E5E55)' : 'var(--text-muted, #4a625f)',
+                      border: actionTab === 'exchange' ? '2px solid var(--primary, #49364A)' : '1px solid var(--border, #E8E3E8)',
+                      background: actionTab === 'exchange' ? 'var(--primary-soft, #EAE5EA)' : '#ffffff',
+                      color: actionTab === 'exchange' ? 'var(--primary, #49364A)' : 'var(--text-muted, #746D75)',
                       fontWeight: 750,
                       fontSize: '0.86rem',
                       cursor: 'pointer',
@@ -1582,9 +1582,9 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                       flex: 1,
                       padding: '0.75rem',
                       borderRadius: '10px',
-                      border: actionTab === 'refund' ? '2px solid #059669' : '1px solid var(--border, #dde9e6)',
+                      border: actionTab === 'refund' ? '2px solid #059669' : '1px solid var(--border, #E8E3E8)',
                       background: actionTab === 'refund' ? '#dcfce7' : '#ffffff',
-                      color: actionTab === 'refund' ? '#14532d' : 'var(--text-muted, #4a625f)',
+                      color: actionTab === 'refund' ? '#14532d' : 'var(--text-muted, #746D75)',
                       fontWeight: 750,
                       fontSize: '0.86rem',
                       cursor: 'pointer',
@@ -1606,7 +1606,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                 {/* Tab 1: Exchange Action */}
                 {actionTab === 'exchange' && (
                   <div>
-                    <p style={{ margin: '0 0 1rem 0', fontSize: '0.82rem', color: 'var(--text-muted, #4a625f)', lineHeight: 1.5 }}>
+                    <p style={{ margin: '0 0 1rem 0', fontSize: '0.82rem', color: 'var(--text-muted, #746D75)', lineHeight: 1.5 }}>
                       The return credit of <strong>{formatRupees(totalEstimatedCreditMinor)}</strong> will be loaded directly into your active POS billing cart as negative line items. You can scan replacement items, and the system automatically calculates the net payable difference.
                     </p>
                     <button
@@ -1617,13 +1617,13 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         width: '100%',
                         padding: '0.85rem',
                         borderRadius: '10px',
-                        background: selectedLinesList.length === 0 ? '#94a9a5' : 'linear-gradient(135deg, var(--sidebar, #0B2B27) 0%, var(--primary, #0E5E55) 50%, var(--ring, #1BA394) 100%)',
+                        background: selectedLinesList.length === 0 ? '#A29AA3' : 'linear-gradient(135deg, var(--sidebar, #382A39) 0%, var(--primary, #49364A) 50%, var(--ring, #49364A) 100%)',
                         color: '#fff',
                         fontWeight: 800,
                         fontSize: '0.94rem',
                         border: 'none',
                         cursor: selectedLinesList.length === 0 ? 'not-allowed' : 'pointer',
-                        boxShadow: '0 4px 14px rgba(14, 63, 58, 0.25)',
+                        boxShadow: '0 4px 14px rgba(73, 54, 74, 0.25)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1644,7 +1644,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                   <div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--sidebar, #0B2B27)', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--sidebar, #382A39)', marginBottom: '4px' }}>
                           Refund / Disbursement Method
                         </label>
                         <select
@@ -1654,7 +1654,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                             width: '100%',
                             padding: '0.6rem 0.8rem',
                             borderRadius: '8px',
-                            border: '1px solid var(--border, #dde9e6)',
+                            border: '1px solid var(--border, #E8E3E8)',
                             fontSize: '0.84rem',
                             fontWeight: 700,
                             background: '#ffffff',
@@ -1668,7 +1668,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                       </div>
 
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--sidebar, #0B2B27)', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--sidebar, #382A39)', marginBottom: '4px' }}>
                           Refund Reference / UTR (Optional)
                         </label>
                         <input
@@ -1680,7 +1680,7 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                             width: '100%',
                             padding: '0.6rem 0.8rem',
                             borderRadius: '8px',
-                            border: '1px solid var(--border, #dde9e6)',
+                            border: '1px solid var(--border, #E8E3E8)',
                             fontSize: '0.84rem',
                             boxSizing: 'border-box',
                           }}
@@ -1696,13 +1696,13 @@ export const PosReturnExchangeModal: React.FC<PosReturnExchangeModalProps> = ({
                         width: '100%',
                         padding: '0.85rem',
                         borderRadius: '10px',
-                        background: selectedLinesList.length === 0 || submitting ? '#94a9a5' : 'var(--primary, #0E5E55)',
+                        background: selectedLinesList.length === 0 || submitting ? '#A29AA3' : 'var(--primary, #49364A)',
                         color: '#fff',
                         fontWeight: 800,
                         fontSize: '0.94rem',
                         border: 'none',
                         cursor: selectedLinesList.length === 0 || submitting ? 'not-allowed' : 'pointer',
-                        boxShadow: '0 4px 12px rgba(14, 63, 58, 0.25)',
+                        boxShadow: '0 4px 12px rgba(73, 54, 74, 0.25)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',

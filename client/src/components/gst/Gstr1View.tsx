@@ -218,7 +218,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
               </div>
               <div className="gstr1-kpi-footer">
                 <span>{totalBillsCount} total invoices / bills</span>
-                <span className="font-semibold" style={{ color: '#0E3F3A' }}>Gross: {formatRupees(grandTaxable + grandTax)}</span>
+                <span className="font-semibold" style={{ color: '#49364A' }}>Gross: {formatRupees(grandTaxable + grandTax)}</span>
               </div>
             </div>
 
@@ -232,13 +232,13 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                   <span className="gstr1-kpi-badge font-mono">Table 4</span>
                 </div>
                 <div className="gstr1-kpi-label">B2B Registered Invoices</div>
-                <div className="gstr1-kpi-val font-mono" style={{ color: '#0E3F3A' }}>
+                <div className="gstr1-kpi-val font-mono" style={{ color: '#49364A' }}>
                   {formatRupees(b2bTaxable)}
                 </div>
               </div>
               <div className="gstr1-kpi-footer">
                 <span>{b2bInvoices.length} Registered Buyers (GSTIN)</span>
-                <span className="font-semibold" style={{ color: '#0E3F3A' }}>Tax: {formatRupees(b2bCgst + b2bSgst + b2bIgst)}</span>
+                <span className="font-semibold" style={{ color: '#49364A' }}>Tax: {formatRupees(b2bCgst + b2bSgst + b2bIgst)}</span>
               </div>
             </div>
 
@@ -258,7 +258,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
               </div>
               <div className="gstr1-kpi-footer">
                 <span>{b2cInvoices.length} Counter Sales</span>
-                <span className="font-semibold" style={{ color: '#0E3F3A' }}>Tax: {formatRupees(b2cCgst + b2cSgst + b2cIgst)}</span>
+                <span className="font-semibold" style={{ color: '#49364A' }}>Tax: {formatRupees(b2cCgst + b2cSgst + b2cIgst)}</span>
               </div>
             </div>
 
@@ -335,7 +335,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                   type="button"
                   onClick={() => setB2bSearch('')}
                   className="mt-2 text-xs font-bold hover:underline"
-                  style={{ color: '#0E3F3A' }}
+                  style={{ color: '#49364A' }}
                 >
                   Clear search filter
                 </button>
@@ -372,16 +372,16 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                         <td style={{ textAlign: 'right', fontFamily: 'monospace' }}>
                           {formatRupees(inv.taxableMinor || 0)}
                         </td>
-                        <td style={{ textAlign: 'right', fontFamily: 'monospace', color: '#0E3F3A' }}>
+                        <td style={{ textAlign: 'right', fontFamily: 'monospace', color: '#49364A' }}>
                           {formatRupees(inv.cgstMinor || 0)}
                         </td>
-                        <td style={{ textAlign: 'right', fontFamily: 'monospace', color: '#0E3F3A' }}>
+                        <td style={{ textAlign: 'right', fontFamily: 'monospace', color: '#49364A' }}>
                           {formatRupees(inv.sgstMinor || 0)}
                         </td>
                         <td style={{ textAlign: 'right', fontFamily: 'monospace' }}>
                           {formatRupees(inv.igstMinor || 0)}
                         </td>
-                        <td style={{ textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#10302c' }}>
+                        <td style={{ textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#302A31' }}>
                           {formatRupees(inv.totalMinor || 0)}
                         </td>
                       </tr>
@@ -397,12 +397,12 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                           filteredB2bInvoices.reduce((acc: number, i: any) => acc + (i.taxableMinor || 0), 0)
                         )}
                       </td>
-                      <td style={{ textAlign: 'right', fontFamily: 'monospace', color: '#0E3F3A' }}>
+                      <td style={{ textAlign: 'right', fontFamily: 'monospace', color: '#49364A' }}>
                         {formatRupees(
                           filteredB2bInvoices.reduce((acc: number, i: any) => acc + (i.cgstMinor || 0), 0)
                         )}
                       </td>
-                      <td style={{ textAlign: 'right', fontFamily: 'monospace', color: '#0E3F3A' }}>
+                      <td style={{ textAlign: 'right', fontFamily: 'monospace', color: '#49364A' }}>
                         {formatRupees(
                           filteredB2bInvoices.reduce((acc: number, i: any) => acc + (i.sgstMinor || 0), 0)
                         )}
@@ -455,7 +455,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                     <div className="gstr1-b2c-icon-badge badge-amber">
                       <Receipt size={20} />
                     </div>
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full" style={{ color: '#0E3F3A', background: '#EEF5F3' }}>
+                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full" style={{ color: '#49364A', background: '#F4F0F4' }}>
                       Counter Bills
                     </span>
                   </div>
@@ -476,7 +476,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                     <div className="gstr1-b2c-icon-badge badge-teal">
                       <TrendingUp size={20} />
                     </div>
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full" style={{ color: '#0E3F3A', background: '#EEF5F3' }}>
+                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full" style={{ color: '#49364A', background: '#F4F0F4' }}>
                       Net Taxable
                     </span>
                   </div>
@@ -497,12 +497,12 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                     <div className="gstr1-b2c-icon-badge badge-indigo">
                       <Scale size={20} />
                     </div>
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full" style={{ color: '#0E3F3A', background: '#EEF5F3' }}>
+                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full" style={{ color: '#49364A', background: '#F4F0F4' }}>
                       Central (50%)
                     </span>
                   </div>
                   <div className="gstr1-b2c-label">Central Tax (CGST)</div>
-                  <div className="gstr1-b2c-val font-mono" style={{ color: '#0E3F3A' }}>
+                  <div className="gstr1-b2c-val font-mono" style={{ color: '#49364A' }}>
                     {formatRupees(b2cCgst)}
                   </div>
                 </div>
@@ -518,7 +518,7 @@ export const Gstr1View: React.FC<Gstr1ViewProps> = ({ onNavigate }) => {
                     <div className="gstr1-b2c-icon-badge badge-purple">
                       <Scale size={20} />
                     </div>
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full" style={{ color: '#1D635A', background: '#EEF5F3' }}>
+                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full" style={{ color: '#1D635A', background: '#F4F0F4' }}>
                       State / UT (50%)
                     </span>
                   </div>

@@ -967,15 +967,15 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             title="Dispatch stock transfer"
             style={{
               background: isStoreManager
-                ? 'linear-gradient(135deg, #477A73 0%, #0E3F3A 100%)'
+                ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
                 : isSuperAdmin
-                ? '#10302C'
+                ? '#302A31'
                 : 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)',
               color: '#ffffff',
               boxShadow: isStoreManager
-                ? '0 2px 6px rgba(14, 63, 58, 0.3)'
+                ? '0 2px 6px rgba(73, 54, 74, 0.3)'
                 : isSuperAdmin
-                ? '0 2px 6px rgba(16, 48, 44, 0.35)'
+                ? '0 2px 6px rgba(48, 42, 49, 0.35)'
                 : '0 2px 6px rgba(79, 70, 229, 0.3)',
             }}
           >
@@ -1013,7 +1013,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
           justifyContent: 'space-between',
           marginBottom: '2rem',
           paddingBottom: '1.25rem',
-          borderBottom: '1px solid #eef5f3',
+          borderBottom: '1px solid #F4F0F4',
         }}
       >
         {steps.map((s, idx) => {
@@ -1045,12 +1045,12 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       ? '#16a34a'
                       : isActive
                       ? isStoreManager
-                        ? '#0E3F3A'
+                        ? '#49364A'
                         : isSuperAdmin
-                        ? '#10302C'
+                        ? '#302A31'
                         : '#6366f1'
-                      : '#eef5f3',
-                    color: isDone || isActive ? '#ffffff' : '#647a77',
+                      : '#F4F0F4',
+                    color: isDone || isActive ? '#ffffff' : '#746D75',
                     border: isActive
                       ? isStoreManager
                         ? '2px solid #58928A'
@@ -1059,7 +1059,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         : '2px solid #818cf8'
                       : isDone
                       ? 'none'
-                      : '1px solid #c9dad6',
+                      : '1px solid #DDD6DE',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1076,12 +1076,12 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     style={{
                       fontSize: '0.86rem',
                       fontWeight: isActive ? 700 : 600,
-                      color: isActive ? '#10302c' : isDone ? '#16a34a' : '#647a77',
+                      color: isActive ? '#302A31' : isDone ? '#16a34a' : '#746D75',
                     }}
                   >
                     {s.title}
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: '#94a9a5' }}>{s.subtitle}</div>
+                  <div style={{ fontSize: '0.74rem', color: '#A29AA3' }}>{s.subtitle}</div>
                 </div>
               </div>
 
@@ -1091,7 +1091,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     flex: 1,
                     height: '2px',
                     margin: '0 1rem',
-                    background: isDone ? '#16a34a' : '#dde9e6',
+                    background: isDone ? '#16a34a' : '#E8E3E8',
                   }}
                 />
               )}
@@ -1144,8 +1144,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             style={{
               background: '#ffffff',
               borderRadius: '16px',
-              border: '1px solid #dde9e6',
-              boxShadow: '0 4px 20px rgba(16, 48, 44, 0.05)',
+              border: '1px solid #E8E3E8',
+              boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
               padding: '24px',
             }}
           >
@@ -1213,10 +1213,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                background: '#f6faf9',
+                background: '#FAF9FA',
                 padding: '0.75rem 1rem',
                 borderRadius: '12px',
-                border: '1px solid #dde9e6',
+                border: '1px solid #E8E3E8',
                 marginBottom: '1.25rem',
                 flexWrap: 'wrap',
                 gap: '0.75rem',
@@ -1227,7 +1227,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   style={{
                     fontSize: '0.85rem',
                     fontWeight: 600,
-                    color: '#4a625f',
+                    color: '#746D75',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
@@ -1244,7 +1244,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     alignItems: 'center',
                     gap: '0.4rem',
                     background: '#ffffff',
-                    border: '1px solid #c9dad6',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '8px',
                     padding: '0 0.6rem',
                     height: '38px',
@@ -1253,7 +1253,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     maxWidth: '100%',
                   }}
                 >
-                  <CalendarIcon size={14} style={{ color: '#94a9a5', flexShrink: 0 }} />
+                  <CalendarIcon size={14} style={{ color: '#A29AA3', flexShrink: 0 }} />
                   <input
                     type="date"
                     value={filterFromDate}
@@ -1266,7 +1266,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       border: 'none',
                       outline: 'none',
                       fontSize: '0.82rem',
-                      color: filterFromDate ? '#173a36' : '#647a77',
+                      color: filterFromDate ? '#302A31' : '#746D75',
                       background: 'transparent',
                       padding: '0',
                       width: '110px',
@@ -1275,7 +1275,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       cursor: 'pointer',
                     }}
                   />
-                  <span style={{ color: '#94a9a5', fontSize: '0.8rem', padding: '0 2px' }}>–</span>
+                  <span style={{ color: '#A29AA3', fontSize: '0.8rem', padding: '0 2px' }}>–</span>
                   <input
                     type="date"
                     value={filterToDate}
@@ -1288,7 +1288,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       border: 'none',
                       outline: 'none',
                       fontSize: '0.82rem',
-                      color: filterToDate ? '#173a36' : '#647a77',
+                      color: filterToDate ? '#302A31' : '#746D75',
                       background: 'transparent',
                       padding: '0',
                       width: '110px',
@@ -1311,9 +1311,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     style={{
                       height: '38px',
                       padding: '0 0.85rem',
-                      background: '#eef5f3',
-                      color: '#4a625f',
-                      border: '1px solid #c9dad6',
+                      background: '#F4F0F4',
+                      color: '#746D75',
+                      border: '1px solid #DDD6DE',
                       borderRadius: '8px',
                       fontSize: '0.82rem',
                       fontWeight: 600,
@@ -1331,7 +1331,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               </div>
 
               <div className="stock-transfer-meta-bar">
-                <div style={{ fontSize: '0.82rem', color: '#647a77' }}>
+                <div style={{ fontSize: '0.82rem', color: '#746D75' }}>
                   Showing transfers for <strong>{currentBranchObj?.name || 'Current Branch'}</strong>
                 </div>
 
@@ -1372,15 +1372,15 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             {/* 1. Mobile Cards View (Visible on mobile <= 768px when Cards view is selected) */}
             <div className={`stock-transfers-mobile-cards-wrap ${mobileTableView === 'cards' ? 'active' : ''}`}>
               {initialLoading && transfers.length === 0 ? (
-                <div className="stock-transfer-mobile-empty" style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#647a77' }}>
+                <div className="stock-transfer-mobile-empty" style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#746D75' }}>
                   <RefreshCwIcon size={24} className="spin" style={{ marginBottom: '8px' }} />
                   <div>Loading stock transfers...</div>
                 </div>
               ) : transfers.length === 0 ? (
-                <div className="stock-transfer-mobile-empty" style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#94a9a5' }}>
-                  <PackageIcon size={36} style={{ color: '#c9dad6', marginBottom: '8px' }} />
-                  <div style={{ fontWeight: 600, color: '#4a625f' }}>No stock transfers found</div>
-                  <div style={{ fontSize: '0.8rem', marginTop: '4px', color: '#647a77' }}>
+                <div className="stock-transfer-mobile-empty" style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#A29AA3' }}>
+                  <PackageIcon size={36} style={{ color: '#DDD6DE', marginBottom: '8px' }} />
+                  <div style={{ fontWeight: 600, color: '#746D75' }}>No stock transfers found</div>
+                  <div style={{ fontSize: '0.8rem', marginTop: '4px', color: '#746D75' }}>
                     Click "+ Create New Transfer" above to initiate a branch transfer.
                   </div>
                 </div>
@@ -1456,32 +1456,32 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 }}
               >
                 <thead>
-                  <tr style={{ background: '#f6faf9', color: '#4a625f', textAlign: 'left' }}>
-                    <th className="sticky-col-left" style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                  <tr style={{ background: '#FAF9FA', color: '#746D75', textAlign: 'left' }}>
+                    <th className="sticky-col-left" style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                       Transfer No.
                     </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                       From Branch
                     </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                       To Branch
                     </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                       Date
                     </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                       Status
                     </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                       Items
                     </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                       Created By
                     </th>
                     <th
                       style={{
                         padding: '0.85rem 1rem',
-                        borderBottom: '1px solid #dde9e6',
+                        borderBottom: '1px solid #E8E3E8',
                         fontWeight: 700,
                         textAlign: 'right',
                       }}
@@ -1493,16 +1493,16 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 <tbody style={{ opacity: loadingList && !initialLoading ? 0.65 : 1, transition: 'opacity 0.2s ease' }}>
                   {initialLoading && transfers.length === 0 ? (
                     <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: '3rem', color: '#647a77' }}>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '3rem', color: '#746D75' }}>
                         <RefreshCwIcon size={24} className="spin" style={{ marginBottom: '8px' }} />
                         <div>Loading stock transfers...</div>
                       </td>
                     </tr>
                   ) : transfers.length === 0 ? (
                     <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: '3rem', color: '#94a9a5' }}>
-                        <PackageIcon size={36} style={{ color: '#c9dad6', marginBottom: '8px' }} />
-                        <div style={{ fontWeight: 600, color: '#4a625f' }}>No stock transfers found</div>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '3rem', color: '#A29AA3' }}>
+                        <PackageIcon size={36} style={{ color: '#DDD6DE', marginBottom: '8px' }} />
+                        <div style={{ fontWeight: 600, color: '#746D75' }}>No stock transfers found</div>
                         <div style={{ fontSize: '0.8rem', marginTop: '4px' }}>
                           Click "+ Create New Transfer" above to initiate a branch transfer.
                         </div>
@@ -1513,32 +1513,32 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       <tr
                         key={trf.id}
                         style={{
-                          borderBottom: '1px solid #eef5f3',
+                          borderBottom: '1px solid #F4F0F4',
                           transition: 'background 0.15s ease',
                         }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = '#f6faf9')}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = '#FAF9FA')}
                         onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                       >
-                        <td className="sticky-col-left" style={{ padding: '0.9rem 1rem', fontWeight: 700, color: '#173a36' }}>
+                        <td className="sticky-col-left" style={{ padding: '0.9rem 1rem', fontWeight: 700, color: '#302A31' }}>
                           <span style={{ display: 'block' }}>{trf.transferNumber}</span>
-                          <span className="trf-mobile-subdate" style={{ fontSize: '0.74rem', color: '#647a77', fontWeight: 500, marginTop: '2px' }}>
+                          <span className="trf-mobile-subdate" style={{ fontSize: '0.74rem', color: '#746D75', fontWeight: 500, marginTop: '2px' }}>
                             {trf.transferDate}
                           </span>
                         </td>
-                        <td style={{ padding: '0.9rem 1rem', color: '#2b4a46' }}>
+                        <td style={{ padding: '0.9rem 1rem', color: '#302A31' }}>
                           {trf.fromBranchName || trf.fromBranch}
                         </td>
-                        <td style={{ padding: '0.9rem 1rem', color: '#2b4a46' }}>
+                        <td style={{ padding: '0.9rem 1rem', color: '#302A31' }}>
                           {trf.toBranchName || trf.toBranch}
                         </td>
-                        <td style={{ padding: '0.9rem 1rem', color: '#647a77', fontSize: '0.82rem' }}>
+                        <td style={{ padding: '0.9rem 1rem', color: '#746D75', fontSize: '0.82rem' }}>
                           {trf.transferDate}
                         </td>
                         <td style={{ padding: '0.9rem 1rem' }}>{renderStatusBadge(trf.status)}</td>
-                        <td style={{ padding: '0.9rem 1rem', fontWeight: 600, color: '#10302c' }}>
+                        <td style={{ padding: '0.9rem 1rem', fontWeight: 600, color: '#302A31' }}>
                           {trf.itemsCount || 0}
                         </td>
-                        <td style={{ padding: '0.9rem 1rem', color: '#4a625f' }}>
+                        <td style={{ padding: '0.9rem 1rem', color: '#746D75' }}>
                           {trf.requestedByName || 'Staff'}
                         </td>
                         <td style={{ padding: '0.9rem 1rem', textAlign: 'right' }}>
@@ -1559,9 +1559,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 alignItems: 'center',
                 marginTop: '1.25rem',
                 paddingTop: '1rem',
-                borderTop: '1px solid #eef5f3',
+                borderTop: '1px solid #F4F0F4',
                 fontSize: '0.82rem',
-                color: '#647a77',
+                color: '#746D75',
                 flexWrap: 'wrap',
                 gap: '0.75rem',
               }}
@@ -1573,7 +1573,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   style={{
                     background: '#ffffff',
-                    border: '1px solid #c9dad6',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '6px',
                     padding: '0.3rem 0.6rem',
                     cursor: currentPage <= 1 ? 'not-allowed' : 'pointer',
@@ -1593,19 +1593,19 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       style={{
                         background: isActive
                           ? isStoreManager
-                            ? '#0E3F3A'
+                            ? '#49364A'
                             : isSuperAdmin
-                            ? '#10302C'
+                            ? '#302A31'
                             : '#6366f1'
                           : '#ffffff',
-                        color: isActive ? '#ffffff' : '#2b4a46',
+                        color: isActive ? '#ffffff' : '#302A31',
                         border: isActive
                           ? isStoreManager
-                            ? '1px solid #0E3F3A'
+                            ? '1px solid #49364A'
                             : isSuperAdmin
-                            ? '1px solid #10302C'
+                            ? '1px solid #302A31'
                             : '1px solid #6366f1'
-                          : '1px solid #c9dad6',
+                          : '1px solid #DDD6DE',
                         borderRadius: '6px',
                         padding: '0.3rem 0.65rem',
                         fontWeight: isActive ? 700 : 500,
@@ -1622,7 +1622,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   style={{
                     background: '#ffffff',
-                    border: '1px solid #c9dad6',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '6px',
                     padding: '0.3rem 0.6rem',
                     cursor: currentPage >= totalPages ? 'not-allowed' : 'pointer',
@@ -1646,8 +1646,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
           style={{
             background: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid #dde9e6',
-            boxShadow: '0 4px 20px rgba(16, 48, 44, 0.05)',
+            border: '1px solid #E8E3E8',
+            boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
             padding: '2rem',
             maxWidth: '850px',
             margin: '0 auto',
@@ -1660,13 +1660,13 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               type="button"
               onClick={() => setActiveView('list')}
               style={{
-                background: '#f6faf9',
-                border: '1px solid #dde9e6',
+                background: '#FAF9FA',
+                border: '1px solid #E8E3E8',
                 borderRadius: '8px',
                 padding: '0.45rem 0.8rem',
                 fontSize: '0.82rem',
                 fontWeight: 600,
-                color: '#4a625f',
+                color: '#746D75',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
@@ -1675,7 +1675,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             >
               ← Back to List
             </button>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#10302c', margin: 0 }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#302A31', margin: 0 }}>
               Create New Stock Transfer
             </h3>
           </div>
@@ -1687,7 +1687,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
             {/* Transfer Number */}
             <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#2b4a46' }}>
+              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
                 Transfer Number
               </label>
               <input
@@ -1696,23 +1696,23 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 value={nextTransferNumber}
                 disabled
                 style={{
-                  background: '#eef5f3',
-                  color: '#647a77',
+                  background: '#F4F0F4',
+                  color: '#746D75',
                   fontWeight: 700,
                   borderRadius: '8px',
-                  border: '1px solid #c9dad6',
+                  border: '1px solid #DDD6DE',
                   padding: '0.65rem 0.85rem',
                 }}
               />
-              <span style={{ fontSize: '0.75rem', color: '#94a9a5', marginTop: '3px', display: 'block' }}>
+              <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                 Auto generated
               </span>
             </div>
 
             {/* From Branch (Source - Read Only) */}
             <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#2b4a46' }}>
-                From Branch <span style={{ fontSize: '0.75rem', color: '#647a77', fontWeight: 500, marginLeft: '4px' }}>(Current Branch - Read Only)</span>
+              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
+                From Branch <span style={{ fontSize: '0.75rem', color: '#746D75', fontWeight: 500, marginLeft: '4px' }}>(Current Branch - Read Only)</span>
               </label>
               <input
                 type="text"
@@ -1721,11 +1721,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 disabled
                 readOnly
                 style={{
-                  background: '#f6faf9',
-                  color: '#173a36',
+                  background: '#FAF9FA',
+                  color: '#302A31',
                   fontWeight: 600,
                   borderRadius: '8px',
-                  border: '1px solid #c9dad6',
+                  border: '1px solid #DDD6DE',
                   padding: '0.65rem 0.85rem',
                   cursor: 'not-allowed',
                 }}
@@ -1734,7 +1734,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
 
             {/* To Branch */}
             <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#2b4a46' }}>
+              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
                 To Branch *
               </label>
               <select
@@ -1743,7 +1743,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 onChange={(e) => setWizardToBranch(e.target.value)}
                 style={{
                   borderRadius: '8px',
-                  borderColor: '#c9dad6',
+                  borderColor: '#DDD6DE',
                   padding: '0.65rem 0.85rem',
                 }}
               >
@@ -1760,7 +1760,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
 
             {/* Transfer Date */}
             <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#2b4a46' }}>
+              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
                 Transfer Date *
               </label>
               <input
@@ -1770,7 +1770,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 onChange={(e) => setWizardTransferDate(e.target.value)}
                 style={{
                   borderRadius: '8px',
-                  borderColor: '#c9dad6',
+                  borderColor: '#DDD6DE',
                   padding: '0.65rem 0.85rem',
                 }}
               />
@@ -1778,7 +1778,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
 
             {/* Requested By */}
             <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#2b4a46' }}>
+              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
                 Requested By *
               </label>
               <input
@@ -1787,11 +1787,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 value={user.name}
                 disabled
                 style={{
-                  background: '#f6faf9',
-                  color: '#2b4a46',
+                  background: '#FAF9FA',
+                  color: '#302A31',
                   fontWeight: 600,
                   borderRadius: '8px',
-                  border: '1px solid #c9dad6',
+                  border: '1px solid #DDD6DE',
                   padding: '0.65rem 0.85rem',
                 }}
               />
@@ -1801,10 +1801,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
           {/* Notes */}
           <div style={{ marginTop: '1.25rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#2b4a46', margin: 0 }}>
+              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', margin: 0 }}>
                 Notes (Optional)
               </label>
-              <span style={{ fontSize: '0.75rem', color: '#94a9a5' }}>
+              <span style={{ fontSize: '0.75rem', color: '#A29AA3' }}>
                 {wizardNotes.length}/500
               </span>
             </div>
@@ -1817,7 +1817,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               onChange={(e) => setWizardNotes(e.target.value)}
               style={{
                 borderRadius: '8px',
-                borderColor: '#c9dad6',
+                borderColor: '#DDD6DE',
                 padding: '0.75rem',
                 width: '100%',
                 resize: 'vertical',
@@ -1832,7 +1832,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               className="btn btn-primary"
               onClick={handleStep1Next}
               style={{
-                background: isStoreManager ? '#0E3F3A' : isSuperAdmin ? '#10302C' : '#6366f1',
+                background: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1',
                 color: '#ffffff',
                 border: 'none',
                 padding: '0.7rem 1.75rem',
@@ -1844,9 +1844,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 gap: '0.5rem',
                 cursor: 'pointer',
                 boxShadow: isStoreManager
-                  ? '0 4px 12px rgba(14, 63, 58, 0.25)'
+                  ? '0 4px 12px rgba(73, 54, 74, 0.25)'
                   : isSuperAdmin
-                  ? '0 4px 12px rgba(16, 48, 44, 0.25)'
+                  ? '0 4px 12px rgba(48, 42, 49, 0.25)'
                   : '0 4px 12px rgba(99, 102, 241, 0.25)',
               }}
             >
@@ -1865,8 +1865,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
           style={{
             background: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid #dde9e6',
-            boxShadow: '0 4px 20px rgba(16, 48, 44, 0.05)',
+            border: '1px solid #E8E3E8',
+            boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
             padding: '2rem',
           }}
         >
@@ -1877,19 +1877,19 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 type="button"
                 onClick={() => setActiveView('create_step1')}
                 style={{
-                  background: '#f6faf9',
-                  border: '1px solid #dde9e6',
+                  background: '#FAF9FA',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '8px',
                   padding: '0.45rem 0.8rem',
                   fontSize: '0.82rem',
                   fontWeight: 600,
-                  color: '#4a625f',
+                  color: '#746D75',
                   cursor: 'pointer',
                 }}
               >
                 ← Back
               </button>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#10302c', margin: 0 }}>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#302A31', margin: 0 }}>
                 Add Products – Transfer Items
               </h3>
             </div>
@@ -1898,7 +1898,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               style={{
                 fontSize: '0.85rem',
                 background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#EDF3F2' : '#ede9fe',
-                color: isStoreManager ? '#0E3F3A' : isSuperAdmin ? '#10302C' : '#5b21b6',
+                color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#5b21b6',
                 border: isStoreManager ? '1px solid #D5E4E2' : isSuperAdmin ? '1px solid #CBD8D6' : 'none',
                 padding: '0.4rem 0.85rem',
                 borderRadius: '8px',
@@ -1928,7 +1928,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   }}
                   style={{
                     borderRadius: '10px',
-                    borderColor: '#c9dad6',
+                    borderColor: '#DDD6DE',
                     padding: '0.75rem 3rem 0.75rem 2.5rem',
                     fontSize: '0.92rem',
                     width: '100%',
@@ -1940,7 +1940,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     left: '12px',
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    color: '#94a9a5',
+                    color: '#A29AA3',
                   }}
                 >
                   <SearchIcon size={18} />
@@ -1956,12 +1956,12 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     right: '10px',
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    background: '#eef5f3',
-                    border: '1px solid #c9dad6',
+                    background: '#F4F0F4',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '6px',
                     padding: '0.3rem 0.5rem',
                     fontSize: '0.75rem',
-                    color: '#4a625f',
+                    color: '#746D75',
                     cursor: 'pointer',
                   }}
                 >
@@ -1980,11 +1980,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   style={{
                     width: '180px',
                     borderRadius: '10px',
-                    borderColor: '#c9dad6',
+                    borderColor: '#DDD6DE',
                     padding: '0.75rem 0.85rem',
                     fontSize: '0.88rem',
                     background: '#ffffff',
-                    color: '#2b4a46',
+                    color: '#302A31',
                     cursor: 'pointer',
                   }}
                 >
@@ -2007,9 +2007,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   left: 0,
                   right: 0,
                   background: '#ffffff',
-                  border: '1px solid #c9dad6',
+                  border: '1px solid #DDD6DE',
                   borderRadius: '10px',
-                  boxShadow: '0 10px 25px rgba(16, 48, 44, 0.15)',
+                  boxShadow: '0 10px 25px rgba(48, 42, 49, 0.15)',
                   maxHeight: '280px',
                   overflowY: 'auto',
                   zIndex: 50,
@@ -2021,10 +2021,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     display: 'flex',
                     justifyContent: 'space-between',
                     padding: '0.5rem 0.85rem',
-                    background: '#f6faf9',
-                    borderBottom: '1px solid #eef5f3',
+                    background: '#FAF9FA',
+                    borderBottom: '1px solid #F4F0F4',
                     fontSize: '0.78rem',
-                    color: '#647a77',
+                    color: '#746D75',
                   }}
                 >
                   <span>Select Product to Add</span>
@@ -2036,11 +2036,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   </span>
                 </div>
                 {loadingProducts ? (
-                  <div style={{ padding: '1rem', textAlign: 'center', color: '#647a77', fontSize: '0.85rem' }}>
+                  <div style={{ padding: '1rem', textAlign: 'center', color: '#746D75', fontSize: '0.85rem' }}>
                     Loading products...
                   </div>
                 ) : branchProducts.length === 0 ? (
-                  <div style={{ padding: '1rem', textAlign: 'center', color: '#94a9a5', fontSize: '0.85rem' }}>
+                  <div style={{ padding: '1rem', textAlign: 'center', color: '#A29AA3', fontSize: '0.85rem' }}>
                     No products found matching "{productSearchQuery}"
                   </div>
                 ) : (
@@ -2068,23 +2068,23 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                           justifyContent: 'space-between',
                           alignItems: 'center',
                           padding: '0.65rem 0.85rem',
-                          borderBottom: '1px solid #f6faf9',
+                          borderBottom: '1px solid #FAF9FA',
                           cursor: isAlreadyAdded || isOutOfStock ? 'not-allowed' : 'pointer',
-                          background: isAlreadyAdded ? '#f6faf9' : isOutOfStock ? '#fef2f2' : '#ffffff',
+                          background: isAlreadyAdded ? '#FAF9FA' : isOutOfStock ? '#fef2f2' : '#ffffff',
                           opacity: isAlreadyAdded ? 0.6 : isOutOfStock ? 0.8 : 1,
                         }}
                         onMouseEnter={(e) => {
-                          if (!isAlreadyAdded && !isOutOfStock) e.currentTarget.style.background = '#eef5f3';
+                          if (!isAlreadyAdded && !isOutOfStock) e.currentTarget.style.background = '#F4F0F4';
                         }}
                         onMouseLeave={(e) => {
                           if (!isAlreadyAdded && !isOutOfStock) e.currentTarget.style.background = isOutOfStock ? '#fef2f2' : '#ffffff';
                         }}
                       >
                         <div>
-                          <div style={{ fontWeight: 600, color: '#173a36', fontSize: '0.88rem' }}>
+                          <div style={{ fontWeight: 600, color: '#302A31', fontSize: '0.88rem' }}>
                             {p.name}
                           </div>
-                          <div style={{ fontSize: '0.76rem', color: '#647a77' }}>
+                          <div style={{ fontSize: '0.76rem', color: '#746D75' }}>
                             SKU: {p.sku || 'N/A'} {p.barcode ? `• Barcode: ${p.barcode}` : ''}
                           </div>
                         </div>
@@ -2105,7 +2105,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             <div
                               style={{
                                 fontSize: '0.72rem',
-                                color: isStoreManager ? '#0E3F3A' : isSuperAdmin ? '#10302C' : '#6366f1',
+                                color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1',
                                 marginTop: '2px',
                                 fontWeight: 600,
                               }}
@@ -2134,14 +2134,14 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               }}
             >
               <thead>
-                <tr style={{ background: '#f6faf9', color: '#4a625f', textAlign: 'left' }}>
-                  <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                <tr style={{ background: '#FAF9FA', color: '#746D75', textAlign: 'left' }}>
+                  <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                     Product
                   </th>
                   <th
                     style={{
                       padding: '0.85rem 1rem',
-                      borderBottom: '1px solid #dde9e6',
+                      borderBottom: '1px solid #E8E3E8',
                       fontWeight: 700,
                       textAlign: 'center',
                     }}
@@ -2151,7 +2151,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   <th
                     style={{
                       padding: '0.85rem 1rem',
-                      borderBottom: '1px solid #dde9e6',
+                      borderBottom: '1px solid #E8E3E8',
                       fontWeight: 700,
                       textAlign: 'center',
                       width: '160px',
@@ -2159,13 +2159,13 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   >
                     Transfer Qty *
                   </th>
-                  <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                  <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                     Unit
                   </th>
                   <th
                     style={{
                       padding: '0.85rem 1rem',
-                      borderBottom: '1px solid #dde9e6',
+                      borderBottom: '1px solid #E8E3E8',
                       fontWeight: 700,
                       textAlign: 'center',
                       width: '80px',
@@ -2178,8 +2178,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               <tbody>
                 {wizardLines.length === 0 ? (
                   <tr>
-                    <td colSpan={5} style={{ textAlign: 'center', padding: '3rem', color: '#94a9a5' }}>
-                      <PackageIcon size={32} style={{ color: '#c9dad6', marginBottom: '6px' }} />
+                    <td colSpan={5} style={{ textAlign: 'center', padding: '3rem', color: '#A29AA3' }}>
+                      <PackageIcon size={32} style={{ color: '#DDD6DE', marginBottom: '6px' }} />
                       <div>No products added yet.</div>
                       <div style={{ fontSize: '0.8rem', marginTop: '4px' }}>
                         Type a product name, SKU or barcode in the search bar above to add.
@@ -2191,7 +2191,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     const maxStock = line.availableStockMilli / 1000;
                     const hasError = line.transferQty <= 0 || line.transferQty > maxStock;
                     return (
-                      <tr key={line.itemId} style={{ borderBottom: '1px solid #eef5f3' }}>
+                      <tr key={line.itemId} style={{ borderBottom: '1px solid #F4F0F4' }}>
                         <td style={{ padding: '0.85rem 1rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                             <div
@@ -2199,24 +2199,24 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                                 width: '36px',
                                 height: '36px',
                                 borderRadius: '8px',
-                                background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#EDF3F2' : '#eef5f3',
+                                background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#EDF3F2' : '#F4F0F4',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: isStoreManager ? '#0E3F3A' : isSuperAdmin ? '#10302C' : '#6366f1',
+                                color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1',
                               }}
                             >
                               <PackageIcon size={18} />
                             </div>
                             <div>
-                              <div style={{ fontWeight: 700, color: '#173a36' }}>{line.name}</div>
-                              <div style={{ fontSize: '0.78rem', color: '#647a77' }}>
+                              <div style={{ fontWeight: 700, color: '#302A31' }}>{line.name}</div>
+                              <div style={{ fontSize: '0.78rem', color: '#746D75' }}>
                                 SKU: {line.sku} {line.barcode ? `• ${line.barcode}` : ''}
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td style={{ padding: '0.85rem 1rem', textAlign: 'center', fontWeight: 600, color: '#2b4a46' }}>
+                        <td style={{ padding: '0.85rem 1rem', textAlign: 'center', fontWeight: 600, color: '#302A31' }}>
                           {maxStock}
                         </td>
                         <td style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>
@@ -2233,9 +2233,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                               textAlign: 'center',
                               borderRadius: '8px',
                               fontWeight: 700,
-                              borderColor: hasError ? '#ef4444' : '#c9dad6',
+                              borderColor: hasError ? '#ef4444' : '#DDD6DE',
                               background: hasError ? '#fef2f2' : '#ffffff',
-                              color: hasError ? '#b91c1c' : '#10302c',
+                              color: hasError ? '#b91c1c' : '#302A31',
                             }}
                           />
                           {line.transferQty > maxStock && (
@@ -2244,7 +2244,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             </div>
                           )}
                         </td>
-                        <td style={{ padding: '0.85rem 1rem', color: '#4a625f', fontWeight: 500 }}>
+                        <td style={{ padding: '0.85rem 1rem', color: '#746D75', fontWeight: 500 }}>
                           {line.unit}
                         </td>
                         <td style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>
@@ -2255,13 +2255,13 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             style={{
                               background: 'transparent',
                               border: 'none',
-                              color: '#94a9a5',
+                              color: '#A29AA3',
                               cursor: 'pointer',
                               padding: '0.35rem',
                               borderRadius: '6px',
                             }}
                             onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')}
-                            onMouseLeave={(e) => (e.currentTarget.style.color = '#94a9a5')}
+                            onMouseLeave={(e) => (e.currentTarget.style.color = '#A29AA3')}
                           >
                             <Trash2Icon size={16} />
                           </button>
@@ -2281,11 +2281,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               justifyContent: 'space-between',
               alignItems: 'center',
               paddingTop: '1rem',
-              borderTop: '1px solid #eef5f3',
+              borderTop: '1px solid #F4F0F4',
             }}
           >
-            <div style={{ fontWeight: 700, color: '#2b4a46', fontSize: '0.92rem' }}>
-              Total Items: <span style={{ color: isStoreManager ? '#0E3F3A' : isSuperAdmin ? '#10302C' : '#6366f1' }}>{wizardLines.length}</span>
+            <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.92rem' }}>
+              Total Items: <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1' }}>{wizardLines.length}</span>
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -2294,8 +2294,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 className="btn btn-secondary"
                 onClick={() => setActiveView('create_step1')}
                 style={{
-                  background: '#f6faf9',
-                  border: '1px solid #c9dad6',
+                  background: '#FAF9FA',
+                  border: '1px solid #DDD6DE',
                   borderRadius: '10px',
                   padding: '0.65rem 1.25rem',
                   fontWeight: 600,
@@ -2311,11 +2311,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 onClick={handleStep2Next}
                 style={{
                   background: wizardLines.length === 0
-                    ? '#94a9a5'
+                    ? '#A29AA3'
                     : isStoreManager
-                    ? '#0E3F3A'
+                    ? '#49364A'
                     : isSuperAdmin
-                    ? '#10302C'
+                    ? '#302A31'
                     : '#6366f1',
                   color: '#ffffff',
                   border: 'none',
@@ -2329,9 +2329,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   boxShadow: wizardLines.length === 0
                     ? 'none'
                     : isStoreManager
-                    ? '0 4px 12px rgba(14, 63, 58, 0.25)'
+                    ? '0 4px 12px rgba(73, 54, 74, 0.25)'
                     : isSuperAdmin
-                    ? '0 4px 12px rgba(16, 48, 44, 0.25)'
+                    ? '0 4px 12px rgba(48, 42, 49, 0.25)'
                     : '0 4px 12px rgba(99, 102, 241, 0.25)',
                 }}
               >
@@ -2351,8 +2351,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
           style={{
             background: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid #dde9e6',
-            boxShadow: '0 4px 20px rgba(16, 48, 44, 0.05)',
+            border: '1px solid #E8E3E8',
+            boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
             padding: '2rem',
             maxWidth: '900px',
             margin: '0 auto',
@@ -2365,13 +2365,13 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               type="button"
               onClick={() => setActiveView('create_step2')}
               style={{
-                background: '#f6faf9',
-                border: '1px solid #dde9e6',
+                background: '#FAF9FA',
+                border: '1px solid #E8E3E8',
                 borderRadius: '8px',
                 padding: '0.45rem 0.8rem',
                 fontSize: '0.82rem',
                 fontWeight: 600,
-                color: '#4a625f',
+                color: '#746D75',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
@@ -2380,7 +2380,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             >
               ← Back
             </button>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#10302c', margin: 0 }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#302A31', margin: 0 }}>
               Review &amp; Confirm Transfer
             </h3>
           </div>
@@ -2391,14 +2391,14 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
           {/* Transfer Summary Box */}
           <div
             style={{
-              background: '#f6faf9',
-              border: '1px solid #dde9e6',
+              background: '#FAF9FA',
+              border: '1px solid #E8E3E8',
               borderRadius: '12px',
               padding: '1.25rem',
               marginBottom: '1.75rem',
             }}
           >
-            <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#2b4a46' }}>
+            <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#302A31' }}>
               Transfer Summary
             </h4>
             <div
@@ -2410,38 +2410,38 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               }}
             >
               <div>
-                <span style={{ color: '#647a77' }}>Transfer Number</span>
-                <div style={{ fontWeight: 700, color: '#10302c', marginTop: '2px' }}>
+                <span style={{ color: '#746D75' }}>Transfer Number</span>
+                <div style={{ fontWeight: 700, color: '#302A31', marginTop: '2px' }}>
                   {nextTransferNumber}
                 </div>
               </div>
               <div>
-                <span style={{ color: '#647a77' }}>From Branch</span>
-                <div style={{ fontWeight: 700, color: '#10302c', marginTop: '2px' }}>
+                <span style={{ color: '#746D75' }}>From Branch</span>
+                <div style={{ fontWeight: 700, color: '#302A31', marginTop: '2px' }}>
                   {branches.find((b) => b.code === wizardFromBranch)?.name || wizardFromBranch}
                 </div>
               </div>
               <div>
-                <span style={{ color: '#647a77' }}>To Branch</span>
-                <div style={{ fontWeight: 700, color: '#10302c', marginTop: '2px' }}>
+                <span style={{ color: '#746D75' }}>To Branch</span>
+                <div style={{ fontWeight: 700, color: '#302A31', marginTop: '2px' }}>
                   {branches.find((b) => b.code === wizardToBranch)?.name || wizardToBranch}
                 </div>
               </div>
               <div>
-                <span style={{ color: '#647a77' }}>Transfer Date</span>
-                <div style={{ fontWeight: 700, color: '#10302c', marginTop: '2px' }}>
+                <span style={{ color: '#746D75' }}>Transfer Date</span>
+                <div style={{ fontWeight: 700, color: '#302A31', marginTop: '2px' }}>
                   {wizardTransferDate}
                 </div>
               </div>
               <div>
-                <span style={{ color: '#647a77' }}>Requested By</span>
-                <div style={{ fontWeight: 700, color: '#10302c', marginTop: '2px' }}>
+                <span style={{ color: '#746D75' }}>Requested By</span>
+                <div style={{ fontWeight: 700, color: '#302A31', marginTop: '2px' }}>
                   {user.name}
                 </div>
               </div>
               <div>
-                <span style={{ color: '#647a77' }}>Notes</span>
-                <div style={{ fontWeight: 500, color: '#2b4a46', marginTop: '2px' }}>
+                <span style={{ color: '#746D75' }}>Notes</span>
+                <div style={{ fontWeight: 500, color: '#302A31', marginTop: '2px' }}>
                   {wizardNotes || 'None'}
                 </div>
               </div>
@@ -2450,41 +2450,41 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
 
           {/* Items Table */}
           <div style={{ marginBottom: '1.75rem' }}>
-            <h4 style={{ margin: '0 0 0.85rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#2b4a46' }}>
+            <h4 style={{ margin: '0 0 0.85rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#302A31' }}>
               Items ({wizardLines.length})
             </h4>
-            <div style={{ overflowX: 'auto', border: '1px solid #dde9e6', borderRadius: '10px' }}>
+            <div style={{ overflowX: 'auto', border: '1px solid #E8E3E8', borderRadius: '10px' }}>
               <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
                 <thead>
-                  <tr style={{ background: '#f6faf9', color: '#4a625f', textAlign: 'left' }}>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                  <tr style={{ background: '#FAF9FA', color: '#746D75', textAlign: 'left' }}>
+                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                       Product
                     </th>
                     <th
                       style={{
                         padding: '0.75rem 1rem',
-                        borderBottom: '1px solid #dde9e6',
+                        borderBottom: '1px solid #E8E3E8',
                         fontWeight: 700,
                         textAlign: 'center',
                       }}
                     >
                       Qty
                     </th>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>
+                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
                       Unit
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {wizardLines.map((l) => (
-                    <tr key={l.itemId} style={{ borderBottom: '1px solid #eef5f3' }}>
-                      <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#173a36' }}>
+                    <tr key={l.itemId} style={{ borderBottom: '1px solid #F4F0F4' }}>
+                      <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#302A31' }}>
                         {l.name}
                       </td>
-                      <td style={{ padding: '0.75rem 1rem', textAlign: 'center', fontWeight: 700, color: '#10302c' }}>
+                      <td style={{ padding: '0.75rem 1rem', textAlign: 'center', fontWeight: 700, color: '#302A31' }}>
                         {l.transferQty}
                       </td>
-                      <td style={{ padding: '0.75rem 1rem', color: '#647a77' }}>{l.unit}</td>
+                      <td style={{ padding: '0.75rem 1rem', color: '#746D75' }}>{l.unit}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -2499,7 +2499,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               justifyContent: 'flex-end',
               gap: '0.75rem',
               paddingTop: '1.25rem',
-              borderTop: '1px solid #eef5f3',
+              borderTop: '1px solid #F4F0F4',
             }}
           >
             <button
@@ -2508,7 +2508,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               onClick={() => setActiveView('list')}
               style={{
                 background: '#ffffff',
-                border: '1px solid #c9dad6',
+                border: '1px solid #DDD6DE',
                 borderRadius: '8px',
                 padding: '0.65rem 1.25rem',
                 fontWeight: 600,
@@ -2522,8 +2522,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               className="btn btn-secondary"
               onClick={() => setActiveView('create_step2')}
               style={{
-                background: '#f6faf9',
-                border: '1px solid #c9dad6',
+                background: '#FAF9FA',
+                border: '1px solid #DDD6DE',
                 borderRadius: '8px',
                 padding: '0.65rem 1.25rem',
                 fontWeight: 600,
@@ -2539,11 +2539,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               onClick={handleConfirmTransfer}
               style={{
                 background: submittingCreate
-                  ? '#94a9a5'
+                  ? '#A29AA3'
                   : isStoreManager
-                  ? '#0E3F3A'
+                  ? '#49364A'
                   : isSuperAdmin
-                  ? '#10302C'
+                  ? '#302A31'
                   : '#6366f1',
                 color: '#ffffff',
                 border: 'none',
@@ -2554,9 +2554,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 boxShadow: submittingCreate
                   ? 'none'
                   : isStoreManager
-                  ? '0 4px 12px rgba(14, 63, 58, 0.25)'
+                  ? '0 4px 12px rgba(73, 54, 74, 0.25)'
                   : isSuperAdmin
-                  ? '0 4px 12px rgba(16, 48, 44, 0.25)'
+                  ? '0 4px 12px rgba(48, 42, 49, 0.25)'
                   : '0 4px 12px rgba(99, 102, 241, 0.25)',
               }}
             >
@@ -2577,8 +2577,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             style={{
               background: '#ffffff',
               borderRadius: '16px',
-              border: '1px solid #dde9e6',
-              boxShadow: '0 4px 20px rgba(16, 48, 44, 0.05)',
+              border: '1px solid #E8E3E8',
+              boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
               padding: '1.75rem',
             }}
           >
@@ -2592,7 +2592,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 gap: '1rem',
                 marginBottom: '1.25rem',
                 paddingBottom: '1rem',
-                borderBottom: '1px solid #eef5f3',
+                borderBottom: '1px solid #F4F0F4',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -2601,12 +2601,12 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   onClick={() => setActiveView('list')}
                   style={{
                     background: '#ffffff',
-                    border: '1px solid #c9dad6',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '10px',
                     padding: '0.5rem 0.95rem',
                     fontSize: '0.84rem',
                     fontWeight: 600,
-                    color: '#2b4a46',
+                    color: '#302A31',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.45rem',
@@ -2614,7 +2614,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
                     transition: 'all 0.15s ease',
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = '#f6faf9')}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = '#FAF9FA')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = '#ffffff')}
                 >
                   ← Back to Transfers
@@ -2627,18 +2627,18 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       height: '42px',
                       borderRadius: '12px',
                       background: isStoreManager
-                        ? 'linear-gradient(135deg, #477A73 0%, #0E3F3A 100%)'
+                        ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
                         : isSuperAdmin
-                        ? 'linear-gradient(135deg, #416C66 0%, #10302C 100%)'
+                        ? 'linear-gradient(135deg, #416C66 0%, #302A31 100%)'
                         : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
                       color: '#ffffff',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       boxShadow: isStoreManager
-                        ? '0 4px 12px rgba(14, 63, 58, 0.25)'
+                        ? '0 4px 12px rgba(73, 54, 74, 0.25)'
                         : isSuperAdmin
-                        ? '0 4px 12px rgba(16, 48, 44, 0.25)'
+                        ? '0 4px 12px rgba(48, 42, 49, 0.25)'
                         : '0 4px 12px rgba(99, 102, 241, 0.25)',
                       flexShrink: 0,
                     }}
@@ -2651,7 +2651,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         style={{
                           fontSize: '1.35rem',
                           fontWeight: 800,
-                          color: '#10302c',
+                          color: '#302A31',
                           margin: 0,
                           letterSpacing: '-0.01em',
                         }}
@@ -2660,8 +2660,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       </h2>
                       <span
                         style={{
-                          background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#EDF3F2' : '#eef5f3',
-                          color: isStoreManager ? '#0E3F3A' : isSuperAdmin ? '#10302C' : '#4338ca',
+                          background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#EDF3F2' : '#F4F0F4',
+                          color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#4338ca',
                           fontWeight: 700,
                           fontSize: '0.88rem',
                           padding: '2px 8px',
@@ -2678,21 +2678,21 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       {renderStatusBadge(detailedTransfer.status)}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '4px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.8rem', color: '#647a77', fontWeight: 600 }}>Route:</span>
+                      <span style={{ fontSize: '0.8rem', color: '#746D75', fontWeight: 600 }}>Route:</span>
                       <span
                         style={{
-                          background: '#f6faf9',
-                          color: '#2b4a46',
+                          background: '#FAF9FA',
+                          color: '#302A31',
                           padding: '2px 8px',
                           borderRadius: '6px',
                           fontSize: '0.8rem',
                           fontWeight: 600,
-                          border: '1px solid #dde9e6',
+                          border: '1px solid #E8E3E8',
                         }}
                       >
                         {detailedTransfer.fromBranchName || detailedTransfer.fromBranch}
                       </span>
-                      <span style={{ color: '#94a9a5', fontSize: '0.85rem' }}>➔</span>
+                      <span style={{ color: '#A29AA3', fontSize: '0.85rem' }}>➔</span>
                       <span
                         style={{
                           background: '#eff6ff',
@@ -2736,8 +2736,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       onClick={handlePrintTransferNote}
                       style={{
                         background: '#ffffff',
-                        border: '1px solid #c9dad6',
-                        color: '#2b4a46',
+                        border: '1px solid #DDD6DE',
+                        color: '#302A31',
                         padding: '0.6rem 1.1rem',
                         borderRadius: '8px',
                         fontSize: '0.86rem',
@@ -2749,7 +2749,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
                         transition: 'all 0.15s ease',
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = '#f6faf9')}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = '#FAF9FA')}
                       onMouseLeave={(e) => (e.currentTarget.style.background = '#ffffff')}
                     >
                       <PrinterIcon size={16} /> Print Transfer Note
@@ -2764,9 +2764,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         disabled={submittingDispatch}
                         style={{
                           background: isStoreManager
-                            ? 'linear-gradient(135deg, #477A73 0%, #0E3F3A 100%)'
+                            ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
                             : isSuperAdmin
-                            ? '#10302C'
+                            ? '#302A31'
                             : 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)',
                           color: '#ffffff',
                           border: 'none',
@@ -2779,9 +2779,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                           gap: '0.55rem',
                           cursor: submittingDispatch ? 'not-allowed' : 'pointer',
                           boxShadow: isStoreManager
-                            ? '0 4px 14px rgba(14, 63, 58, 0.45)'
+                            ? '0 4px 14px rgba(73, 54, 74, 0.45)'
                             : isSuperAdmin
-                            ? '0 4px 14px rgba(16, 48, 44, 0.45)'
+                            ? '0 4px 14px rgba(48, 42, 49, 0.45)'
                             : '0 4px 14px rgba(79, 70, 229, 0.45)',
                           transition: 'all 0.15s ease',
                         }}
@@ -2894,8 +2894,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               {/* Card 1: Transfer Date */}
               <div
                 style={{
-                  background: '#f6faf9',
-                  border: '1px solid #dde9e6',
+                  background: '#FAF9FA',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '12px',
                   padding: '1rem',
                   display: 'flex',
@@ -2909,7 +2909,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     height: '42px',
                     borderRadius: '10px',
                     background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#EDF3F2' : '#e0e7ff',
-                    color: isStoreManager ? '#0E3F3A' : isSuperAdmin ? '#10302C' : '#4338ca',
+                    color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#4338ca',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -2919,10 +2919,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   <CalendarIcon size={20} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Transfer Date
                   </div>
-                  <div style={{ fontWeight: 800, color: '#10302c', fontSize: '0.96rem', marginTop: '2px' }}>
+                  <div style={{ fontWeight: 800, color: '#302A31', fontSize: '0.96rem', marginTop: '2px' }}>
                     {detailedTransfer.transferDate}
                   </div>
                 </div>
@@ -2931,8 +2931,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               {/* Card 2: Requested By */}
               <div
                 style={{
-                  background: '#f6faf9',
-                  border: '1px solid #dde9e6',
+                  background: '#FAF9FA',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '12px',
                   padding: '1rem',
                   display: 'flex',
@@ -2956,13 +2956,13 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   <UserIcon size={20} />
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Requested By
                   </div>
                   <div
                     style={{
                       fontWeight: 800,
-                      color: '#10302c',
+                      color: '#302A31',
                       fontSize: '0.92rem',
                       marginTop: '2px',
                       whiteSpace: 'nowrap',
@@ -2979,8 +2979,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               {/* Card 3: Items Quantity */}
               <div
                 style={{
-                  background: '#f6faf9',
-                  border: '1px solid #dde9e6',
+                  background: '#FAF9FA',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '12px',
                   padding: '1rem',
                   display: 'flex',
@@ -3004,10 +3004,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   <PackageIcon size={20} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Total Quantity
                   </div>
-                  <div style={{ fontWeight: 800, color: '#10302c', fontSize: '0.96rem', marginTop: '2px' }}>
+                  <div style={{ fontWeight: 800, color: '#302A31', fontSize: '0.96rem', marginTop: '2px' }}>
                     {detailedLines.length} {detailedLines.length === 1 ? 'Product' : 'Products'} (
                     {detailedLines.reduce((acc, l) => acc + (l.qtyMilli / 1000), 0)} units)
                   </div>
@@ -3017,8 +3017,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               {/* Card 4: Notes */}
               <div
                 style={{
-                  background: '#f6faf9',
-                  border: '1px solid #dde9e6',
+                  background: '#FAF9FA',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '12px',
                   padding: '1rem',
                   display: 'flex',
@@ -3042,13 +3042,13 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   <FileTextIcon size={20} />
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Notes / Remarks
                   </div>
                   <div
                     style={{
                       fontWeight: 600,
-                      color: '#2b4a46',
+                      color: '#302A31',
                       fontSize: '0.85rem',
                       marginTop: '2px',
                       wordBreak: 'break-word',
@@ -3073,12 +3073,12 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 <div
                   style={{
                     display: 'inline-flex',
-                    background: '#eef5f3',
+                    background: '#F4F0F4',
                     padding: '4px',
                     borderRadius: '10px',
                     gap: '4px',
                     marginBottom: '1rem',
-                    border: '1px solid #dde9e6',
+                    border: '1px solid #E8E3E8',
                   }}
                 >
                   <button
@@ -3086,7 +3086,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     onClick={() => setDetailsTab('items')}
                     style={{
                       background: detailsTab === 'items' ? '#ffffff' : 'transparent',
-                      color: detailsTab === 'items' ? '#10302c' : '#647a77',
+                      color: detailsTab === 'items' ? '#302A31' : '#746D75',
                       border: 'none',
                       borderRadius: '8px',
                       padding: '0.45rem 1rem',
@@ -3109,7 +3109,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     onClick={() => setDetailsTab('moves')}
                     style={{
                       background: detailsTab === 'moves' ? '#ffffff' : 'transparent',
-                      color: detailsTab === 'moves' ? '#10302c' : '#647a77',
+                      color: detailsTab === 'moves' ? '#302A31' : '#746D75',
                       border: 'none',
                       borderRadius: '8px',
                       padding: '0.45rem 1rem',
@@ -3132,7 +3132,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     onClick={() => setDetailsTab('activity')}
                     style={{
                       background: detailsTab === 'activity' ? '#ffffff' : 'transparent',
-                      color: detailsTab === 'activity' ? '#10302c' : '#647a77',
+                      color: detailsTab === 'activity' ? '#302A31' : '#746D75',
                       border: 'none',
                       borderRadius: '8px',
                       padding: '0.45rem 1rem',
@@ -3153,7 +3153,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
 
                 {/* Tab 1: Products */}
                 {detailsTab === 'items' && (
-                  <div style={{ overflowX: 'auto', border: '1px solid #dde9e6', borderRadius: '12px', background: '#ffffff' }}>
+                  <div style={{ overflowX: 'auto', border: '1px solid #E8E3E8', borderRadius: '12px', background: '#ffffff' }}>
                     <table
                       className="table"
                       style={{
@@ -3163,26 +3163,26 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       }}
                     >
                       <thead>
-                        <tr style={{ background: '#f6faf9', color: '#4a625f', textAlign: 'left' }}>
-                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>Product</th>
-                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', textAlign: 'center', fontWeight: 700 }}>
+                        <tr style={{ background: '#FAF9FA', color: '#746D75', textAlign: 'left' }}>
+                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>Product</th>
+                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', textAlign: 'center', fontWeight: 700 }}>
                             Dispatched
                           </th>
-                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', textAlign: 'center', fontWeight: 700 }}>
+                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', textAlign: 'center', fontWeight: 700 }}>
                             Received
                           </th>
-                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>Unit</th>
-                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>Status</th>
+                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>Unit</th>
+                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>Status</th>
                         </tr>
                       </thead>
                       <tbody>
                         {detailedLines.map((l) => {
                           const isShortage = l.discrepancyMilli > 0;
                           return (
-                            <tr key={l.id} style={{ borderBottom: '1px solid #eef5f3' }}>
+                            <tr key={l.id} style={{ borderBottom: '1px solid #F4F0F4' }}>
                               <td style={{ padding: '0.85rem 1rem' }}>
-                                <div style={{ fontWeight: 700, color: '#173a36' }}>{l.itemName}</div>
-                                <div style={{ fontSize: '0.76rem', color: '#647a77', marginTop: '2px' }}>
+                                <div style={{ fontWeight: 700, color: '#302A31' }}>{l.itemName}</div>
+                                <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
                                   SKU: {l.itemSku || 'N/A'}
                                 </div>
                                 {isShortage && (
@@ -3202,11 +3202,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                                   </div>
                                 )}
                               </td>
-                              <td style={{ padding: '0.85rem 1rem', textAlign: 'center', fontWeight: 700, color: '#10302c' }}>
+                              <td style={{ padding: '0.85rem 1rem', textAlign: 'center', fontWeight: 700, color: '#302A31' }}>
                                 {Boolean(detailedTransfer.dispatchedAt) || ['in_transit', 'completed', 'received', 'partially_received'].includes(detailedTransfer.status) ? (
                                   l.qtyMilli / 1000
                                 ) : (
-                                  <span style={{ color: '#94a9a5', fontSize: '0.82rem' }}>—</span>
+                                  <span style={{ color: '#A29AA3', fontSize: '0.82rem' }}>—</span>
                                 )}
                               </td>
                               <td style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>
@@ -3224,10 +3224,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                                     {l.receivedQtyMilli / 1000}
                                   </span>
                                 ) : (
-                                  <span style={{ color: '#94a9a5', fontSize: '0.82rem' }}>—</span>
+                                  <span style={{ color: '#A29AA3', fontSize: '0.82rem' }}>—</span>
                                 )}
                               </td>
-                              <td style={{ padding: '0.85rem 1rem', color: '#647a77' }}>{l.unit}</td>
+                              <td style={{ padding: '0.85rem 1rem', color: '#746D75' }}>{l.unit}</td>
                               <td style={{ padding: '0.85rem 1rem' }}>
                                 {detailedTransfer.status === 'completed' ? (
                                   <span style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, fontSize: '0.78rem' }}>
@@ -3257,7 +3257,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     <div
                       style={{
                         background: '#ffffff',
-                        border: '1px solid #dde9e6',
+                        border: '1px solid #E8E3E8',
                         borderRadius: '12px',
                         padding: '1.25rem',
                       }}
@@ -3267,7 +3267,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                           <span style={{ background: '#fee2e2', color: '#b91c1c', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75rem' }}>OUTFLOW</span>
                           Source Branch – {detailedTransfer.fromBranchName}
                         </div>
-                        <span style={{ fontSize: '0.78rem', color: '#647a77' }}>Stock Deducted</span>
+                        <span style={{ fontSize: '0.78rem', color: '#746D75' }}>Stock Deducted</span>
                       </div>
                       <table className="table" style={{ width: '100%', fontSize: '0.84rem' }}>
                         <thead>
@@ -3280,18 +3280,18 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         <tbody>
                           {detailedMoves.source.length === 0 ? (
                             <tr>
-                              <td colSpan={3} style={{ textAlign: 'center', padding: '1rem', color: '#94a9a5' }}>
+                              <td colSpan={3} style={{ textAlign: 'center', padding: '1rem', color: '#A29AA3' }}>
                                 No source movements recorded yet.
                               </td>
                             </tr>
                           ) : (
                             detailedMoves.source.map((m) => (
-                              <tr key={m.id} style={{ borderBottom: '1px solid #f6faf9' }}>
+                              <tr key={m.id} style={{ borderBottom: '1px solid #FAF9FA' }}>
                                 <td style={{ padding: '0.5rem 0.75rem', fontWeight: 600 }}>{m.itemName}</td>
                                 <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center', fontWeight: 800, color: '#b91c1c' }}>
                                   -{Math.abs(m.qtyMilli / 1000)}
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', color: '#647a77' }}>Transfer Out</td>
+                                <td style={{ padding: '0.5rem 0.75rem', color: '#746D75' }}>Transfer Out</td>
                               </tr>
                             ))
                           )}
@@ -3302,7 +3302,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     <div
                       style={{
                         background: '#ffffff',
-                        border: '1px solid #dde9e6',
+                        border: '1px solid #E8E3E8',
                         borderRadius: '12px',
                         padding: '1.25rem',
                       }}
@@ -3312,7 +3312,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                           <span style={{ background: '#dcfce7', color: '#15803d', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75rem' }}>INFLOW</span>
                           Destination Branch – {detailedTransfer.toBranchName}
                         </div>
-                        <span style={{ fontSize: '0.78rem', color: '#647a77' }}>Stock Added</span>
+                        <span style={{ fontSize: '0.78rem', color: '#746D75' }}>Stock Added</span>
                       </div>
                       <table className="table" style={{ width: '100%', fontSize: '0.84rem' }}>
                         <thead>
@@ -3325,7 +3325,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         <tbody>
                           {detailedMoves.destination.length === 0 ? (
                             <tr>
-                              <td colSpan={3} style={{ textAlign: 'center', padding: '1rem', color: '#94a9a5' }}>
+                              <td colSpan={3} style={{ textAlign: 'center', padding: '1rem', color: '#A29AA3' }}>
                                 {detailedTransfer.status === 'completed'
                                   ? 'No destination movements found.'
                                   : 'Pending receipt confirmation at destination.'}
@@ -3333,12 +3333,12 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             </tr>
                           ) : (
                             detailedMoves.destination.map((m) => (
-                              <tr key={m.id} style={{ borderBottom: '1px solid #f6faf9' }}>
+                              <tr key={m.id} style={{ borderBottom: '1px solid #FAF9FA' }}>
                                 <td style={{ padding: '0.5rem 0.75rem', fontWeight: 600 }}>{m.itemName}</td>
                                 <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center', fontWeight: 800, color: '#15803d' }}>
                                   +{Math.abs(m.qtyMilli / 1000)}
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', color: '#647a77' }}>Transfer In</td>
+                                <td style={{ padding: '0.5rem 0.75rem', color: '#746D75' }}>Transfer In</td>
                               </tr>
                             ))
                           )}
@@ -3352,14 +3352,14 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 {detailsTab === 'activity' && (
                   <div
                     style={{
-                      border: '1px solid #dde9e6',
+                      border: '1px solid #E8E3E8',
                       borderRadius: '12px',
                       padding: '1.25rem',
                       background: '#ffffff',
                     }}
                   >
                     {detailedActivityLog.length === 0 ? (
-                      <div style={{ color: '#94a9a5', fontSize: '0.85rem', textAlign: 'center', padding: '1.5rem' }}>
+                      <div style={{ color: '#A29AA3', fontSize: '0.85rem', textAlign: 'center', padding: '1.5rem' }}>
                         No activity records found.
                       </div>
                     ) : (
@@ -3371,7 +3371,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             gap: '0.75rem',
                             paddingBottom: '0.85rem',
                             marginBottom: '0.85rem',
-                            borderBottom: idx < detailedActivityLog.length - 1 ? '1px solid #eef5f3' : 'none',
+                            borderBottom: idx < detailedActivityLog.length - 1 ? '1px solid #F4F0F4' : 'none',
                             fontSize: '0.84rem',
                           }}
                         >
@@ -3391,11 +3391,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             <ClockIcon size={14} />
                           </div>
                           <div>
-                            <div style={{ fontWeight: 700, color: '#173a36' }}>
+                            <div style={{ fontWeight: 700, color: '#302A31' }}>
                               {log.action.replace('stock_transfer.', '').toUpperCase()} by{' '}
-                              <span style={{ color: isStoreManager ? '#0E3F3A' : isSuperAdmin ? '#10302C' : '#6366f1' }}>{log.user_name || 'User'}</span>
+                              <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1' }}>{log.user_name || 'User'}</span>
                             </div>
-                            <div style={{ fontSize: '0.76rem', color: '#647a77', marginTop: '2px' }}>
+                            <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
                               {new Date(log.created_at).toLocaleString('en-IN')}
                             </div>
                           </div>
@@ -3410,10 +3410,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               <div
                 style={{
                   background: '#ffffff',
-                  border: '1px solid #dde9e6',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '14px',
                   padding: '1.25rem',
-                  boxShadow: '0 2px 8px rgba(16, 48, 44, 0.04)',
+                  boxShadow: '0 2px 8px rgba(48, 42, 49, 0.04)',
                 }}
               >
                 <div
@@ -3423,10 +3423,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     alignItems: 'center',
                     marginBottom: '1.25rem',
                     paddingBottom: '0.75rem',
-                    borderBottom: '1px solid #eef5f3',
+                    borderBottom: '1px solid #F4F0F4',
                   }}
                 >
-                  <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#10302c' }}>
+                  <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#302A31' }}>
                     Status Timeline
                   </h4>
                   {renderStatusBadge(detailedTransfer.status)}
@@ -3442,7 +3442,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       top: '12px',
                       bottom: '12px',
                       width: '2px',
-                      background: '#dde9e6',
+                      background: '#E8E3E8',
                       zIndex: 0,
                     }}
                   />
@@ -3468,10 +3468,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       ✓
                     </div>
                     <div>
-                      <div style={{ fontWeight: 700, color: '#173a36', fontSize: '0.88rem' }}>
+                      <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.88rem' }}>
                         Transfer Created
                       </div>
-                      <div style={{ fontSize: '0.76rem', color: '#647a77', marginTop: '2px' }}>
+                      <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
                         {new Date(detailedTransfer.createdAt).toLocaleString('en-IN')}
                       </div>
                     </div>
@@ -3488,7 +3488,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             width: '24px',
                             height: '24px',
                             borderRadius: '50%',
-                            background: isDispatched ? '#16a34a' : (isCancelled ? '#ef4444' : '#c9dad6'),
+                            background: isDispatched ? '#16a34a' : (isCancelled ? '#ef4444' : '#DDD6DE'),
                             color: '#ffffff',
                             display: 'flex',
                             alignItems: 'center',
@@ -3502,10 +3502,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                           {isDispatched ? '✓' : (isCancelled ? '✕' : '○')}
                         </div>
                         <div>
-                          <div style={{ fontWeight: 700, color: '#173a36', fontSize: '0.88rem' }}>
+                          <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.88rem' }}>
                             Dispatched &amp; In Transit
                           </div>
-                          <div style={{ fontSize: '0.76rem', color: '#647a77', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
                             {isCancelled
                               ? 'Transfer cancelled'
                               : detailedTransfer.dispatchedAt
@@ -3529,7 +3529,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             width: '24px',
                             height: '24px',
                             borderRadius: '50%',
-                            background: isReceived ? '#16a34a' : (isCancelled ? '#ef4444' : '#c9dad6'),
+                            background: isReceived ? '#16a34a' : (isCancelled ? '#ef4444' : '#DDD6DE'),
                             color: '#ffffff',
                             display: 'flex',
                             alignItems: 'center',
@@ -3543,10 +3543,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                           {isReceived ? '✓' : (isCancelled ? '✕' : '○')}
                         </div>
                         <div>
-                          <div style={{ fontWeight: 700, color: '#173a36', fontSize: '0.88rem' }}>
+                          <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.88rem' }}>
                             Received at Destination
                           </div>
-                          <div style={{ fontSize: '0.76rem', color: '#647a77', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
                             {isCancelled
                               ? 'Transfer cancelled'
                               : detailedTransfer.receivedAt
@@ -3574,7 +3574,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             width: '24px',
                             height: '24px',
                             borderRadius: '50%',
-                            background: isStockUpdated ? '#16a34a' : (isCancelled ? '#ef4444' : '#c9dad6'),
+                            background: isStockUpdated ? '#16a34a' : (isCancelled ? '#ef4444' : '#DDD6DE'),
                             color: '#ffffff',
                             display: 'flex',
                             alignItems: 'center',
@@ -3588,10 +3588,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                           {isStockUpdated ? '✓' : (isCancelled ? '✕' : '○')}
                         </div>
                         <div>
-                          <div style={{ fontWeight: 700, color: '#173a36', fontSize: '0.88rem' }}>
+                          <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.88rem' }}>
                             Inventory Ledger Synchronized
                           </div>
-                          <div style={{ fontSize: '0.76rem', color: '#647a77', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
                             {isCancelled
                               ? 'Transfer cancelled'
                               : isStockUpdated
@@ -3617,7 +3617,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             width: '24px',
                             height: '24px',
                             borderRadius: '50%',
-                            background: isCompleted ? '#16a34a' : (isPartial ? '#d97706' : (isCancelled ? '#ef4444' : '#c9dad6')),
+                            background: isCompleted ? '#16a34a' : (isPartial ? '#d97706' : (isCancelled ? '#ef4444' : '#DDD6DE')),
                             color: '#ffffff',
                             display: 'flex',
                             alignItems: 'center',
@@ -3631,10 +3631,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                           {isCompleted ? '✓' : (isPartial ? '!' : (isCancelled ? '✕' : '○'))}
                         </div>
                         <div>
-                          <div style={{ fontWeight: 700, color: '#173a36', fontSize: '0.88rem' }}>
+                          <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.88rem' }}>
                             Transfer Completed
                           </div>
-                          <div style={{ fontSize: '0.76rem', color: '#647a77', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
                             {isCancelled
                               ? 'Transfer cancelled'
                               : isCompleted
@@ -3662,8 +3662,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             style={{
               background: '#ffffff',
               borderRadius: '16px',
-              border: '1px solid #dde9e6',
-              boxShadow: '0 4px 20px rgba(16, 48, 44, 0.05)',
+              border: '1px solid #E8E3E8',
+              boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
               padding: '1.75rem',
             }}
           >
@@ -3684,11 +3684,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               >
                 <PackageIcon size={18} />
               </div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#10302c', margin: 0 }}>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#302A31', margin: 0 }}>
                 Stock Movement – Automatic Records
               </h3>
             </div>
-            <div style={{ fontSize: '0.84rem', color: '#647a77', marginBottom: '1.5rem', marginLeft: '44px' }}>
+            <div style={{ fontSize: '0.84rem', color: '#746D75', marginBottom: '1.5rem', marginLeft: '44px' }}>
               For each transfer, stock movements are recorded in both branches.
             </div>
 
@@ -3739,7 +3739,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     <tbody>
                       {detailedMoves.source.length === 0 ? (
                         <tr>
-                          <td colSpan={4} style={{ textAlign: 'center', padding: '1.5rem', color: '#94a9a5' }}>
+                          <td colSpan={4} style={{ textAlign: 'center', padding: '1.5rem', color: '#A29AA3' }}>
                             {detailedTransfer.status === 'draft' || detailedTransfer.status === 'requested'
                               ? 'Pending dispatch. Stock moves will generate upon dispatch.'
                               : 'No source stock movements.'}
@@ -3747,8 +3747,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         </tr>
                       ) : (
                         detailedMoves.source.map((m) => (
-                          <tr key={m.id} style={{ borderBottom: '1px solid #f6faf9' }}>
-                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#173a36' }}>
+                          <tr key={m.id} style={{ borderBottom: '1px solid #FAF9FA' }}>
+                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#302A31' }}>
                               {m.itemName}
                             </td>
                             <td
@@ -3761,10 +3761,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             >
                               -{Math.abs(m.qtyMilli / 1000)}
                             </td>
-                            <td style={{ padding: '0.6rem 0.8rem', color: '#4a625f' }}>
+                            <td style={{ padding: '0.6rem 0.8rem', color: '#746D75' }}>
                               Transfer Out
                             </td>
-                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#2b4a46' }}>
+                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#302A31' }}>
                               {detailedTransfer.transferNumber}
                             </td>
                           </tr>
@@ -3834,7 +3834,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     <tbody>
                       {detailedMoves.destination.length === 0 ? (
                         <tr>
-                          <td colSpan={4} style={{ textAlign: 'center', padding: '1.5rem', color: '#94a9a5' }}>
+                          <td colSpan={4} style={{ textAlign: 'center', padding: '1.5rem', color: '#A29AA3' }}>
                             {detailedTransfer.status === 'completed' || detailedTransfer.status === 'partially_received'
                               ? 'No destination stock movements recorded.'
                               : 'Pending destination receipt. Stock moves will generate upon receiving.'}
@@ -3842,8 +3842,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         </tr>
                       ) : (
                         detailedMoves.destination.map((m) => (
-                          <tr key={m.id} style={{ borderBottom: '1px solid #f6faf9' }}>
-                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#173a36' }}>
+                          <tr key={m.id} style={{ borderBottom: '1px solid #FAF9FA' }}>
+                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#302A31' }}>
                               {m.itemName}
                             </td>
                             <td
@@ -3856,10 +3856,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             >
                               +{Math.abs(m.qtyMilli / 1000)}
                             </td>
-                            <td style={{ padding: '0.6rem 0.8rem', color: '#4a625f' }}>
+                            <td style={{ padding: '0.6rem 0.8rem', color: '#746D75' }}>
                               Transfer In
                             </td>
-                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#2b4a46' }}>
+                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#302A31' }}>
                               {detailedTransfer.transferNumber}
                             </td>
                           </tr>
@@ -3907,7 +3907,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             bottom: 0,
             width: '100vw',
             height: '100vh',
-            background: 'rgba(16, 48, 44, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
@@ -3930,7 +3930,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               width: '100%',
               padding: '2rem',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
-              border: '1px solid #dde9e6',
+              border: '1px solid #E8E3E8',
               position: 'relative',
               boxSizing: 'border-box',
             }}
@@ -3945,18 +3945,18 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     height: '42px',
                     borderRadius: '12px',
                     background: isStoreManager
-                      ? 'linear-gradient(135deg, #477A73 0%, #0E3F3A 100%)'
+                      ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
                       : isSuperAdmin
-                      ? 'linear-gradient(135deg, #416C66 0%, #10302C 100%)'
+                      ? 'linear-gradient(135deg, #416C66 0%, #302A31 100%)'
                       : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
                     color: '#ffffff',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     boxShadow: isStoreManager
-                      ? '0 4px 10px rgba(14, 63, 58, 0.25)'
+                      ? '0 4px 10px rgba(73, 54, 74, 0.25)'
                       : isSuperAdmin
-                      ? '0 4px 10px rgba(16, 48, 44, 0.25)'
+                      ? '0 4px 10px rgba(48, 42, 49, 0.25)'
                       : '0 4px 10px rgba(99, 102, 241, 0.25)',
                     flexShrink: 0,
                   }}
@@ -3964,10 +3964,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   <TruckIcon size={20} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, color: '#10302c', fontSize: '1.25rem', fontWeight: 800 }}>
+                  <h3 style={{ margin: 0, color: '#302A31', fontSize: '1.25rem', fontWeight: 800 }}>
                     Confirm Stock Dispatch
                   </h3>
-                  <div style={{ fontSize: '0.82rem', color: '#647a77', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
                     Transfer #{detailedTransfer.transferNumber}
                   </div>
                 </div>
@@ -3977,7 +3977,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 type="button"
                 onClick={() => setShowDispatchModal(false)}
                 style={{
-                  background: '#eef5f3',
+                  background: '#F4F0F4',
                   border: 'none',
                   borderRadius: '8px',
                   width: '32px',
@@ -3986,11 +3986,11 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  color: '#647a77',
+                  color: '#746D75',
                   transition: 'all 0.15s ease',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#dde9e6')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = '#eef5f3')}
+                onMouseEnter={(e) => (e.currentTarget.style.background = '#E8E3E8')}
+                onMouseLeave={(e) => (e.currentTarget.style.background = '#F4F0F4')}
               >
                 <XIcon size={18} />
               </button>
@@ -3999,22 +3999,22 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             {/* Route Summary Box */}
             <div
               style={{
-                background: '#f6faf9',
-                border: '1px solid #dde9e6',
+                background: '#FAF9FA',
+                border: '1px solid #E8E3E8',
                 borderRadius: '12px',
                 padding: '0.85rem 1rem',
                 marginBottom: '1rem',
               }}
             >
-              <div style={{ fontSize: '0.74rem', color: '#647a77', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
+              <div style={{ fontSize: '0.74rem', color: '#746D75', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                 Dispatch Route
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <span style={{ fontWeight: 700, color: '#10302c', fontSize: '0.9rem' }}>
+                <span style={{ fontWeight: 700, color: '#302A31', fontSize: '0.9rem' }}>
                   {detailedTransfer.fromBranchName || detailedTransfer.fromBranch}
                 </span>
-                <span style={{ color: isStoreManager ? '#0E3F3A' : isSuperAdmin ? '#10302C' : '#6366f1', fontWeight: 700 }}>➔</span>
-                <span style={{ fontWeight: 700, color: '#10302c', fontSize: '0.9rem' }}>
+                <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1', fontWeight: 700 }}>➔</span>
+                <span style={{ fontWeight: 700, color: '#302A31', fontSize: '0.9rem' }}>
                   {detailedTransfer.toBranchName || detailedTransfer.toBranch}
                 </span>
               </div>
@@ -4024,7 +4024,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             <div
               style={{
                 fontSize: '0.92rem',
-                color: '#2b4a46',
+                color: '#302A31',
                 lineHeight: '1.5',
                 marginBottom: '1rem',
               }}
@@ -4066,8 +4066,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 onClick={() => setShowDispatchModal(false)}
                 style={{
                   background: '#ffffff',
-                  border: '1px solid #c9dad6',
-                  color: '#4a625f',
+                  border: '1px solid #DDD6DE',
+                  color: '#746D75',
                   padding: '0.6rem 1.25rem',
                   borderRadius: '8px',
                   fontWeight: 600,
@@ -4075,7 +4075,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#f6faf9')}
+                onMouseEnter={(e) => (e.currentTarget.style.background = '#FAF9FA')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = '#ffffff')}
               >
                 Go Back
@@ -4087,9 +4087,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 onClick={handleConfirmDispatch}
                 style={{
                   background: isStoreManager
-                    ? 'linear-gradient(135deg, #477A73 0%, #0E3F3A 100%)'
+                    ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
                     : isSuperAdmin
-                    ? '#10302C'
+                    ? '#302A31'
                     : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
                   color: '#ffffff',
                   border: 'none',
@@ -4102,9 +4102,9 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   gap: '0.45rem',
                   cursor: submittingDispatch ? 'not-allowed' : 'pointer',
                   boxShadow: isStoreManager
-                    ? '0 4px 12px rgba(14, 63, 58, 0.3)'
+                    ? '0 4px 12px rgba(73, 54, 74, 0.3)'
                     : isSuperAdmin
-                    ? '0 4px 12px rgba(16, 48, 44, 0.35)'
+                    ? '0 4px 12px rgba(48, 42, 49, 0.35)'
                     : '0 4px 12px rgba(99, 102, 241, 0.3)',
                   transition: 'all 0.15s ease',
                   opacity: submittingDispatch ? 0.7 : 1,
@@ -4132,7 +4132,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             bottom: 0,
             width: '100vw',
             height: '100vh',
-            background: 'rgba(16, 48, 44, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
@@ -4155,7 +4155,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               width: '100%',
               padding: '1.75rem',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
-              border: '1px solid #dde9e6',
+              border: '1px solid #E8E3E8',
               position: 'relative',
               boxSizing: 'border-box',
             }}
@@ -4182,10 +4182,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   <AlertTriangleIcon size={20} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, color: '#10302c', fontSize: '1.2rem', fontWeight: 800 }}>
+                  <h3 style={{ margin: 0, color: '#302A31', fontSize: '1.2rem', fontWeight: 800 }}>
                     Cancel Stock Transfer?
                   </h3>
-                  <div style={{ fontSize: '0.82rem', color: '#647a77', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
                     Transfer #{detailedTransfer.transferNumber}
                   </div>
                 </div>
@@ -4200,14 +4200,14 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   border: 'none',
                   fontSize: '1.4rem',
                   lineHeight: '1',
-                  color: '#94a9a5',
+                  color: '#A29AA3',
                   cursor: submittingCancel ? 'not-allowed' : 'pointer',
                   padding: '4px 8px',
                   borderRadius: '6px',
                   transition: 'color 0.15s ease',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#2b4a46')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#94a9a5')}
+                onMouseEnter={(e) => (e.currentTarget.style.color = '#302A31')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = '#A29AA3')}
                 title="Close"
               >
                 ✕
@@ -4217,8 +4217,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             {/* Transfer Summary Pill */}
             <div
               style={{
-                background: '#f6faf9',
-                border: '1px solid #dde9e6',
+                background: '#FAF9FA',
+                border: '1px solid #E8E3E8',
                 borderRadius: '10px',
                 padding: '0.75rem 1rem',
                 display: 'flex',
@@ -4228,13 +4228,13 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 fontSize: '0.86rem',
               }}
             >
-              <span style={{ fontWeight: 600, color: '#2b4a46' }}>Route</span>
+              <span style={{ fontWeight: 600, color: '#302A31' }}>Route</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <span style={{ fontWeight: 700, color: '#10302c' }}>
+                <span style={{ fontWeight: 700, color: '#302A31' }}>
                   {detailedTransfer.fromBranchName || detailedTransfer.fromBranch}
                 </span>
-                <span style={{ color: '#94a9a5', fontWeight: 700 }}>➔</span>
-                <span style={{ fontWeight: 700, color: '#10302c' }}>
+                <span style={{ color: '#A29AA3', fontWeight: 700 }}>➔</span>
+                <span style={{ fontWeight: 700, color: '#302A31' }}>
                   {detailedTransfer.toBranchName || detailedTransfer.toBranch}
                 </span>
               </div>
@@ -4244,7 +4244,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             <div
               style={{
                 fontSize: '0.92rem',
-                color: '#4a625f',
+                color: '#746D75',
                 lineHeight: '1.55',
                 marginBottom: '1.5rem',
               }}
@@ -4260,8 +4260,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 onClick={() => setShowCancelModal(false)}
                 style={{
                   background: '#ffffff',
-                  border: '1px solid #c9dad6',
-                  color: '#4a625f',
+                  border: '1px solid #DDD6DE',
+                  color: '#746D75',
                   padding: '0.65rem 1.25rem',
                   borderRadius: '8px',
                   fontWeight: 600,
@@ -4270,7 +4270,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   transition: 'all 0.15s ease',
                 }}
                 onMouseEnter={(e) => {
-                  if (!submittingCancel) e.currentTarget.style.background = '#f6faf9';
+                  if (!submittingCancel) e.currentTarget.style.background = '#FAF9FA';
                 }}
                 onMouseLeave={(e) => {
                   if (!submittingCancel) e.currentTarget.style.background = '#ffffff';
@@ -4326,7 +4326,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             bottom: 0,
             width: '100vw',
             height: '100vh',
-            background: 'rgba(16, 48, 44, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
@@ -4349,7 +4349,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               width: '100%',
               padding: '2rem',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
-              border: '1px solid #dde9e6',
+              border: '1px solid #E8E3E8',
               maxHeight: '90vh',
               display: 'flex',
               flexDirection: 'column',
@@ -4377,10 +4377,10 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   <CheckCircleIcon size={20} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, color: '#10302c', fontSize: '1.25rem', fontWeight: 800 }}>
+                  <h3 style={{ margin: 0, color: '#302A31', fontSize: '1.25rem', fontWeight: 800 }}>
                     Receive Stock – {detailedTransfer.transferNumber}
                   </h3>
-                  <div style={{ fontSize: '0.82rem', color: '#647a77', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
                     Confirm physical arrival of goods into branch warehouse
                   </div>
                 </div>
@@ -4389,7 +4389,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 type="button"
                 onClick={() => setShowReceiveModal(false)}
                 style={{
-                  background: '#eef5f3',
+                  background: '#F4F0F4',
                   border: 'none',
                   borderRadius: '8px',
                   width: '32px',
@@ -4398,7 +4398,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  color: '#647a77',
+                  color: '#746D75',
                 }}
               >
                 <XIcon size={18} />
@@ -4422,20 +4422,20 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             >
               <TruckIcon size={18} style={{ color: '#2563eb', flexShrink: 0 }} />
               <div>
-                Receiving at destination: <strong style={{ color: '#10302c' }}>{detailedTransfer.toBranchName || detailedTransfer.toBranch}</strong>.
+                Receiving at destination: <strong style={{ color: '#302A31' }}>{detailedTransfer.toBranchName || detailedTransfer.toBranch}</strong>.
                 Verified quantities will be credited directly to this branch's inventory ledger.
               </div>
             </div>
 
             {/* Table of items to receive */}
-            <div style={{ overflowX: 'auto', marginBottom: '1.5rem', maxHeight: '360px', border: '1px solid #dde9e6', borderRadius: '10px' }}>
+            <div style={{ overflowX: 'auto', marginBottom: '1.5rem', maxHeight: '360px', border: '1px solid #E8E3E8', borderRadius: '10px' }}>
               <table className="table" style={{ width: '100%', fontSize: '0.85rem', borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr style={{ background: '#f6faf9', textAlign: 'left', color: '#4a625f' }}>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>Product</th>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', textAlign: 'center', fontWeight: 700 }}>Dispatched</th>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', textAlign: 'center', width: '140px', fontWeight: 700 }}>Received Qty</th>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #dde9e6', fontWeight: 700 }}>Shortage / Reason</th>
+                  <tr style={{ background: '#FAF9FA', textAlign: 'left', color: '#746D75' }}>
+                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>Product</th>
+                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', textAlign: 'center', fontWeight: 700 }}>Dispatched</th>
+                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', textAlign: 'center', width: '140px', fontWeight: 700 }}>Received Qty</th>
+                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>Shortage / Reason</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -4443,15 +4443,15 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     const shortage = line.dispatchedQty - line.receivedQty;
                     const hasShortage = shortage > 0;
                     return (
-                      <tr key={line.lineId} style={{ borderBottom: '1px solid #eef5f3' }}>
+                      <tr key={line.lineId} style={{ borderBottom: '1px solid #F4F0F4' }}>
                         <td style={{ padding: '0.75rem 1rem' }}>
-                          <div style={{ fontWeight: 700, color: '#173a36' }}>{line.itemName}</div>
-                          <div style={{ fontSize: '0.75rem', color: '#647a77', marginTop: '2px' }}>
+                          <div style={{ fontWeight: 700, color: '#302A31' }}>{line.itemName}</div>
+                          <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '2px' }}>
                             Standard transfer item
                           </div>
                         </td>
                         <td style={{ padding: '0.75rem 1rem', textAlign: 'center' }}>
-                          <span style={{ background: '#eef5f3', color: '#2b4a46', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
+                          <span style={{ background: '#F4F0F4', color: '#302A31', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
                             {line.dispatchedQty} {line.unit}
                           </span>
                         </td>
@@ -4476,7 +4476,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                               fontSize: '0.92rem',
                               height: '38px',
                               borderRadius: '8px',
-                              border: hasShortage ? '2px solid #f59e0b' : '1px solid #c9dad6',
+                              border: hasShortage ? '2px solid #f59e0b' : '1px solid #DDD6DE',
                               boxSizing: 'border-box',
                             }}
                           />
@@ -4517,7 +4517,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                                   width: '100%',
                                   height: '32px',
                                   borderRadius: '6px',
-                                  border: '1px solid #c9dad6',
+                                  border: '1px solid #DDD6DE',
                                   boxSizing: 'border-box',
                                   padding: '0 0.5rem',
                                 }}
@@ -4558,8 +4558,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 onClick={() => setShowReceiveModal(false)}
                 style={{
                   background: '#ffffff',
-                  border: '1px solid #c9dad6',
-                  color: '#4a625f',
+                  border: '1px solid #DDD6DE',
+                  color: '#746D75',
                   padding: '0.6rem 1.15rem',
                   borderRadius: '8px',
                   fontWeight: 600,

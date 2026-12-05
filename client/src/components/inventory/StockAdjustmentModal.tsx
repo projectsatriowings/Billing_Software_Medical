@@ -294,18 +294,18 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                 {selectedItem.variants && selectedItem.variants.length > 0 && (
                   <div
                     style={{
-                      background: '#f6faf9',
-                      border: '1px solid #dde9e6',
+                      background: '#FAF9FA',
+                      border: '1px solid #E8E3E8',
                       borderRadius: '10px',
                       padding: '0.75rem 0.9rem',
                       marginBottom: '1rem',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                      <span style={{ fontWeight: 700, fontSize: '0.82rem', color: '#2b4a46' }}>
+                      <span style={{ fontWeight: 700, fontSize: '0.82rem', color: '#302A31' }}>
                         Select Size / Variant to Adjust:
                       </span>
-                      <span style={{ fontSize: '0.75rem', color: '#647a77' }}>
+                      <span style={{ fontSize: '0.75rem', color: '#746D75' }}>
                         {selectedItem.variants.length} Variants Available
                       </span>
                     </div>
@@ -325,9 +325,9 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                             style={{
                               padding: '6px 12px',
                               borderRadius: '8px',
-                              border: isSelected ? '2px solid #1E665D' : '1px solid #c9dad6',
-                              background: isSelected ? '#1E665D' : '#ffffff',
-                              color: isSelected ? '#ffffff' : '#173a36',
+                              border: isSelected ? '2px solid #49364A' : '1px solid #DDD6DE',
+                              background: isSelected ? '#49364A' : '#ffffff',
+                              color: isSelected ? '#ffffff' : '#302A31',
                               fontWeight: 600,
                               fontSize: '0.82rem',
                               cursor: 'pointer',
@@ -335,7 +335,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                               alignItems: 'center',
                               gap: '6px',
                               transition: 'all 0.15s ease',
-                              boxShadow: isSelected ? '0 2px 4px rgba(26, 106, 95,0.25)' : 'none',
+                              boxShadow: isSelected ? '0 2px 4px rgba(73, 54, 74,0.25)' : 'none',
                             }}
                           >
                             <span>Size {v.size || 'Free'}</span>
@@ -344,8 +344,8 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                                 fontSize: '0.72rem',
                                 padding: '1px 6px',
                                 borderRadius: '9999px',
-                                background: isSelected ? 'rgba(255,255,255,0.25)' : '#eef5f3',
-                                color: isSelected ? '#ffffff' : '#647a77',
+                                background: isSelected ? 'rgba(255,255,255,0.25)' : '#F4F0F4',
+                                color: isSelected ? '#ffffff' : '#746D75',
                                 fontWeight: 700,
                               }}
                             >
@@ -356,7 +356,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                       })}
                     </div>
                     {activeVariant && (
-                      <div style={{ marginTop: '0.55rem', fontSize: '0.78rem', color: '#4a625f', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                      <div style={{ marginTop: '0.55rem', fontSize: '0.78rem', color: '#746D75', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                         <span>Selected SKU: <strong style={{ fontFamily: 'monospace' }}>{activeVariant.sku || '—'}</strong></span>
                         <span>Barcode: <strong style={{ fontFamily: 'monospace' }}>{activeVariant.barcode || '—'}</strong></span>
                         <span>Price: <strong>₹{((activeVariant.priceMinor || 0) / 100).toFixed(2)}</strong></span>

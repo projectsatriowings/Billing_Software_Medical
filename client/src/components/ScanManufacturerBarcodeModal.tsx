@@ -106,7 +106,7 @@ function printProductBarcodeLabel(target: BarcodeTargetItem, shopName?: string) 
           }
           .label-card {
             width: 58mm;
-            border: 1px dashed #c9dad6;
+            border: 1px dashed #DDD6DE;
             padding: 6px 8px;
             text-align: center;
             box-sizing: border-box;
@@ -148,7 +148,7 @@ function printProductBarcodeLabel(target: BarcodeTargetItem, shopName?: string) 
           }
           .sku-line {
             font-size: 8px;
-            color: #4a625f;
+            color: #746D75;
             margin-top: 2px;
           }
         </style>
@@ -934,7 +934,7 @@ export function ScanManufacturerBarcodeModal({
         position: 'fixed',
         inset: 0,
         zIndex: 1400,
-        backgroundColor: 'rgba(16, 48, 44, 0.72)',
+        backgroundColor: 'rgba(48, 42, 49, 0.72)',
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
         display: 'flex',
@@ -956,7 +956,7 @@ export function ScanManufacturerBarcodeModal({
           maxHeight: '92vh',
           background: '#ffffff',
           borderRadius: '20px',
-          boxShadow: '0 25px 70px -10px rgba(16, 48, 44, 0.35), 0 0 0 1px rgba(221, 233, 230, 0.9)',
+          boxShadow: '0 25px 70px -10px rgba(48, 42, 49, 0.35), 0 0 0 1px rgba(232, 227, 232, 0.9)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -966,7 +966,7 @@ export function ScanManufacturerBarcodeModal({
         <div
           style={{
             padding: '1.2rem 1.6rem',
-            borderBottom: '1px solid #eef5f3',
+            borderBottom: '1px solid #F4F0F4',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -1007,7 +1007,7 @@ export function ScanManufacturerBarcodeModal({
                   margin: 0,
                   fontSize: '1.25rem',
                   fontWeight: 800,
-                  color: '#10302c',
+                  color: '#302A31',
                   letterSpacing: '-0.02em',
                   display: 'flex',
                   alignItems: 'center',
@@ -1016,7 +1016,7 @@ export function ScanManufacturerBarcodeModal({
               >
                 Scan Manufacturer Barcodes
               </h2>
-              <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.84rem', color: '#647a77' }}>
+              <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.84rem', color: '#746D75' }}>
                 Pick a product, press Scan, then scan the barcode printed on its pack.
               </p>
             </div>
@@ -1031,9 +1031,9 @@ export function ScanManufacturerBarcodeModal({
               width: '36px',
               height: '36px',
               borderRadius: '10px',
-              background: '#f6faf9',
-              border: '1px solid #dde9e6',
-              color: '#647a77',
+              background: '#FAF9FA',
+              border: '1px solid #E8E3E8',
+              color: '#746D75',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -1041,14 +1041,14 @@ export function ScanManufacturerBarcodeModal({
               transition: 'all 0.15s ease',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.color = '#10302c';
-              e.currentTarget.style.background = '#eef5f3';
-              e.currentTarget.style.borderColor = '#c9dad6';
+              e.currentTarget.style.color = '#302A31';
+              e.currentTarget.style.background = '#F4F0F4';
+              e.currentTarget.style.borderColor = '#DDD6DE';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.color = '#647a77';
-              e.currentTarget.style.background = '#f6faf9';
-              e.currentTarget.style.borderColor = '#dde9e6';
+              e.currentTarget.style.color = '#746D75';
+              e.currentTarget.style.background = '#FAF9FA';
+              e.currentTarget.style.borderColor = '#E8E3E8';
             }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -1071,7 +1071,7 @@ export function ScanManufacturerBarcodeModal({
           {/* ── LEFT PANEL: PRODUCT LIST ── */}
           <div
             style={{
-              borderRight: '1px solid #eef5f3',
+              borderRight: '1px solid #F4F0F4',
               display: 'flex',
               flexDirection: 'column',
               background: '#fafafa',
@@ -1089,7 +1089,7 @@ export function ScanManufacturerBarcodeModal({
                     transform: 'translateY(-50%)',
                     display: 'flex',
                     alignItems: 'center',
-                    color: '#94a9a5',
+                    color: '#A29AA3',
                     pointerEvents: 'none',
                   }}
                 >
@@ -1115,12 +1115,12 @@ export function ScanManufacturerBarcodeModal({
                     width: '100%',
                     padding: '0.55rem 2rem 0.55rem 2.25rem',
                     borderRadius: '10px',
-                    border: '1px solid #dde9e6',
+                    border: '1px solid #E8E3E8',
                     fontSize: '0.86rem',
                     outline: 'none',
                     boxSizing: 'border-box',
                     background: '#ffffff',
-                    color: '#10302c',
+                    color: '#302A31',
                     boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
                     transition: 'all 0.15s ease',
                   }}
@@ -1129,7 +1129,7 @@ export function ScanManufacturerBarcodeModal({
                     e.currentTarget.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.12)';
                   }}
                   onBlurCapture={(e) => {
-                    e.currentTarget.style.borderColor = '#dde9e6';
+                    e.currentTarget.style.borderColor = '#E8E3E8';
                     e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.03)';
                   }}
                 />
@@ -1144,7 +1144,7 @@ export function ScanManufacturerBarcodeModal({
                       transform: 'translateY(-50%)',
                       background: 'none',
                       border: 'none',
-                      color: '#94a9a5',
+                      color: '#A29AA3',
                       cursor: 'pointer',
                       padding: '4px',
                       display: 'flex',
@@ -1178,9 +1178,9 @@ export function ScanManufacturerBarcodeModal({
                 style={{
                   padding: '0.35rem 0.75rem',
                   borderRadius: '20px',
-                  border: filterStatus === 'no_barcode' ? '1.5px solid #f59e0b' : '1px solid #dde9e6',
+                  border: filterStatus === 'no_barcode' ? '1.5px solid #f59e0b' : '1px solid #E8E3E8',
                   background: filterStatus === 'no_barcode' ? '#fffbeb' : '#ffffff',
-                  color: filterStatus === 'no_barcode' ? '#b45309' : '#647a77',
+                  color: filterStatus === 'no_barcode' ? '#b45309' : '#746D75',
                   fontWeight: 600,
                   fontSize: '0.78rem',
                   cursor: 'pointer',
@@ -1205,8 +1205,8 @@ export function ScanManufacturerBarcodeModal({
                     fontSize: '0.72rem',
                     padding: '1px 6px',
                     borderRadius: '10px',
-                    background: filterStatus === 'no_barcode' ? 'rgba(245, 158, 11, 0.2)' : '#eef5f3',
-                    color: filterStatus === 'no_barcode' ? '#92400e' : '#4a625f',
+                    background: filterStatus === 'no_barcode' ? 'rgba(245, 158, 11, 0.2)' : '#F4F0F4',
+                    color: filterStatus === 'no_barcode' ? '#92400e' : '#746D75',
                     fontWeight: 700,
                   }}
                 >
@@ -1221,9 +1221,9 @@ export function ScanManufacturerBarcodeModal({
                 style={{
                   padding: '0.35rem 0.75rem',
                   borderRadius: '20px',
-                  border: filterStatus === 'has_barcode' ? '1.5px solid #10b981' : '1px solid #dde9e6',
+                  border: filterStatus === 'has_barcode' ? '1.5px solid #10b981' : '1px solid #E8E3E8',
                   background: filterStatus === 'has_barcode' ? '#ecfdf5' : '#ffffff',
-                  color: filterStatus === 'has_barcode' ? '#047857' : '#647a77',
+                  color: filterStatus === 'has_barcode' ? '#047857' : '#746D75',
                   fontWeight: 600,
                   fontSize: '0.78rem',
                   cursor: 'pointer',
@@ -1248,8 +1248,8 @@ export function ScanManufacturerBarcodeModal({
                     fontSize: '0.72rem',
                     padding: '1px 6px',
                     borderRadius: '10px',
-                    background: filterStatus === 'has_barcode' ? 'rgba(16, 185, 129, 0.2)' : '#eef5f3',
-                    color: filterStatus === 'has_barcode' ? '#065f46' : '#4a625f',
+                    background: filterStatus === 'has_barcode' ? 'rgba(16, 185, 129, 0.2)' : '#F4F0F4',
+                    color: filterStatus === 'has_barcode' ? '#065f46' : '#746D75',
                     fontWeight: 700,
                   }}
                 >
@@ -1264,9 +1264,9 @@ export function ScanManufacturerBarcodeModal({
                 style={{
                   padding: '0.35rem 0.75rem',
                   borderRadius: '20px',
-                  border: filterStatus === 'all' ? '1.5px solid var(--primary)' : '1px solid #dde9e6',
+                  border: filterStatus === 'all' ? '1.5px solid var(--primary)' : '1px solid #E8E3E8',
                   background: filterStatus === 'all' ? 'var(--primary-light)' : '#ffffff',
-                  color: filterStatus === 'all' ? 'var(--primary)' : '#647a77',
+                  color: filterStatus === 'all' ? 'var(--primary)' : '#746D75',
                   fontWeight: 600,
                   fontSize: '0.78rem',
                   cursor: 'pointer',
@@ -1283,8 +1283,8 @@ export function ScanManufacturerBarcodeModal({
                     fontSize: '0.72rem',
                     padding: '1px 6px',
                     borderRadius: '10px',
-                    background: filterStatus === 'all' ? 'rgba(99, 102, 241, 0.2)' : '#eef5f3',
-                    color: filterStatus === 'all' ? '#3730a3' : '#4a625f',
+                    background: filterStatus === 'all' ? 'rgba(99, 102, 241, 0.2)' : '#F4F0F4',
+                    color: filterStatus === 'all' ? '#3730a3' : '#746D75',
                     fontWeight: 700,
                   }}
                 >
@@ -1304,7 +1304,7 @@ export function ScanManufacturerBarcodeModal({
                     transform: 'translateY(-50%)',
                     display: 'flex',
                     alignItems: 'center',
-                    color: '#94a9a5',
+                    color: '#A29AA3',
                     pointerEvents: 'none',
                   }}
                 >
@@ -1321,11 +1321,11 @@ export function ScanManufacturerBarcodeModal({
                     width: '100%',
                     padding: '0.45rem 1.8rem 0.45rem 2.1rem',
                     borderRadius: '8px',
-                    border: '1px solid #dde9e6',
+                    border: '1px solid #E8E3E8',
                     fontSize: '0.82rem',
                     fontWeight: 500,
                     background: '#ffffff',
-                    color: '#2b4a46',
+                    color: '#302A31',
                     outline: 'none',
                     cursor: 'pointer',
                     appearance: 'none',
@@ -1347,7 +1347,7 @@ export function ScanManufacturerBarcodeModal({
                     transform: 'translateY(-50%)',
                     display: 'flex',
                     alignItems: 'center',
-                    color: '#94a9a5',
+                    color: '#A29AA3',
                     pointerEvents: 'none',
                   }}
                 >
@@ -1372,9 +1372,9 @@ export function ScanManufacturerBarcodeModal({
               }}
             >
               {filteredTargets.length === 0 ? (
-                <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: '#94a9a5', fontSize: '0.85rem' }}>
-                  <div style={{ display: 'inline-flex', padding: '10px', borderRadius: '50%', background: '#eef5f3', marginBottom: '0.5rem' }}>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#94a9a5" strokeWidth="2">
+                <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: '#A29AA3', fontSize: '0.85rem' }}>
+                  <div style={{ display: 'inline-flex', padding: '10px', borderRadius: '50%', background: '#F4F0F4', marginBottom: '0.5rem' }}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A29AA3" strokeWidth="2">
                       <circle cx="11" cy="11" r="8" />
                       <line x1="21" y1="21" x2="16.65" y2="16.65" />
                     </svg>
@@ -1396,7 +1396,7 @@ export function ScanManufacturerBarcodeModal({
                       style={{
                         padding: '0.75rem 0.9rem',
                         borderRadius: '12px',
-                        border: isSelected ? '1.5px solid var(--primary)' : '1px solid #dde9e6',
+                        border: isSelected ? '1.5px solid var(--primary)' : '1px solid #E8E3E8',
                         background: isSelected ? 'linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%)' : '#ffffff',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
@@ -1430,7 +1430,7 @@ export function ScanManufacturerBarcodeModal({
                         <strong
                           style={{
                             fontSize: '0.88rem',
-                            color: isSelected ? 'var(--text-main)' : '#10302c',
+                            color: isSelected ? 'var(--text-main)' : '#302A31',
                             fontWeight: 700,
                             lineHeight: 1.3,
                             overflow: 'hidden',
@@ -1444,10 +1444,10 @@ export function ScanManufacturerBarcodeModal({
                         <span
                           style={{
                             fontSize: '0.72rem',
-                            color: '#647a77',
+                            color: '#746D75',
                             flexShrink: 0,
                             fontWeight: 600,
-                            background: '#eef5f3',
+                            background: '#F4F0F4',
                             padding: '2px 6px',
                             borderRadius: '4px',
                           }}
@@ -1457,7 +1457,7 @@ export function ScanManufacturerBarcodeModal({
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.45rem', paddingLeft: isSelected ? '4px' : '0' }}>
-                        <span style={{ fontSize: '0.74rem', color: '#647a77', fontFamily: 'monospace', fontWeight: 600 }}>
+                        <span style={{ fontSize: '0.74rem', color: '#746D75', fontFamily: 'monospace', fontWeight: 600 }}>
                           {item.sku || 'No SKU'}
                         </span>
 
@@ -1532,7 +1532,7 @@ export function ScanManufacturerBarcodeModal({
                         margin: 0,
                         fontSize: '1.32rem',
                         fontWeight: 800,
-                        color: '#10302c',
+                        color: '#302A31',
                         lineHeight: 1.3,
                         letterSpacing: '-0.02em',
                       }}
@@ -1550,9 +1550,9 @@ export function ScanManufacturerBarcodeModal({
                       <span
                         style={{
                           fontSize: '0.78rem',
-                          color: '#4a625f',
-                          background: '#f6faf9',
-                          border: '1px solid #dde9e6',
+                          color: '#746D75',
+                          background: '#FAF9FA',
+                          border: '1px solid #E8E3E8',
                           padding: '3px 8px',
                           borderRadius: '6px',
                           display: 'inline-flex',
@@ -1560,16 +1560,16 @@ export function ScanManufacturerBarcodeModal({
                           gap: '4px',
                         }}
                       >
-                        <span style={{ color: '#94a9a5', fontWeight: 500 }}>SKU:</span>
-                        <strong style={{ fontFamily: 'monospace', color: '#10302c' }}>{selectedTarget.sku || 'N/A'}</strong>
+                        <span style={{ color: '#A29AA3', fontWeight: 500 }}>SKU:</span>
+                        <strong style={{ fontFamily: 'monospace', color: '#302A31' }}>{selectedTarget.sku || 'N/A'}</strong>
                       </span>
 
                       <span
                         style={{
                           fontSize: '0.78rem',
-                          color: '#4a625f',
-                          background: '#f6faf9',
-                          border: '1px solid #dde9e6',
+                          color: '#746D75',
+                          background: '#FAF9FA',
+                          border: '1px solid #E8E3E8',
                           padding: '3px 8px',
                           borderRadius: '6px',
                           display: 'inline-flex',
@@ -1577,8 +1577,8 @@ export function ScanManufacturerBarcodeModal({
                           gap: '4px',
                         }}
                       >
-                        <span style={{ color: '#94a9a5', fontWeight: 500 }}>Category:</span>
-                        <strong style={{ color: '#10302c' }}>{selectedTarget.category || 'Unassigned'}</strong>
+                        <span style={{ color: '#A29AA3', fontWeight: 500 }}>Category:</span>
+                        <strong style={{ color: '#302A31' }}>{selectedTarget.category || 'Unassigned'}</strong>
                       </span>
 
                       {selectedTarget.priceFormatted && !selectedTarget.priceFormatted.includes('NaN') && (
@@ -1604,9 +1604,9 @@ export function ScanManufacturerBarcodeModal({
                         <span
                           style={{
                             fontSize: '0.78rem',
-                            color: '#647a77',
-                            background: '#eef5f3',
-                            border: '1px solid #dde9e6',
+                            color: '#746D75',
+                            background: '#F4F0F4',
+                            border: '1px solid #E8E3E8',
                             padding: '3px 8px',
                             borderRadius: '6px',
                           }}
@@ -1624,9 +1624,9 @@ export function ScanManufacturerBarcodeModal({
                     style={{
                       padding: '0.42rem 0.9rem',
                       borderRadius: '8px',
-                      border: '1px solid #dde9e6',
-                      background: '#f6faf9',
-                      color: '#4a625f',
+                      border: '1px solid #E8E3E8',
+                      background: '#FAF9FA',
+                      color: '#746D75',
                       fontWeight: 600,
                       fontSize: '0.82rem',
                       cursor: 'pointer',
@@ -1638,14 +1638,14 @@ export function ScanManufacturerBarcodeModal({
                       boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.background = '#eef5f3';
-                      e.currentTarget.style.color = '#10302c';
-                      e.currentTarget.style.borderColor = '#c9dad6';
+                      e.currentTarget.style.background = '#F4F0F4';
+                      e.currentTarget.style.color = '#302A31';
+                      e.currentTarget.style.borderColor = '#DDD6DE';
                     }}
                     onMouseLeave={(e) => {
-                      e.currentTarget.style.background = '#f6faf9';
-                      e.currentTarget.style.color = '#4a625f';
-                      e.currentTarget.style.borderColor = '#dde9e6';
+                      e.currentTarget.style.background = '#FAF9FA';
+                      e.currentTarget.style.color = '#746D75';
+                      e.currentTarget.style.borderColor = '#E8E3E8';
                     }}
                   >
                     <span>Skip</span>
@@ -1659,10 +1659,10 @@ export function ScanManufacturerBarcodeModal({
                 <div
                   id="scan-barcode-preview-box"
                   style={{
-                    border: '1px solid #dde9e6',
+                    border: '1px solid #E8E3E8',
                     borderRadius: '14px',
                     padding: '0.85rem 1.15rem',
-                    background: 'linear-gradient(180deg, #ffffff 0%, #f6faf9 100%)',
+                    background: 'linear-gradient(180deg, #ffffff 0%, #FAF9FA 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -1708,7 +1708,7 @@ export function ScanManufacturerBarcodeModal({
                                 fontFamily: 'monospace',
                                 fontWeight: 800,
                                 fontSize: '0.96rem',
-                                color: '#10302c',
+                                color: '#302A31',
                                 letterSpacing: '0.06em',
                               }}
                             >
@@ -1730,9 +1730,9 @@ export function ScanManufacturerBarcodeModal({
                           style={{
                             padding: '0.35rem 0.7rem',
                             borderRadius: '7px',
-                            border: '1px solid #c9dad6',
+                            border: '1px solid #DDD6DE',
                             background: '#ffffff',
-                            color: '#2b4a46',
+                            color: '#302A31',
                             fontSize: '0.76rem',
                             fontWeight: 600,
                             cursor: 'pointer',
@@ -1756,9 +1756,9 @@ export function ScanManufacturerBarcodeModal({
                           style={{
                             padding: '0.35rem 0.7rem',
                             borderRadius: '7px',
-                            border: '1px solid #c9dad6',
+                            border: '1px solid #DDD6DE',
                             background: '#ffffff',
-                            color: '#2b4a46',
+                            color: '#302A31',
                             fontSize: '0.76rem',
                             fontWeight: 600,
                             cursor: 'pointer',
@@ -1803,17 +1803,17 @@ export function ScanManufacturerBarcodeModal({
                     </>
                   ) : (
                     /* Placeholder: No barcode yet */
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#647a77', padding: '0.35rem 0', width: '100%' }}>
-                      <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#eef5f3', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a9a5', flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#746D75', padding: '0.35rem 0', width: '100%' }}>
+                      <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#F4F0F4', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#A29AA3', flexShrink: 0 }}>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14" />
                         </svg>
                       </div>
                       <div>
-                        <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#2b4a46', display: 'block' }}>
+                        <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#302A31', display: 'block' }}>
                           No manufacturer barcode assigned yet
                         </span>
-                        <span style={{ fontSize: '0.74rem', color: '#94a9a5' }}>
+                        <span style={{ fontSize: '0.74rem', color: '#A29AA3' }}>
                           Scan pack with webcam, barcode gun, or phone below to assign
                         </span>
                       </div>
@@ -2003,7 +2003,7 @@ export function ScanManufacturerBarcodeModal({
                           borderRadius: '8px',
                           border: 'none',
                           background: scanMode === 'camera' ? '#ffffff' : 'transparent',
-                          color: scanMode === 'camera' ? 'var(--deep-purple)' : '#4a625f',
+                          color: scanMode === 'camera' ? 'var(--deep-purple)' : '#746D75',
                           fontWeight: 700,
                           fontSize: '0.78rem',
                           cursor: 'pointer',
@@ -2041,7 +2041,7 @@ export function ScanManufacturerBarcodeModal({
                           borderRadius: '8px',
                           border: 'none',
                           background: scanMode === 'gun' ? '#ffffff' : 'transparent',
-                          color: scanMode === 'gun' ? 'var(--deep-purple)' : '#4a625f',
+                          color: scanMode === 'gun' ? 'var(--deep-purple)' : '#746D75',
                           fontWeight: 700,
                           fontSize: '0.78rem',
                           cursor: 'pointer',
@@ -2071,7 +2071,7 @@ export function ScanManufacturerBarcodeModal({
                           borderRadius: '8px',
                           border: 'none',
                           background: scanMode === 'mobile' ? '#ffffff' : 'transparent',
-                          color: scanMode === 'mobile' ? 'var(--deep-purple)' : '#4a625f',
+                          color: scanMode === 'mobile' ? 'var(--deep-purple)' : '#746D75',
                           fontWeight: 700,
                           fontSize: '0.78rem',
                           cursor: 'pointer',
@@ -2109,7 +2109,7 @@ export function ScanManufacturerBarcodeModal({
                           borderRadius: '14px',
                           overflow: 'hidden',
                           background: '#090d16',
-                          boxShadow: '0 4px 18px rgba(16, 48, 44, 0.25)',
+                          boxShadow: '0 4px 18px rgba(48, 42, 49, 0.25)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -2149,14 +2149,14 @@ export function ScanManufacturerBarcodeModal({
                             style={{
                               position: 'absolute',
                               inset: 0,
-                              background: 'linear-gradient(180deg, #10302c 0%, var(--text-main) 100%)',
+                              background: 'linear-gradient(180deg, #302A31 0%, var(--text-main) 100%)',
                               display: 'flex',
                               flexDirection: 'column',
                               alignItems: 'center',
                               justifyContent: 'center',
                               padding: '0.9rem 1.2rem',
                               textAlign: 'center',
-                              color: '#f6faf9',
+                              color: '#FAF9FA',
                               zIndex: 12,
                               gap: '0.45rem',
                             }}
@@ -2182,7 +2182,7 @@ export function ScanManufacturerBarcodeModal({
                             <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#ffffff' }}>
                               Camera Scanner Ready
                             </div>
-                            <p style={{ fontSize: '0.78rem', color: '#c9dad6', margin: '0.2rem 0 0.6rem', maxWidth: '360px', lineHeight: 1.35 }}>
+                            <p style={{ fontSize: '0.78rem', color: '#DDD6DE', margin: '0.2rem 0 0.6rem', maxWidth: '360px', lineHeight: 1.35 }}>
                               Hold product packaging (e.g. Marie Gold biscuits) up to your webcam to automatically read and assign its manufacturer barcode.
                             </p>
                             <button
@@ -2210,7 +2210,7 @@ export function ScanManufacturerBarcodeModal({
                               </svg>
                               <span>Start Camera Scanner</span>
                             </button>
-                            <span style={{ fontSize: '0.74rem', color: '#94a9a5' }}>
+                            <span style={{ fontSize: '0.74rem', color: '#A29AA3' }}>
                               Hold product packaging barcode up to your webcam
                             </span>
                           </div>
@@ -2268,7 +2268,7 @@ export function ScanManufacturerBarcodeModal({
                                 bottom: '8px',
                                 padding: '3px 10px',
                                 borderRadius: '20px',
-                                background: 'rgba(16, 48, 44, 0.78)',
+                                background: 'rgba(48, 42, 49, 0.78)',
                                 backdropFilter: 'blur(4px)',
                                 color: '#ffffff',
                                 fontSize: '0.72rem',
@@ -2318,10 +2318,10 @@ export function ScanManufacturerBarcodeModal({
                               style={{
                                 padding: '0.35rem 0.65rem',
                                 borderRadius: '8px',
-                                border: '1px solid #c9dad6',
+                                border: '1px solid #DDD6DE',
                                 background: '#ffffff',
                                 fontSize: '0.78rem',
-                                color: '#2b4a46',
+                                color: '#302A31',
                                 outline: 'none',
                                 cursor: 'pointer',
                                 flex: 1,
@@ -2347,9 +2347,9 @@ export function ScanManufacturerBarcodeModal({
                             style={{
                               padding: '0.35rem 0.85rem',
                               borderRadius: '8px',
-                              border: '1px solid #c9dad6',
+                              border: '1px solid #DDD6DE',
                               background: '#ffffff',
-                              color: '#4a625f',
+                              color: '#746D75',
                               fontWeight: 600,
                               fontSize: '0.78rem',
                               cursor: 'pointer',
@@ -2518,7 +2518,7 @@ export function ScanManufacturerBarcodeModal({
                               fontWeight: 700,
                               outline: 'none',
                               background: '#ffffff',
-                              color: '#10302c',
+                              color: '#302A31',
                               boxSizing: 'border-box',
                               boxShadow: '0 0 0 3px rgba(99, 102, 241, 0.15)',
                             }}
@@ -2568,9 +2568,9 @@ export function ScanManufacturerBarcodeModal({
                           style={{
                             padding: '0.7rem 1rem',
                             borderRadius: '10px',
-                            border: '1px solid #c9dad6',
+                            border: '1px solid #DDD6DE',
                             background: '#ffffff',
-                            color: '#4a625f',
+                            color: '#746D75',
                             fontWeight: 600,
                             fontSize: '0.9rem',
                             cursor: 'pointer',
@@ -2591,7 +2591,7 @@ export function ScanManufacturerBarcodeModal({
                         padding: '1.1rem',
                         background: '#ffffff',
                         borderRadius: '14px',
-                        border: '1px solid #dde9e6',
+                        border: '1px solid #E8E3E8',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.85rem',
@@ -2610,13 +2610,13 @@ export function ScanManufacturerBarcodeModal({
                               boxShadow: isMobileConnected ? '0 0 6px #10b981' : '0 0 6px #f59e0b',
                             }}
                           />
-                          <strong style={{ fontSize: '0.88rem', color: isMobileConnected ? '#15803d' : '#10302c' }}>
+                          <strong style={{ fontSize: '0.88rem', color: isMobileConnected ? '#15803d' : '#302A31' }}>
                             {isMobileConnected ? 'Phone Scanner Connected & Ready' : 'Connect Your Phone Camera'}
                           </strong>
                         </div>
 
                         {/* Connection Switcher Buttons */}
-                        <div style={{ display: 'inline-flex', background: '#eef5f3', padding: '3px', borderRadius: '10px', gap: '3px' }}>
+                        <div style={{ display: 'inline-flex', background: '#F4F0F4', padding: '3px', borderRadius: '10px', gap: '3px' }}>
                           <button
                             type="button"
                             onClick={() => setMobileConnectionType('tunnel')}
@@ -2625,7 +2625,7 @@ export function ScanManufacturerBarcodeModal({
                               borderRadius: '7px',
                               border: 'none',
                               background: mobileConnectionType === 'tunnel' ? '#ffffff' : 'transparent',
-                              color: mobileConnectionType === 'tunnel' ? 'var(--deep-purple)' : '#647a77',
+                              color: mobileConnectionType === 'tunnel' ? 'var(--deep-purple)' : '#746D75',
                               fontWeight: 800,
                               fontSize: '0.76rem',
                               cursor: 'pointer',
@@ -2648,7 +2648,7 @@ export function ScanManufacturerBarcodeModal({
                               borderRadius: '7px',
                               border: 'none',
                               background: mobileConnectionType === 'wifi' ? '#ffffff' : 'transparent',
-                              color: mobileConnectionType === 'wifi' ? 'var(--deep-purple)' : '#647a77',
+                              color: mobileConnectionType === 'wifi' ? 'var(--deep-purple)' : '#746D75',
                               fontWeight: 700,
                               fontSize: '0.76rem',
                               cursor: 'pointer',
@@ -2669,7 +2669,7 @@ export function ScanManufacturerBarcodeModal({
                               padding: '8px',
                               background: '#ffffff',
                               borderRadius: '12px',
-                              border: '1.5px solid #dde9e6',
+                              border: '1.5px solid #E8E3E8',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -2678,7 +2678,7 @@ export function ScanManufacturerBarcodeModal({
                             dangerouslySetInnerHTML={{ __html: qrSvg(activeMobileUrl, { size: 135, margin: 1 }) }}
                           />
                         ) : (
-                          <div style={{ width: '135px', height: '135px', background: '#f6faf9', borderRadius: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: '0.78rem', color: 'var(--primary)', gap: '8px', padding: '10px', textAlign: 'center' }}>
+                          <div style={{ width: '135px', height: '135px', background: '#FAF9FA', borderRadius: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: '0.78rem', color: 'var(--primary)', gap: '8px', padding: '10px', textAlign: 'center' }}>
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2.5" style={{ animation: 'spin 1s linear infinite' }}>
                               <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
                               <path d="M12 2a10 10 0 0 1 10 10" />
@@ -2691,10 +2691,10 @@ export function ScanManufacturerBarcodeModal({
                         <div style={{ flex: 1, minWidth: '220px' }}>
                           {mobileConnectionType === 'tunnel' ? (
                             <div>
-                              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#173a36', marginBottom: '0.25rem' }}>
+                              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#302A31', marginBottom: '0.25rem' }}>
                                 Wireless Live Laser Scanner (Continuous Video)
                               </div>
-                              <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.78rem', color: '#647a77', lineHeight: 1.45 }}>
+                              <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.78rem', color: '#746D75', lineHeight: 1.45 }}>
                                 Point your phone camera at this QR code to open the <strong>live viewfinder with red laser bar</strong>. It streams your phone camera continuously and detects barcodes instantly (no photo taking needed).
                               </p>
                               {scannerNetworkInfo?.tunnelUrl && scannerNetworkInfo?.isTunnelAlive ? (
@@ -2711,9 +2711,9 @@ export function ScanManufacturerBarcodeModal({
                                       style={{
                                         padding: '4px 10px',
                                         borderRadius: '6px',
-                                        border: '1px solid #c9dad6',
-                                        background: '#f6faf9',
-                                        color: '#2b4a46',
+                                        border: '1px solid #DDD6DE',
+                                        background: '#FAF9FA',
+                                        color: '#302A31',
                                         fontSize: '0.74rem',
                                         fontWeight: 700,
                                         cursor: isStartingTunnel ? 'wait' : 'pointer',
@@ -2740,9 +2740,9 @@ export function ScanManufacturerBarcodeModal({
                                       style={{
                                         padding: '4px 10px',
                                         borderRadius: '6px',
-                                        border: '1px solid #c9dad6',
-                                        background: copySuccess ? '#f0fdf4' : '#f6faf9',
-                                        color: copySuccess ? '#15803d' : '#2b4a46',
+                                        border: '1px solid #DDD6DE',
+                                        background: copySuccess ? '#f0fdf4' : '#FAF9FA',
+                                        color: copySuccess ? '#15803d' : '#302A31',
                                         fontSize: '0.74rem',
                                         fontWeight: 700,
                                         cursor: 'pointer',
@@ -2805,13 +2805,13 @@ export function ScanManufacturerBarcodeModal({
                             </div>
                           ) : (
                             <div>
-                              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#173a36', marginBottom: '0.25rem' }}>
+                              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#302A31', marginBottom: '0.25rem' }}>
                                 Direct Local Wi-Fi Connection
                               </div>
-                              <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.78rem', color: '#647a77', lineHeight: 1.45 }}>
+                              <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.78rem', color: '#746D75', lineHeight: 1.45 }}>
                                 Use only when on the same Wi-Fi. <em>Note: Android Chrome restricts continuous live video stream over plain HTTP IP. For live video, use &quot;Live Scanner (HTTPS)&quot; above.</em>
                               </p>
-                              <div style={{ fontSize: '0.76rem', color: '#10302c', background: '#f6faf9', padding: '6px 10px', borderRadius: '8px', border: '1px solid #dde9e6', wordBreak: 'break-all', fontFamily: 'monospace' }}>
+                              <div style={{ fontSize: '0.76rem', color: '#302A31', background: '#FAF9FA', padding: '6px 10px', borderRadius: '8px', border: '1px solid #E8E3E8', wordBreak: 'break-all', fontFamily: 'monospace' }}>
                                 {localWifiUrl}
                               </div>
                             </div>
@@ -2847,7 +2847,7 @@ export function ScanManufacturerBarcodeModal({
                     alignItems: 'center',
                     gap: '0.65rem',
                     fontSize: '0.86rem',
-                    color: '#2b4a46',
+                    color: '#302A31',
                     cursor: 'pointer',
                     userSelect: 'none',
                     padding: '0.2rem 0',
@@ -2872,15 +2872,15 @@ export function ScanManufacturerBarcodeModal({
                 </label>
               </div>
             ) : (
-              <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#94a9a5' }}>
-                <div style={{ display: 'inline-flex', padding: '14px', borderRadius: '50%', background: '#f6faf9', marginBottom: '0.8rem' }}>
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94a9a5" strokeWidth="1.8">
+              <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#A29AA3' }}>
+                <div style={{ display: 'inline-flex', padding: '14px', borderRadius: '50%', background: '#FAF9FA', marginBottom: '0.8rem' }}>
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#A29AA3" strokeWidth="1.8">
                     <rect x="2" y="3" width="20" height="14" rx="2" />
                     <line x1="8" y1="21" x2="16" y2="21" />
                     <line x1="12" y1="17" x2="12" y2="21" />
                   </svg>
                 </div>
-                <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#4a625f' }}>No product selected</div>
+                <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#746D75' }}>No product selected</div>
                 <div style={{ fontSize: '0.84rem', marginTop: '0.3rem' }}>Select a product from the list to view and scan its barcode.</div>
               </div>
             )}
@@ -2891,7 +2891,7 @@ export function ScanManufacturerBarcodeModal({
         <div
           style={{
             padding: '1rem 1.6rem',
-            borderTop: '1px solid #eef5f3',
+            borderTop: '1px solid #F4F0F4',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -2902,7 +2902,7 @@ export function ScanManufacturerBarcodeModal({
           {/* Progress Section */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', width: '420px', maxWidth: '55%' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#2b4a46' }}>
+              <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#302A31' }}>
                 <strong>{hasBarcodeCount}</strong> of <strong>{totalCount}</strong> products have a barcode
                 {scannedNowCount > 0 && (
                   <span style={{ color: '#15803d', fontWeight: 700 }}> • {scannedNowCount} scanned now</span>
@@ -2926,7 +2926,7 @@ export function ScanManufacturerBarcodeModal({
               style={{
                 width: '100%',
                 height: '8px',
-                background: '#dde9e6',
+                background: '#E8E3E8',
                 borderRadius: '9999px',
                 overflow: 'hidden',
               }}
@@ -2953,9 +2953,9 @@ export function ScanManufacturerBarcodeModal({
                 style={{
                   padding: '0.55rem 1.1rem',
                   borderRadius: '10px',
-                  border: '1.5px solid #c9dad6',
+                  border: '1.5px solid #DDD6DE',
                   background: '#ffffff',
-                  color: '#2b4a46',
+                  color: '#302A31',
                   fontWeight: 600,
                   fontSize: '0.84rem',
                   cursor: 'pointer',
@@ -2965,12 +2965,12 @@ export function ScanManufacturerBarcodeModal({
                   transition: 'all 0.15s ease',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#f6faf9';
-                  e.currentTarget.style.borderColor = '#94a9a5';
+                  e.currentTarget.style.background = '#FAF9FA';
+                  e.currentTarget.style.borderColor = '#A29AA3';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.background = '#ffffff';
-                  e.currentTarget.style.borderColor = '#c9dad6';
+                  e.currentTarget.style.borderColor = '#DDD6DE';
                 }}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">

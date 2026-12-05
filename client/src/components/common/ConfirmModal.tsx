@@ -54,9 +54,9 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
   const iconBg = (isDanger || isError) ? '#fee2e2' : isWarning ? '#fef3c7' : isSuperAdmin ? '#EDF3F2' : '#e0e7ff';
   const iconBorder = (isDanger || isError) ? '#fca5a5' : isWarning ? '#fcd34d' : isSuperAdmin ? '#CBD8D6' : '#c7d2fe';
-  const iconColor = (isDanger || isError) ? '#dc2626' : isWarning ? '#d97706' : isSuperAdmin ? '#10302C' : '#4f46e5';
+  const iconColor = (isDanger || isError) ? '#dc2626' : isWarning ? '#d97706' : isSuperAdmin ? '#302A31' : '#4f46e5';
 
-  const confirmBg = (isDanger || isError) ? '#dc2626' : isWarning ? '#d97706' : isSuperAdmin ? '#10302C' : '#4f46e5';
+  const confirmBg = (isDanger || isError) ? '#dc2626' : isWarning ? '#d97706' : isSuperAdmin ? '#302A31' : '#4f46e5';
   const confirmHoverBg = (isDanger || isError) ? '#b91c1c' : isWarning ? '#b45309' : isSuperAdmin ? '#416C66' : '#4338ca';
 
   const modalContent = (
@@ -68,7 +68,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(16, 48, 44, 0.65)',
+        backgroundColor: 'rgba(48, 42, 49, 0.65)',
         backdropFilter: 'blur(5px)',
         WebkitBackdropFilter: 'blur(5px)',
         display: 'flex',
@@ -88,7 +88,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         style={{
           background: '#ffffff',
           borderRadius: '20px',
-          boxShadow: '0 25px 50px -12px rgba(16, 48, 44, 0.25), 0 0 0 1px rgba(221, 233, 230, 0.8)',
+          boxShadow: '0 25px 50px -12px rgba(48, 42, 49, 0.25), 0 0 0 1px rgba(232, 227, 232, 0.8)',
           width: '100%',
           maxWidth: '440px',
           maxHeight: 'calc(100dvh - 32px - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
@@ -146,7 +146,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             margin: '0 0 0.5rem 0',
             fontSize: '1.2rem',
             fontWeight: 800,
-            color: '#10302c',
+            color: '#302A31',
             letterSpacing: '-0.015em',
           }}
         >
@@ -157,7 +157,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         <div
           style={{
             fontSize: '0.88rem',
-            color: '#647a77',
+            color: '#746D75',
             lineHeight: 1.5,
             marginBottom: '1.5rem',
             padding: '0 0.5rem',
@@ -182,16 +182,16 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 flex: 1,
                 padding: '0.7rem 1.15rem',
                 borderRadius: '12px',
-                border: '1.5px solid #c9dad6',
-                background: '#f6faf9',
-                color: '#2b4a46',
+                border: '1.5px solid #DDD6DE',
+                background: '#FAF9FA',
+                color: '#302A31',
                 fontSize: '0.88rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = '#dde9e6')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = '#f6faf9')}
+              onMouseEnter={(e) => (e.currentTarget.style.background = '#E8E3E8')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = '#FAF9FA')}
             >
               {cancelText}
             </button>

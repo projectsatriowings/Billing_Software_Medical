@@ -74,7 +74,7 @@
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.04);
-  color: #94a9a5;
+  color: #A29AA3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -135,7 +135,7 @@
 .dev-modal-subtitle {
   margin: 0.45rem 0 0;
   font-size: 0.84rem;
-  color: #c9dad6;
+  color: #DDD6DE;
   font-weight: 400;
   line-height: 1.45;
 }
@@ -156,7 +156,7 @@
 .dev-input-label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #dde9e6;
+  color: #E8E3E8;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -165,7 +165,7 @@
 .dev-input-hint {
   font-size: 0.72rem;
   font-weight: 400;
-  color: #94a9a5;
+  color: #A29AA3;
 }
 
 .dev-passcode-box {
@@ -205,7 +205,7 @@
 }
 
 .dev-passcode-input::placeholder {
-  color: #647a77;
+  color: #746D75;
   font-size: 0.86rem;
   letter-spacing: normal;
 }
@@ -298,7 +298,7 @@
   border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.03);
-  color: #94a9a5;
+  color: #A29AA3;
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
@@ -325,7 +325,7 @@
   margin-top: 1.25rem;
   text-align: center;
   font-size: 0.73rem;
-  color: #647a77;
+  color: #746D75;
   display: flex;
   align-items: center;
   justify-content: center;

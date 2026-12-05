@@ -498,8 +498,8 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
                               fontSize: '0.72rem',
                               padding: '2px 6px',
                               borderRadius: '4px',
-                              background: '#eef5f3',
-                              color: '#4a625f',
+                              background: '#F4F0F4',
+                              color: '#746D75',
                             }}
                           >
                             {m.variantColour}

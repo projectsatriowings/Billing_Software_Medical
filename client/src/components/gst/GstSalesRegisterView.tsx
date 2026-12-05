@@ -67,7 +67,7 @@ export const MonthYearPicker: React.FC<MonthYearPickerProps> = ({ value, onChang
           alignItems: 'center',
           gap: '8px',
           cursor: 'pointer',
-          boxShadow: '0 1px 2px rgba(16, 48, 44, 0.04)',
+          boxShadow: '0 1px 2px rgba(48, 42, 49, 0.04)',
           transition: 'all 0.15s ease',
           fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
           width: '100%',
@@ -75,7 +75,7 @@ export const MonthYearPicker: React.FC<MonthYearPickerProps> = ({ value, onChang
           boxSizing: 'border-box',
         }}
         onMouseEnter={(e) => {
-          if (!isOpen) e.currentTarget.style.borderColor = '#C9DAD6';
+          if (!isOpen) e.currentTarget.style.borderColor = '#DDD6DE';
         }}
         onMouseLeave={(e) => {
           if (!isOpen) e.currentTarget.style.borderColor = '#E2E0EF';
@@ -83,8 +83,8 @@ export const MonthYearPicker: React.FC<MonthYearPickerProps> = ({ value, onChang
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <CalendarIcon size={16} className="text-slate-500" />
-          <span style={{ color: '#647A77', fontSize: '13px', fontWeight: 500 }}>Period:</span>
-          <span style={{ color: '#10302C', fontSize: '14px', fontWeight: 600 }}>{displayLabel}</span>
+          <span style={{ color: '#746D75', fontSize: '13px', fontWeight: 500 }}>Period:</span>
+          <span style={{ color: '#302A31', fontSize: '14px', fontWeight: 600 }}>{displayLabel}</span>
         </div>
         <ChevronDownIcon
           size={14}
@@ -103,7 +103,7 @@ export const MonthYearPicker: React.FC<MonthYearPickerProps> = ({ value, onChang
             background: '#FFFFFF',
             borderRadius: '12px',
             border: '1px solid #E2E0EF',
-            boxShadow: '0 10px 25px -5px rgba(16, 48, 44, 0.12), 0 8px 10px -6px rgba(16, 48, 44, 0.04)',
+            boxShadow: '0 10px 25px -5px rgba(48, 42, 49, 0.12), 0 8px 10px -6px rgba(48, 42, 49, 0.04)',
             padding: '16px',
             width: '260px',
             fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
@@ -119,19 +119,19 @@ export const MonthYearPicker: React.FC<MonthYearPickerProps> = ({ value, onChang
                 width: '30px',
                 height: '30px',
                 borderRadius: '8px',
-                border: '1px solid #DDE9E6',
+                border: '1px solid #E8E3E8',
                 background: '#FFFFFF',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                color: '#4a625f',
+                color: '#746D75',
               }}
               title="Previous Year"
             >
               <ChevronLeftIcon size={14} />
             </button>
-            <span style={{ fontSize: '15px', fontWeight: 700, color: '#10302C' }}>{viewYear}</span>
+            <span style={{ fontSize: '15px', fontWeight: 700, color: '#302A31' }}>{viewYear}</span>
             <button
               type="button"
               onClick={() => setViewYear((y) => y + 1)}
@@ -140,13 +140,13 @@ export const MonthYearPicker: React.FC<MonthYearPickerProps> = ({ value, onChang
                 width: '30px',
                 height: '30px',
                 borderRadius: '8px',
-                border: '1px solid #DDE9E6',
+                border: '1px solid #E8E3E8',
                 background: '#FFFFFF',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: viewYear >= currentYear ? 'not-allowed' : 'pointer',
-                color: viewYear >= currentYear ? '#C9DAD6' : '#4a625f',
+                color: viewYear >= currentYear ? '#DDD6DE' : '#746D75',
                 opacity: viewYear >= currentYear ? 0.4 : 1,
               }}
               title="Next Year"
@@ -180,20 +180,20 @@ export const MonthYearPicker: React.FC<MonthYearPickerProps> = ({ value, onChang
                     fontWeight: isSelected ? 600 : 500,
                     cursor: isFuture ? 'not-allowed' : 'pointer',
                     background: isSelected ? '#5B4CF5' : 'transparent',
-                    color: isSelected ? '#FFFFFF' : isFuture ? '#C9DAD6' : '#2b4a46',
+                    color: isSelected ? '#FFFFFF' : isFuture ? '#DDD6DE' : '#302A31',
                     boxShadow: isSelected ? '0 2px 6px rgba(92, 229, 210, 0.3)' : 'none',
                     transition: 'all 0.15s ease',
                   }}
                   onMouseEnter={(e) => {
                     if (!isSelected && !isFuture) {
-                      e.currentTarget.style.backgroundColor = '#EEF5F3';
-                      e.currentTarget.style.color = '#10302C';
+                      e.currentTarget.style.backgroundColor = '#F4F0F4';
+                      e.currentTarget.style.color = '#302A31';
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (!isSelected && !isFuture) {
                       e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.color = '#2b4a46';
+                      e.currentTarget.style.color = '#302A31';
                     }
                   }}
                 >
@@ -411,9 +411,9 @@ export const GstSalesRegisterView: React.FC<GstSalesRegisterViewProps> = ({ onNa
             <div className="mt-1 text-xs text-slate-400">Before Tax</div>
           </div>
 
-          <div className="rounded-xl border border-[#D6E6E2] bg-[#F6FAF9] p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-xs font-medium" style={{ color: '#0E3F3A' }}>Total Output GST</div>
-            <div className="mt-1 text-2xl font-bold" style={{ color: '#0E3F3A' }}>
+          <div className="rounded-xl border border-[#E8E3E8] bg-[#FAF9FA] p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="text-xs font-medium" style={{ color: '#49364A' }}>Total Output GST</div>
+            <div className="mt-1 text-2xl font-bold" style={{ color: '#49364A' }}>
               ₹{(data.summary.totalGstMinor / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </div>
             <div className="mt-1 text-xs text-slate-500">CGST + SGST + IGST</div>
@@ -498,7 +498,7 @@ export const GstSalesRegisterView: React.FC<GstSalesRegisterViewProps> = ({ onNa
                       <td className="p-3">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${isB2B
-                            ? 'bg-[#EEF5F3] text-[#1D635A] border border-[#D6E6E2]'
+                            ? 'bg-[#F4F0F4] text-[#1D635A] border border-[#E8E3E8]'
                             : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
                             }`}
                         >

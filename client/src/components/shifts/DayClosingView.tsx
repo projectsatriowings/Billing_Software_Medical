@@ -1579,7 +1579,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                             <div className="smart-audit-detector-cat">{detector.categoryLabel}</div>
                             <p className="smart-audit-detector-desc">{detector.description}</p>
                             {matchingIssues.length > 0 && (
-                              <div style={{ marginTop: '0.65rem', fontSize: '0.75rem', fontWeight: 700, color: '#10302c' }}>
+                              <div style={{ marginTop: '0.65rem', fontSize: '0.75rem', fontWeight: 700, color: '#302A31' }}>
                                 {matchingIssues.length} issue(s) flagged
                               </div>
                             )}
@@ -1592,12 +1592,12 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       {filteredAuditIssues.length === 0 ? (
                         <div className="smart-audit-clean-state">
                           <ShieldCheckIcon size={44} style={{ color: '#059669', marginBottom: '8px' }} />
-                          <div style={{ fontSize: '1rem', fontWeight: 800, color: '#10302c' }}>
+                          <div style={{ fontSize: '1rem', fontWeight: 800, color: '#302A31' }}>
                             {auditFilter === 'all'
                               ? 'All 12 Reconciliation Checks Passed Cleanly'
                               : `No ${auditFilter.toUpperCase()} issues detected`}
                           </div>
-                          <div style={{ fontSize: '0.825rem', color: '#647a77', maxWidth: '460px', marginTop: '4px' }}>
+                          <div style={{ fontSize: '0.825rem', color: '#746D75', maxWidth: '460px', marginTop: '4px' }}>
                             All ledger entries, tender settlements, invoice line totals, and cashier attributions match expected values.
                           </div>
                         </div>
@@ -1724,7 +1724,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                         </tbody>
                                       </table>
                                       {supportingItems.length > 8 && (
-                                        <div style={{ fontSize: '0.72rem', color: '#94a9a5', marginTop: '6px', textAlign: 'right' }}>
+                                        <div style={{ fontSize: '0.72rem', color: '#A29AA3', marginTop: '6px', textAlign: 'right' }}>
                                           + {supportingItems.length - 8} additional records
                                         </div>
                                       )}
@@ -1931,18 +1931,18 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                   gap: '1rem',
                   padding: '1.25rem',
                   backgroundColor: '#fafafa',
-                  borderBottom: '1px solid #eef5f3',
+                  borderBottom: '1px solid #F4F0F4',
                 }}
               >
                 {/* 1. Original Closed Sales */}
-                <div style={{ backgroundColor: '#ffffff', padding: '1rem', borderRadius: '10px', border: '1px solid #dde9e6' }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase' }}>
+                <div style={{ backgroundColor: '#ffffff', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase' }}>
                     Original Closed Sales
                   </div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#2b4a46', marginTop: '2px' }}>
+                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#302A31', marginTop: '2px' }}>
                     {fmt(preview.lateSalesSummary.originalNetSalesMinor)}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '4px' }}>
                     Sealed at Day Close (Unchanged)
                   </div>
                 </div>
@@ -1974,14 +1974,14 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                 </div>
 
                 {/* 4. Cash Drawer Separation */}
-                <div style={{ backgroundColor: '#ffffff', padding: '1rem', borderRadius: '10px', border: '1px solid #dde9e6' }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase' }}>
+                <div style={{ backgroundColor: '#ffffff', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase' }}>
                     Post-Close Cash Collected
                   </div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0e5e55', marginTop: '2px' }}>
+                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#49364A', marginTop: '2px' }}>
                     {fmt(preview.lateSalesSummary.lateCashMinor)}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '4px' }}>
                     Tracked separately from closing cash
                   </div>
                 </div>
@@ -1989,13 +1989,13 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
 
               {/* Itemized Table of Late Sales */}
               <div style={{ padding: '1rem 1.25rem' }}>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#4a625f', textTransform: 'uppercase', marginBottom: '8px' }}>
+                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', marginBottom: '8px' }}>
                   Itemized Late Sales Transactions
                 </div>
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
                     <thead>
-                      <tr style={{ borderBottom: '1px solid #dde9e6', color: '#647a77', textAlign: 'left' }}>
+                      <tr style={{ borderBottom: '1px solid #E8E3E8', color: '#746D75', textAlign: 'left' }}>
                         <th style={{ padding: '6px 8px' }}>Bill Number</th>
                         <th style={{ padding: '6px 8px' }}>Customer</th>
                         <th style={{ padding: '6px 8px', textAlign: 'right' }}>Total Amount</th>
@@ -2007,15 +2007,15 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                     </thead>
                     <tbody>
                       {preview.lateSalesSummary.lateSales.map((ls: any) => (
-                        <tr key={ls.id} style={{ borderBottom: '1px solid #eef5f3' }}>
-                          <td style={{ padding: '8px 8px', fontWeight: 700, color: '#0e5e55' }}>
+                        <tr key={ls.id} style={{ borderBottom: '1px solid #F4F0F4' }}>
+                          <td style={{ padding: '8px 8px', fontWeight: 700, color: '#49364A' }}>
                             {ls.number}
                           </td>
-                          <td style={{ padding: '8px 8px', color: '#173a36' }}>
+                          <td style={{ padding: '8px 8px', color: '#302A31' }}>
                             <div>{ls.customerName}</div>
-                            {ls.customerPhone && <div style={{ fontSize: '0.72rem', color: '#647a77' }}>{ls.customerPhone}</div>}
+                            {ls.customerPhone && <div style={{ fontSize: '0.72rem', color: '#746D75' }}>{ls.customerPhone}</div>}
                           </td>
-                          <td style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 800, color: '#10302c' }}>
+                          <td style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 800, color: '#302A31' }}>
                             {fmt(ls.totalMinor)}
                           </td>
                           <td style={{ padding: '8px 8px' }}>
@@ -2023,14 +2023,14 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                               ? ls.payments.map((p: any) => `${(p.method || '').toUpperCase()} (${fmt(p.amountMinor)})`).join(', ')
                               : 'PAID'}
                           </td>
-                          <td style={{ padding: '8px 8px', color: '#4a625f', whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '8px 8px', color: '#746D75', whiteSpace: 'nowrap' }}>
                             {new Date(ls.lateSaleEntryAt || ls.createdAt).toLocaleString('en-IN', {
                               dateStyle: 'short',
                               timeStyle: 'short',
                               timeZone: 'Asia/Kolkata',
                             })}
                           </td>
-                          <td style={{ padding: '8px 8px', color: '#2b4a46' }}>
+                          <td style={{ padding: '8px 8px', color: '#302A31' }}>
                             {ls.enteredByName || 'Store Manager'}
                           </td>
                           <td style={{ padding: '8px 8px', color: '#92400e', fontStyle: 'italic', maxWidth: '200px' }}>
@@ -2200,7 +2200,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       <span>Physical Cash</span>
                     </div>
                     <div className="tender-amount">{fmt(payments.cashCollectionsMinor)}</div>
-                    <div className="tender-subtext" style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>Cash in Drawer</div>
+                    <div className="tender-subtext" style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>Cash in Drawer</div>
                   </div>
 
                   <div className="tender-kpi-card bento-card-3d upi">
@@ -2209,7 +2209,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       <span>UPI / QR</span>
                     </div>
                     <div className="tender-amount">{fmt(payments.upiCollectionsMinor)}</div>
-                    <div className="tender-subtext" style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>GPay, PhonePe, Paytm</div>
+                    <div className="tender-subtext" style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>GPay, PhonePe, Paytm</div>
                   </div>
 
                   <div className="tender-kpi-card bento-card-3d card">
@@ -2218,7 +2218,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       <span>Card / POS</span>
                     </div>
                     <div className="tender-amount">{fmt(payments.cardCollectionsMinor)}</div>
-                    <div className="tender-subtext" style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>Swipe Terminal / EDC</div>
+                    <div className="tender-subtext" style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>Swipe Terminal / EDC</div>
                   </div>
 
                   <div className="tender-kpi-card bento-card-3d credit">
@@ -2227,7 +2227,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       <span>Store Credit</span>
                     </div>
                     <div className="tender-amount">{fmt(payments.storeCreditMinor)}</div>
-                    <div className="tender-subtext" style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>Vouchers / Non-Cash</div>
+                    <div className="tender-subtext" style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>Vouchers / Non-Cash</div>
                   </div>
                 </div>
               </div>
@@ -2441,11 +2441,11 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                     /* Closed or Submitted View */
                     <div style={{ marginTop: '0.5rem', background: 'var(--dc-surface-inner)', padding: '1.1rem', borderRadius: '14px', border: '1.5px solid var(--dc-border)', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.825rem' }}>
-                        <span style={{ color: '#647a77' }}>Actual Closing Cash:</span>
-                        <strong style={{ color: '#10302c' }}>{fmt(closedRecord?.actual_cash_minor)}</strong>
+                        <span style={{ color: '#746D75' }}>Actual Closing Cash:</span>
+                        <strong style={{ color: '#302A31' }}>{fmt(closedRecord?.actual_cash_minor)}</strong>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.825rem' }}>
-                        <span style={{ color: '#647a77' }}>Cash Discrepancy:</span>
+                        <span style={{ color: '#746D75' }}>Cash Discrepancy:</span>
                         <strong style={{ color: (closedRecord?.variance_minor || 0) < 0 ? '#b91c1c' : (closedRecord?.variance_minor || 0) > 0 ? '#1d4ed8' : '#15803d' }}>
                           {(closedRecord?.variance_minor || 0) === 0
                             ? 'Cash Matched'
@@ -2455,7 +2455,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                         </strong>
                       </div>
                       {closedRecord?.remarks && (
-                        <div style={{ fontSize: '0.75rem', color: '#4a625f', fontStyle: 'italic', paddingTop: '4px' }}>
+                        <div style={{ fontSize: '0.75rem', color: '#746D75', fontStyle: 'italic', paddingTop: '4px' }}>
                           "{closedRecord.remarks}"
                         </div>
                       )}
@@ -2514,7 +2514,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
       {activeTab === 'breakdown' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Sub-navigation & Return pill bar */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#ffffff', padding: '12px 18px', borderRadius: '12px', border: '1px solid #dde9e6', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#ffffff', padding: '12px 18px', borderRadius: '12px', border: '1px solid #E8E3E8', flexWrap: 'wrap', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <button
                 type="button"
@@ -2526,7 +2526,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                 <span>Back to Register Closing</span>
               </button>
 
-              <div style={{ width: '1px', height: '24px', background: '#dde9e6' }} />
+              <div style={{ width: '1px', height: '24px', background: '#E8E3E8' }} />
 
               <div style={{
                 display: 'flex',
@@ -2534,9 +2534,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                 gap: '8px',
                 padding: '6px 14px',
                 borderRadius: '8px',
-                background: '#f6faf9',
-                border: '1px solid #dde9e6',
-                color: '#173a36',
+                background: '#FAF9FA',
+                border: '1px solid #E8E3E8',
+                color: '#302A31',
                 fontWeight: 700,
                 fontSize: '0.85rem',
               }}>
@@ -2547,7 +2547,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               {counterSalesData?.consolidatedTotal && (
-                <div style={{ fontSize: '0.82rem', color: '#647a77', background: '#f6faf9', padding: '6px 12px', borderRadius: '8px', border: '1px solid #dde9e6' }}>
+                <div style={{ fontSize: '0.82rem', color: '#746D75', background: '#FAF9FA', padding: '6px 12px', borderRadius: '8px', border: '1px solid #E8E3E8' }}>
                   Consolidated Net Sales: <strong style={{ color: '#16a34a' }}>{fmt(counterSalesData.consolidatedTotal.netSalesMinor)}</strong>
                 </div>
               )}
@@ -2568,9 +2568,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
           {breakdownSubTab === 'counter' && (
             <>
               {loadingCounterSales ? (
-                <div style={{ padding: '3rem', textAlign: 'center', background: '#ffffff', borderRadius: '16px', border: '1px solid #dde9e6' }}>
+                <div style={{ padding: '3rem', textAlign: 'center', background: '#ffffff', borderRadius: '16px', border: '1px solid #E8E3E8' }}>
                   <RefreshCwIcon size={32} className="animate-spin" style={{ margin: '0 auto 12px auto', color: 'var(--dc-primary)' }} />
-                  <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#647a77' }}>Aggregating counter-wise sales records...</p>
+                  <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#746D75' }}>Aggregating counter-wise sales records...</p>
                 </div>
               ) : counterSalesData ? (
                 <>
@@ -2594,16 +2594,16 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                         flexWrap: 'wrap',
                         gap: '12px',
                         background: '#ffffff',
-                        border: '1px solid #dde9e6',
+                        border: '1px solid #E8E3E8',
                         borderRadius: '12px',
                         padding: '12px 16px',
                         marginBottom: '16px',
-                        boxShadow: '0 1px 3px rgba(16, 48, 44, 0.04)',
+                        boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)',
                       }}>
                         {showDropdown ? (
                           /* > 3 counters: Dropdown selector */
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                            <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#2b4a46', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#302A31', display: 'flex', alignItems: 'center', gap: '6px' }}>
                               <Building2Icon size={16} style={{ color: 'var(--dc-primary)' }} />
                               <span>Select Counter:</span>
                             </label>
@@ -2613,11 +2613,11 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                               style={{
                                 padding: '7px 14px',
                                 borderRadius: '8px',
-                                border: '1.5px solid #c9dad6',
+                                border: '1.5px solid #DDD6DE',
                                 background: '#ffffff',
                                 fontSize: '0.85rem',
                                 fontWeight: 600,
-                                color: '#10302c',
+                                color: '#302A31',
                                 minWidth: '290px',
                                 cursor: 'pointer',
                               }}
@@ -2634,12 +2634,12 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                 type="button"
                                 onClick={() => setSelectedCounterKeyFilter('ALL')}
                                 style={{
-                                  background: '#eef5f3',
-                                  border: '1px solid #c9dad6',
+                                  background: '#F4F0F4',
+                                  border: '1px solid #DDD6DE',
                                   borderRadius: '6px',
                                   padding: '5px 12px',
                                   fontSize: '0.78rem',
-                                  color: '#4a625f',
+                                  color: '#746D75',
                                   cursor: 'pointer',
                                   fontWeight: 700,
                                 }}
@@ -2657,9 +2657,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                               style={{
                                 padding: '7px 14px',
                                 borderRadius: '8px',
-                                border: selectedCounterKeyFilter === 'ALL' ? '2px solid var(--dc-primary)' : '1px solid #c9dad6',
-                                background: selectedCounterKeyFilter === 'ALL' ? 'var(--dc-primary-soft, #E3F2EF)' : '#ffffff',
-                                color: selectedCounterKeyFilter === 'ALL' ? 'var(--dc-primary, #0E5E55)' : '#4a625f',
+                                border: selectedCounterKeyFilter === 'ALL' ? '2px solid var(--dc-primary)' : '1px solid #DDD6DE',
+                                background: selectedCounterKeyFilter === 'ALL' ? 'var(--dc-primary-soft, #EAE5EA)' : '#ffffff',
+                                color: selectedCounterKeyFilter === 'ALL' ? 'var(--dc-primary, #49364A)' : '#746D75',
                                 fontWeight: 700,
                                 fontSize: '0.82rem',
                                 cursor: 'pointer',
@@ -2673,8 +2673,8 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                               <span>All Counters (Total)</span>
                               <span style={{
                                 fontSize: '0.72rem',
-                                background: selectedCounterKeyFilter === 'ALL' ? 'rgba(27, 163, 148, 0.25)' : '#eef5f3',
-                                color: selectedCounterKeyFilter === 'ALL' ? 'var(--dc-sidebar, #0B2B27)' : '#647a77',
+                                background: selectedCounterKeyFilter === 'ALL' ? 'rgba(73, 54, 74, 0.25)' : '#F4F0F4',
+                                color: selectedCounterKeyFilter === 'ALL' ? 'var(--dc-sidebar, #382A39)' : '#746D75',
                                 padding: '2px 7px',
                                 borderRadius: '10px',
                                 fontWeight: 800,
@@ -2694,9 +2694,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                   style={{
                                     padding: '7px 14px',
                                     borderRadius: '8px',
-                                    border: isSelected ? '2px solid var(--dc-primary)' : '1px solid #c9dad6',
-                                    background: isSelected ? 'var(--dc-primary-soft, #E3F2EF)' : '#ffffff',
-                                    color: isSelected ? 'var(--dc-primary, #0E5E55)' : '#4a625f',
+                                    border: isSelected ? '2px solid var(--dc-primary)' : '1px solid #DDD6DE',
+                                    background: isSelected ? 'var(--dc-primary-soft, #EAE5EA)' : '#ffffff',
+                                    color: isSelected ? 'var(--dc-primary, #49364A)' : '#746D75',
                                     fontWeight: 700,
                                     fontSize: '0.82rem',
                                     cursor: 'pointer',
@@ -2707,7 +2707,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                   }}
                                 >
                                   <span>{c.counterName}</span>
-                                  <span style={{ fontSize: '0.7rem', color: isSelected ? 'var(--dc-primary, #0E5E55)' : '#647a77' }}>({c.counterCode})</span>
+                                  <span style={{ fontSize: '0.7rem', color: isSelected ? 'var(--dc-primary, #49364A)' : '#746D75' }}>({c.counterCode})</span>
                                   {hasLiveShift && (
                                     <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#16a34a', display: 'inline-block' }} title="Shift Active" />
                                   )}
@@ -2731,13 +2731,13 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                             type="button"
                             onClick={() => setShowCounterAuditColumns((prev) => !prev)}
                             style={{
-                              background: showCounterAuditColumns ? 'var(--dc-primary-soft, #E3F2EF)' : '#ffffff',
-                              border: `1px solid ${showCounterAuditColumns ? 'rgba(27, 163, 148, 0.4)' : '#c9dad6'}`,
+                              background: showCounterAuditColumns ? 'var(--dc-primary-soft, #EAE5EA)' : '#ffffff',
+                              border: `1px solid ${showCounterAuditColumns ? 'rgba(73, 54, 74, 0.4)' : '#DDD6DE'}`,
                               borderRadius: '8px',
                               padding: '6px 12px',
                               fontSize: '0.78rem',
                               fontWeight: 600,
-                              color: showCounterAuditColumns ? 'var(--dc-primary, #0E5E55)' : '#4a625f',
+                              color: showCounterAuditColumns ? 'var(--dc-primary, #49364A)' : '#746D75',
                               cursor: 'pointer',
                               display: 'flex',
                               alignItems: 'center',
@@ -2745,7 +2745,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                             }}
                             title="Toggle Taxable, GST & Gross Profit Audit Columns"
                           >
-                            <EyeIcon size={14} style={{ color: showCounterAuditColumns ? 'var(--dc-primary)' : '#647a77' }} />
+                            <EyeIcon size={14} style={{ color: showCounterAuditColumns ? 'var(--dc-primary)' : '#746D75' }} />
                             <span>{showCounterAuditColumns ? 'Hide Audit (GST/Profit)' : 'Audit (GST/Profit)'}</span>
                           </button>
                         </div>
@@ -2771,62 +2771,62 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                         gap: '12px',
                         marginBottom: '16px',
                       }}>
-                        <div style={{ background: '#ffffff', border: '1px solid #dde9e6', borderRadius: '12px', padding: '14px 16px', borderLeft: '4px solid #16a34a', boxShadow: '0 1px 3px rgba(16, 48, 44, 0.04)' }}>
-                          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        <div style={{ background: '#ffffff', border: '1px solid #E8E3E8', borderRadius: '12px', padding: '14px 16px', borderLeft: '4px solid #16a34a', boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)' }}>
+                          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             {isFiltered ? `${targetCounter?.counterName} Net Sales` : 'Consolidated Net Sales'}
                           </div>
                           <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#16a34a', marginTop: '4px' }}>
                             {fmt(summaryNet)}
                           </div>
-                          <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>
                             {isFiltered ? `Counter ${targetCounter?.counterCode} revenue` : 'Store-wide register sales'}
                           </div>
                         </div>
 
-                        <div style={{ background: '#ffffff', border: '1px solid #dde9e6', borderRadius: '12px', padding: '14px 16px', borderLeft: '4px solid var(--dc-ring)', boxShadow: '0 1px 3px rgba(16, 48, 44, 0.04)' }}>
-                          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        <div style={{ background: '#ffffff', border: '1px solid #E8E3E8', borderRadius: '12px', padding: '14px 16px', borderLeft: '4px solid var(--dc-ring)', boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)' }}>
+                          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             Bills Issued
                           </div>
-                          <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#10302c', marginTop: '4px' }}>
-                            {summaryBills} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#647a77' }}>bills</span>
+                          <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#302A31', marginTop: '4px' }}>
+                            {summaryBills} <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#746D75' }}>bills</span>
                           </div>
-                          <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>
                             Checkout retail invoices
                           </div>
                         </div>
 
-                        <div style={{ background: '#ffffff', border: '1px solid #dde9e6', borderRadius: '12px', padding: '14px 16px', borderLeft: '4px solid #059669', boxShadow: '0 1px 3px rgba(16, 48, 44, 0.04)' }}>
-                          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        <div style={{ background: '#ffffff', border: '1px solid #E8E3E8', borderRadius: '12px', padding: '14px 16px', borderLeft: '4px solid #059669', boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)' }}>
+                          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             Cash in Drawer
                           </div>
                           <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#059669', marginTop: '4px' }}>
                             {fmt(summaryCash)}
                           </div>
-                          <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>
                             Physical cash collections
                           </div>
                         </div>
 
-                        <div style={{ background: '#ffffff', border: '1px solid #dde9e6', borderRadius: '12px', padding: '14px 16px', borderLeft: '4px solid #0284c7', boxShadow: '0 1px 3px rgba(16, 48, 44, 0.04)' }}>
-                          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        <div style={{ background: '#ffffff', border: '1px solid #E8E3E8', borderRadius: '12px', padding: '14px 16px', borderLeft: '4px solid #0284c7', boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)' }}>
+                          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             UPI & Digital
                           </div>
                           <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0284c7', marginTop: '4px' }}>
                             {fmt(summaryUpi)}
                           </div>
-                          <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>
                             QR code, cards & digital
                           </div>
                         </div>
 
-                        <div style={{ background: '#ffffff', border: '1px solid #dde9e6', borderRadius: '12px', padding: '14px 16px', borderLeft: `4px solid ${summaryReturns > 0 ? '#dc2626' : '#c9dad6'}`, boxShadow: '0 1px 3px rgba(16, 48, 44, 0.04)' }}>
-                          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#647a77', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        <div style={{ background: '#ffffff', border: '1px solid #E8E3E8', borderRadius: '12px', padding: '14px 16px', borderLeft: `4px solid ${summaryReturns > 0 ? '#dc2626' : '#DDD6DE'}`, boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)' }}>
+                          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             Returns / Credit Notes
                           </div>
-                          <div style={{ fontSize: '1.45rem', fontWeight: 800, color: summaryReturns > 0 ? '#dc2626' : '#647a77', marginTop: '4px' }}>
+                          <div style={{ fontSize: '1.45rem', fontWeight: 800, color: summaryReturns > 0 ? '#dc2626' : '#746D75', marginTop: '4px' }}>
                             {summaryReturns > 0 ? `-${fmt(summaryReturns)}` : '₹0.00'}
                           </div>
-                          <div style={{ fontSize: '0.72rem', color: '#647a77', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>
                             {summaryReturnsCount} return notes recorded
                           </div>
                         </div>
@@ -2850,21 +2850,21 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                         : cashiers.filter((c: any) => c.cashierId === selectedDetailCashierFilter);
 
                       return (
-                        <div className="day-closing-card" style={{ boxShadow: '0 1px 3px rgba(16, 48, 44, 0.04)' }}>
+                        <div className="day-closing-card" style={{ boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)' }}>
                           <div className="day-closing-card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                             <div className="day-closing-card-title-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'var(--dc-primary-soft, #E3F2EF)', color: 'var(--dc-primary, #0E5E55)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'var(--dc-primary-soft, #EAE5EA)', color: 'var(--dc-primary, #49364A)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 <Building2Icon size={20} />
                               </div>
                               <div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#10302c' }}>
+                                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#302A31' }}>
                                     {targetCounter.counterName} ({targetCounter.counterCode}) — Cashier-wise Shift Sessions
                                   </h3>
-                                  <span style={{ fontSize: '0.72rem', background: 'var(--dc-primary-soft, #E3F2EF)', color: 'var(--dc-sidebar, #0B2B27)', border: '1px solid rgba(27, 163, 148, 0.4)', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
+                                  <span style={{ fontSize: '0.72rem', background: 'var(--dc-primary-soft, #EAE5EA)', color: 'var(--dc-sidebar, #382A39)', border: '1px solid rgba(73, 54, 74, 0.4)', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
                                     {cashiers.length} Cashier{cashiers.length !== 1 ? 's' : ''} on Duty
                                   </span>
-                                  <span style={{ fontSize: '0.72rem', background: '#eef5f3', color: '#2b4a46', border: '1px solid #c9dad6', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
+                                  <span style={{ fontSize: '0.72rem', background: '#F4F0F4', color: '#302A31', border: '1px solid #DDD6DE', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
                                     {shifts.length} Total Shift{shifts.length !== 1 ? 's' : ''}
                                   </span>
                                   {targetCounter.activeShift && (
@@ -2874,7 +2874,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                     </span>
                                   )}
                                 </div>
-                                <span style={{ fontSize: '0.78rem', color: '#647a77', marginTop: '2px', display: 'block' }}>
+                                <span style={{ fontSize: '0.78rem', color: '#746D75', marginTop: '2px', display: 'block' }}>
                                   Business Date: {selectedDate} · Cashier-wise chronological shift logs, live active shift tracking, and register reconciliation for {targetCounter.counterName}
                                 </span>
                               </div>
@@ -2882,7 +2882,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
 
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                               {/* View Mode Toggle: Shifts vs Cashier Summary */}
-                              <div style={{ display: 'inline-flex', padding: '3px', background: '#eef5f3', borderRadius: '8px', border: '1px solid #dde9e6' }}>
+                              <div style={{ display: 'inline-flex', padding: '3px', background: '#F4F0F4', borderRadius: '8px', border: '1px solid #E8E3E8' }}>
                                 <button
                                   type="button"
                                   onClick={() => setCounterDetailViewMode('shifts')}
@@ -2893,7 +2893,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                     borderRadius: '6px',
                                     border: 'none',
                                     background: counterDetailViewMode === 'shifts' ? '#ffffff' : 'transparent',
-                                    color: counterDetailViewMode === 'shifts' ? '#10302c' : '#647a77',
+                                    color: counterDetailViewMode === 'shifts' ? '#302A31' : '#746D75',
                                     boxShadow: counterDetailViewMode === 'shifts' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
                                     cursor: 'pointer',
                                     display: 'flex',
@@ -2914,7 +2914,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                     borderRadius: '6px',
                                     border: 'none',
                                     background: counterDetailViewMode === 'cashiers' ? '#ffffff' : 'transparent',
-                                    color: counterDetailViewMode === 'cashiers' ? '#10302c' : '#647a77',
+                                    color: counterDetailViewMode === 'cashiers' ? '#302A31' : '#746D75',
                                     boxShadow: counterDetailViewMode === 'cashiers' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
                                     cursor: 'pointer',
                                     display: 'flex',
@@ -2933,14 +2933,14 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                           {cashiers.length > 1 && counterDetailViewMode === 'shifts' && (
                             <div style={{
                               padding: '10px 16px',
-                              background: '#f6faf9',
-                              borderBottom: '1px solid #dde9e6',
+                              background: '#FAF9FA',
+                              borderBottom: '1px solid #E8E3E8',
                               display: 'flex',
                               alignItems: 'center',
                               gap: '8px',
                               flexWrap: 'wrap',
                             }}>
-                              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#647a77' }}>Filter Cashier:</span>
+                              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#746D75' }}>Filter Cashier:</span>
                               <button
                                 type="button"
                                 onClick={() => setSelectedDetailCashierFilter('ALL')}
@@ -2949,9 +2949,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                   fontSize: '0.75rem',
                                   fontWeight: 700,
                                   borderRadius: '6px',
-                                  border: selectedDetailCashierFilter === 'ALL' ? '1px solid var(--dc-primary)' : '1px solid #c9dad6',
-                                  background: selectedDetailCashierFilter === 'ALL' ? 'var(--dc-primary-soft, #E3F2EF)' : '#ffffff',
-                                  color: selectedDetailCashierFilter === 'ALL' ? 'var(--dc-primary, #0E5E55)' : '#4a625f',
+                                  border: selectedDetailCashierFilter === 'ALL' ? '1px solid var(--dc-primary)' : '1px solid #DDD6DE',
+                                  background: selectedDetailCashierFilter === 'ALL' ? 'var(--dc-primary-soft, #EAE5EA)' : '#ffffff',
+                                  color: selectedDetailCashierFilter === 'ALL' ? 'var(--dc-primary, #49364A)' : '#746D75',
                                   cursor: 'pointer',
                                 }}
                               >
@@ -2970,9 +2970,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                       fontSize: '0.75rem',
                                       fontWeight: 700,
                                       borderRadius: '6px',
-                                      border: isSelected ? '1px solid var(--dc-primary)' : '1px solid #c9dad6',
-                                      background: isSelected ? 'var(--dc-primary-soft, #E3F2EF)' : '#ffffff',
-                                      color: isSelected ? 'var(--dc-primary, #0E5E55)' : '#4a625f',
+                                      border: isSelected ? '1px solid var(--dc-primary)' : '1px solid #DDD6DE',
+                                      background: isSelected ? 'var(--dc-primary-soft, #EAE5EA)' : '#ffffff',
+                                      color: isSelected ? 'var(--dc-primary, #49364A)' : '#746D75',
                                       cursor: 'pointer',
                                       display: 'flex',
                                       alignItems: 'center',
@@ -2995,7 +2995,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                               /* ---------------- CASHIER-WISE SHIFT SESSIONS TABLE ---------------- */
                               <table className="analytics-table">
                                 <thead>
-                                  <tr style={{ background: '#f6faf9' }}>
+                                  <tr style={{ background: '#FAF9FA' }}>
                                     <th>Shift # & Status</th>
                                     <th>Cashier on Duty</th>
                                     <th>Shift Start Time</th>
@@ -3020,7 +3020,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                       return (
                                         <React.Fragment key={cashier.cashierId}>
                                           {/* Group Header for Cashier (ensures zero shuffle) */}
-                                          <tr style={{ background: '#eef5f3', borderTop: '2px solid #c9dad6' }}>
+                                          <tr style={{ background: '#F4F0F4', borderTop: '2px solid #DDD6DE' }}>
                                             <td colSpan={11} style={{ padding: '8px 14px' }}>
                                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -3028,8 +3028,8 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                     width: '26px',
                                                     height: '26px',
                                                     borderRadius: '50%',
-                                                    background: 'var(--dc-primary-soft, #E3F2EF)',
-                                                    color: 'var(--dc-primary, #0E5E55)',
+                                                    background: 'var(--dc-primary-soft, #EAE5EA)',
+                                                    color: 'var(--dc-primary, #49364A)',
                                                     display: 'flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
@@ -3039,10 +3039,10 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                     {(cashier.cashierName || 'C').slice(0, 1).toUpperCase()}
                                                   </div>
                                                   <div>
-                                                    <span style={{ fontWeight: 800, fontSize: '0.88rem', color: '#10302c' }}>
+                                                    <span style={{ fontWeight: 800, fontSize: '0.88rem', color: '#302A31' }}>
                                                       {cashier.cashierName}
                                                     </span>
-                                                    <span style={{ marginLeft: '6px', fontSize: '0.72rem', color: '#647a77', textTransform: 'capitalize' }}>
+                                                    <span style={{ marginLeft: '6px', fontSize: '0.72rem', color: '#746D75', textTransform: 'capitalize' }}>
                                                       ({String(cashier.cashierRole || 'Cashier').toLowerCase()})
                                                     </span>
                                                   </div>
@@ -3052,8 +3052,8 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                     padding: '2px 8px',
                                                     borderRadius: '6px',
                                                     background: '#ffffff',
-                                                    border: '1px solid #c9dad6',
-                                                    color: '#2b4a46',
+                                                    border: '1px solid #DDD6DE',
+                                                    color: '#302A31',
                                                   }}>
                                                     {cashierShifts.length} Shift Session{cashierShifts.length !== 1 ? 's' : ''}
                                                   </span>
@@ -3078,11 +3078,11 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
 
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.78rem' }}>
                                                   <span>Bills: <strong>{cashier.invoicesCount || 0}</strong></span>
-                                                  <span style={{ color: '#c9dad6' }}>·</span>
+                                                  <span style={{ color: '#DDD6DE' }}>·</span>
                                                   <span>Net Sales: <strong style={{ color: '#16a34a' }}>{fmt(cashier.netSalesMinor || 0)}</strong></span>
-                                                  <span style={{ color: '#c9dad6' }}>·</span>
-                                                  <span>Cash: <strong style={{ color: '#10302c' }}>{fmt(cashier.collections?.cash || 0)}</strong></span>
-                                                  <span style={{ color: '#c9dad6' }}>·</span>
+                                                  <span style={{ color: '#DDD6DE' }}>·</span>
+                                                  <span>Cash: <strong style={{ color: '#302A31' }}>{fmt(cashier.collections?.cash || 0)}</strong></span>
+                                                  <span style={{ color: '#DDD6DE' }}>·</span>
                                                   <span>UPI: <strong style={{ color: '#0284c7' }}>{fmt(cashier.collections?.upi || 0)}</strong></span>
                                                 </div>
                                               </div>
@@ -3101,7 +3101,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                         style={{
                                                           fontWeight: 800,
                                                           fontSize: '0.84rem',
-                                                          color: isOpen ? '#15803d' : '#10302c',
+                                                          color: isOpen ? '#15803d' : '#302A31',
                                                           fontFamily: 'monospace',
                                                         }}
                                                       >
@@ -3113,9 +3113,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                           padding: '2px 7px',
                                                           borderRadius: '5px',
                                                           fontWeight: 800,
-                                                          background: isOpen ? '#dcfce7' : '#eef5f3',
-                                                          color: isOpen ? '#15803d' : '#4a625f',
-                                                          border: `1px solid ${isOpen ? '#86efac' : '#c9dad6'}`,
+                                                          background: isOpen ? '#dcfce7' : '#F4F0F4',
+                                                          color: isOpen ? '#15803d' : '#746D75',
+                                                          border: `1px solid ${isOpen ? '#86efac' : '#DDD6DE'}`,
                                                           display: 'inline-flex',
                                                           alignItems: 'center',
                                                           gap: '4px',
@@ -3135,8 +3135,8 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                         width: '24px',
                                                         height: '24px',
                                                         borderRadius: '50%',
-                                                        background: 'var(--dc-primary-soft, #E3F2EF)',
-                                                        color: 'var(--dc-primary, #0E5E55)',
+                                                        background: 'var(--dc-primary-soft, #EAE5EA)',
+                                                        color: 'var(--dc-primary, #49364A)',
                                                         display: 'flex',
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
@@ -3146,25 +3146,25 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                         {(sh.cashierName || cashier.cashierName || 'C').slice(0, 1).toUpperCase()}
                                                       </div>
                                                       <div>
-                                                        <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#10302c' }}>
+                                                        <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#302A31' }}>
                                                           {sh.cashierName || cashier.cashierName}
                                                         </div>
-                                                        <span style={{ fontSize: '0.66rem', color: '#647a77', textTransform: 'capitalize' }}>
+                                                        <span style={{ fontSize: '0.66rem', color: '#746D75', textTransform: 'capitalize' }}>
                                                           {String(sh.cashierRole || cashier.cashierRole || 'Cashier').toLowerCase()}
                                                         </span>
                                                       </div>
                                                     </div>
                                                   </td>
                                                   <td>
-                                                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#10302c' }}>
+                                                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#302A31' }}>
                                                       {fmtDateTime(sh.openedAt)}
                                                     </div>
                                                   </td>
                                                   <td>
                                                     {isOpen ? (
-                                                      <span style={{ color: '#c9dad6', fontWeight: 600 }}>—</span>
+                                                      <span style={{ color: '#DDD6DE', fontWeight: 600 }}>—</span>
                                                     ) : (
-                                                      <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#2b4a46' }}>
+                                                      <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#302A31' }}>
                                                         {fmtDateTime(sh.closedAt)}
                                                       </div>
                                                     )}
@@ -3175,9 +3175,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                       fontWeight: 700,
                                                       padding: '2px 8px',
                                                       borderRadius: '6px',
-                                                      background: isOpen ? '#dcfce7' : '#f6faf9',
-                                                      border: `1px solid ${isOpen ? '#bbf7d0' : '#dde9e6'}`,
-                                                      color: isOpen ? '#15803d' : '#4a625f',
+                                                      background: isOpen ? '#dcfce7' : '#FAF9FA',
+                                                      border: `1px solid ${isOpen ? '#bbf7d0' : '#E8E3E8'}`,
+                                                      color: isOpen ? '#15803d' : '#746D75',
                                                     }}>
                                                       {isOpen ? `Active (${fmtDuration(sh.openedAt, null)})` : fmtDuration(sh.openedAt, sh.closedAt)}
                                                     </span>
@@ -3186,12 +3186,12 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                     <strong style={{ fontSize: '0.88rem' }}>{sh.invoicesCount || 0}</strong>
                                                   </td>
                                                   <td>
-                                                    <strong style={{ fontSize: '0.92rem', color: (sh.netSalesMinor || 0) > 0 ? '#16a34a' : '#647a77' }}>
+                                                    <strong style={{ fontSize: '0.92rem', color: (sh.netSalesMinor || 0) > 0 ? '#16a34a' : '#746D75' }}>
                                                       {fmt(sh.netSalesMinor || 0)}
                                                     </strong>
                                                   </td>
                                                   <td>
-                                                    <span style={{ fontWeight: 600, color: '#10302c', fontSize: '0.84rem' }}>
+                                                    <span style={{ fontWeight: 600, color: '#302A31', fontSize: '0.84rem' }}>
                                                       {fmt(sh.collections?.cash || 0)}
                                                     </span>
                                                   </td>
@@ -3200,7 +3200,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                       {fmt(sh.collections?.upi || 0)}
                                                     </span>
                                                   </td>
-                                                  <td style={{ color: (sh.returnsTotalMinor || 0) > 0 ? '#dc2626' : '#647a77', fontWeight: (sh.returnsTotalMinor || 0) > 0 ? 700 : 400, fontSize: '0.84rem' }}>
+                                                  <td style={{ color: (sh.returnsTotalMinor || 0) > 0 ? '#dc2626' : '#746D75', fontWeight: (sh.returnsTotalMinor || 0) > 0 ? 700 : 400, fontSize: '0.84rem' }}>
                                                     {(sh.returnsTotalMinor || 0) > 0 ? `-${fmt(sh.returnsTotalMinor)}` : '₹0.00'}
                                                   </td>
                                                   <td style={{ textAlign: 'center' }}>
@@ -3225,7 +3225,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                             })
                                           ) : (
                                             <tr>
-                                              <td colSpan={11} style={{ textAlign: 'center', padding: '16px', color: '#94a9a5', fontSize: '0.8rem' }}>
+                                              <td colSpan={11} style={{ textAlign: 'center', padding: '16px', color: '#A29AA3', fontSize: '0.8rem' }}>
                                                 No shifts recorded for {cashier.cashierName} today.
                                               </td>
                                             </tr>
@@ -3235,23 +3235,23 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                     })
                                   ) : (
                                     <tr>
-                                      <td colSpan={11} style={{ textAlign: 'center', padding: '24px', color: '#94a9a5' }}>
+                                      <td colSpan={11} style={{ textAlign: 'center', padding: '24px', color: '#A29AA3' }}>
                                         No shifts recorded for {targetCounter.counterName} on {selectedDate}.
                                       </td>
                                     </tr>
                                   )}
                                 </tbody>
                                 <tfoot>
-                                  <tr style={{ background: '#f6faf9', fontWeight: 800, borderTop: '2px solid #c9dad6' }}>
+                                  <tr style={{ background: '#FAF9FA', fontWeight: 800, borderTop: '2px solid #DDD6DE' }}>
                                     <td colSpan={2}>{targetCounter.counterName.toUpperCase()} TOTAL</td>
-                                    <td colSpan={3} style={{ color: '#4a625f', fontSize: '0.78rem' }}>
+                                    <td colSpan={3} style={{ color: '#746D75', fontSize: '0.78rem' }}>
                                       {shifts.length} Total Shift Session{shifts.length !== 1 ? 's' : ''} Today
                                     </td>
                                     <td style={{ textAlign: 'center' }}>{targetCounter.invoicesCount}</td>
                                     <td style={{ color: '#16a34a', fontSize: '1rem' }}>{fmt(targetCounter.netSalesMinor)}</td>
                                     <td>{fmt(targetCounter.collections?.cash || 0)}</td>
                                     <td>{fmt(targetCounter.collections?.upi || 0)}</td>
-                                    <td style={{ color: targetCounter.returnsTotalMinor > 0 ? '#dc2626' : '#647a77' }}>
+                                    <td style={{ color: targetCounter.returnsTotalMinor > 0 ? '#dc2626' : '#746D75' }}>
                                       {targetCounter.returnsTotalMinor > 0 ? `-${fmt(targetCounter.returnsTotalMinor)}` : '₹0.00'}
                                     </td>
                                     <td style={{ textAlign: 'center' }}>
@@ -3276,7 +3276,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                               /* ---------------- CASHIER SUMMARY TABLE ---------------- */
                               <table className="analytics-table">
                                 <thead>
-                                  <tr style={{ background: '#f6faf9' }}>
+                                  <tr style={{ background: '#FAF9FA' }}>
                                     <th>Cashier on Duty</th>
                                     <th>Shift Count & Status</th>
                                     <th style={{ textAlign: 'center' }}>Bills</th>
@@ -3304,8 +3304,8 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                 width: '28px',
                                                 height: '28px',
                                                 borderRadius: '50%',
-                                                background: 'var(--dc-primary-soft, #E3F2EF)',
-                                                color: 'var(--dc-primary, #0E5E55)',
+                                                background: 'var(--dc-primary-soft, #EAE5EA)',
+                                                color: 'var(--dc-primary, #49364A)',
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
@@ -3315,10 +3315,10 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                 {(cashier.cashierName || 'C').slice(0, 1).toUpperCase()}
                                               </div>
                                               <div>
-                                                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#10302c' }}>
+                                                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#302A31' }}>
                                                   {cashier.cashierName}
                                                 </div>
-                                                <span style={{ fontSize: '0.7rem', color: '#647a77', textTransform: 'capitalize' }}>
+                                                <span style={{ fontSize: '0.7rem', color: '#746D75', textTransform: 'capitalize' }}>
                                                   {String(cashier.cashierRole || 'Cashier').toLowerCase()}
                                                 </span>
                                               </div>
@@ -3331,9 +3331,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                                 padding: '3px 8px',
                                                 borderRadius: '6px',
                                                 fontWeight: 700,
-                                                background: '#eef5f3',
-                                                color: '#2b4a46',
-                                                border: '1px solid #c9dad6',
+                                                background: '#F4F0F4',
+                                                color: '#302A31',
+                                                border: '1px solid #DDD6DE',
                                               }}>
                                                 {cashier.shifts?.length || 0} Shift{(cashier.shifts?.length || 0) !== 1 ? 's' : ''}
                                               </span>
@@ -3363,20 +3363,20 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                             <strong style={{ fontSize: '1rem', color: '#16a34a' }}>{fmt(cashier.netSalesMinor)}</strong>
                                           </td>
                                           <td>
-                                            <span style={{ fontWeight: 600, color: '#10302c' }}>{fmt(cashier.collections.cash)}</span>
+                                            <span style={{ fontWeight: 600, color: '#302A31' }}>{fmt(cashier.collections.cash)}</span>
                                           </td>
                                           <td>
                                             <span style={{ fontWeight: 600, color: '#0284c7' }}>{fmt(cashier.collections.upi)}</span>
                                           </td>
-                                          <td style={{ color: cashier.returnsTotalMinor > 0 ? '#dc2626' : '#647a77', fontWeight: cashier.returnsTotalMinor > 0 ? 700 : 400 }}>
+                                          <td style={{ color: cashier.returnsTotalMinor > 0 ? '#dc2626' : '#746D75', fontWeight: cashier.returnsTotalMinor > 0 ? 700 : 400 }}>
                                             {cashier.returnsTotalMinor > 0 ? `-${fmt(cashier.returnsTotalMinor)}` : '₹0.00'}
                                           </td>
                                           <td>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                              <div style={{ width: '48px', height: '6px', borderRadius: '3px', background: '#dde9e6', overflow: 'hidden' }}>
+                                              <div style={{ width: '48px', height: '6px', borderRadius: '3px', background: '#E8E3E8', overflow: 'hidden' }}>
                                                 <div style={{ width: `${Math.min(100, contributionPct)}%`, height: '100%', background: 'var(--dc-primary)' }} />
                                               </div>
-                                              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--dc-primary, #0E5E55)' }}>
+                                              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--dc-primary, #49364A)' }}>
                                                 {contributionPct}%
                                               </span>
                                             </div>
@@ -3402,21 +3402,21 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                     })
                                   ) : (
                                     <tr>
-                                      <td colSpan={9} style={{ textAlign: 'center', padding: '24px', color: '#94a9a5' }}>
+                                      <td colSpan={9} style={{ textAlign: 'center', padding: '24px', color: '#A29AA3' }}>
                                         No cashier transactions recorded for this counter on {selectedDate}.
                                       </td>
                                     </tr>
                                   )}
                                 </tbody>
                                 <tfoot>
-                                  <tr style={{ background: '#f6faf9', fontWeight: 800, borderTop: '2px solid #c9dad6' }}>
+                                  <tr style={{ background: '#FAF9FA', fontWeight: 800, borderTop: '2px solid #DDD6DE' }}>
                                     <td>{targetCounter.counterName.toUpperCase()} TOTAL</td>
                                     <td>{targetCounter.shiftsCount || cashiers.length} Shift(s) Registered</td>
                                     <td style={{ textAlign: 'center' }}>{targetCounter.invoicesCount}</td>
                                     <td style={{ color: '#16a34a', fontSize: '1.05rem' }}>{fmt(targetCounter.netSalesMinor)}</td>
                                     <td>{fmt(targetCounter.collections?.cash || 0)}</td>
                                     <td>{fmt(targetCounter.collections?.upi || 0)}</td>
-                                    <td style={{ color: targetCounter.returnsTotalMinor > 0 ? '#dc2626' : '#647a77' }}>
+                                    <td style={{ color: targetCounter.returnsTotalMinor > 0 ? '#dc2626' : '#746D75' }}>
                                       {targetCounter.returnsTotalMinor > 0 ? `-${fmt(targetCounter.returnsTotalMinor)}` : '₹0.00'}
                                     </td>
                                     <td style={{ color: 'var(--dc-primary)' }}>100%</td>
@@ -3447,7 +3447,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                     /* -----------------------------------------------------------
                        VIEW B: "ALL COUNTERS" -> CONSOLIDATED STORE COUNTERS TABLE
                        ----------------------------------------------------------- */
-                    <div className="day-closing-card" style={{ boxShadow: '0 1px 3px rgba(16, 48, 44, 0.04)' }}>
+                    <div className="day-closing-card" style={{ boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)' }}>
                       <div className="day-closing-card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div className="day-closing-card-title-group">
                           <Building2Icon size={18} style={{ color: 'var(--dc-primary)' }} />
@@ -3461,7 +3461,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       <div className="data-table-container">
                         <table className="analytics-table">
                           <thead>
-                            <tr style={{ background: '#f6faf9' }}>
+                            <tr style={{ background: '#FAF9FA' }}>
                               <th>Counter Register</th>
                               <th>Cashiers on Duty</th>
                               <th style={{ textAlign: 'center' }}>Bills</th>
@@ -3490,13 +3490,13 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                   <td>
                                     <div>
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                        <strong style={{ fontSize: '0.9rem', color: '#10302c' }}>{c.counterName}</strong>
+                                        <strong style={{ fontSize: '0.9rem', color: '#302A31' }}>{c.counterName}</strong>
                                         {c.isException ? (
                                           <span style={{ fontSize: '0.68rem', background: '#fef3c7', color: '#92400e', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
                                             EXCEPTION
                                           </span>
                                         ) : (
-                                          <span style={{ fontSize: '0.72rem', color: 'var(--dc-primary, #0E5E55)', background: 'var(--dc-primary-soft, #E3F2EF)', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                                          <span style={{ fontSize: '0.72rem', color: 'var(--dc-primary, #49364A)', background: 'var(--dc-primary-soft, #EAE5EA)', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
                                             {c.counterCode}
                                           </span>
                                         )}
@@ -3508,11 +3508,11 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                             Shift #{activeShift.shiftNumber} (Live Shift)
                                           </span>
                                         ) : c.shiftsCount > 0 ? (
-                                          <span style={{ fontSize: '0.7rem', color: '#647a77' }}>
+                                          <span style={{ fontSize: '0.7rem', color: '#746D75' }}>
                                             {c.shiftsCount} shift(s) closed
                                           </span>
                                         ) : (
-                                          <span style={{ fontSize: '0.7rem', color: '#94a9a5' }}>
+                                          <span style={{ fontSize: '0.7rem', color: '#A29AA3' }}>
                                             No shifts today
                                           </span>
                                         )}
@@ -3527,9 +3527,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                             key={cashier.cashierId}
                                             style={{
                                               fontSize: '0.75rem',
-                                              background: '#eef5f3',
-                                              border: '1px solid #dde9e6',
-                                              color: '#2b4a46',
+                                              background: '#F4F0F4',
+                                              border: '1px solid #E8E3E8',
+                                              color: '#302A31',
                                               padding: '2px 8px',
                                               borderRadius: '6px',
                                               fontWeight: 600,
@@ -3538,7 +3538,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                               gap: '4px',
                                             }}
                                           >
-                                            <UserIcon size={11} style={{ color: '#647a77' }} />
+                                            <UserIcon size={11} style={{ color: '#746D75' }} />
                                             <span>{cashier.cashierName}</span>
                                             <span style={{ color: '#16a34a', fontWeight: 700 }}>
                                               ({cashier.invoicesCount} bills)
@@ -3547,7 +3547,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                         ))}
                                       </div>
                                     ) : (
-                                      <span style={{ fontSize: '0.75rem', color: '#94a9a5', fontStyle: 'italic' }}>
+                                      <span style={{ fontSize: '0.75rem', color: '#A29AA3', fontStyle: 'italic' }}>
                                         None
                                       </span>
                                     )}
@@ -3559,12 +3559,12 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                     <strong style={{ fontSize: '0.95rem', color: '#16a34a' }}>{fmt(c.netSalesMinor)}</strong>
                                   </td>
                                   <td>
-                                    <span style={{ fontWeight: 600, color: '#10302c' }}>{fmt(c.collections.cash)}</span>
+                                    <span style={{ fontWeight: 600, color: '#302A31' }}>{fmt(c.collections.cash)}</span>
                                   </td>
                                   <td>
                                     <span style={{ fontWeight: 600, color: '#0284c7' }}>{fmt(c.collections.upi)}</span>
                                   </td>
-                                  <td style={{ color: c.returnsTotalMinor > 0 ? '#dc2626' : '#647a77', fontWeight: c.returnsTotalMinor > 0 ? 700 : 400 }}>
+                                  <td style={{ color: c.returnsTotalMinor > 0 ? '#dc2626' : '#746D75', fontWeight: c.returnsTotalMinor > 0 ? 700 : 400 }}>
                                     {c.returnsTotalMinor > 0 ? `-${fmt(c.returnsTotalMinor)}` : '₹0.00'}
                                   </td>
 
@@ -3583,9 +3583,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                         type="button"
                                         onClick={() => setSelectedCounterKeyFilter(c.counterKey)}
                                         style={{
-                                          background: 'var(--dc-primary-soft, #E3F2EF)',
-                                          border: '1px solid rgba(27, 163, 148, 0.4)',
-                                          color: 'var(--dc-primary, #0E5E55)',
+                                          background: 'var(--dc-primary-soft, #EAE5EA)',
+                                          border: '1px solid rgba(73, 54, 74, 0.4)',
+                                          color: 'var(--dc-primary, #49364A)',
                                           borderRadius: '6px',
                                           padding: '4px 10px',
                                           fontSize: '0.75rem',
@@ -3617,7 +3617,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                           <ArrowRightIcon size={12} />
                                         </button>
                                       ) : (
-                                        <span style={{ fontSize: '0.72rem', color: '#94a9a5' }}>Unassigned</span>
+                                        <span style={{ fontSize: '0.72rem', color: '#A29AA3' }}>Unassigned</span>
                                       )}
                                     </div>
                                   </td>
@@ -3627,7 +3627,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                           </tbody>
 
                           <tfoot>
-                            <tr style={{ background: '#f6faf9', fontWeight: 800, borderTop: '2px solid #c9dad6' }}>
+                            <tr style={{ background: '#FAF9FA', fontWeight: 800, borderTop: '2px solid #DDD6DE' }}>
                               <td>CONSOLIDATED TOTAL</td>
                               <td>{counterSalesData.counters.length} Active Registers</td>
                               <td style={{ textAlign: 'center' }}>{counterSalesData.consolidatedTotal?.invoicesCount}</td>
@@ -3679,9 +3679,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
       {activeTab === 'comparison' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {loadingComparison ? (
-            <div style={{ padding: '3rem', textAlign: 'center', background: '#ffffff', borderRadius: '16px', border: '1px solid #dde9e6' }}>
+            <div style={{ padding: '3rem', textAlign: 'center', background: '#ffffff', borderRadius: '16px', border: '1px solid #E8E3E8' }}>
               <RefreshCwIcon size={32} className="animate-spin" style={{ margin: '0 auto 12px auto', color: 'var(--dc-ring)' }} />
-              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#647a77' }}>Calculating daily comparisons and trend analytics...</p>
+              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#746D75' }}>Calculating daily comparisons and trend analytics...</p>
             </div>
           ) : comparisonData ? (
             <>
@@ -3733,9 +3733,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
 
                         return (
                           <tr key={key}>
-                            <td style={{ fontWeight: 700, color: '#10302c' }}>{labelMap[key] || key}</td>
+                            <td style={{ fontWeight: 700, color: '#302A31' }}>{labelMap[key] || key}</td>
                             <td style={{ fontWeight: 800 }}>{isCount ? m.current : fmt(m.current)}</td>
-                            <td style={{ color: '#647a77' }}>{isCount ? m.previous : fmt(m.previous)}</td>
+                            <td style={{ color: '#746D75' }}>{isCount ? m.previous : fmt(m.previous)}</td>
                             <td style={{ fontWeight: 700, color: diff >= 0 ? '#15803d' : '#b91c1c' }}>
                               {diff >= 0 ? '+' : ''}{isCount ? diff : fmt(diff)}
                             </td>
@@ -3835,9 +3835,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
           </div>
 
           {loadingAnalytics && !analyticsData ? (
-            <div style={{ padding: '3rem', textAlign: 'center', background: '#ffffff', borderRadius: '16px', border: '1px solid #dde9e6' }}>
+            <div style={{ padding: '3rem', textAlign: 'center', background: '#ffffff', borderRadius: '16px', border: '1px solid #E8E3E8' }}>
               <RefreshCwIcon size={32} className="animate-spin" style={{ margin: '0 auto 12px auto', color: 'var(--dc-ring)' }} />
-              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#647a77' }}>Aggregating multi-day financial records...</p>
+              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#746D75' }}>Aggregating multi-day financial records...</p>
             </div>
           ) : analyticsData?.current ? (
             <div style={{ opacity: loadingAnalytics ? 0.6 : 1, transition: 'opacity 0.2s ease', pointerEvents: loadingAnalytics ? 'none' : 'auto' }}>
@@ -3875,7 +3875,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                     <span className="fin-kpi-label">Gross Profit</span>
                     <div className="fin-kpi-icon"><TrendingUpIcon size={14} /></div>
                   </div>
-                  <div className="fin-kpi-val" style={{ color: 'var(--dc-primary, #0E5E55)' }}>{fmt(analyticsData.current.grossProfitMinor)}</div>
+                  <div className="fin-kpi-val" style={{ color: 'var(--dc-primary, #49364A)' }}>{fmt(analyticsData.current.grossProfitMinor)}</div>
                   <span className="fin-kpi-sub">{((analyticsData.current.grossMarginPct || 0)).toFixed(1)}% Gross Margin</span>
                 </div>
 
@@ -3927,7 +3927,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       <tbody>
                         {analyticsData.dailySeries.map((d: any) => (
                           <tr key={d.date}>
-                            <td style={{ fontWeight: 800, color: '#10302c' }}>{d.date}</td>
+                            <td style={{ fontWeight: 800, color: '#302A31' }}>{d.date}</td>
                             <td>{d.invoicesCount || 0}</td>
                             <td>{fmt(d.grossSalesMinor)}</td>
                             <td style={{ fontWeight: 700, color: '#15803d' }}>{fmt(d.netSalesMinor)}</td>
@@ -3950,9 +3950,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
       {activeTab === 'compliance' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {loadingCompliance ? (
-            <div style={{ padding: '3rem', textAlign: 'center', background: '#ffffff', borderRadius: '16px', border: '1px solid #dde9e6' }}>
+            <div style={{ padding: '3rem', textAlign: 'center', background: '#ffffff', borderRadius: '16px', border: '1px solid #E8E3E8' }}>
               <RefreshCwIcon size={32} className="animate-spin" style={{ margin: '0 auto 12px auto', color: 'var(--dc-primary)' }} />
-              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#647a77' }}>Checking closing compliance and register schedules...</p>
+              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#746D75' }}>Checking closing compliance and register schedules...</p>
             </div>
           ) : complianceData ? (
             <>
@@ -4050,7 +4050,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                             <td>
                               <strong>{cm.cashierName}</strong>
                             </td>
-                            <td style={{ fontSize: '0.75rem', color: '#647a77' }}>{cm.role}</td>
+                            <td style={{ fontSize: '0.75rem', color: '#746D75' }}>{cm.role}</td>
                             <td>
                               <span style={{
                                 fontSize: '0.72rem',
@@ -4102,7 +4102,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
 
                   <form onSubmit={handleSaveSchedule} className="compliance-schedule-form">
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#2b4a46', marginBottom: '4px' }}>
+                      <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>
                         Expected Closing Time (24h)
                       </label>
                       <input
@@ -4116,7 +4116,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                     </div>
 
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#2b4a46', marginBottom: '4px' }}>
+                      <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>
                         1st Reminder (Minutes Before)
                       </label>
                       <input
@@ -4132,7 +4132,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                     </div>
 
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#2b4a46', marginBottom: '4px' }}>
+                      <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>
                         2nd Reminder (Minutes Before)
                       </label>
                       <input
@@ -4154,13 +4154,13 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                         checked={finalReminder}
                         onChange={(e) => setFinalReminder(e.target.checked)}
                       />
-                      <label htmlFor="finalRemCheckbox" style={{ fontSize: '0.8rem', color: '#2b4a46', fontWeight: 600, cursor: 'pointer' }}>
+                      <label htmlFor="finalRemCheckbox" style={{ fontSize: '0.8rem', color: '#302A31', fontWeight: 600, cursor: 'pointer' }}>
                         Send Final Reminder at Expected Time
                       </label>
                     </div>
 
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#2b4a46', marginBottom: '4px' }}>
+                      <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>
                         Overdue Alert Repeat (Minutes)
                       </label>
                       <input
@@ -4182,7 +4182,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                         checked={autoAlert}
                         onChange={(e) => setAutoAlert(e.target.checked)}
                       />
-                      <label htmlFor="autoAlertCheckbox" style={{ fontSize: '0.8rem', color: '#2b4a46', fontWeight: 600, cursor: 'pointer' }}>
+                      <label htmlFor="autoAlertCheckbox" style={{ fontSize: '0.8rem', color: '#302A31', fontWeight: 600, cursor: 'pointer' }}>
                         Auto-Alert When Overdue
                       </label>
                     </div>
@@ -4229,11 +4229,11 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
           </div>
 
           {loadingHistory ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#94a9a5' }}>
+            <div style={{ padding: '2rem', textAlign: 'center', color: '#A29AA3' }}>
               Loading history records...
             </div>
           ) : history.length === 0 ? (
-            <div style={{ padding: '2.5rem', textAlign: 'center', color: '#94a9a5' }}>
+            <div style={{ padding: '2.5rem', textAlign: 'center', color: '#A29AA3' }}>
               No day closing records found for this branch.
             </div>
           ) : (
@@ -4279,7 +4279,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                           style={{ cursor: 'pointer' }}
                           onClick={() => setExpandedHistoryId(isExpanded ? null : h.id)}
                         >
-                          <td style={{ fontWeight: 800, color: '#10302c' }}>{h.bdate}</td>
+                          <td style={{ fontWeight: 800, color: '#302A31' }}>{h.bdate}</td>
                           <td>
                             <span style={{
                               padding: '2px 8px',
@@ -4287,8 +4287,8 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                               fontSize: '0.725rem',
                               fontWeight: 800,
                               textTransform: 'uppercase',
-                              background: status === 'approved' || status === 'closed' ? 'var(--dc-primary-soft, #E3F2EF)' : status === 'submitted' ? '#fffbeb' : '#fff1f2',
-                              color: status === 'approved' || status === 'closed' ? 'var(--dc-primary, #0E5E55)' : status === 'submitted' ? '#92400e' : '#be123c',
+                              background: status === 'approved' || status === 'closed' ? 'var(--dc-primary-soft, #EAE5EA)' : status === 'submitted' ? '#fffbeb' : '#fff1f2',
+                              color: status === 'approved' || status === 'closed' ? 'var(--dc-primary, #49364A)' : status === 'submitted' ? '#92400e' : '#be123c',
                             }}>
                               {status}
                             </span>
@@ -4297,7 +4297,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                           <td style={{ color: '#e11d48' }}>-{fmt(returnsTotal)}</td>
                           <td style={{ fontWeight: 700, color: '#15803d' }}>{fmt(netSales)}</td>
                           <td>{fmt(expectedCash)}</td>
-                          <td style={{ fontWeight: 700, color: '#10302c' }}>{fmt(actualCash)}</td>
+                          <td style={{ fontWeight: 700, color: '#302A31' }}>{fmt(actualCash)}</td>
                           <td>
                             <span style={{
                               padding: '2px 8px',
@@ -4311,8 +4311,8 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                             </span>
                           </td>
                           <td style={{ fontWeight: 700, color: 'var(--dc-primary)' }}>{fmt(grossProfit)}</td>
-                          <td style={{ color: '#647a77' }}>{closedByName}</td>
-                          <td style={{ color: '#647a77' }}>{approvedByName}</td>
+                          <td style={{ color: '#746D75' }}>{closedByName}</td>
+                          <td style={{ color: '#746D75' }}>{approvedByName}</td>
                           <td style={{ textAlign: 'right' }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.4rem' }}>
                               <button
@@ -4358,27 +4358,27 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                         {/* Expandable Audit Log Details Row */}
                         {isExpanded && (
                           <tr>
-                            <td colSpan={12} style={{ background: '#f6faf9', padding: '1rem 1.25rem' }}>
+                            <td colSpan={12} style={{ background: '#FAF9FA', padding: '1rem 1.25rem' }}>
                               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', fontSize: '0.8rem' }}>
                                 <div>
-                                  <div style={{ color: '#647a77', fontWeight: 600 }}>Submitted By</div>
-                                  <div style={{ fontWeight: 800, color: '#10302c' }}>{closedByName}</div>
-                                  <div style={{ color: '#94a9a5', fontSize: '0.75rem' }}>
+                                  <div style={{ color: '#746D75', fontWeight: 600 }}>Submitted By</div>
+                                  <div style={{ fontWeight: 800, color: '#302A31' }}>{closedByName}</div>
+                                  <div style={{ color: '#A29AA3', fontSize: '0.75rem' }}>
                                     {closedAt ? new Date(closedAt).toLocaleString('en-IN') : '—'}
                                   </div>
                                 </div>
 
                                 <div>
-                                  <div style={{ color: '#647a77', fontWeight: 600 }}>Approved By</div>
-                                  <div style={{ fontWeight: 800, color: '#10302c' }}>{approvedByName || 'Pending Approval'}</div>
-                                  <div style={{ color: '#94a9a5', fontSize: '0.75rem' }}>
+                                  <div style={{ color: '#746D75', fontWeight: 600 }}>Approved By</div>
+                                  <div style={{ fontWeight: 800, color: '#302A31' }}>{approvedByName || 'Pending Approval'}</div>
+                                  <div style={{ color: '#A29AA3', fontSize: '0.75rem' }}>
                                     {approvedAt ? new Date(approvedAt).toLocaleString('en-IN') : '—'}
                                   </div>
                                 </div>
 
                                 <div>
-                                  <div style={{ color: '#647a77', fontWeight: 600 }}>Reopened By</div>
-                                  <div style={{ fontWeight: 800, color: reopenedByName ? '#b91c1c' : '#10302c' }}>
+                                  <div style={{ color: '#746D75', fontWeight: 600 }}>Reopened By</div>
+                                  <div style={{ fontWeight: 800, color: reopenedByName ? '#b91c1c' : '#302A31' }}>
                                     {reopenedByName || 'Not Reopened'}
                                   </div>
                                   {reopenReason && (
@@ -4389,8 +4389,8 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                                 </div>
 
                                 <div>
-                                  <div style={{ color: '#647a77', fontWeight: 600 }}>Closing Remarks / Note</div>
-                                  <div style={{ fontWeight: 600, color: '#2b4a46' }}>
+                                  <div style={{ color: '#746D75', fontWeight: 600 }}>Closing Remarks / Note</div>
+                                  <div style={{ fontWeight: 600, color: '#302A31' }}>
                                     {h.remarks || 'No remarks recorded.'}
                                   </div>
                                 </div>
@@ -4421,19 +4421,19 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
               </div>
               <button
                 onClick={() => setIsReopenModalOpen(false)}
-                style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#94a9a5' }}
+                style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#A29AA3' }}
               >
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleConfirmReopen} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <p style={{ margin: 0, fontSize: '0.825rem', color: '#4a625f', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: '0.825rem', color: '#746D75', lineHeight: 1.5 }}>
                 Reopening a closed day unlocks invoices and shifts for adjustments. This audit event will be permanently recorded with your user ID and timestamp.
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#2b4a46' }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#302A31' }}>
                   Mandatory Reopening Reason *
                 </label>
                 <textarea
@@ -4448,7 +4448,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
 
               {isManager && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#2b4a46' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#302A31' }}>
                     Manager Authorization PIN / Password *
                   </label>
                   <input
@@ -4460,7 +4460,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                     className="day-closing-input"
                     style={{ width: '100%' }}
                   />
-                  <span style={{ fontSize: '0.725rem', color: '#647a77' }}>
+                  <span style={{ fontSize: '0.725rem', color: '#746D75' }}>
                     Authorized permission with secure PIN verification is required for managers.
                   </span>
                 </div>
@@ -4501,19 +4501,19 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
               </div>
               <button
                 onClick={() => setIsRejectModalOpen(false)}
-                style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#94a9a5' }}
+                style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#A29AA3' }}
               >
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleConfirmReject} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <p style={{ margin: 0, fontSize: '0.825rem', color: '#4a625f', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: '0.825rem', color: '#746D75', lineHeight: 1.5 }}>
                 Rejecting this closing submission returns the register to the Cashier for physical recount and adjustment. Please state the reason clearly.
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#2b4a46' }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#302A31' }}>
                   Rejection & Recount Reason *
                 </label>
                 <textarea
@@ -4559,19 +4559,19 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                   width: '32px',
                   height: '32px',
                   borderRadius: '10px',
-                  background: 'var(--dc-primary-soft, #E3F2EF)',
+                  background: 'var(--dc-primary-soft, #EAE5EA)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'var(--dc-primary, #0E5E55)',
+                  color: 'var(--dc-primary, #49364A)',
                 }}>
                   <BellRingIcon size={18} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#10302C' }}>
+                  <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#302A31' }}>
                     Shift & Register Notifications
                   </h3>
-                  <span style={{ fontSize: '0.72rem', color: '#647A77' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#746D75' }}>
                     Live drawer float checks and shift closing summaries
                   </span>
                 </div>
@@ -4586,9 +4586,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       onNavigateToNotifications();
                     }}
                     style={{
-                      background: 'var(--dc-primary-soft, #E3F2EF)',
-                      border: '1px solid rgba(27, 163, 148, 0.4)',
-                      color: 'var(--dc-primary, #0E5E55)',
+                      background: 'var(--dc-primary-soft, #EAE5EA)',
+                      border: '1px solid rgba(73, 54, 74, 0.4)',
+                      color: 'var(--dc-primary, #49364A)',
                       fontSize: '0.72rem',
                       fontWeight: 700,
                       padding: '4px 8px',
@@ -4604,9 +4604,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                     type="button"
                     onClick={handleMarkAllNotificationsRead}
                     style={{
-                      background: '#EEF5F3',
-                      border: '1px solid #C9DAD6',
-                      color: '#2b4a46',
+                      background: '#F4F0F4',
+                      border: '1px solid #DDD6DE',
+                      color: '#302A31',
                       fontSize: '0.72rem',
                       fontWeight: 600,
                       padding: '4px 8px',
@@ -4624,7 +4624,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                     background: 'transparent',
                     border: 'none',
                     fontSize: '1.2rem',
-                    color: '#647A77',
+                    color: '#746D75',
                     cursor: 'pointer',
                     padding: '4px 8px',
                     borderRadius: '6px',
@@ -4675,15 +4675,15 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                     <div style={{
                       padding: '40px 20px',
                       textAlign: 'center',
-                      color: '#647A77',
-                      background: '#F6FAF9',
+                      color: '#746D75',
+                      background: '#FAF9FA',
                       borderRadius: '12px',
-                      border: '1px dashed #C9DAD6',
+                      border: '1px dashed #DDD6DE',
                     }}>
-                      <div style={{ marginBottom: '8px', color: '#94A9A5', display: 'flex', justifyContent: 'center' }}>
+                      <div style={{ marginBottom: '8px', color: '#A29AA3', display: 'flex', justifyContent: 'center' }}>
                         <BellRingIcon size={32} />
                       </div>
-                      <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#173A36', marginBottom: '4px' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#302A31', marginBottom: '4px' }}>
                         No Notifications
                       </div>
                       <div style={{ fontSize: '0.78rem' }}>
@@ -4711,11 +4711,11 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       key={n.id}
                       style={{
                         background: '#FFFFFF',
-                        border: '1px solid #DDE9E6',
+                        border: '1px solid #E8E3E8',
                         borderLeft: `4px solid ${isShiftOpen ? '#16A34A' : isShiftClose ? 'var(--dc-ring)' : '#F59E0B'}`,
                         borderRadius: '10px',
                         padding: '12px 14px',
-                        boxShadow: '0 2px 4px rgba(16, 48, 44, 0.04)',
+                        boxShadow: '0 2px 4px rgba(48, 42, 49, 0.04)',
                         position: 'relative',
                       }}
                     >
@@ -4725,7 +4725,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                           {isUnread && (
                             <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#EF4444', flexShrink: 0 }} title="Unread" />
                           )}
-                          <strong style={{ fontSize: '0.85rem', color: '#10302C', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <strong style={{ fontSize: '0.85rem', color: '#302A31', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {n.title}
                           </strong>
                         </div>
@@ -4734,8 +4734,8 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                           fontWeight: 700,
                           padding: '2px 8px',
                           borderRadius: '10px',
-                          background: isShiftOpen ? '#DCFCE7' : 'var(--dc-primary-soft, #E3F2EF)',
-                          color: isShiftOpen ? '#15803D' : 'var(--dc-primary, #0E5E55)',
+                          background: isShiftOpen ? '#DCFCE7' : 'var(--dc-primary-soft, #EAE5EA)',
+                          color: isShiftOpen ? '#15803D' : 'var(--dc-primary, #49364A)',
                           whiteSpace: 'nowrap',
                         }}>
                           {isShiftOpen ? 'Drawer Open' : (meta.varianceText || 'Shift Closed')}
@@ -4743,9 +4743,9 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       </div>
 
                       {/* Branch & Time ago */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.72rem', color: '#647A77' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.72rem', color: '#746D75' }}>
                         {branchName && (
-                          <span style={{ background: '#EEF5F3', padding: '1px 6px', borderRadius: '4px', fontWeight: 600, color: '#2b4a46' }}>
+                          <span style={{ background: '#F4F0F4', padding: '1px 6px', borderRadius: '4px', fontWeight: 600, color: '#302A31' }}>
                             {branchName}
                           </span>
                         )}
@@ -4755,7 +4755,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                       </div>
 
                       {/* Description Message */}
-                      <p style={{ margin: '0 0 10px 0', fontSize: '0.78rem', color: '#2b4a46', lineHeight: 1.45 }}>
+                      <p style={{ margin: '0 0 10px 0', fontSize: '0.78rem', color: '#302A31', lineHeight: 1.45 }}>
                         {n.message}
                       </p>
 
@@ -4765,17 +4765,17 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                           display: 'grid',
                           gridTemplateColumns: '1fr 1fr',
                           gap: '6px',
-                          background: '#F6FAF9',
+                          background: '#FAF9FA',
                           padding: '8px',
                           borderRadius: '8px',
-                          border: '1px solid #DDE9E6',
+                          border: '1px solid #E8E3E8',
                         }}>
                           <div>
-                            <div style={{ fontSize: '0.64rem', textTransform: 'uppercase', color: '#647A77', fontWeight: 600 }}>Counter</div>
-                            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#10302C' }}>{meta.counter || 'Counter 1'}</div>
+                            <div style={{ fontSize: '0.64rem', textTransform: 'uppercase', color: '#746D75', fontWeight: 600 }}>Counter</div>
+                            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#302A31' }}>{meta.counter || 'Counter 1'}</div>
                           </div>
                           <div>
-                            <div style={{ fontSize: '0.64rem', textTransform: 'uppercase', color: '#647A77', fontWeight: 600 }}>Opening Float</div>
+                            <div style={{ fontSize: '0.64rem', textTransform: 'uppercase', color: '#746D75', fontWeight: 600 }}>Opening Float</div>
                             <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#16A34A' }}>{meta.openingCashFormatted || '₹0.00'}</div>
                           </div>
                         </div>
@@ -4787,25 +4787,25 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                           display: 'grid',
                           gridTemplateColumns: '1fr 1fr 1fr 1fr',
                           gap: '6px',
-                          background: '#F6FAF9',
+                          background: '#FAF9FA',
                           padding: '8px',
                           borderRadius: '8px',
-                          border: '1px solid #DDE9E6',
+                          border: '1px solid #E8E3E8',
                         }}>
                           <div>
-                            <div style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: '#647A77', fontWeight: 600 }}>Sales</div>
+                            <div style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: '#746D75', fontWeight: 600 }}>Sales</div>
                             <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#059669' }}>{meta.totalSalesFormatted || '₹0.00'}</div>
                           </div>
                           <div>
-                            <div style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: '#647A77', fontWeight: 600 }}>Bills</div>
-                            <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#10302C' }}>{meta.invoicesCount ?? 0}</div>
+                            <div style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: '#746D75', fontWeight: 600 }}>Bills</div>
+                            <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#302A31' }}>{meta.invoicesCount ?? 0}</div>
                           </div>
                           <div>
-                            <div style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: '#647A77', fontWeight: 600 }}>Returns</div>
+                            <div style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: '#746D75', fontWeight: 600 }}>Returns</div>
                             <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#D97706' }}>{meta.returnsCount ?? 0}</div>
                           </div>
                           <div>
-                            <div style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: '#647A77', fontWeight: 600 }}>Drawer</div>
+                            <div style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: '#746D75', fontWeight: 600 }}>Drawer</div>
                             <div style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--dc-primary)' }}>{meta.countedCashFormatted || '₹0.00'}</div>
                           </div>
                         </div>
@@ -4819,7 +4819,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
                           style={{
                             background: 'transparent',
                             border: 'none',
-                            color: '#647A77',
+                            color: '#746D75',
                             fontSize: '0.72rem',
                             cursor: 'pointer',
                             padding: '2px 6px',
@@ -4838,7 +4838,7 @@ export const DayClosingView: React.FC<DayClosingViewProps> = ({
 
             {/* Footer */}
             <div className="day-closing-drawer-footer">
-              <span style={{ fontSize: '0.72rem', color: '#647A77' }}>
+              <span style={{ fontSize: '0.72rem', color: '#746D75' }}>
                 Showing shift activity for {branches?.find((b: any) => b.id === activeBranchId)?.name || 'Branch'}
               </span>
               <button

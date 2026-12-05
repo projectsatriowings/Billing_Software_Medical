@@ -166,7 +166,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
 
       // 1. Shop name
       if (showShopName && shopName) {
-        ctx.fillStyle = '#4a625f';
+        ctx.fillStyle = '#746D75';
         ctx.font = `bold ${Math.round(canvas.height * 0.08)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillText(shopName.toUpperCase(), centerX, curY);
@@ -316,7 +316,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
               font-weight: 700;
               text-transform: uppercase;
               letter-spacing: 0.5px;
-              color: #4a625f;
+              color: #746D75;
               margin-bottom: 0.5mm;
               max-width: 100%;
               white-space: nowrap;
@@ -389,7 +389,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(16, 48, 44, 0.55)',
+        backgroundColor: 'rgba(48, 42, 49, 0.55)',
         backdropFilter: 'blur(3px)',
         display: 'flex',
         alignItems: 'center',
@@ -410,7 +410,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
           maxWidth: '680px',
           width: '100%',
           boxShadow: '0 20px 50px rgba(0, 0, 0, 0.25)',
-          border: '1px solid #dde9e6',
+          border: '1px solid #E8E3E8',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -422,7 +422,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
         <div
           style={{
             padding: '1.25rem 1.5rem 1rem',
-            borderBottom: '1px solid #eef5f3',
+            borderBottom: '1px solid #F4F0F4',
             display: 'flex',
             alignItems: 'flex-start',
             justifyContent: 'space-between',
@@ -431,11 +431,11 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span style={{ fontSize: '1.25rem' }}>🖨️</span>
-              <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#10302c', margin: 0 }}>
+              <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#302A31', margin: 0 }}>
                 Print Barcode Label
               </h2>
             </div>
-            <div style={{ fontSize: '0.8rem', color: '#94a9a5', marginTop: '3px', fontWeight: 500 }}>
+            <div style={{ fontSize: '0.8rem', color: '#A29AA3', marginTop: '3px', fontWeight: 500 }}>
               {effectiveName} • EAN-13 or Code 128, sized for your label stock
             </div>
           </div>
@@ -447,13 +447,13 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
               background: 'none',
               border: 'none',
               fontSize: '1.25rem',
-              color: '#94a9a5',
+              color: '#A29AA3',
               cursor: 'pointer',
               padding: '0.25rem',
               lineHeight: 1,
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#10302c')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#94a9a5')}
+            onMouseEnter={(e) => (e.currentTarget.style.color = '#302A31')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = '#A29AA3')}
           >
             ✕
           </button>
@@ -474,7 +474,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
             {/* If product has variants, allow picking size variant */}
             {hasVariants && (
               <div style={{ marginBottom: '1.25rem' }}>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#2b4a46', marginBottom: '0.4rem' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#302A31', marginBottom: '0.4rem' }}>
                   Select Size Variant
                 </label>
                 <select
@@ -484,7 +484,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                     padding: '0.5rem 0.65rem',
                     fontSize: '0.85rem',
                     borderRadius: '6px',
-                    border: '1px solid #c9dad6',
+                    border: '1px solid #DDD6DE',
                     background: '#ffffff',
                   }}
                   value={selectedVariantId || ''}
@@ -501,7 +501,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
 
             {/* Label size */}
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#2b4a46', marginBottom: '0.4rem' }}>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#302A31', marginBottom: '0.4rem' }}>
                 Label size
               </label>
               <select
@@ -511,7 +511,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                   padding: '0.5rem 0.65rem',
                   fontSize: '0.85rem',
                   borderRadius: '6px',
-                  border: '1px solid #c9dad6',
+                  border: '1px solid #DDD6DE',
                   background: '#ffffff',
                 }}
                 value={selectedSizeId}
@@ -528,7 +528,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
               {selectedSizeId === 'custom' && (
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
                   <div style={{ flex: 1 }}>
-                    <span style={{ fontSize: '0.72rem', color: '#647a77' }}>W (mm)</span>
+                    <span style={{ fontSize: '0.72rem', color: '#746D75' }}>W (mm)</span>
                     <input
                       type="number"
                       min="20"
@@ -540,7 +540,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                     />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <span style={{ fontSize: '0.72rem', color: '#647a77' }}>H (mm)</span>
+                    <span style={{ fontSize: '0.72rem', color: '#746D75' }}>H (mm)</span>
                     <input
                       type="number"
                       min="10"
@@ -557,11 +557,11 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
 
             {/* Show on label checkboxes */}
             <div style={{ marginTop: '1.25rem' }}>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#2b4a46', marginBottom: '0.5rem' }}>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#302A31', marginBottom: '0.5rem' }}>
                 Show on label
               </label>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.85rem', color: '#173a36', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.85rem', color: '#302A31', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
                     checked={showProductName}
@@ -571,7 +571,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                   <span>Product name</span>
                 </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.85rem', color: '#173a36', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.85rem', color: '#302A31', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
                     checked={showPrice}
@@ -582,7 +582,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                 </label>
 
                 {shopLogoUrl && (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.85rem', color: '#173a36', cursor: 'pointer' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.85rem', color: '#302A31', cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={showShopLogo}
@@ -593,7 +593,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                   </label>
                 )}
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.85rem', color: '#173a36', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.85rem', color: '#302A31', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
                     checked={showShopName}
@@ -603,7 +603,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                   <span>Shop name</span>
                 </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.85rem', color: '#173a36', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.85rem', color: '#302A31', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
                     checked={showBarcodeNumber}
@@ -617,7 +617,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
 
             {/* Number of labels */}
             <div style={{ marginTop: '1.25rem' }}>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#2b4a46', marginBottom: '0.4rem' }}>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#302A31', marginBottom: '0.4rem' }}>
                 Number of labels
               </label>
               <input
@@ -630,7 +630,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                   padding: '0.5rem 0.65rem',
                   fontSize: '0.85rem',
                   borderRadius: '6px',
-                  border: '1px solid #c9dad6',
+                  border: '1px solid #DDD6DE',
                   background: '#ffffff',
                 }}
                 value={copies}
@@ -641,14 +641,14 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
 
           {/* Right Column: Live Preview */}
           <div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#2b4a46', marginBottom: '0.4rem' }}>
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#302A31', marginBottom: '0.4rem' }}>
               Preview
             </div>
             <div
               style={{
-                background: '#f6faf9',
+                background: '#FAF9FA',
                 borderRadius: '8px',
-                border: '1px solid #eef5f3',
+                border: '1px solid #F4F0F4',
                 padding: '1.5rem',
                 display: 'flex',
                 flexDirection: 'column',
@@ -664,7 +664,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                     background: '#ffffff',
                     borderRadius: '4px',
                     boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)',
-                    border: '1px solid #dde9e6',
+                    border: '1px solid #E8E3E8',
                     padding: '12px 16px',
                     width: `${previewStickerWidth}px`,
                     minHeight: `${previewStickerHeight}px`,
@@ -698,7 +698,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                       style={{
                         fontSize: '10px',
                         fontWeight: 700,
-                        color: '#4a625f',
+                        color: '#746D75',
                         textTransform: 'uppercase',
                         letterSpacing: '0.5px',
                         marginBottom: '2px',
@@ -796,7 +796,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
             <div
               style={{
                 fontSize: '0.72rem',
-                color: '#647a77',
+                color: '#746D75',
                 textAlign: 'center',
                 marginTop: '0.75rem',
                 fontFamily: 'monospace',
@@ -813,7 +813,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
         <div
           style={{
             padding: '1rem 1.5rem',
-            borderTop: '1px solid #eef5f3',
+            borderTop: '1px solid #F4F0F4',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -835,7 +835,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-            <span style={{ fontSize: '0.85rem', color: '#647a77', marginRight: '0.25rem' }}>
+            <span style={{ fontSize: '0.85rem', color: '#746D75', marginRight: '0.25rem' }}>
               {copies} {copies === 1 ? 'label' : 'labels'}
             </span>
 
@@ -875,11 +875,11 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                 fontWeight: 700,
                 fontSize: '0.85rem',
                 background: !hasBarcode
-                  ? '#94a9a5'
+                  ? '#A29AA3'
                   : 'linear-gradient(135deg, #6d4aff 0%, #5833ea 100%)',
                 color: '#ffffff',
                 border: 'none',
-                boxShadow: !hasBarcode ? 'none' : '0 2px 6px rgba(99, 230, 212, 0.35)',
+                boxShadow: !hasBarcode ? 'none' : '0 2px 6px rgba(234, 229, 234, 0.35)',
                 opacity: !hasBarcode ? 0.6 : 1,
                 cursor: !hasBarcode ? 'not-allowed' : 'pointer',
               }}

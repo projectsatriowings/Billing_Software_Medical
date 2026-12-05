@@ -809,7 +809,7 @@ export function WholesaleBillingView({
             style={{
               background: '#ffffff',
               borderRadius: '12px',
-              border: '1px solid #dde9e6',
+              border: '1px solid #E8E3E8',
               padding: '1.25rem',
               boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
             }}
@@ -817,7 +817,7 @@ export function WholesaleBillingView({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Users size={18} style={{ color: '#4f46e5' }} />
-                <strong style={{ fontSize: '0.95rem', color: '#173a36' }}>
+                <strong style={{ fontSize: '0.95rem', color: '#302A31' }}>
                   Step 1: Select Wholesale Buyer / B2B Customer <span style={{ color: '#ef4444' }}>*</span>
                 </strong>
               </div>
@@ -825,9 +825,9 @@ export function WholesaleBillingView({
                 type="button"
                 onClick={() => setShowAddCustomerModal(true)}
                 style={{
-                  background: '#eef5f3',
-                  border: '1px solid #c9dad6',
-                  color: '#173a36',
+                  background: '#F4F0F4',
+                  border: '1px solid #DDD6DE',
+                  color: '#302A31',
                   padding: '0.4rem 0.75rem',
                   borderRadius: '6px',
                   fontSize: '0.8rem',
@@ -854,12 +854,12 @@ export function WholesaleBillingView({
                     onChange={(e) => setCustomerSearchQuery(e.target.value)}
                     style={{ fontSize: '0.84rem', padding: '0.35rem 0.6rem 0.35rem 2rem' }}
                   />
-                  <Search size={14} style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: '#94a9a5' }} />
+                  <Search size={14} style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: '#A29AA3' }} />
                   {customerSearchQuery && (
                     <button
                       type="button"
                       onClick={() => setCustomerSearchQuery('')}
-                      style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a9a5' }}
+                      style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#A29AA3' }}
                     >
                       <X size={13} />
                     </button>
@@ -894,8 +894,8 @@ export function WholesaleBillingView({
             {selectedCustomer && (
               <div
                 style={{
-                  background: '#f6faf9',
-                  border: '1px solid #dde9e6',
+                  background: '#FAF9FA',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '10px',
                   padding: '1rem',
                   display: 'grid',
@@ -904,19 +904,19 @@ export function WholesaleBillingView({
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#647a77', textTransform: 'uppercase', fontWeight: 600 }}>Buyer Firm</div>
-                  <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#173a36' }}>{selectedCustomer.name}</div>
+                  <div style={{ fontSize: '0.72rem', color: '#746D75', textTransform: 'uppercase', fontWeight: 600 }}>Buyer Firm</div>
+                  <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#302A31' }}>{selectedCustomer.name}</div>
                   {(selectedCustomer as any).contactPerson && (
-                    <div style={{ fontSize: '0.78rem', color: '#4a625f' }}>Attn: {(selectedCustomer as any).contactPerson}</div>
+                    <div style={{ fontSize: '0.78rem', color: '#746D75' }}>Attn: {(selectedCustomer as any).contactPerson}</div>
                   )}
-                  <div style={{ fontSize: '0.78rem', color: '#4a625f', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Phone size={13} style={{ color: '#647a77' }} /> {selectedCustomer.phone || '—'}
+                  <div style={{ fontSize: '0.78rem', color: '#746D75', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Phone size={13} style={{ color: '#746D75' }} /> {selectedCustomer.phone || '—'}
                   </div>
                 </div>
 
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#647a77', textTransform: 'uppercase', fontWeight: 600 }}>GSTIN &amp; Supply State</div>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 600, color: selectedCustomer.gstin ? '#0284c7' : '#647a77' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#746D75', textTransform: 'uppercase', fontWeight: 600 }}>GSTIN &amp; Supply State</div>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 600, color: selectedCustomer.gstin ? '#0284c7' : '#746D75' }}>
                     {selectedCustomer.gstin || 'Unregistered B2C'}
                   </div>
                   {customerStateCode && (
@@ -936,14 +936,14 @@ export function WholesaleBillingView({
                 </div>
 
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#647a77', textTransform: 'uppercase', fontWeight: 600 }}>Credit Status</div>
+                  <div style={{ fontSize: '0.72rem', color: '#746D75', textTransform: 'uppercase', fontWeight: 600 }}>Credit Status</div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', marginTop: '0.15rem' }}>
-                    <span style={{ fontSize: '0.82rem', color: '#4a625f' }}>Dues:</span>
+                    <span style={{ fontSize: '0.82rem', color: '#746D75' }}>Dues:</span>
                     <strong style={{ fontSize: '0.88rem', color: ((selectedCustomer.duesMinor || selectedCustomer.unpaidInvoicesMinor || 0) > 0) ? '#b45309' : '#059669' }}>
                       ₹{(((selectedCustomer.duesMinor || selectedCustomer.unpaidInvoicesMinor || 0)) / 100).toFixed(2)}
                     </strong>
                   </div>
-                  <div style={{ fontSize: '0.76rem', color: '#647a77', marginTop: '0.15rem' }}>
+                  <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '0.15rem' }}>
                     Credit Limit: <strong>₹{((selectedCustomer.creditLimitMinor || 0) / 100).toFixed(2)}</strong>
                   </div>
                   {creditStatus && creditStatus.limitMinor > 0 && (
@@ -953,14 +953,14 @@ export function WholesaleBillingView({
                   )}
                 </div>
 
-                <div style={{ gridColumn: '1 / -1', borderTop: '1px dashed #c9dad6', paddingTop: '0.65rem' }}>
+                <div style={{ gridColumn: '1 / -1', borderTop: '1px dashed #DDD6DE', paddingTop: '0.65rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ fontSize: '0.75rem', color: '#4a625f' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#746D75' }}>
                       <strong>Billing Address:</strong> {selectedCustomer.address || 'Address not configured'}
                     </div>
                   </div>
                   <div style={{ marginTop: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#2b4a46', minWidth: '100px' }}>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#302A31', minWidth: '100px' }}>
                       Shipping Address:
                     </label>
                     <input
@@ -982,7 +982,7 @@ export function WholesaleBillingView({
             style={{
               background: '#ffffff',
               borderRadius: '12px',
-              border: '1px solid #dde9e6',
+              border: '1px solid #E8E3E8',
               padding: '1.25rem',
               boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
             }}
@@ -990,11 +990,11 @@ export function WholesaleBillingView({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Package size={18} style={{ color: '#4f46e5' }} />
-                <strong style={{ fontSize: '0.95rem', color: '#173a36' }}>
+                <strong style={{ fontSize: '0.95rem', color: '#302A31' }}>
                   Step 2: Add Bulk Products to Order ({cart.length} items)
                 </strong>
               </div>
-              <div style={{ fontSize: '0.8rem', color: '#647a77' }}>
+              <div style={{ fontSize: '0.8rem', color: '#746D75' }}>
                 Auto-applies Wholesale Price &amp; checks Min Qty
               </div>
             </div>
@@ -1017,7 +1017,7 @@ export function WholesaleBillingView({
                     onKeyDown={handleSearchKeyDown}
                     style={{ paddingLeft: '2.4rem' }}
                   />
-                  <span style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: '#94a9a5', display: 'flex', alignItems: 'center' }}>
+                  <span style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: '#A29AA3', display: 'flex', alignItems: 'center' }}>
                     <Search size={16} />
                   </span>
                 </div>
@@ -1041,7 +1041,7 @@ export function WholesaleBillingView({
                     right: 0,
                     zIndex: 50,
                     background: '#ffffff',
-                    border: '1px solid #c9dad6',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '8px',
                     boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
                     maxHeight: '320px',
@@ -1050,7 +1050,7 @@ export function WholesaleBillingView({
                   }}
                 >
                   {filteredProducts.length === 0 ? (
-                    <div style={{ padding: '1rem', textAlign: 'center', color: '#647a77', fontSize: '0.85rem' }}>
+                    <div style={{ padding: '1rem', textAlign: 'center', color: '#746D75', fontSize: '0.85rem' }}>
                       No matching products found.
                     </div>
                   ) : (
@@ -1074,16 +1074,16 @@ export function WholesaleBillingView({
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
-                            borderBottom: '1px solid #eef5f3',
+                            borderBottom: '1px solid #F4F0F4',
                             cursor: 'pointer',
                             transition: 'background 0.15s',
                           }}
-                          onMouseEnter={(e) => (e.currentTarget.style.background = '#f6faf9')}
+                          onMouseEnter={(e) => (e.currentTarget.style.background = '#FAF9FA')}
                           onMouseLeave={(e) => (e.currentTarget.style.background = '#ffffff')}
                         >
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#173a36' }}>{it.name}</div>
-                            <div style={{ fontSize: '0.74rem', color: '#647a77' }}>
+                            <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#302A31' }}>{it.name}</div>
+                            <div style={{ fontSize: '0.74rem', color: '#746D75' }}>
                               SKU: {it.sku || '—'} · HSN: {it.hsn || '—'} · Tax: {(it.taxRateBp || 500) / 100}% · Unit: {it.unit || 'Pcs'}
                             </div>
                           </div>
@@ -1093,12 +1093,12 @@ export function WholesaleBillingView({
                               <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#16a34a' }}>
                                 ₹{wholesaleRupees || retailRupees}
                               </span>
-                              <span style={{ color: '#94a9a5', fontWeight: 400, fontSize: '0.82rem', margin: '0 2px' }}>|</span>
+                              <span style={{ color: '#A29AA3', fontWeight: 400, fontSize: '0.82rem', margin: '0 2px' }}>|</span>
                               <span
                                 style={{
                                   fontSize: '0.8rem',
                                   fontWeight: isZeroStock ? 600 : 500,
-                                  color: isZeroStock ? '#dc2626' : '#4a625f',
+                                  color: isZeroStock ? '#dc2626' : '#746D75',
                                 }}
                               >
                                 Stock: {formattedQty} {displayUnit}
@@ -1124,16 +1124,16 @@ export function WholesaleBillingView({
                 style={{
                   padding: '2.5rem 1rem',
                   textAlign: 'center',
-                  background: '#f6faf9',
-                  border: '1px dashed #c9dad6',
+                  background: '#FAF9FA',
+                  border: '1px dashed #DDD6DE',
                   borderRadius: '8px',
-                  color: '#647a77',
+                  color: '#746D75',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: '#94a9a5' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: '#A29AA3' }}>
                   <ShoppingCart size={36} strokeWidth={1.5} />
                 </div>
-                <strong style={{ fontSize: '0.92rem', color: '#2b4a46' }}>Wholesale Order Cart is Empty</strong>
+                <strong style={{ fontSize: '0.92rem', color: '#302A31' }}>Wholesale Order Cart is Empty</strong>
                 <p style={{ margin: '0.35rem 0 0', fontSize: '0.8rem' }}>
                   Search for products above or scan barcodes to begin assembling your bulk wholesale invoice.
                 </p>
@@ -1142,7 +1142,7 @@ export function WholesaleBillingView({
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
                   <thead>
-                    <tr style={{ background: '#f6faf9', borderBottom: '2px solid #dde9e6', color: '#4a625f', textAlign: 'left' }}>
+                    <tr style={{ background: '#FAF9FA', borderBottom: '2px solid #E8E3E8', color: '#746D75', textAlign: 'left' }}>
                       <th style={{ padding: '0.65rem', width: '35px' }}>#</th>
                       <th style={{ padding: '0.65rem' }}>Description</th>
                       <th style={{ padding: '0.65rem', width: '90px', textAlign: 'center' }}>HSN</th>
@@ -1160,11 +1160,11 @@ export function WholesaleBillingView({
                       const lineCalc = calculated.lineCalculations[idx];
 
                       return (
-                        <tr key={line.item.id} style={{ borderBottom: '1px solid #eef5f3' }}>
-                          <td style={{ padding: '0.65rem', textAlign: 'center', color: '#647a77' }}>{idx + 1}</td>
+                        <tr key={line.item.id} style={{ borderBottom: '1px solid #F4F0F4' }}>
+                          <td style={{ padding: '0.65rem', textAlign: 'center', color: '#746D75' }}>{idx + 1}</td>
                           <td style={{ padding: '0.65rem' }}>
-                            <div style={{ fontWeight: 600, color: '#173a36' }}>{line.item.name}</div>
-                            <div style={{ fontSize: '0.72rem', color: '#647a77' }}>
+                            <div style={{ fontWeight: 600, color: '#302A31' }}>{line.item.name}</div>
+                            <div style={{ fontSize: '0.72rem', color: '#746D75' }}>
                               SKU: {line.item.sku || '—'} · Unit: {line.unit}
                             </div>
                             {isBelowMin && (
@@ -1173,7 +1173,7 @@ export function WholesaleBillingView({
                               </div>
                             )}
                           </td>
-                          <td style={{ padding: '0.65rem', textAlign: 'center', color: '#4a625f' }}>
+                          <td style={{ padding: '0.65rem', textAlign: 'center', color: '#746D75' }}>
                             {line.hsn || '—'}
                           </td>
                           <td style={{ padding: '0.65rem', textAlign: 'center' }}>
@@ -1230,7 +1230,7 @@ export function WholesaleBillingView({
                               style={{ width: '70px', textAlign: 'right', padding: '0.35rem 0.4rem', fontSize: '0.85rem' }}
                             />
                           </td>
-                          <td style={{ padding: '0.65rem', textAlign: 'right', fontWeight: 600, color: '#173a36' }}>
+                          <td style={{ padding: '0.65rem', textAlign: 'right', fontWeight: 600, color: '#302A31' }}>
                             ₹{lineCalc ? lineCalc.lineTotalRupees.toFixed(2) : '0.00'}
                           </td>
                           <td style={{ padding: '0.65rem', textAlign: 'center' }}>
@@ -1242,7 +1242,7 @@ export function WholesaleBillingView({
                               style={{
                                 background: 'transparent',
                                 border: 'none',
-                                color: '#94a9a5',
+                                color: '#A29AA3',
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -1272,19 +1272,19 @@ export function WholesaleBillingView({
               style={{
                 background: '#ffffff',
                 borderRadius: '12px',
-                border: '1px solid #dde9e6',
+                border: '1px solid #E8E3E8',
                 padding: '1.25rem',
                 boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #eef5f3', paddingBottom: '0.65rem' }}>
-                <strong style={{ fontSize: '0.98rem', color: '#173a36' }}>Tax Invoice Summary</strong>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.65rem' }}>
+                <strong style={{ fontSize: '0.98rem', color: '#302A31' }}>Tax Invoice Summary</strong>
                 <span
                   className="ws-series-badge"
                   style={{
                     fontSize: '0.8rem',
                     background: isSuperAdmin ? '#EDF3F2' : '#ede9fe',
-                    color: isSuperAdmin ? '#10302C' : '#6d4aff',
+                    color: isSuperAdmin ? '#302A31' : '#6d4aff',
                     border: isSuperAdmin ? '1px solid #CBD8D6' : 'none',
                     padding: '2px 8px',
                     borderRadius: '12px',
@@ -1296,16 +1296,16 @@ export function WholesaleBillingView({
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', fontSize: '0.86rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#746D75' }}>
                   <span>Total Items / Quantity</span>
-                  <span style={{ fontWeight: 600, color: '#173a36' }}>
+                  <span style={{ fontWeight: 600, color: '#302A31' }}>
                     {cart.length} lines · {calculated.totalQty} units
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#746D75' }}>
                   <span>Subtotal (Gross)</span>
-                  <span style={{ fontWeight: 600, color: '#173a36' }}>₹{calculated.subtotalRupees.toFixed(2)}</span>
+                  <span style={{ fontWeight: 600, color: '#302A31' }}>₹{calculated.subtotalRupees.toFixed(2)}</span>
                 </div>
 
                 {calculated.lineDiscountsRupees > 0 && (
@@ -1316,7 +1316,7 @@ export function WholesaleBillingView({
                 )}
 
                 {/* Overall Discount Input */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#647a77' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#746D75' }}>
                   <span>Bill Discount (₹)</span>
                   <input
                     type="number"
@@ -1330,13 +1330,13 @@ export function WholesaleBillingView({
                   />
                 </div>
 
-                <div style={{ borderTop: '1px dashed #c9dad6', margin: '0.25rem 0' }} />
+                <div style={{ borderTop: '1px dashed #DDD6DE', margin: '0.25rem 0' }} />
 
                 {/* GST Toggle & Mode (Per-Product or Overall Bill) */}
                 <div
                   style={{
-                    background: '#f6faf9',
-                    border: '1px solid #dde9e6',
+                    background: '#FAF9FA',
+                    border: '1px solid #E8E3E8',
                     borderRadius: '10px',
                     padding: '0.6rem 0.7rem',
                     display: 'flex',
@@ -1345,7 +1345,7 @@ export function WholesaleBillingView({
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 700, color: '#173a36', fontSize: '0.84rem' }}>
+                    <span style={{ fontWeight: 700, color: '#302A31', fontSize: '0.84rem' }}>
                       Apply GST
                     </span>
                     <button
@@ -1359,9 +1359,9 @@ export function WholesaleBillingView({
                         gap: '0.4rem',
                         padding: '0.2rem 0.55rem',
                         borderRadius: '999px',
-                        border: applyGst ? '1px solid #16a34a' : '1px solid #c9dad6',
+                        border: applyGst ? '1px solid #16a34a' : '1px solid #DDD6DE',
                         background: applyGst ? '#dcfce7' : '#ffffff',
-                        color: applyGst ? '#166534' : '#647a77',
+                        color: applyGst ? '#166534' : '#746D75',
                         fontWeight: 700,
                         fontSize: '0.76rem',
                         cursor: 'pointer',
@@ -1372,7 +1372,7 @@ export function WholesaleBillingView({
                           width: '8px',
                           height: '8px',
                           borderRadius: '50%',
-                          background: applyGst ? '#16a34a' : '#94a9a5',
+                          background: applyGst ? '#16a34a' : '#A29AA3',
                         }}
                       />
                       {applyGst ? 'ON' : 'OFF'}
@@ -1415,9 +1415,9 @@ export function WholesaleBillingView({
                                   fontSize: '0.74rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
-                                  border: active ? '1.5px solid #4f46e5' : '1px solid #c9dad6',
+                                  border: active ? '1.5px solid #4f46e5' : '1px solid #DDD6DE',
                                   background: active ? '#eef2ff' : '#ffffff',
-                                  color: active ? '#4338ca' : '#2b4a46',
+                                  color: active ? '#4338ca' : '#302A31',
                                 }}
                               >
                                 {bp / 100}%
@@ -1438,43 +1438,43 @@ export function WholesaleBillingView({
                             style={{ width: '56px', textAlign: 'right', padding: '0.18rem 0.35rem', fontSize: '0.76rem', marginLeft: 'auto' }}
                             title="Custom Overall GST %"
                           />
-                          <span style={{ fontSize: '0.74rem', color: '#647a77', fontWeight: 600 }}>%</span>
+                          <span style={{ fontSize: '0.74rem', color: '#746D75', fontWeight: 600 }}>%</span>
                         </div>
                       )}
                     </>
                   )}
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#746D75' }}>
                   <span>Taxable Amount</span>
-                  <span style={{ fontWeight: 600, color: '#173a36' }}>₹{calculated.netTaxableRupees.toFixed(2)}</span>
+                  <span style={{ fontWeight: 600, color: '#302A31' }}>₹{calculated.netTaxableRupees.toFixed(2)}</span>
                 </div>
 
                 {!applyGst ? (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a9a5', fontSize: '0.8rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#A29AA3', fontSize: '0.8rem' }}>
                     <span>GST</span>
                     <span>Not Applied (0%)</span>
                   </div>
                 ) : isInterstate ? (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#746D75' }}>
                     <span>Integrated GST (IGST)</span>
-                    <span style={{ fontWeight: 600, color: '#173a36' }}>₹{calculated.igstRupees.toFixed(2)}</span>
+                    <span style={{ fontWeight: 600, color: '#302A31' }}>₹{calculated.igstRupees.toFixed(2)}</span>
                   </div>
                 ) : (
                   <>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#746D75' }}>
                       <span>Central GST (CGST)</span>
-                      <span style={{ fontWeight: 600, color: '#173a36' }}>₹{calculated.cgstRupees.toFixed(2)}</span>
+                      <span style={{ fontWeight: 600, color: '#302A31' }}>₹{calculated.cgstRupees.toFixed(2)}</span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#746D75' }}>
                       <span>State GST (SGST)</span>
-                      <span style={{ fontWeight: 600, color: '#173a36' }}>₹{calculated.sgstRupees.toFixed(2)}</span>
+                      <span style={{ fontWeight: 600, color: '#302A31' }}>₹{calculated.sgstRupees.toFixed(2)}</span>
                     </div>
                   </>
                 )}
 
                 {calculated.roundOffDiffRupees !== 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#647a77' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#746D75' }}>
                     <span>Round Off</span>
                     <span style={{ fontWeight: 600, color: calculated.roundOffDiffRupees > 0 ? '#16a34a' : '#d97706' }}>
                       {calculated.roundOffDiffRupees > 0 ? `+₹${calculated.roundOffDiffRupees.toFixed(2)}` : `-₹${Math.abs(calculated.roundOffDiffRupees).toFixed(2)}`}
@@ -1484,7 +1484,7 @@ export function WholesaleBillingView({
 
                 <div
                   style={{
-                    borderTop: '2px solid #173a36',
+                    borderTop: '2px solid #302A31',
                     paddingTop: '0.65rem',
                     marginTop: '0.35rem',
                     display: 'flex',
@@ -1492,7 +1492,7 @@ export function WholesaleBillingView({
                     alignItems: 'baseline',
                   }}
                 >
-                  <strong style={{ fontSize: '1.05rem', color: '#173a36' }}>Grand Total (RS.)</strong>
+                  <strong style={{ fontSize: '1.05rem', color: '#302A31' }}>Grand Total (RS.)</strong>
                   <strong style={{ fontSize: '1.35rem', color: '#1e1b4b', letterSpacing: '-0.02em' }}>
                     ₹{calculated.roundedTotalRupees.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </strong>
@@ -1501,14 +1501,14 @@ export function WholesaleBillingView({
                 {/* Amount in words */}
                 <div
                   style={{
-                    background: '#f6faf9',
+                    background: '#FAF9FA',
                     padding: '0.65rem',
                     borderRadius: '6px',
                     fontSize: '0.76rem',
-                    color: '#4a625f',
+                    color: '#746D75',
                     fontStyle: 'italic',
                     lineHeight: 1.4,
-                    border: '1px solid #dde9e6',
+                    border: '1px solid #E8E3E8',
                   }}
                 >
                   <strong>Rs. {moneyInWords(calculated.totalPaise)} Only</strong>
@@ -1521,12 +1521,12 @@ export function WholesaleBillingView({
               style={{
                 background: '#ffffff',
                 borderRadius: '12px',
-                border: '1px solid #dde9e6',
+                border: '1px solid #E8E3E8',
                 padding: '1.25rem',
                 boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
               }}
             >
-              <strong style={{ fontSize: '0.95rem', color: '#173a36', display: 'block', marginBottom: '0.75rem' }}>
+              <strong style={{ fontSize: '0.95rem', color: '#302A31', display: 'block', marginBottom: '0.75rem' }}>
                 Step 3: Payment Terms &amp; Settlement
               </strong>
 
@@ -1549,14 +1549,14 @@ export function WholesaleBillingView({
                         padding: '0.5rem',
                         borderRadius: '8px',
                         border: active
-                          ? (isSuperAdmin ? '2px solid #10302C' : '2px solid #6d4aff')
-                          : '1px solid #c9dad6',
+                          ? (isSuperAdmin ? '2px solid #302A31' : '2px solid #6d4aff')
+                          : '1px solid #DDD6DE',
                         background: active
                           ? (isSuperAdmin ? '#EDF3F2' : '#f5f3ff')
                           : '#ffffff',
                         color: active
-                          ? (isSuperAdmin ? '#10302C' : '#6d4aff')
-                          : '#2b4a46',
+                          ? (isSuperAdmin ? '#302A31' : '#6d4aff')
+                          : '#302A31',
                         fontWeight: 600,
                         fontSize: '0.78rem',
                         cursor: 'pointer',
@@ -1577,7 +1577,7 @@ export function WholesaleBillingView({
               {/* Paid Amount (Supports Partial Payment) */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#4a625f', display: 'block', marginBottom: '0.25rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#746D75', display: 'block', marginBottom: '0.25rem' }}>
                     Amount Paid Now (₹) {paymentMode === 'credit' ? '(0 for full credit)' : '(Enter amount for partial settlement)'}
                   </label>
                   <input
@@ -1595,7 +1595,7 @@ export function WholesaleBillingView({
 
                 {/* Reference / UTR Number */}
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#4a625f', display: 'block', marginBottom: '0.25rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#746D75', display: 'block', marginBottom: '0.25rem' }}>
                     Payment Reference / UTR / Cheque No
                   </label>
                   <input
@@ -1703,13 +1703,13 @@ export function WholesaleBillingView({
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#173a36', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Users size={18} style={{ color: '#4f46e5' }} /> Add Wholesale B2B Customer
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowAddCustomerModal(false)}
-                  style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#647a77', display: 'flex', alignItems: 'center' }}
+                  style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#746D75', display: 'flex', alignItems: 'center' }}
                 >
                   <X size={18} />
                 </button>
@@ -1717,7 +1717,7 @@ export function WholesaleBillingView({
 
               <form onSubmit={handleSaveNewCustomer} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#2b4a46', display: 'block', marginBottom: '0.25rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#302A31', display: 'block', marginBottom: '0.25rem' }}>
                     Business / Company Name <span style={{ color: '#ef4444' }}>*</span>
                   </label>
                   <input
@@ -1732,7 +1732,7 @@ export function WholesaleBillingView({
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                   <div>
-                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#2b4a46', display: 'block', marginBottom: '0.25rem' }}>
+                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#302A31', display: 'block', marginBottom: '0.25rem' }}>
                       Contact Person
                     </label>
                     <input
@@ -1745,7 +1745,7 @@ export function WholesaleBillingView({
                   </div>
 
                   <div>
-                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#2b4a46', display: 'block', marginBottom: '0.25rem' }}>
+                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#302A31', display: 'block', marginBottom: '0.25rem' }}>
                       Mobile Number <span style={{ color: '#ef4444' }}>*</span>
                     </label>
                     <input
@@ -1761,7 +1761,7 @@ export function WholesaleBillingView({
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '0.75rem' }}>
                   <div>
-                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#2b4a46', display: 'block', marginBottom: '0.25rem' }}>
+                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#302A31', display: 'block', marginBottom: '0.25rem' }}>
                       Buyer GSTIN
                     </label>
                     <input
@@ -1775,7 +1775,7 @@ export function WholesaleBillingView({
                   </div>
 
                   <div>
-                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#2b4a46', display: 'block', marginBottom: '0.25rem' }}>
+                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#302A31', display: 'block', marginBottom: '0.25rem' }}>
                       Credit Limit (₹)
                     </label>
                     <input
@@ -1791,7 +1791,7 @@ export function WholesaleBillingView({
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#2b4a46', display: 'block', marginBottom: '0.25rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#302A31', display: 'block', marginBottom: '0.25rem' }}>
                     Billing Address
                   </label>
                   <textarea
@@ -1804,7 +1804,7 @@ export function WholesaleBillingView({
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#2b4a46', display: 'block', marginBottom: '0.25rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.82rem', color: '#302A31', display: 'block', marginBottom: '0.25rem' }}>
                     Shipping Address (if different from billing)
                   </label>
                   <textarea
@@ -1853,9 +1853,9 @@ export function WholesaleBillingView({
                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #eef5f3', paddingBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.75rem' }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#173a36', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <CheckCircle2 size={20} style={{ color: '#16a34a' }} /> Wholesale Tax Invoice: {generatedInvoice.number}
                   </h3>
                   <div style={{ fontSize: '0.82rem', color: '#16a34a', fontWeight: 600, marginTop: '2px' }}>
@@ -1904,8 +1904,8 @@ export function WholesaleBillingView({
                     type="button"
                     onClick={() => setShowInvoiceModal(false)}
                     style={{
-                      background: '#eef5f3',
-                      border: '1px solid #c9dad6',
+                      background: '#F4F0F4',
+                      border: '1px solid #DDD6DE',
                       borderRadius: '8px',
                       padding: '0.5rem 0.85rem',
                       fontWeight: 600,
@@ -1921,7 +1921,7 @@ export function WholesaleBillingView({
               </div>
 
               {/* Live A4 Print Frame */}
-              <div style={{ flex: 1, minHeight: '520px', background: '#f6faf9', borderRadius: '8px', overflow: 'hidden', border: '1px solid #dde9e6' }}>
+              <div style={{ flex: 1, minHeight: '520px', background: '#FAF9FA', borderRadius: '8px', overflow: 'hidden', border: '1px solid #E8E3E8' }}>
                 <iframe
                   src={`/api/invoices/${generatedInvoice.id}/print?paper=wholesale_a4`}
                   title="Wholesale Tax Invoice"
