@@ -203,18 +203,18 @@ export function registerDamagedStock(r: Router): void {
       );
       if (!item) throw notFound('Item');
 
-      const branchId = item.branch_id || (await resolveBranchScope(ctx)).branchId || 'MAIN';
-      const itemCostMinor = Number(item.cost_minor ?? 0);
+      const branchId = item.branchId ?? item.branch_id ?? (await resolveBranchScope(ctx)).branchId ?? 'MAIN';
+      const itemCostMinor = Number(item.costMinor ?? item.cost_minor ?? 0);
       const unit = b.unit || item.unit || 'pcs';
 
       // 2. Check current saleable stock
       const stockRow = await q.one<any>(
         `SELECT COALESCE(SUM(qty_milli), 0)::bigint AS current_stock_milli
          FROM stock_moves
-         WHERE item_id = ? AND tenant_id = ? AND branch_id = ?`,
+         WHERE item_id = ? AND tenant_id = ? AND (branch_id = ? OR branch_id IS NULL)`,
         [itemId, tenantId, branchId],
       );
-      const currentStockMilli = Number(stockRow?.current_stock_milli ?? 0);
+      const currentStockMilli = Number(stockRow?.currentStockMilli ?? stockRow?.current_stock_milli ?? 0);
 
       // Verify stock availability
       if (currentStockMilli < qtyMilli) {
