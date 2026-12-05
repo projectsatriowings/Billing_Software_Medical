@@ -51,7 +51,7 @@ export interface EqualizerChartProps {
 
 /**
  * 2. EqualizerChart
- * 14 vertical bars of varied heights (38-90%), #D2E2E0, scaleY .55 -> 1 -> .55 wave with 80ms stagger
+ * 14 vertical bars of varied heights (38-90%), #DDD6DE, scaleY .55 -> 1 -> .55 wave with 80ms stagger
  * Aligned to a dashed baseline with 150x28 date-switch placeholder at top.
  */
 export const EqualizerChart: React.FC<EqualizerChartProps> = ({
@@ -97,7 +97,7 @@ export interface SplineChartLoaderProps {
 
 /**
  * 2b. SplineChartLoader
- * Calm pulsating dual spline curves for Revenue Breakdown placeholder (#EAE5EA, #D2E2E0)
+ * Calm pulsating dual spline curves for Revenue Breakdown placeholder (#EAE5EA, #DDD6DE)
  */
 export const SplineChartLoader: React.FC<SplineChartLoaderProps> = ({
   height = 240,
@@ -117,8 +117,8 @@ export const SplineChartLoader: React.FC<SplineChartLoaderProps> = ({
               <stop offset="100%" stopColor="#EAE5EA" stopOpacity="0.05" />
             </linearGradient>
             <linearGradient id="splineLoaderGrad2" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#D2E2E0" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#D2E2E0" stopOpacity="0.1" />
+              <stop offset="0%" stopColor="#DDD6DE" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#DDD6DE" stopOpacity="0.1" />
             </linearGradient>
           </defs>
           <line x1="0" y1="60" x2="600" y2="60" stroke="#F4F0F4" strokeWidth="1" strokeDasharray="3 3" />
@@ -134,7 +134,7 @@ export const SplineChartLoader: React.FC<SplineChartLoaderProps> = ({
             className="spline-loader-path-line"
             d="M 0 160 C 100 110, 200 190, 300 90 C 400 40, 500 120, 600 70"
             fill="none"
-            stroke="#D2DDDC"
+            stroke="#E8E3E8"
             strokeWidth="2.5"
             strokeLinecap="round"
           />

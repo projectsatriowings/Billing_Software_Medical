@@ -52,12 +52,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const isError = variant === 'error';
   const isSuperAdmin = typeof document !== 'undefined' && document.body.classList.contains('theme-super-admin');
 
-  const iconBg = (isDanger || isError) ? '#fee2e2' : isWarning ? '#fef3c7' : isSuperAdmin ? '#F4F0F4' : '#e0e7ff';
-  const iconBorder = (isDanger || isError) ? '#fca5a5' : isWarning ? '#fcd34d' : isSuperAdmin ? '#CBD8D6' : '#c7d2fe';
-  const iconColor = (isDanger || isError) ? '#dc2626' : isWarning ? '#d97706' : isSuperAdmin ? '#302A31' : '#4f46e5';
+  const iconBg = (isDanger || isError) ? '#fee2e2' : isWarning ? '#fef3c7' : isSuperAdmin ? '#F4F0F4' : '#EAE5EA';
+  const iconBorder = (isDanger || isError) ? '#fca5a5' : isWarning ? '#fcd34d' : isSuperAdmin ? '#DDD6DE' : '#DDD6DE';
+  const iconColor = (isDanger || isError) ? '#dc2626' : isWarning ? '#d97706' : isSuperAdmin ? '#302A31' : '#49364A';
 
-  const confirmBg = (isDanger || isError) ? '#dc2626' : isWarning ? '#d97706' : isSuperAdmin ? '#302A31' : '#4f46e5';
-  const confirmHoverBg = (isDanger || isError) ? '#b91c1c' : isWarning ? '#b45309' : isSuperAdmin ? '#49364A' : '#4338ca';
+  const confirmBg = (isDanger || isError) ? '#dc2626' : isWarning ? '#d97706' : isSuperAdmin ? '#302A31' : '#49364A';
+  const confirmHoverBg = (isDanger || isError) ? '#b91c1c' : isWarning ? '#b45309' : isSuperAdmin ? '#49364A' : '#382A39';
 
   const modalContent = (
     <div

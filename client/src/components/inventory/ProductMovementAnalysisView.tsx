@@ -505,7 +505,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
               onClick={() => handleRangeSelect('custom')}
               title="Click to change custom date range"
             >
-              <CalendarIcon size={12} color="#6d4aff" /> {rangeDisplayLabel}
+              <CalendarIcon size={12} color="#49364A" /> {rangeDisplayLabel}
             </button>
           )}
 
@@ -544,7 +544,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
       {showCustomPicker && (
         <form onSubmit={handleApplyCustomRange} className="srb-custom-popover">
           <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#302A31', display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <CalendarIcon size={14} color="#6d4aff" /> Custom Date Range:
+            <CalendarIcon size={14} color="#49364A" /> Custom Date Range:
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
             <label style={{ fontSize: '0.78rem', color: '#746D75', fontWeight: 600 }}>From:</label>
@@ -635,7 +635,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                   <defs>
                     <linearGradient id="srbGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                       <stop offset="0%" stopColor="#10b981" />
-                      <stop offset="60%" stopColor="#6d4aff" />
+                      <stop offset="60%" stopColor="#49364A" />
                       <stop offset="100%" stopColor="#8b5cf6" />
                     </linearGradient>
                   </defs>
@@ -783,7 +783,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                 <AnimatedCounter value={summary.totalTrackedProducts} triggerKey={animationKey} /> Total Products
               </span>
               {invStats?.totalStockValueMinor != null && (
-                <span style={{ color: '#6d4aff', fontWeight: 700 }}>
+                <span style={{ color: '#49364A', fontWeight: 700 }}>
                   <AnimatedCounter
                     value={invStats.totalStockValueMinor}
                     formatter={formatCurrency}
@@ -1005,7 +1005,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
               <span>
                 <AnimatedCounter value={summary.totalTrackedProducts} triggerKey={animationKey} /> total products
               </span>
-              <ArrowRightIcon size={12} color="#6d4aff" />
+              <ArrowRightIcon size={12} color="#49364A" />
             </div>
           </div>
         </div>
@@ -1585,7 +1585,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                   <div className="srb-mobile-spec-grid">
                     <div className="srb-mobile-spec-item">
                       <span className="srb-mobile-spec-label">Sold</span>
-                      <span className="srb-mobile-spec-val" style={{ color: '#6d4aff', fontWeight: 800 }}>
+                      <span className="srb-mobile-spec-val" style={{ color: '#49364A', fontWeight: 800 }}>
                         {p.unitsSold.toLocaleString('en-IN')}{' '}
                         <span style={{ fontSize: '0.72rem', color: '#746D75', fontWeight: 500 }}>{p.unit}</span>
                       </span>
@@ -1650,7 +1650,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                   IN STOCK {sortField === 'stock_desc' ? '▼' : sortField === 'stock_asc' ? '▲' : ''}
                 </th>
                 <th
-                  style={{ cursor: 'pointer', color: '#6d4aff' }}
+                  style={{ cursor: 'pointer', color: '#49364A' }}
                   onClick={() =>
                     setSortField((prev) => (prev === 'units_desc' ? 'units_asc' : 'units_desc'))
                   }
@@ -1720,7 +1720,7 @@ export const ProductMovementAnalysisView: React.FC<ProductMovementAnalysisViewPr
                       <td>
                         <span
                           className="srb-mono-pill"
-                          style={{ color: '#6d4aff', fontWeight: 800, fontSize: '0.92rem' }}
+                          style={{ color: '#49364A', fontWeight: 800, fontSize: '0.92rem' }}
                         >
                           {p.unitsSold.toLocaleString('en-IN')}{' '}
                           <span style={{ fontSize: '0.74rem', color: '#746D75' }}>{p.unit}</span>

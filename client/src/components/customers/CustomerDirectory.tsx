@@ -41,11 +41,11 @@ export function formatPointsValue(points: number = 0, pointValueMinor: number = 
 
 function getAvatarColor(name: string): { bg: string; text: string; border: string } {
   const colors = [
-    { bg: '#eef2ff', text: '#4f46e5', border: '#c7d2fe' }, // Indigo
+    { bg: '#eef2ff', text: '#49364A', border: '#DDD6DE' }, // Indigo
     { bg: '#ecfdf5', text: '#059669', border: '#a7f3d0' }, // Emerald
     { bg: '#fdf4ff', text: '#9333ea', border: '#f0abfc' }, // Purple
     { bg: '#fff7ed', text: '#ea580c', border: '#fed7aa' }, // Orange
-    { bg: '#F4F0F4', text: '#17897d', border: '#DDD6DE' }, // Teal
+    { bg: '#F4F0F4', text: '#49364A', border: '#DDD6DE' }, // Teal
     { bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe' }, // Blue
   ];
   let hash = 0;

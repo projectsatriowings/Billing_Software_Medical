@@ -388,7 +388,7 @@ export function StoreSettingsView({
                 fontWeight: 600,
                 fontSize: '0.86rem',
                 cursor: 'pointer',
-                background: isActive ? '#6d4aff' : 'transparent',
+                background: isActive ? '#49364A' : 'transparent',
                 color: isActive ? '#ffffff' : '#746D75',
                 boxShadow: isActive ? '0 2px 6px rgba(234, 229, 234,0.25)' : 'none',
                 transition: 'all 0.15s ease',
@@ -418,7 +418,7 @@ export function StoreSettingsView({
                 fontSize: '0.78rem',
                 fontWeight: 700,
                 background: '#f3f0ff',
-                color: '#6d4aff',
+                color: '#49364A',
                 border: '1px solid #e9d5ff',
               }}
             >
@@ -836,8 +836,8 @@ export function StoreSettingsView({
                 style={{
                   padding: '0.55rem 1.1rem',
                   borderRadius: '8px',
-                  border: activeProfileTab === 'wholesale' ? '1px solid #6d4aff' : '1px solid #DDD6DE',
-                  background: activeProfileTab === 'wholesale' ? '#6d4aff' : '#ffffff',
+                  border: activeProfileTab === 'wholesale' ? '1px solid #49364A' : '1px solid #DDD6DE',
+                  background: activeProfileTab === 'wholesale' ? '#49364A' : '#ffffff',
                   color: activeProfileTab === 'wholesale' ? '#ffffff' : '#302A31',
                   fontWeight: 600,
                   fontSize: '0.84rem',
@@ -853,8 +853,8 @@ export function StoreSettingsView({
                 style={{
                   padding: '0.55rem 1.1rem',
                   borderRadius: '8px',
-                  border: activeProfileTab === 'retail' ? '1px solid #6d4aff' : '1px solid #DDD6DE',
-                  background: activeProfileTab === 'retail' ? '#6d4aff' : '#ffffff',
+                  border: activeProfileTab === 'retail' ? '1px solid #49364A' : '1px solid #DDD6DE',
+                  background: activeProfileTab === 'retail' ? '#49364A' : '#ffffff',
                   color: activeProfileTab === 'retail' ? '#ffffff' : '#302A31',
                   fontWeight: 600,
                   fontSize: '0.84rem',
@@ -882,7 +882,7 @@ export function StoreSettingsView({
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <span></span> Wholesale B2B Tax Invoice Profile
-                    <span style={{ fontSize: '0.72rem', background: '#ede9fe', color: '#6d4aff', padding: '2px 8px', borderRadius: '12px', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.72rem', background: '#ede9fe', color: '#49364A', padding: '2px 8px', borderRadius: '12px', fontWeight: 600 }}>
                       Traditional Indian A4 Layout
                     </span>
                   </h3>
@@ -1133,11 +1133,11 @@ export function StoreSettingsView({
                     Printed as <em>&quot;Subject to [Jurisdiction]&quot;</em> in invoice footer clause.
                   </div>
 
-                  <div style={{ marginTop: '1rem', padding: '0.85rem', borderRadius: '8px', background: '#eef2ff', border: '1px solid #c7d2fe' }}>
+                  <div style={{ marginTop: '1rem', padding: '0.85rem', borderRadius: '8px', background: '#eef2ff', border: '1px solid #DDD6DE' }}>
                     <div style={{ fontWeight: 600, fontSize: '0.82rem', color: '#3730a3', marginBottom: '0.2rem' }}>
                       📐 Layout Specification
                     </div>
-                    <div style={{ fontSize: '0.76rem', color: '#4338ca' }}>
+                    <div style={{ fontSize: '0.76rem', color: '#382A39' }}>
                       Paper format is locked to <strong>Traditional Indian A4 Tax Invoice</strong> with crisp boxed borders, statutory place of supply, HSN tax summary table, and dual signatures.
                     </div>
                   </div>
@@ -1585,9 +1585,9 @@ export function StoreSettingsView({
                   style={{
                     padding: '0.65rem 1rem',
                     border: 'none',
-                    borderBottom: paymentSubTab === sub.id ? '2px solid #6d4aff' : '2px solid transparent',
+                    borderBottom: paymentSubTab === sub.id ? '2px solid #49364A' : '2px solid transparent',
                     background: 'transparent',
-                    color: paymentSubTab === sub.id ? '#6d4aff' : '#746D75',
+                    color: paymentSubTab === sub.id ? '#49364A' : '#746D75',
                     fontWeight: paymentSubTab === sub.id ? 700 : 500,
                     fontSize: '0.9rem',
                     cursor: 'pointer',
@@ -1676,7 +1676,7 @@ export function StoreSettingsView({
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginTop: '0.4rem' }}>
                           <label
                             style={{
-                              border: `2px solid ${qrType === 'static' ? '#6d4aff' : '#E8E3E8'}`,
+                              border: `2px solid ${qrType === 'static' ? '#49364A' : '#E8E3E8'}`,
                               background: qrType === 'static' ? '#f5f3ff' : '#ffffff',
                               borderRadius: '10px',
                               padding: '1rem',
@@ -1704,7 +1704,7 @@ export function StoreSettingsView({
 
                           <label
                             style={{
-                              border: `2px solid ${qrType === 'dynamic' ? '#6d4aff' : '#E8E3E8'}`,
+                              border: `2px solid ${qrType === 'dynamic' ? '#49364A' : '#E8E3E8'}`,
                               background: qrType === 'dynamic' ? '#f5f3ff' : '#ffffff',
                               borderRadius: '10px',
                               padding: '1rem',
@@ -2162,7 +2162,7 @@ export function StoreSettingsView({
                 </thead>
                 <tbody>
                   <tr>
-                    <td style={{ fontWeight: 700, color: '#6d4aff' }}>👑 Owner</td>
+                    <td style={{ fontWeight: 700, color: '#49364A' }}>👑 Owner</td>
                     <td><span className="badge badge-emerald">Full</span></td>
                     <td><span className="badge badge-emerald">Full</span></td>
                     <td><span className="badge badge-emerald">Full</span></td>

@@ -30,7 +30,7 @@ const StoreIllustration: React.FC = () => (
     <defs>
       <linearGradient id="plumFaceLight" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="100%" stopColor="#EDF5F4" />
+        <stop offset="100%" stopColor="#F4F0F4" />
       </linearGradient>
       <linearGradient id="plumFaceMid" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stopColor="#EBF4F3" />
@@ -90,7 +90,7 @@ const StoreIllustration: React.FC = () => (
       <line x1="80" y1="224" x2="80" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>
     <g>
-      <circle cx="230" cy="202" r="22" fill="#EDF5F4" stroke="#302A31" strokeWidth="2.2" />
+      <circle cx="230" cy="202" r="22" fill="#F4F0F4" stroke="#302A31" strokeWidth="2.2" />
       <path d="M230 180a22 22 0 0 1 0 44c7 0 14-10 14-22s-7-22-14-22z" fill="#D0E2E0" />
       <line x1="230" y1="216" x2="230" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>
@@ -555,7 +555,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     A2Z Software Download
-                    <span style={{ fontSize: '0.7rem', background: '#EDF5F4', color: '#302A31', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.7rem', background: '#F4F0F4', color: '#302A31', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700 }}>
                       v0.1.0
                     </span>
                   </h3>

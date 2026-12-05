@@ -566,7 +566,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                     type="checkbox"
                     checked={showProductName}
                     onChange={(e) => setShowProductName(e.target.checked)}
-                    style={{ width: '16px', height: '16px', accentColor: '#6d4aff', cursor: 'pointer' }}
+                    style={{ width: '16px', height: '16px', accentColor: '#49364A', cursor: 'pointer' }}
                   />
                   <span>Product name</span>
                 </label>
@@ -576,7 +576,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                     type="checkbox"
                     checked={showPrice}
                     onChange={(e) => setShowPrice(e.target.checked)}
-                    style={{ width: '16px', height: '16px', accentColor: '#6d4aff', cursor: 'pointer' }}
+                    style={{ width: '16px', height: '16px', accentColor: '#49364A', cursor: 'pointer' }}
                   />
                   <span>Selling price</span>
                 </label>
@@ -587,7 +587,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                       type="checkbox"
                       checked={showShopLogo}
                       onChange={(e) => setShowShopLogo(e.target.checked)}
-                      style={{ width: '16px', height: '16px', accentColor: '#6d4aff', cursor: 'pointer' }}
+                      style={{ width: '16px', height: '16px', accentColor: '#49364A', cursor: 'pointer' }}
                     />
                     <span>Store Logo</span>
                   </label>
@@ -598,7 +598,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                     type="checkbox"
                     checked={showShopName}
                     onChange={(e) => setShowShopName(e.target.checked)}
-                    style={{ width: '16px', height: '16px', accentColor: '#6d4aff', cursor: 'pointer' }}
+                    style={{ width: '16px', height: '16px', accentColor: '#49364A', cursor: 'pointer' }}
                   />
                   <span>Shop name</span>
                 </label>
@@ -608,7 +608,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                     type="checkbox"
                     checked={showBarcodeNumber}
                     onChange={(e) => setShowBarcodeNumber(e.target.checked)}
-                    style={{ width: '16px', height: '16px', accentColor: '#6d4aff', cursor: 'pointer' }}
+                    style={{ width: '16px', height: '16px', accentColor: '#49364A', cursor: 'pointer' }}
                   />
                   <span>Barcode number</span>
                 </label>
@@ -876,7 +876,7 @@ export function PrintBarcodeModal({ isOpen, onClose, item, shopName, shopLogoUrl
                 fontSize: '0.85rem',
                 background: !hasBarcode
                   ? '#A29AA3'
-                  : 'linear-gradient(135deg, #6d4aff 0%, #5833ea 100%)',
+                  : 'linear-gradient(135deg, #49364A 0%, #5833ea 100%)',
                 color: '#ffffff',
                 border: 'none',
                 boxShadow: !hasBarcode ? 'none' : '0 2px 6px rgba(234, 229, 234, 0.35)',

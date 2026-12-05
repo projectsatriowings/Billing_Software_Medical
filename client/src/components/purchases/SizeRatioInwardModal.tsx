@@ -223,9 +223,9 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
               fontWeight: 700,
               fontSize: '0.85rem',
               border: 'none',
-              borderBottom: activeTab === 'size_ratio' ? '3px solid #4f46e5' : '3px solid transparent',
+              borderBottom: activeTab === 'size_ratio' ? '3px solid #49364A' : '3px solid transparent',
               background: 'transparent',
-              color: activeTab === 'size_ratio' ? '#4f46e5' : '#746D75',
+              color: activeTab === 'size_ratio' ? '#49364A' : '#746D75',
               cursor: 'pointer',
             }}
           >
@@ -239,9 +239,9 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
               fontWeight: 700,
               fontSize: '0.85rem',
               border: 'none',
-              borderBottom: activeTab === 'fabric' ? '3px solid #4f46e5' : '3px solid transparent',
+              borderBottom: activeTab === 'fabric' ? '3px solid #49364A' : '3px solid transparent',
               background: 'transparent',
-              color: activeTab === 'fabric' ? '#4f46e5' : '#746D75',
+              color: activeTab === 'fabric' ? '#49364A' : '#746D75',
               cursor: 'pointer',
             }}
           >
@@ -255,9 +255,9 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
               fontWeight: 700,
               fontSize: '0.85rem',
               border: 'none',
-              borderBottom: activeTab === 'job_work' ? '3px solid #4f46e5' : '3px solid transparent',
+              borderBottom: activeTab === 'job_work' ? '3px solid #49364A' : '3px solid transparent',
               background: 'transparent',
-              color: activeTab === 'job_work' ? '#4f46e5' : '#746D75',
+              color: activeTab === 'job_work' ? '#49364A' : '#746D75',
               cursor: 'pointer',
             }}
           >
@@ -332,7 +332,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                           }}
                         />
                       </div>
-                      <div style={{ marginTop: '0.4rem', fontSize: '0.85rem', fontWeight: 800, color: '#4f46e5' }}>
+                      <div style={{ marginTop: '0.4rem', fontSize: '0.85rem', fontWeight: 800, color: '#49364A' }}>
                         Qty: {calculatedQuantities[idx]} pcs
                       </div>
                     </div>
@@ -438,7 +438,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #DDD6DE', paddingTop: '0.5rem' }}>
                       <span style={{ fontSize: '0.85rem', color: '#746D75' }}>Effective Usable Cost / Metre:</span>
-                      <strong style={{ color: '#4f46e5' }}>₹{effectiveRate.toFixed(2)} / m</strong>
+                      <strong style={{ color: '#49364A' }}>₹{effectiveRate.toFixed(2)} / m</strong>
                     </div>
                   </div>
                 );

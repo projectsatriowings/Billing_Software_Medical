@@ -147,7 +147,7 @@ export function PaymentsView({ onOpenCustomerLedger, onOpenSupplierLedger }: Pay
             variant: netCashFlow >= 0 ? 'purple' : 'amber',
           }}
           count={fmtMoney(netCashFlow)}
-          countColor={netCashFlow >= 0 ? '#4338CA' : '#D97706'}
+          countColor={netCashFlow >= 0 ? '#382A39' : '#D97706'}
           hint="Inward collections minus payouts"
           title="Net treasury cash flow"
           cardVariant="bento-cat-kpi-total"

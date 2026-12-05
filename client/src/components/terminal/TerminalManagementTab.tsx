@@ -262,7 +262,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
       }}>
         <div>
           <div style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><CreditCardIcon size={16} style={{ color: '#6366f1' }} /> Card Payment Mode in POS Checkout</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><CreditCardIcon size={16} style={{ color: '#49364A' }} /> Card Payment Mode in POS Checkout</span>
             {payMethodsEnabled.includes('card') && (
               <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', background: '#dcfce7', color: '#166534', borderRadius: '12px' }}>
                 Active in POS
@@ -290,7 +290,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
               borderRadius: '8px',
               border: 'none',
               cursor: 'pointer',
-              background: payMethodsEnabled.includes('card') ? '#ef4444' : '#6d4aff',
+              background: payMethodsEnabled.includes('card') ? '#ef4444' : '#49364A',
               color: '#ffffff',
             }}
           >
@@ -344,7 +344,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
               padding: '8px 16px',
               fontSize: '0.86rem',
               fontWeight: 700,
-              background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+              background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
               color: '#ffffff',
               border: 'none',
               borderRadius: '8px',
@@ -499,7 +499,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
                   </h5>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.85rem' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><MapPinIcon size={12} style={{ color: '#6366f1' }} /> {t.branchName || 'Main Branch'}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><MapPinIcon size={12} style={{ color: '#49364A' }} /> {t.branchName || 'Main Branch'}</span>
                     <span>•</span>
                     <strong style={{ color: 'var(--primary)' }}>
                       {t.counter ? `Counter: ${t.counter}` : 'All Counters (Default)'}
@@ -596,7 +596,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
                         fontWeight: 700,
                         background: '#eef2ff',
                         color: 'var(--primary)',
-                        border: '1px solid #e0e7ff',
+                        border: '1px solid #EAE5EA',
                         borderRadius: '6px',
                         cursor: 'pointer',
                       }}
@@ -901,7 +901,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
                     padding: '8px 20px',
                     fontSize: '0.85rem',
                     fontWeight: 700,
-                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',

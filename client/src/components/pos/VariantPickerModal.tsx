@@ -118,7 +118,7 @@ export const VariantPickerModal: React.FC<VariantPickerModalProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span
                 style={{
-                  background: mode === 'exchange' ? '#16a34a' : '#4f46e5',
+                  background: mode === 'exchange' ? '#16a34a' : '#49364A',
                   color: '#ffffff',
                   fontSize: '0.72rem',
                   fontWeight: 700,
@@ -180,8 +180,8 @@ export const VariantPickerModal: React.FC<VariantPickerModalProps> = ({
                   fontSize: '0.78rem',
                   fontWeight: 600,
                   border: '1px solid',
-                  borderColor: selectedSize === 'all' ? '#4f46e5' : '#DDD6DE',
-                  background: selectedSize === 'all' ? '#4f46e5' : '#ffffff',
+                  borderColor: selectedSize === 'all' ? '#49364A' : '#DDD6DE',
+                  background: selectedSize === 'all' ? '#49364A' : '#ffffff',
                   color: selectedSize === 'all' ? '#ffffff' : '#746D75',
                   cursor: 'pointer',
                 }}
@@ -199,8 +199,8 @@ export const VariantPickerModal: React.FC<VariantPickerModalProps> = ({
                     fontSize: '0.78rem',
                     fontWeight: 600,
                     border: '1px solid',
-                    borderColor: selectedSize === s ? '#4f46e5' : '#DDD6DE',
-                    background: selectedSize === s ? '#4f46e5' : '#ffffff',
+                    borderColor: selectedSize === s ? '#49364A' : '#DDD6DE',
+                    background: selectedSize === s ? '#49364A' : '#ffffff',
                     color: selectedSize === s ? '#ffffff' : '#746D75',
                     cursor: 'pointer',
                   }}
@@ -252,7 +252,7 @@ export const VariantPickerModal: React.FC<VariantPickerModalProps> = ({
                     }}
                     style={{
                       border: '2px solid',
-                      borderColor: isSelected ? '#4f46e5' : isCurrent ? '#16a34a' : '#E8E3E8',
+                      borderColor: isSelected ? '#49364A' : isCurrent ? '#16a34a' : '#E8E3E8',
                       borderRadius: '12px',
                       padding: '0.85rem',
                       cursor: inStock ? 'pointer' : 'not-allowed',
@@ -397,7 +397,7 @@ export const VariantPickerModal: React.FC<VariantPickerModalProps> = ({
               padding: '0.5rem 1.5rem',
               fontSize: '0.9rem',
               fontWeight: 700,
-              background: mode === 'exchange' ? '#16a34a' : '#4f46e5',
+              background: mode === 'exchange' ? '#16a34a' : '#49364A',
             }}
           >
             {mode === 'exchange' ? 'Confirm Size Exchange' : 'Add to Bill'}

@@ -130,7 +130,7 @@ export const SupplierReturnsView: React.FC<SupplierReturnsViewProps> = ({
       case 'DRAFT':
         return <span style={{ backgroundColor: '#f3f4f6', color: '#4b5563', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600 }}>Draft</span>;
       case 'APPROVED':
-        return <span style={{ backgroundColor: '#e0e7ff', color: '#3730a3', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600 }}>Approved</span>;
+        return <span style={{ backgroundColor: '#EAE5EA', color: '#3730a3', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600 }}>Approved</span>;
       case 'READY_TO_DISPATCH':
         return <span style={{ backgroundColor: '#dbeafe', color: '#1e40af', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600 }}>Ready to Dispatch</span>;
       case 'SENT_TO_SUPPLIER':

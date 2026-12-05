@@ -114,7 +114,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
       case 'DEFECTIVE':
         return <span style={{ backgroundColor: '#fef3c7', color: '#b45309', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600 }}>Defective</span>;
       case 'RETURN_PENDING':
-        return <span style={{ backgroundColor: '#e0e7ff', color: '#4338ca', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600 }}>Return Pending</span>;
+        return <span style={{ backgroundColor: '#EAE5EA', color: '#382A39', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600 }}>Return Pending</span>;
       case 'SENT_TO_SUPPLIER':
         return <span style={{ backgroundColor: '#f3e8ff', color: '#7e22ce', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600 }}>Sent to Supplier</span>;
       case 'REPLACEMENT_PENDING':
@@ -225,7 +225,7 @@ export const DamagedDefectiveStockView: React.FC<DamagedDefectiveStockViewProps>
           label="RETURN QUEUE"
           statusPill={{ text: 'Queue', variant: 'indigo' }}
           count={<>{returnPendingQty} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75' }}>units</span></>}
-          countColor={Number(returnPendingQty) > 0 ? '#4338CA' : '#302A31'}
+          countColor={Number(returnPendingQty) > 0 ? '#382A39' : '#302A31'}
           hint={statusFilter === 'RETURN_PENDING' ? '✓ Filter active' : 'Ready to dispatch'}
           isSelected={statusFilter === 'RETURN_PENDING'}
           useSansFont={true}

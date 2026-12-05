@@ -970,7 +970,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
                 : isSuperAdmin
                 ? '#302A31'
-                : 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)',
+                : 'linear-gradient(135deg, #49364A 0%, #382A39 100%)',
               color: '#ffffff',
               boxShadow: isStoreManager
                 ? '0 2px 6px rgba(73, 54, 74, 0.3)'
@@ -1048,7 +1048,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         ? '#49364A'
                         : isSuperAdmin
                         ? '#302A31'
-                        : '#6366f1'
+                        : '#49364A'
                       : '#F4F0F4',
                     color: isDone || isActive ? '#ffffff' : '#746D75',
                     border: isActive
@@ -1056,7 +1056,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         ? '2px solid #58928A'
                         : isSuperAdmin
                         ? '2px solid #49364A'
-                        : '2px solid #818cf8'
+                        : '2px solid #746D75'
                       : isDone
                       ? 'none'
                       : '1px solid #DDD6DE',
@@ -1596,7 +1596,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             ? '#49364A'
                             : isSuperAdmin
                             ? '#302A31'
-                            : '#6366f1'
+                            : '#49364A'
                           : '#ffffff',
                         color: isActive ? '#ffffff' : '#302A31',
                         border: isActive
@@ -1604,7 +1604,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             ? '1px solid #49364A'
                             : isSuperAdmin
                             ? '1px solid #302A31'
-                            : '1px solid #6366f1'
+                            : '1px solid #49364A'
                           : '1px solid #DDD6DE',
                         borderRadius: '6px',
                         padding: '0.3rem 0.65rem',
@@ -1832,7 +1832,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
               className="btn btn-primary"
               onClick={handleStep1Next}
               style={{
-                background: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1',
+                background: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A',
                 color: '#ffffff',
                 border: 'none',
                 padding: '0.7rem 1.75rem',
@@ -1899,7 +1899,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 fontSize: '0.85rem',
                 background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#F4F0F4' : '#ede9fe',
                 color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#5b21b6',
-                border: isStoreManager ? '1px solid #D5E4E2' : isSuperAdmin ? '1px solid #CBD8D6' : 'none',
+                border: isStoreManager ? '1px solid #D5E4E2' : isSuperAdmin ? '1px solid #DDD6DE' : 'none',
                 padding: '0.4rem 0.85rem',
                 borderRadius: '8px',
                 fontWeight: 600,
@@ -2105,7 +2105,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             <div
                               style={{
                                 fontSize: '0.72rem',
-                                color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1',
+                                color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A',
                                 marginTop: '2px',
                                 fontWeight: 600,
                               }}
@@ -2203,7 +2203,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1',
+                                color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A',
                               }}
                             >
                               <PackageIcon size={18} />
@@ -2285,7 +2285,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
             }}
           >
             <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.92rem' }}>
-              Total Items: <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1' }}>{wizardLines.length}</span>
+              Total Items: <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A' }}>{wizardLines.length}</span>
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -2316,7 +2316,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     ? '#49364A'
                     : isSuperAdmin
                     ? '#302A31'
-                    : '#6366f1',
+                    : '#49364A',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '10px',
@@ -2544,7 +2544,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                   ? '#49364A'
                   : isSuperAdmin
                   ? '#302A31'
-                  : '#6366f1',
+                  : '#49364A',
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: '8px',
@@ -2630,7 +2630,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                         ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
                         : isSuperAdmin
                         ? 'linear-gradient(135deg, #49364A 0%, #302A31 100%)'
-                        : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                        : 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
                       color: '#ffffff',
                       display: 'flex',
                       alignItems: 'center',
@@ -2661,7 +2661,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       <span
                         style={{
                           background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#F4F0F4' : '#F4F0F4',
-                          color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#4338ca',
+                          color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#382A39',
                           fontWeight: 700,
                           fontSize: '0.88rem',
                           padding: '2px 8px',
@@ -2669,8 +2669,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                           border: isStoreManager
                             ? '1px solid #D5E4E2'
                             : isSuperAdmin
-                            ? '1px solid #CBD8D6'
-                            : '1px solid #e0e7ff',
+                            ? '1px solid #DDD6DE'
+                            : '1px solid #EAE5EA',
                         }}
                       >
                         {detailedTransfer.transferNumber}
@@ -2767,7 +2767,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                             ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
                             : isSuperAdmin
                             ? '#302A31'
-                            : 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)',
+                            : 'linear-gradient(135deg, #49364A 0%, #3730a3 100%)',
                           color: '#ffffff',
                           border: 'none',
                           padding: '0.65rem 1.45rem',
@@ -2908,8 +2908,8 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     width: '42px',
                     height: '42px',
                     borderRadius: '10px',
-                    background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#F4F0F4' : '#e0e7ff',
-                    color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#4338ca',
+                    background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#F4F0F4' : '#EAE5EA',
+                    color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#382A39',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -3393,7 +3393,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                           <div>
                             <div style={{ fontWeight: 700, color: '#302A31' }}>
                               {log.action.replace('stock_transfer.', '').toUpperCase()} by{' '}
-                              <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1' }}>{log.user_name || 'User'}</span>
+                              <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A' }}>{log.user_name || 'User'}</span>
                             </div>
                             <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
                               {new Date(log.created_at).toLocaleString('en-IN')}
@@ -3948,7 +3948,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                       ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
                       : isSuperAdmin
                       ? 'linear-gradient(135deg, #49364A 0%, #302A31 100%)'
-                      : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                      : 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
                     color: '#ffffff',
                     display: 'flex',
                     alignItems: 'center',
@@ -4013,7 +4013,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                 <span style={{ fontWeight: 700, color: '#302A31', fontSize: '0.9rem' }}>
                   {detailedTransfer.fromBranchName || detailedTransfer.fromBranch}
                 </span>
-                <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#6366f1', fontWeight: 700 }}>➔</span>
+                <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A', fontWeight: 700 }}>➔</span>
                 <span style={{ fontWeight: 700, color: '#302A31', fontSize: '0.9rem' }}>
                   {detailedTransfer.toBranchName || detailedTransfer.toBranch}
                 </span>
@@ -4090,7 +4090,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
                     ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
                     : isSuperAdmin
                     ? '#302A31'
-                    : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                    : 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
                   color: '#ffffff',
                   border: 'none',
                   padding: '0.6rem 1.4rem',

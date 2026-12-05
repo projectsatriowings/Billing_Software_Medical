@@ -119,7 +119,7 @@ export function ExpensesView({
   );
   const primaryColor = isStoreManager ? '#49364A' : '#302A31';
   const primaryHover = isStoreManager ? '#49364A' : '#382A39';
-  const primarySoft = isStoreManager ? '#F4F0F4' : '#EFF5F4';
+  const primarySoft = isStoreManager ? '#F4F0F4' : '#F4F0F4';
   const primaryBorder = isStoreManager ? '#E8E3E8' : '#F4F0F4';
   const primaryShadow = isStoreManager ? 'rgba(73, 54, 74, 0.35)' : 'rgba(48, 42, 49, 0.35)';
   const primaryGradient = isStoreManager
@@ -1681,7 +1681,7 @@ export function ExpensesView({
                       <span className="expense-calc-pill-label">Total Payable</span>
                       <span className="expense-calc-pill-val" style={{ color: primaryColor }}>{fmtMoney(liveCalc.totalMinor)}</span>
                     </div>
-                    <div className="expense-calc-pill-item" style={{ gridColumn: 'span 3', borderTop: '1px solid #e0e7ff', paddingTop: '0.45rem', marginTop: '0.15rem', display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="expense-calc-pill-item" style={{ gridColumn: 'span 3', borderTop: '1px solid #EAE5EA', paddingTop: '0.45rem', marginTop: '0.15rem', display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#302A31' }}>
                         Eligible ITC Credit (GSTR-3B):
                       </span>

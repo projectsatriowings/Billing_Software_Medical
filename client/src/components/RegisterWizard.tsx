@@ -1090,7 +1090,7 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                       </div>
                       <div className="review-item">
                         <span className="review-label">Login Identifier (Email)</span>
-                        <strong className="review-value" style={{ color: '#6d4aff' }}>{ownerEmail}</strong>
+                        <strong className="review-value" style={{ color: '#49364A' }}>{ownerEmail}</strong>
                       </div>
                       <div className="review-item">
                         <span className="review-label">Password Protection</span>

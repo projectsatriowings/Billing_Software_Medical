@@ -29,11 +29,11 @@ export function formatRupees(paise: number = 0): string {
 
 function getAvatarColor(name: string): { bg: string; text: string; border: string } {
   const colors = [
-    { bg: '#eef2ff', text: '#4f46e5', border: '#c7d2fe' }, // Indigo
+    { bg: '#eef2ff', text: '#49364A', border: '#DDD6DE' }, // Indigo
     { bg: '#ecfdf5', text: '#059669', border: '#a7f3d0' }, // Emerald
     { bg: '#fdf4ff', text: '#9333ea', border: '#f0abfc' }, // Purple
     { bg: '#fff7ed', text: '#ea580c', border: '#fed7aa' }, // Orange
-    { bg: '#F4F0F4', text: '#17897d', border: '#DDD6DE' }, // Teal
+    { bg: '#F4F0F4', text: '#49364A', border: '#DDD6DE' }, // Teal
     { bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe' }, // Blue
   ];
   let hash = 0;
@@ -1045,7 +1045,7 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                                 <button
                                   type="button"
                                   className="btn-reorder-mini"
-                                  style={{ marginTop: '4px', padding: '3px 8px', fontSize: '0.72rem', background: '#e0e7ff', color: '#4338ca', border: '1px solid #c7d2fe', borderRadius: '5px', cursor: 'pointer', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                                  style={{ marginTop: '4px', padding: '3px 8px', fontSize: '0.72rem', background: '#EAE5EA', color: '#382A39', border: '1px solid #DDD6DE', borderRadius: '5px', cursor: 'pointer', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     onRepeatPurchase(pur);

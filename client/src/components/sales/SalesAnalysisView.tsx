@@ -396,11 +396,11 @@ const OverviewChartIcon = () => (
 const EmptyChartIllustration = () => (
   <svg width="56" height="56" viewBox="0 0 64 64" fill="none" style={{ opacity: 0.6 }}>
     <rect x="8" y="12" width="48" height="40" rx="8" stroke="#DDD6DE" strokeWidth="2" strokeDasharray="4 4" />
-    <path d="M16 42l10-14 8 8 14-16" stroke="#6d4aff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="16" cy="42" r="3" fill="#6d4aff" />
-    <circle cx="26" cy="28" r="3" fill="#6d4aff" />
-    <circle cx="34" cy="36" r="3" fill="#6d4aff" />
-    <circle cx="48" cy="20" r="3" fill="#6d4aff" />
+    <path d="M16 42l10-14 8 8 14-16" stroke="#49364A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="16" cy="42" r="3" fill="#49364A" />
+    <circle cx="26" cy="28" r="3" fill="#49364A" />
+    <circle cx="34" cy="36" r="3" fill="#49364A" />
+    <circle cx="48" cy="20" r="3" fill="#49364A" />
   </svg>
 );
 
@@ -1507,7 +1507,7 @@ function renderInsightIcon(iconStr: string, theme?: string) {
     );
   }
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6d4aff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
     </svg>
   );
@@ -2512,7 +2512,7 @@ export const SalesAnalysisView: React.FC<SalesAnalysisViewProps> = ({
                 <span className="legend-label" style={{ fontSize: '11px', color: '#49364A' }}>Low</span>
                 <div className="heatmap-legend-bar" style={{ width: '80px', height: '6px', borderRadius: '3px', background: 'linear-gradient(to right, rgba(73, 54, 74, 0.1), rgba(73, 54, 74, 0.95))' }} />
                 <span className="legend-label" style={{ fontSize: '11px', color: '#49364A' }}>High</span>
-                <span className="legend-dot" style={{ color: '#D2DDDC' }}>•</span>
+                <span className="legend-dot" style={{ color: '#E8E3E8' }}>•</span>
                 <span className="legend-peak-text" style={{ fontSize: '12px', color: '#49364A', display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <span className="peak-flame-icon" style={{ color: '#49364A' }}>
                     <FlamePeakIcon />

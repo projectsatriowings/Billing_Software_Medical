@@ -72,8 +72,8 @@
 }
 
 .app-pagination-trigger-btn:hover:not(:disabled) {
-  background: #EEF4F3;
-  border-color: #C5D4D2;
+  background: #F4F0F4;
+  border-color: #DDD6DE;
   color: #49364A;
   box-shadow: 0 1px 4px rgba(73, 54, 74, 0.08);
 }
@@ -163,7 +163,7 @@
 }
 
 .app-pagination-option-item:hover {
-  background: #EEF4F3;
+  background: #F4F0F4;
   color: #49364A;
   font-weight: 600;
 }

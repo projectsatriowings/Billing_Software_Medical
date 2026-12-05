@@ -3243,7 +3243,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                               style={{
                                 gridColumn: '1 / -1',
                                 background: 'var(--primary-soft, #f5f3ff)',
-                                border: '1.5px dashed var(--border, #a5b4fc)',
+                                border: '1.5px dashed var(--border, #DDD6DE)',
                               }}
                             >
                               <div className="bulk-template-icon-squircle purple">
@@ -3566,21 +3566,21 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       onClick={() => setFilter('new')}
                       style={{
                         padding: '0.35rem 0.75rem', borderRadius: '20px',
-                        border: filter === 'new' ? '1.5px solid #6366f1' : '1px solid #e0e7ff',
+                        border: filter === 'new' ? '1.5px solid #49364A' : '1px solid #EAE5EA',
                         background: filter === 'new' ? '#eef2ff' : '#f8faff',
-                        color: '#4338ca',
+                        color: '#382A39',
                         fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer',
                         display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
                         transition: 'all 0.15s ease',
                         boxShadow: filter === 'new' ? '0 1px 4px rgba(99,102,241,0.2)' : 'none',
                       }}
                     >
-                      <SparklesIcon size={13} color="#4338ca" />
+                      <SparklesIcon size={13} color="#382A39" />
                       <span>New Products</span>
                       <span style={{
                         padding: '1px 6px', borderRadius: '10px',
-                        background: filter === 'new' ? '#4338ca' : '#e0e7ff',
-                        color: filter === 'new' ? '#ffffff' : '#4338ca',
+                        background: filter === 'new' ? '#382A39' : '#EAE5EA',
+                        color: filter === 'new' ? '#ffffff' : '#382A39',
                         fontSize: '0.72rem', fontWeight: 700,
                       }}>
                         {newRows.length}
@@ -4259,7 +4259,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                       style={{
                         padding: '0.45rem 1.05rem',
                         borderRadius: '20px',
-                        border: '1.5px solid #17897d',
+                        border: '1.5px solid #49364A',
                         background: '#F4F0F4',
                         color: '#49364A',
                         fontWeight: 700,
@@ -4284,9 +4284,9 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                         style={{
                           padding: '0.4rem 0.9rem',
                           borderRadius: '20px',
-                          border: '1.5px solid #c7d2fe',
+                          border: '1.5px solid #DDD6DE',
                           background: '#ffffff',
-                          color: '#4338ca',
+                          color: '#382A39',
                           fontWeight: 700,
                           fontSize: '0.8rem',
                           cursor: 'pointer',
@@ -4295,7 +4295,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                           gap: '0.35rem',
                         }}
                       >
-                        <RotateCcwIcon size={13} color="#4338ca" />
+                        <RotateCcwIcon size={13} color="#382A39" />
                         <span>Undo {generatedBarcodesCount} generated</span>
                       </button>
                     )}
@@ -4488,8 +4488,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                 {/* STATUS BADGE */}
                                 <td style={{ padding: '0.45rem 0.5rem' }}>
                                   {row.status === 'NEW_PRODUCT' && (
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '0.2rem 0.55rem', borderRadius: '12px', background: '#eef2ff', border: '1px solid #c7d2fe', color: '#4338ca', fontWeight: 700, fontSize: '0.72rem' }}>
-                                      <SparklesIcon size={11} color="#4338ca" />
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '0.2rem 0.55rem', borderRadius: '12px', background: '#eef2ff', border: '1px solid #DDD6DE', color: '#382A39', fontWeight: 700, fontSize: '0.72rem' }}>
+                                      <SparklesIcon size={11} color="#382A39" />
                                       <span>New Product</span>
                                     </span>
                                   )}
@@ -4728,7 +4728,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                         fontSize: '0.74rem',
                                         fontFamily: 'monospace',
                                         fontWeight: 600,
-                                        borderColor: isBarcodeDup ? '#f59e0b' : (hasBarcodeErr ? '#ef4444' : (isIbc ? '#c7d2fe' : undefined)),
+                                        borderColor: isBarcodeDup ? '#f59e0b' : (hasBarcodeErr ? '#ef4444' : (isIbc ? '#DDD6DE' : undefined)),
                                         background: isBarcodeDup ? '#fffbeb' : (hasBarcodeErr ? '#fff1f2' : (isIbc ? '#f5f3ff' : '#ffffff')),
                                       }}
                                       title={
@@ -4752,7 +4752,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                             aria-label="Regenerate internal barcode"
                                             style={{
                                               background: '#eef2ff',
-                                              border: '1px solid #c7d2fe',
+                                              border: '1px solid #DDD6DE',
                                               borderRadius: '4px',
                                               cursor: 'pointer',
                                               padding: '2px 5px',
@@ -5001,7 +5001,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                                 transition: 'all 0.15s ease',
                                               }}
                                             >
-                                              {isNewChosen ? <CheckIcon size={12} color="#ffffff" /> : <PlusIcon size={13} color="#4338ca" />}
+                                              {isNewChosen ? <CheckIcon size={12} color="#ffffff" /> : <PlusIcon size={13} color="#382A39" />}
                                               <span>Create New Product</span>
                                             </button>
 
@@ -5074,7 +5074,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                               gap: '0.35rem',
                                             }}
                                           >
-                                            <SparklesIcon size={13} color="#4338ca" />
+                                            <SparklesIcon size={13} color="#382A39" />
                                             <span>Create as New Product (New SKU &amp; Barcode)</span>
                                           </button>
                                         </div>
@@ -5157,7 +5157,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                       <div
                                         style={{
                                           background: row.resolution === 'LINK' ? '#f0fdf4' : '#f8f7ff',
-                                          border: row.resolution === 'LINK' ? '1px solid #bbf7d0' : '1px solid #e0e7ff',
+                                          border: row.resolution === 'LINK' ? '1px solid #bbf7d0' : '1px solid #EAE5EA',
                                           borderRadius: '6px',
                                           padding: '0.45rem 0.75rem',
                                           margin: '0.25rem 0',
@@ -5177,8 +5177,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                                             </>
                                           ) : (
                                             <>
-                                              <SparklesIcon size={14} color="#4338ca" />
-                                              <span style={{ color: '#4338ca', fontWeight: 600 }}>
+                                              <SparklesIcon size={14} color="#382A39" />
+                                              <span style={{ color: '#382A39', fontWeight: 600 }}>
                                                 Create New Product
                                               </span>
                                             </>
@@ -5749,7 +5749,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                               <td style={{ padding: '0.65rem 0.85rem', color: 'var(--text-muted)' }}>
                                 {item.variant}
                               </td>
-                              <td style={{ padding: '0.65rem 0.85rem', textAlign: 'right', fontWeight: 700, color: '#4338ca' }}>
+                              <td style={{ padding: '0.65rem 0.85rem', textAlign: 'right', fontWeight: 700, color: '#382A39' }}>
                                 +{item.incomingQuantity}
                               </td>
                               <td style={{ padding: '0.65rem 0.85rem', textAlign: 'center' }}>
@@ -5832,7 +5832,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     </li>
                     <li>
                       {newProductsCount > 0 || newVariantsCount > 0 ? (
-                        <>New products (<strong style={{ color: '#4338ca' }}>{newProductsCount}</strong>) and variants (<strong style={{ color: '#7c3aed' }}>{newVariantsCount}</strong>) will be created only when no valid match exists.</>
+                        <>New products (<strong style={{ color: '#382A39' }}>{newProductsCount}</strong>) and variants (<strong style={{ color: '#7c3aed' }}>{newVariantsCount}</strong>) will be created only when no valid match exists.</>
                       ) : (
                         <>New products and variants will be created only when no valid match exists (0 new records to create in this batch).</>
                       )}
@@ -5926,10 +5926,10 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Total Rows</div>
                   </div>
                   <div style={{ ...statCardStyle, background: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#e0e7ff', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.45rem' }}>
-                      <SparklesIcon size={18} color="#4338ca" />
+                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#EAE5EA', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.45rem' }}>
+                      <SparklesIcon size={18} color="#382A39" />
                     </div>
-                    <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#4338ca' }}>{importResult.created}</div>
+                    <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#382A39' }}>{importResult.created}</div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>New Products Created</div>
                   </div>
                   <div style={{ ...statCardStyle, background: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
@@ -6017,8 +6017,8 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                           <td style={{ padding: '0.5rem 0.75rem', fontWeight: 600, color: 'var(--text-main)' }}>{r.name || '(unnamed)'}</td>
                           <td style={{ padding: '0.5rem 0.75rem' }}>
                             {r.status === 'created' && (
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 700, background: '#eef2ff', color: '#4338ca' }}>
-                                <SparklesIcon size={12} color="#4338ca" />
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 700, background: '#eef2ff', color: '#382A39' }}>
+                                <SparklesIcon size={12} color="#382A39" />
                                 <span>Created (New)</span>
                               </span>
                             )}
@@ -6467,7 +6467,7 @@ export function BulkImportModal({ categories, existingItems = [], shopName, bran
                   width: '100%',
                   height: '180px',
                   borderRadius: '12px',
-                  border: tempRowImageUrl ? '2px solid #818cf8' : '2px dashed #DDD6DE',
+                  border: tempRowImageUrl ? '2px solid #746D75' : '2px dashed #DDD6DE',
                   background: tempRowImageUrl ? '#ffffff' : '#FAF9FA',
                   display: 'flex',
                   alignItems: 'center',

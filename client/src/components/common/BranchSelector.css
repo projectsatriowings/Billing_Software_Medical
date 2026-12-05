@@ -9,7 +9,7 @@
   --branch-plum-subtle: #F8FAFA;
   --branch-plum-badge: #EFF4F3;
   --branch-plum-border: #F4F0F4;
-  --branch-plum-border-hover: #C5D4D2;
+  --branch-plum-border-hover: #DDD6DE;
   --branch-plum-focus-ring: rgba(73, 54, 74, 0.25);
   --branch-plum-muted: #558E86;
 }
@@ -35,7 +35,7 @@
 }
 
 .top-branch-selector-pill:hover {
-  border-color: #C5D4D2;
+  border-color: #DDD6DE;
   box-shadow: 0 2px 8px rgba(73, 54, 74, 0.06), 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
@@ -137,8 +137,8 @@
 }
 
 .top-branch-select-trigger:hover {
-  background: #EEF4F3;
-  border-color: #C5D4D2;
+  background: #F4F0F4;
+  border-color: #DDD6DE;
   color: #49364A !important;
   box-shadow: 0 1px 4px rgba(73, 54, 74, 0.06);
 }
@@ -206,7 +206,7 @@
 
 .top-branch-count-pill:hover {
   background: #E9F0EF;
-  border-color: #C5D4D2;
+  border-color: #DDD6DE;
   color: #49364A !important;
 }
 
@@ -487,8 +487,8 @@ body.theme-manager .top-branch-select-trigger {
 
 .theme-manager .top-branch-select-trigger:hover,
 body.theme-manager .top-branch-select-trigger:hover {
-  background: #EEF4F3;
-  border-color: #C5D4D2;
+  background: #F4F0F4;
+  border-color: #DDD6DE;
   color: #49364A !important;
 }
 
@@ -513,7 +513,7 @@ body.theme-manager .top-branch-count-pill {
 .theme-manager .top-branch-count-pill:hover,
 body.theme-manager .top-branch-count-pill:hover {
   background: #E9F0EF;
-  border-color: #C5D4D2;
+  border-color: #DDD6DE;
   color: #49364A !important;
 }
 

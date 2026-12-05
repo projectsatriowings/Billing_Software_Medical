@@ -134,7 +134,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 type="button"
                 onClick={this.handleReload}
                 style={{
-                  background: '#6366f1',
+                  background: '#49364A',
                   color: '#ffffff',
                   border: 'none',
                   padding: '11px 22px',

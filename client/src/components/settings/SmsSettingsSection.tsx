@@ -342,7 +342,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                 border: 'none',
                 fontWeight: 700,
                 fontSize: '0.86rem',
-                background: 'linear-gradient(135deg, #6d4aff 0%, #4f46e5 100%)',
+                background: 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
                 color: '#ffffff',
                 boxShadow: '0 4px 12px rgba(99, 102, 241, 0.35)',
                 cursor: 'pointer',
@@ -642,7 +642,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
               <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Free Trial Credits
               </span>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#4f46e5' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#49364A' }}>
                 {trial?.remainingCredits ?? 100} Remaining
               </span>
             </div>
@@ -660,7 +660,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                 style={{
                   height: '100%',
                   width: `${percentUsed}%`,
-                  background: percentUsed >= 100 ? '#ef4444' : 'linear-gradient(90deg, #6366f1, #4f46e5)',
+                  background: percentUsed >= 100 ? '#ef4444' : 'linear-gradient(90deg, #49364A, #49364A)',
                   borderRadius: '999px',
                   transition: 'width 0.4s ease',
                 }}
@@ -1189,7 +1189,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                     border: 'none',
                     fontWeight: 600,
                     fontSize: '0.86rem',
-                    background: '#6d4aff',
+                    background: '#49364A',
                     color: '#ffffff',
                     cursor: isSendingTest || testPhone.length < 10 ? 'not-allowed' : 'pointer',
                   }}

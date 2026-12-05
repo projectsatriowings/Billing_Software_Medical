@@ -644,7 +644,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                             title="Tap to call customer"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <PhoneIcon size={11} style={{ color: '#6366f1' }} />
+                            <PhoneIcon size={11} style={{ color: '#49364A' }} />
                             <span>{inv.customerPhone}</span>
                           </a>
                         )}

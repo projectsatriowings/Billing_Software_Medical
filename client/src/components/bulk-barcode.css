@@ -13,39 +13,39 @@
    1. THEME TOKENS
    -------------------------------------------------------------------------- */
 .bulk-barcode-dialog {
-  /* Default: Admin Deep Plum */
+  /* Unified Deep Plum */
   --bb-primary: #49364A;
-  --bb-primary-hover: #175048;
-  --bb-primary-active: #123E38;
-  --bb-primary-soft: #EDF5F4;
-  --bb-primary-light: #F7FBFA;
+  --bb-primary-hover: #382A39;
+  --bb-primary-active: #382A39;
+  --bb-primary-soft: #F4F0F4;
+  --bb-primary-light: #FAF9FA;
   --bb-primary-border: #E8E3E8;
   --bb-primary-border-light: #EAE5EA;
-  --bb-primary-glow: rgba(48, 42, 49, 0.22);
-  --bb-text-main: #0C2824;
-  --bb-text-muted: #49364A;
+  --bb-primary-glow: rgba(73, 54, 74, 0.22);
+  --bb-text-main: #302A31;
+  --bb-text-muted: #746D75;
   --bb-text-on-primary: #FFFFFF;
   --bb-surface: #FFFFFF;
-  --bb-surface-subtle: #F5F8F8;
+  --bb-surface-subtle: #F8F7F8;
 }
 
-/* Store Manager Theme: Deep Burgundy */
+/* Store Manager Theme: Unified Deep Plum */
 body.theme-manager .bulk-barcode-dialog,
 .theme-manager .bulk-barcode-dialog,
 .bulk-barcode-dialog.theme-manager {
   --bb-primary: #49364A;
-  --bb-primary-hover: #49364A;
-  --bb-primary-active: #175048;
+  --bb-primary-hover: #382A39;
+  --bb-primary-active: #382A39;
   --bb-primary-soft: #F4F0F4;
   --bb-primary-light: #FAF9FA;
   --bb-primary-border: #E8E3E8;
-  --bb-primary-border-light: #D6E8E6;
-  --bb-primary-glow: rgba(73, 54, 74, 0.25);
-  --bb-text-main: #09201D;
-  --bb-text-muted: #49364A;
+  --bb-primary-border-light: #EAE5EA;
+  --bb-primary-glow: rgba(73, 54, 74, 0.22);
+  --bb-text-main: #302A31;
+  --bb-text-muted: #746D75;
   --bb-text-on-primary: #FFFFFF;
   --bb-surface: #FFFFFF;
-  --bb-surface-subtle: #F4F8F7;
+  --bb-surface-subtle: #F8F7F8;
 }
 
 /* Super Admin / Admin Theme: Deep Plum */
@@ -57,12 +57,12 @@ body.theme-admin .bulk-barcode-dialog,
   --bb-primary: #49364A;
   --bb-primary-hover: #175048;
   --bb-primary-active: #123E38;
-  --bb-primary-soft: #EDF5F4;
+  --bb-primary-soft: #F4F0F4;
   --bb-primary-light: #F7FBFA;
   --bb-primary-border: #E8E3E8;
   --bb-primary-border-light: #EAE5EA;
   --bb-primary-glow: rgba(48, 42, 49, 0.22);
-  --bb-text-main: #0C2824;
+  --bb-text-main: #302A31;
   --bb-text-muted: #49364A;
   --bb-text-on-primary: #FFFFFF;
   --bb-surface: #FFFFFF;

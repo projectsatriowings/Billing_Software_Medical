@@ -816,7 +816,7 @@ export function WholesaleBillingView({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Users size={18} style={{ color: '#4f46e5' }} />
+                <Users size={18} style={{ color: '#49364A' }} />
                 <strong style={{ fontSize: '0.95rem', color: '#302A31' }}>
                   Step 1: Select Wholesale Buyer / B2B Customer <span style={{ color: '#ef4444' }}>*</span>
                 </strong>
@@ -989,7 +989,7 @@ export function WholesaleBillingView({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Package size={18} style={{ color: '#4f46e5' }} />
+                <Package size={18} style={{ color: '#49364A' }} />
                 <strong style={{ fontSize: '0.95rem', color: '#302A31' }}>
                   Step 2: Add Bulk Products to Order ({cart.length} items)
                 </strong>
@@ -1284,8 +1284,8 @@ export function WholesaleBillingView({
                   style={{
                     fontSize: '0.8rem',
                     background: isSuperAdmin ? '#F4F0F4' : '#ede9fe',
-                    color: isSuperAdmin ? '#302A31' : '#6d4aff',
-                    border: isSuperAdmin ? '1px solid #CBD8D6' : 'none',
+                    color: isSuperAdmin ? '#302A31' : '#49364A',
+                    border: isSuperAdmin ? '1px solid #DDD6DE' : 'none',
                     padding: '2px 8px',
                     borderRadius: '12px',
                     fontWeight: 600,
@@ -1388,9 +1388,9 @@ export function WholesaleBillingView({
                             borderRadius: '7px',
                             fontSize: '0.76rem',
                             fontWeight: 700,
-                            border: '1.5px solid #4f46e5',
+                            border: '1.5px solid #49364A',
                             background: '#eef2ff',
-                            color: '#4338ca',
+                            color: '#382A39',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '4px',
@@ -1415,9 +1415,9 @@ export function WholesaleBillingView({
                                   fontSize: '0.74rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
-                                  border: active ? '1.5px solid #4f46e5' : '1px solid #DDD6DE',
+                                  border: active ? '1.5px solid #49364A' : '1px solid #DDD6DE',
                                   background: active ? '#eef2ff' : '#ffffff',
-                                  color: active ? '#4338ca' : '#302A31',
+                                  color: active ? '#382A39' : '#302A31',
                                 }}
                               >
                                 {bp / 100}%
@@ -1549,13 +1549,13 @@ export function WholesaleBillingView({
                         padding: '0.5rem',
                         borderRadius: '8px',
                         border: active
-                          ? (isSuperAdmin ? '2px solid #302A31' : '2px solid #6d4aff')
+                          ? (isSuperAdmin ? '2px solid #302A31' : '2px solid #49364A')
                           : '1px solid #DDD6DE',
                         background: active
                           ? (isSuperAdmin ? '#F4F0F4' : '#f5f3ff')
                           : '#ffffff',
                         color: active
-                          ? (isSuperAdmin ? '#302A31' : '#6d4aff')
+                          ? (isSuperAdmin ? '#302A31' : '#49364A')
                           : '#302A31',
                         fontWeight: 600,
                         fontSize: '0.78rem',
@@ -1668,7 +1668,7 @@ export function WholesaleBillingView({
                     justifyContent: 'center',
                     alignItems: 'center',
                     gap: '0.5rem',
-                    background: 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)',
+                    background: 'linear-gradient(135deg, #49364A 0%, #3730a3 100%)',
                     boxShadow: '0 4px 12px rgba(73, 54, 74, 0.25)',
                   }}
                 >
@@ -1704,7 +1704,7 @@ export function WholesaleBillingView({
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Users size={18} style={{ color: '#4f46e5' }} /> Add Wholesale B2B Customer
+                  <Users size={18} style={{ color: '#49364A' }} /> Add Wholesale B2B Customer
                 </h3>
                 <button
                   type="button"

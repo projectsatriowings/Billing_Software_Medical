@@ -551,7 +551,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                           const cashier = row.cashier_name || row.cashierName || row.processed_by || row.processedBy || 'Cashier';
                           return (
                             <tr key={idx}>
-                              <td className="col-sticky-report" style={{ fontFamily: 'JetBrains Mono', fontWeight: 800, color: '#4f46e5' }}>{cnNum}</td>
+                              <td className="col-sticky-report" style={{ fontFamily: 'JetBrains Mono', fontWeight: 800, color: '#49364A' }}>{cnNum}</td>
                               <td style={{ fontFamily: 'JetBrains Mono', color: '#746D75' }}>{origInv}</td>
                               <td style={{ color: '#746D75' }}>{origDate}</td>
                               <td style={{ fontWeight: 600, color: '#302A31' }}>{retDate}</td>
@@ -636,11 +636,11 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                           const refund = Number(row.excess_refund_minor ?? row.excessRefundMinor ?? 0);
                           return (
                             <tr key={idx}>
-                              <td className="col-sticky-report" style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, color: '#4f46e5' }}>{exId ? `${exId.slice(0, 10)}...` : '—'}</td>
+                              <td className="col-sticky-report" style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, color: '#49364A' }}>{exId ? `${exId.slice(0, 10)}...` : '—'}</td>
                               <td style={{ color: '#302A31', fontWeight: 600 }}>{row.bdate || row.date}</td>
                               <td style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, color: '#302A31' }}>{newInv}</td>
                               <td className="num-col" style={{ fontWeight: 700, color: '#302A31' }}>{fmt(newPurch)}</td>
-                              <td className="num-col" style={{ fontWeight: 700, color: '#4f46e5' }}>{fmt(adjusted)}</td>
+                              <td className="num-col" style={{ fontWeight: 700, color: '#49364A' }}>{fmt(adjusted)}</td>
                               <td className="num-col" style={{ fontWeight: 700, color: '#059669' }}>{fmt(paid)}</td>
                               <td className="num-col" style={{ fontWeight: 700, color: refund > 0 ? '#e11d48' : '#A29AA3' }}>
                                 {refund > 0 ? `-${fmt(refund)}` : fmt(0)}
@@ -712,7 +712,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                           const cashier = row.cashier_name || row.cashierName || row.processed_by || row.processedBy || 'Cashier';
                           return (
                             <tr key={idx}>
-                              <td className="col-sticky-report" style={{ fontFamily: 'JetBrains Mono', color: '#4f46e5', fontWeight: 700 }}>{refId ? `${refId.slice(0, 10)}...` : '—'}</td>
+                              <td className="col-sticky-report" style={{ fontFamily: 'JetBrains Mono', color: '#49364A', fontWeight: 700 }}>{refId ? `${refId.slice(0, 10)}...` : '—'}</td>
                               <td style={{ fontWeight: 600, color: '#302A31' }}>{bdate}</td>
                               <td>
                                 <span style={{ padding: '3px 8px', borderRadius: '6px', background: '#F4F0F4', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase', color: '#302A31' }}>
@@ -937,7 +937,7 @@ export const ReturnReportsView: React.FC<ReturnReportsViewProps> = ({
                                   {cond.toUpperCase()}
                                 </span>
                               </td>
-                              <td style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, color: '#4f46e5' }}>{loc}</td>
+                              <td style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, color: '#49364A' }}>{loc}</td>
                               <td className="num-col" style={{ fontWeight: 700, color: '#302A31' }}>{qty} units</td>
                               <td className="num-col" style={{ fontWeight: 700, color: '#302A31' }}>{fmt(cost)}</td>
                               <td>

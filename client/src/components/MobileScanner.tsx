@@ -364,7 +364,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
         <div
           style={{
             margin: '10px 14px 4px',
-            background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+            background: 'linear-gradient(135deg, #49364A 0%, #7c3aed 100%)',
             borderRadius: '14px',
             padding: '12px 14px',
             color: '#ffffff',
@@ -398,7 +398,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
               style={{
                 padding: '8px 14px',
                 background: '#ffffff',
-                color: '#4338ca',
+                color: '#382A39',
                 border: 'none',
                 borderRadius: '8px',
                 fontWeight: 800,
@@ -432,7 +432,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
               style={{
                 padding: '8px 14px',
                 background: '#ffffff',
-                color: '#4338ca',
+                color: '#382A39',
                 border: 'none',
                 borderRadius: '8px',
                 fontWeight: 800,
@@ -535,7 +535,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                     textAlign: 'center',
                   }}
                 >
-                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2.5" style={{ animation: 'spin 1s linear infinite' }}>
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#49364A" strokeWidth="2.5" style={{ animation: 'spin 1s linear infinite' }}>
                     <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
                     <path d="M12 2a10 10 0 0 1 10 10" />
                   </svg>
@@ -588,7 +588,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                         padding: '10px 16px',
                         borderRadius: '10px',
                         border: 'none',
-                        background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)',
+                        background: 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
                         color: '#ffffff',
                         fontWeight: 700,
                         fontSize: '0.84rem',

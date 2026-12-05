@@ -222,7 +222,7 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                 width: '36px',
                 height: '36px',
                 borderRadius: '8px',
-                background: '#4f46e5',
+                background: '#49364A',
                 color: '#fff',
                 display: 'flex',
                 alignItems: 'center',
@@ -266,9 +266,9 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
               fontWeight: 700,
               fontSize: '0.9rem',
               border: 'none',
-              borderBottom: activeSubTab === 'new_order' ? '3px solid #4f46e5' : '3px solid transparent',
+              borderBottom: activeSubTab === 'new_order' ? '3px solid #49364A' : '3px solid transparent',
               background: 'transparent',
-              color: activeSubTab === 'new_order' ? '#4f46e5' : '#746D75',
+              color: activeSubTab === 'new_order' ? '#49364A' : '#746D75',
               cursor: 'pointer',
             }}
           >
@@ -282,9 +282,9 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
               fontWeight: 700,
               fontSize: '0.9rem',
               border: 'none',
-              borderBottom: activeSubTab === 'active_orders' ? '3px solid #4f46e5' : '3px solid transparent',
+              borderBottom: activeSubTab === 'active_orders' ? '3px solid #49364A' : '3px solid transparent',
               background: 'transparent',
-              color: activeSubTab === 'active_orders' ? '#4f46e5' : '#746D75',
+              color: activeSubTab === 'active_orders' ? '#49364A' : '#746D75',
               cursor: 'pointer',
             }}
           >
@@ -583,8 +583,8 @@ export const TailoringModal: React.FC<TailoringModalProps> = ({
                         fontSize: '0.8rem',
                         fontWeight: 600,
                         border: '1px solid',
-                        borderColor: statusFilter === st ? '#4f46e5' : '#DDD6DE',
-                        background: statusFilter === st ? '#4f46e5' : '#ffffff',
+                        borderColor: statusFilter === st ? '#49364A' : '#DDD6DE',
+                        background: statusFilter === st ? '#49364A' : '#ffffff',
                         color: statusFilter === st ? '#ffffff' : '#746D75',
                         cursor: 'pointer',
                         textTransform: 'capitalize',

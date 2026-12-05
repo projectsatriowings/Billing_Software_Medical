@@ -385,7 +385,7 @@ export function SuperAdminDashboard({
                 style={{
                   background: 'rgba(48, 42, 49, 0.35)',
                   color: '#DFE9E8',
-                  border: '1px solid #CBD8D6',
+                  border: '1px solid #DDD6DE',
                   padding: '3px 12px',
                   borderRadius: '999px',
                   fontSize: '0.75rem',
@@ -756,7 +756,7 @@ export function SuperAdminDashboard({
 
       {/* Selected Branch Detail Modal / Inspector */}
       {selectedBranchId && branchSummary && (
-        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem 2rem', border: '1px solid #CBD8D6', boxShadow: '0 10px 25px rgba(0,0,0,0.06)' }}>
+        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem 2rem', border: '1px solid #DDD6DE', boxShadow: '0 10px 25px rgba(0,0,0,0.06)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid #E8E3E8' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -809,7 +809,7 @@ export function SuperAdminDashboard({
             <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Configured Counters</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {branchSummary.branch.counters.map((c) => (
-                <span key={c} style={{ padding: '4px 10px', background: '#F4F0F4', color: '#302A31', border: '1px solid #CBD8D6', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 700, borderRadius: '6px' }}>
+                <span key={c} style={{ padding: '4px 10px', background: '#F4F0F4', color: '#302A31', border: '1px solid #DDD6DE', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 700, borderRadius: '6px' }}>
                   🖥️ {c}
                 </span>
               ))}

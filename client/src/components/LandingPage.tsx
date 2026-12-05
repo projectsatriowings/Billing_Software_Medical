@@ -13,7 +13,7 @@ const RETAIL_STORE_FORMATS: RetailFormatItem[] = [
     id: 'supermarket',
     title: 'Grocery & Supermarket',
     icon: '🛒',
-    badgeColor: '#6d4aff',
+    badgeColor: '#49364A',
     shortDesc: 'Manage products, stock, barcode scanning, and high-speed counter checkout.',
   },
   {
@@ -115,8 +115,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <header className="landing-navbar">
         <div className="landing-nav-container">
           <div className="landing-brand" onClick={() => scrollToSection('hero')} style={{ cursor: 'pointer' }}>
-            <span className="landing-brand-icon" style={{ display: 'inline-flex', alignItems: 'center', color: '#6d4aff' }}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="#6d4aff" stroke="#4338ca" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <span className="landing-brand-icon" style={{ display: 'inline-flex', alignItems: 'center', color: '#49364A' }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="#49364A" stroke="#382A39" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
               </svg>
             </span>
@@ -282,7 +282,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="mockup-inner-sidebar">
                   <div className="mockup-sidebar-brand">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <polygon points="12 2 2 22 22 22" fill="#6D4AFF" />
+                      <polygon points="12 2 2 22 22 22" fill="#49364A" />
                       <polygon points="12 6 5 20 19 20" fill="#312E81" />
                     </svg>
                     <span>Retail POS</span>
@@ -355,7 +355,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="mockup-metric-card">
                       <div className="metric-header">
                         <span>Total Sales</span>
-                        <span style={{ color: '#6d4aff', fontSize: '0.8rem' }}>📊</span>
+                        <span style={{ color: '#49364A', fontSize: '0.8rem' }}>📊</span>
                       </div>
                       <div className="metric-val">₹45,720</div>
                       <div className="metric-badge">↑ 12% from yesterday</div>
@@ -392,7 +392,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         <svg viewBox="0 0 280 110" width="100%" height="100%" preserveAspectRatio="none">
                           <defs>
                             <linearGradient id="purpleAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#6D4AFF" stopOpacity="0.32" />
+                              <stop offset="0%" stopColor="#49364A" stopOpacity="0.32" />
                               <stop offset="70%" stopColor="#A78BFA" stopOpacity="0.1" />
                               <stop offset="100%" stopColor="#ffffff" stopOpacity="0.0" />
                             </linearGradient>
@@ -418,15 +418,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           <path
                             d="M 30,86 C 50,84 65,72 80,70 C 95,68 110,65 130,55 C 150,45 170,52 190,48 C 210,44 235,38 250,28 C 265,20 270,18 275,15"
                             fill="none"
-                            stroke="#6D4AFF"
+                            stroke="#49364A"
                             strokeWidth="2.5"
                             strokeLinecap="round"
                           />
                           {/* Data points */}
-                          <circle cx="80" cy="70" r="3" fill="#ffffff" stroke="#6D4AFF" strokeWidth="2" />
-                          <circle cx="130" cy="55" r="3" fill="#ffffff" stroke="#6D4AFF" strokeWidth="2" />
-                          <circle cx="190" cy="48" r="3" fill="#ffffff" stroke="#6D4AFF" strokeWidth="2" />
-                          <circle cx="250" cy="28" r="3" fill="#ffffff" stroke="#6D4AFF" strokeWidth="2" />
+                          <circle cx="80" cy="70" r="3" fill="#ffffff" stroke="#49364A" strokeWidth="2" />
+                          <circle cx="130" cy="55" r="3" fill="#ffffff" stroke="#49364A" strokeWidth="2" />
+                          <circle cx="190" cy="48" r="3" fill="#ffffff" stroke="#49364A" strokeWidth="2" />
+                          <circle cx="250" cy="28" r="3" fill="#ffffff" stroke="#49364A" strokeWidth="2" />
                         </svg>
                         <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: '25px', fontSize: '0.55rem', color: '#A29AA3', marginTop: '2px' }}>
                           <span>9 AM</span><span>11 AM</span><span>1 PM</span><span>3 PM</span><span>5 PM</span><span>7 PM</span><span>9 PM</span>
@@ -477,7 +477,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {/* Bottom Category Quick Strip (Supermarket & Retail Formats) */}
               <div className="mockup-category-strip">
                 <div className="category-mini-chip" onClick={() => onNavigateRegister('grocery')}>
-                  <div className="category-mini-chip-icon" style={{ background: '#eef2ff', color: '#4f46e5' }}>🛒</div>
+                  <div className="category-mini-chip-icon" style={{ background: '#eef2ff', color: '#49364A' }}>🛒</div>
                   <div>
                     <strong style={{ display: 'block', fontSize: '0.68rem', color: '#1e1b4b' }}>Supermarket</strong>
                     <span style={{ fontSize: '0.58rem', color: '#746D75' }}>Express Checkout</span>

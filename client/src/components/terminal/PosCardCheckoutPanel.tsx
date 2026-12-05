@@ -286,7 +286,7 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
   return (
     <div style={{
       background: '#ffffff',
-      border: '1.5px solid #e0e7ff',
+      border: '1.5px solid #EAE5EA',
       borderRadius: '14px',
       padding: '1.25rem',
       marginTop: '0.85rem',
@@ -428,7 +428,7 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
           {!activeTx && (
             <div style={{
               background: '#faf9ff',
-              border: '1px solid #e0e7ff',
+              border: '1px solid #EAE5EA',
               borderRadius: '10px',
               padding: '1.25rem',
               textAlign: 'center',
@@ -448,7 +448,7 @@ export const PosCardCheckoutPanel: React.FC<Props> = ({
                   padding: '10px 24px',
                   fontSize: '0.92rem',
                   fontWeight: 800,
-                  background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                  background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '10px',

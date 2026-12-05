@@ -478,7 +478,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
         {/* Active Cashier Shifts */}
         <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Open Cashier Shifts</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#4338ca', margin: '0.5rem 0' }}>
+          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#382A39', margin: '0.5rem 0' }}>
             {branchSummary?.activeShiftsCount ?? 0} <span style={{ fontSize: '0.9rem', fontWeight: 500, color: '#746D75' }}>Active</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#746D75', borderTop: '1px solid #F4F0F4', paddingTop: '0.5rem' }}>
@@ -627,7 +627,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                 <div key={s.id} style={{ padding: '0.875rem 1rem', background: '#FAF9FA', borderRadius: '12px', border: '1px solid #E8E3E8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <span style={{ padding: '2px 8px', background: '#e0e7ff', color: '#3730a3', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 800, borderRadius: '4px' }}>
+                      <span style={{ padding: '2px 8px', background: '#EAE5EA', color: '#3730a3', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 800, borderRadius: '4px' }}>
                         {s.counter}
                       </span>
                       <span style={{ fontWeight: 800, color: '#302A31', fontSize: '0.9rem' }}>{s.cashierName}</span>
@@ -685,7 +685,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     onClick={() => { setReviewShiftId(s.id); setReviewNotes(''); }}
                     style={{
                       padding: '0.45rem 1rem',
-                      background: '#4f46e5',
+                      background: '#49364A',
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '8px',
@@ -723,8 +723,8 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               style={{
                 padding: '0.45rem 0.9rem',
                 background: '#eef2ff',
-                color: '#4338ca',
-                border: '1px solid #c7d2fe',
+                color: '#382A39',
+                border: '1px solid #DDD6DE',
                 borderRadius: '8px',
                 fontSize: '0.75rem',
                 fontWeight: 700,
@@ -756,7 +756,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               onClick={() => setShowAddCashierModal(true)}
               style={{
                 padding: '0.45rem 0.9rem',
-                background: '#4f46e5',
+                background: '#49364A',
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: '8px',
@@ -775,13 +775,13 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               branchSummary.staff.map((st) => (
                 <div key={st.id} style={{ padding: '0.65rem 0.85rem', background: '#FAF9FA', borderRadius: '10px', border: '1px solid #E8E3E8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: '#e0e7ff', color: '#4338ca', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>
+                    <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: '#EAE5EA', color: '#382A39', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>
                       💳
                     </div>
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                         <span style={{ fontWeight: 800, color: '#302A31' }}>{st.name}</span>
-                        <span style={{ fontFamily: 'monospace', fontSize: '0.68rem', padding: '1px 5px', background: '#eef2ff', color: '#4338ca', borderRadius: '4px', fontWeight: 700 }}>
+                        <span style={{ fontFamily: 'monospace', fontSize: '0.68rem', padding: '1px 5px', background: '#eef2ff', color: '#382A39', borderRadius: '4px', fontWeight: 700 }}>
                           ID: {st.id}
                         </span>
                       </div>
@@ -1002,7 +1002,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   type="submit"
                   style={{
                     padding: '0.5rem 1.25rem',
-                    background: '#4f46e5',
+                    background: '#49364A',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
@@ -1110,7 +1110,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#4f46e5',
+                      color: '#49364A',
                       fontSize: '0.72rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -1170,7 +1170,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: '#4f46e5',
+                        color: '#49364A',
                         fontSize: '0.72rem',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -1262,7 +1262,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   disabled={isSubmittingCashier}
                   style={{
                     padding: '0.55rem 1.35rem',
-                    background: '#4f46e5',
+                    background: '#49364A',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
@@ -1344,7 +1344,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.5rem' }}>
                 <span style={{ color: '#746D75', fontWeight: 600 }}>Employee ID (Sign-in):</span>
-                <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#4338ca', background: '#eef2ff', padding: '2px 8px', borderRadius: '6px' }}>
+                <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#382A39', background: '#eef2ff', padding: '2px 8px', borderRadius: '6px' }}>
                   {createdCashierCredentials.employeeId}
                 </span>
               </div>
@@ -1393,7 +1393,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   style={{
                     flex: 1,
                     padding: '0.75rem 1rem',
-                    background: copiedCredentials ? '#16a34a' : '#4f46e5',
+                    background: copiedCredentials ? '#16a34a' : '#49364A',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '10px',
@@ -1529,7 +1529,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#4f46e5',
+                      color: '#49364A',
                       fontSize: '0.72rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -1581,7 +1581,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   disabled={isSubmittingReset}
                   style={{
                     padding: '0.55rem 1.35rem',
-                    background: '#4f46e5',
+                    background: '#49364A',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',

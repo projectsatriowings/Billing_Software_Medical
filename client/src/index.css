@@ -3809,7 +3809,7 @@ body.theme-super-admin .sidebar-action-row-btn.active:hover,
 .theme-super-admin .sidebar-action-row-btn.active:hover,
 body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hover,
 .theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hover {
-  background: #18524A !important;
+  background: #49364A !important;
   color: #ffffff !important;
 }
 
@@ -5731,7 +5731,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
   align-items: center;
   gap: 0.5rem;
   font-size: 0.8rem;
-  color: #a5b4fc;
+  color: #DDD6DE;
   font-weight: 600;
 }
 
@@ -5787,7 +5787,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 
 .footer-copy {
   font-size: 0.8rem;
-  color: #a5b4fc;
+  color: #DDD6DE;
   margin: 0;
 }
 
@@ -11454,7 +11454,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 
 .shift-kpi-card.highlight-expected {
   background: linear-gradient(145deg, #ffffff 0%, #f5f3ff 100%);
-  border: 2px solid #818cf8;
+  border: 2px solid #746D75;
   box-shadow: 0 8px 25px -4px rgba(73, 54, 74, 0.15);
 }
 
@@ -12204,7 +12204,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 }
 
 .quick-pill:hover {
-  border-color: #818cf8;
+  border-color: #746D75;
   background: #faf5ff;
   color: #49364A;
   transform: translateY(-2px);
@@ -12580,7 +12580,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 
 .recon-term.expected-term {
   background: #eef2ff;
-  border: 2px solid #818cf8;
+  border: 2px solid #746D75;
 }
 
 .term-label {
@@ -12799,7 +12799,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 
 .report-table .highlight-row td {
   background: #eef2ff;
-  border-top: 2px solid #818cf8;
+  border-top: 2px solid #746D75;
   color: #3730a3;
   font-weight: 800;
 }
@@ -13243,11 +13243,11 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 }
 
 .text-indigo-300 {
-  color: #a5b4fc !important;
+  color: #DDD6DE !important;
 }
 
 .text-indigo-400 {
-  color: #818cf8 !important;
+  color: #746D75 !important;
 }
 
 .text-indigo-600 {
@@ -15486,7 +15486,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 
 .pos-cam-ctrl-btn:hover {
   background: rgba(73, 54, 74, 0.85);
-  border-color: #818cf8;
+  border-color: #746D75;
 }
 
 .pos-cam-close-btn {
@@ -17658,7 +17658,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 
 .tender-chip-btn:hover {
   background: #eef2ff;
-  border-color: #a5b4fc;
+  border-color: #DDD6DE;
   color: #49364A;
 }
 
@@ -18937,7 +18937,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #818cf8;
+  color: #746D75;
 }
 
 .manual-title {
@@ -20549,7 +20549,7 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
 }
 
 .cat-tree-branch {
-  color: #818cf8;
+  color: #746D75;
   font-size: 0.95rem;
   font-weight: 800;
 }
@@ -22047,8 +22047,8 @@ select.expense-input-control {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #D6E8E6;
-  box-shadow: 0 0 8px #D6E8E6;
+  background: #E8E3E8;
+  box-shadow: 0 0 8px #E8E3E8;
 }
 
 .gst-hero-amount {
@@ -22090,7 +22090,7 @@ select.expense-input-control {
 
 .gst-formula-op {
   font-weight: 800;
-  color: #D6E8E6;
+  color: #E8E3E8;
   font-size: 0.95rem;
 }
 
@@ -23905,7 +23905,7 @@ select.expense-input-control {
 /* UPI Mode */
 .cfd-payment-card.upi-mode {
   background: #ffffff;
-  border: 1.5px solid #818cf8;
+  border: 1.5px solid #746D75;
   box-shadow: 0 10px 25px -3px rgba(73, 54, 74, 0.15);
 }
 
@@ -29315,7 +29315,7 @@ select.expense-input-control {
 }
 
 .card-top-tag .busiest-tag {
-  color: #a5b4fc;
+  color: #DDD6DE;
   font-weight: 600;
 }
 
@@ -30821,7 +30821,7 @@ select.expense-input-control {
   margin-left: auto;
   background: rgba(73, 54, 74, 0.18);
   border: 1px solid rgba(73, 54, 74, 0.35);
-  color: #a5b4fc;
+  color: #DDD6DE;
 }
 
 .pos-strip-item.help:hover {
@@ -34651,7 +34651,7 @@ select.expense-input-control {
 }
 
 .bento-notif-card.unread {
-  background: #F4FAF9;
+  background: #F4F0F4;
   box-shadow: 0 0 0 1px rgba(73, 54, 74, 0.25);
 }
 
@@ -38347,7 +38347,7 @@ select.expense-input-control {
 
 .bento-bill-btn:hover {
   background: #EAE5EA;
-  border-color: #a5b4fc;
+  border-color: #DDD6DE;
   transform: translateY(-1px);
 }
 
@@ -39914,7 +39914,7 @@ select.expense-input-control {
 
 .purchase-m-card {
   background: #ffffff;
-  border: 1.5px solid #D8E6E4;
+  border: 1.5px solid #E8E3E8;
   border-radius: 14px;
   padding: 0.9rem;
   box-shadow: 0 2px 8px rgba(73, 54, 74, 0.04);
@@ -40041,7 +40041,7 @@ select.expense-input-control {
 
 /* Financials Overview Box */
 .purchase-m-finance-box {
-  border: 1px solid #D8E6E4;
+  border: 1px solid #E8E3E8;
   border-radius: 10px;
   padding: 0.6rem 0.75rem;
   display: flex;
@@ -40089,7 +40089,7 @@ select.expense-input-control {
 }
 
 .purchase-m-finance-bottom {
-  border-top: 1px dashed #D8E6E4;
+  border-top: 1px dashed #E8E3E8;
   padding-top: 0.4rem;
 }
 
@@ -46597,7 +46597,7 @@ tbody tr:hover td.col-sticky-invoice {
 
 .purchase-m-card {
   background: #ffffff;
-  border: 1.5px solid #D8E6E4;
+  border: 1.5px solid #E8E3E8;
   border-radius: 14px;
   padding: 0.9rem;
   box-shadow: 0 2px 8px rgba(73, 54, 74, 0.04);
@@ -46724,7 +46724,7 @@ tbody tr:hover td.col-sticky-invoice {
 
 /* Financials Overview Box */
 .purchase-m-finance-box {
-  border: 1px solid #D8E6E4;
+  border: 1px solid #E8E3E8;
   border-radius: 10px;
   padding: 0.6rem 0.75rem;
   display: flex;
@@ -46772,7 +46772,7 @@ tbody tr:hover td.col-sticky-invoice {
 }
 
 .purchase-m-finance-bottom {
-  border-top: 1px dashed #D8E6E4;
+  border-top: 1px dashed #E8E3E8;
   padding-top: 0.4rem;
 }
 

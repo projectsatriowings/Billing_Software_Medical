@@ -9642,7 +9642,7 @@ export function App() {
                   <span>Locked</span>
                 </span>
               ) : (
-                <span className="top-pos-code-tag" style={{ color: '#17897d', background: '#EAE5EA', borderColor: '#DDD6DE' }}>
+                <span className="top-pos-code-tag" style={{ color: '#49364A', background: '#EAE5EA', borderColor: '#DDD6DE' }}>
                   {badgeTag}
                 </span>
               )}
@@ -11293,7 +11293,7 @@ export function App() {
                             <div className="bento-notif-card">
                               <div className="bento-notif-card-head">
                                 <div className="bento-notif-card-icon pos">
-                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#49364A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                                     <circle cx="9" cy="21" r="1"></circle>
                                     <circle cx="20" cy="21" r="1"></circle>
                                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
@@ -11623,9 +11623,9 @@ export function App() {
                             type="button"
                             className="bento-exchange-btn"
                             style={{
-                              background: user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#302A31' : '#4f46e5',
+                              background: user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#302A31' : '#49364A',
                               color: '#ffffff',
-                              border: user?.role === 'cashier' ? '1px solid var(--primary-hover)' : isSuperAdminUser ? '1px solid #382A39' : '1px solid #4338ca',
+                              border: user?.role === 'cashier' ? '1px solid var(--primary-hover)' : isSuperAdminUser ? '1px solid #382A39' : '1px solid #382A39',
                               padding: '0.36rem 0.75rem',
                               borderRadius: '8px',
                               fontSize: '0.8rem',
@@ -11787,7 +11787,7 @@ export function App() {
                           margin: '0.75rem 1rem 0 1rem',
                           padding: '0.65rem 0.85rem',
                           background: '#eef2ff',
-                          border: '1px solid #c7d2fe',
+                          border: '1px solid #DDD6DE',
                           borderRadius: '10px',
                           display: 'flex',
                           alignItems: 'center',
@@ -11795,14 +11795,14 @@ export function App() {
                           fontSize: '0.8rem',
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <span style={{ background: '#4f46e5', color: '#fff', padding: '2px 6px', borderRadius: '4px', fontWeight: 700, fontSize: '0.72rem' }}>
+                            <span style={{ background: '#49364A', color: '#fff', padding: '2px 6px', borderRadius: '4px', fontWeight: 700, fontSize: '0.72rem' }}>
                               EXCHANGE
                             </span>
                             <div>
                               <div style={{ fontWeight: 700, color: '#312e81' }}>
                                 Linked Original Invoice: {activeExchangeOrigBill}
                               </div>
-                              <div style={{ color: '#4338ca', fontSize: '0.75rem' }}>
+                              <div style={{ color: '#382A39', fontSize: '0.75rem' }}>
                                 {activeExchangeLines.length} item(s) returning · Available Return Credit: <strong>₹{(totalExchangeCreditMinor / 100).toFixed(2)}</strong>
                               </div>
                             </div>
@@ -11893,7 +11893,7 @@ export function App() {
                         {cart.length === 0 ? (
                           <div className="bento-empty-cart">
                             <div className="bento-empty-icon-wrap">
-                              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#302A31' : '#6366f1'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#302A31' : '#49364A'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                                 <circle cx="9" cy="21" r="1"></circle>
                                 <circle cx="20" cy="21" r="1"></circle>
                                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
@@ -12120,9 +12120,9 @@ export function App() {
                                                     setIsVariantPickerOpen(true);
                                                   }}
                                                   style={{
-                                                    background: '#e0e7ff',
-                                                    border: '1px solid #c7d2fe',
-                                                    color: '#4338ca',
+                                                    background: '#EAE5EA',
+                                                    border: '1px solid #DDD6DE',
+                                                    color: '#382A39',
                                                     padding: '1px 6px',
                                                     borderRadius: '4px',
                                                     fontSize: '0.68rem',
@@ -12407,9 +12407,9 @@ export function App() {
                                       fontSize: '0.76rem',
                                       fontWeight: 700,
                                       cursor: cart.length === 0 && pct > 0 ? 'not-allowed' : 'pointer',
-                                      border: isActive ? '1.5px solid #4f46e5' : '1px solid #DDD6DE',
+                                      border: isActive ? '1.5px solid #49364A' : '1px solid #DDD6DE',
                                       background: isActive ? '#eef2ff' : '#ffffff',
-                                      color: isActive ? '#4338ca' : '#302A31',
+                                      color: isActive ? '#382A39' : '#302A31',
                                       opacity: cart.length === 0 && pct > 0 ? 0.5 : 1,
                                       transition: 'all 0.15s ease',
                                     }}
@@ -12966,7 +12966,7 @@ export function App() {
                                     fontWeight: 700,
                                     padding: '2px 8px',
                                     cursor: 'pointer',
-                                    color: user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#302A31' : '#4338ca',
+                                    color: user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#302A31' : '#382A39',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '4px',
@@ -13466,7 +13466,7 @@ export function App() {
                                     className="btn"
                                     style={{
                                       padding: '8px 14px',
-                                      background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                      background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                       color: '#ffffff',
                                       border: 'none',
                                       borderRadius: '8px',
@@ -13605,7 +13605,7 @@ export function App() {
                                             padding: '4px 10px',
                                             fontSize: '0.75rem',
                                             fontWeight: 600,
-                                            background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                            background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                             color: '#fff',
                                             border: 'none',
                                             borderRadius: '6px',
@@ -13807,7 +13807,7 @@ export function App() {
                       {selectedPayMode === 'bank' && cart.length > 0 && (
                         <div className="bento-bank-tender-card" style={{
                           background: '#ffffff',
-                          border: '1.5px solid #e0e7ff',
+                          border: '1.5px solid #EAE5EA',
                           borderRadius: '14px',
                           padding: '1.25rem',
                           marginTop: '0.85rem',
@@ -13854,7 +13854,7 @@ export function App() {
                           {/* Bank Details Container */}
                           <div style={{
                             background: '#faf9ff',
-                            border: '1px solid #e0e7ff',
+                            border: '1px solid #EAE5EA',
                             borderRadius: '10px',
                             padding: '1rem',
                             marginBottom: '0.85rem'
@@ -13875,7 +13875,7 @@ export function App() {
                                   padding: '4px 10px',
                                   fontSize: '0.74rem',
                                   fontWeight: 700,
-                                  background: '#6d4aff',
+                                  background: '#49364A',
                                   color: '#ffffff',
                                   border: 'none',
                                   borderRadius: '6px',
@@ -14280,7 +14280,7 @@ export function App() {
                         <div className="bento-grand-total">
                           {isExchangeActive ? (
                             <div>
-                              <div style={{ fontSize: '0.75rem', color: '#4f46e5', fontWeight: 600, display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '2px' }}>
+                              <div style={{ fontSize: '0.75rem', color: '#49364A', fontWeight: 600, display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '2px' }}>
                                 <span>New Items: {formatRupees(newItemsPayableMinor)}</span>
                                 <span style={{ color: '#A29AA3' }}>•</span>
                                 <span style={{ color: '#059669' }}>Return Credit: -{formatRupees(totalExchangeCreditMinor)}</span>
@@ -14295,7 +14295,7 @@ export function App() {
                               <span
                                 className="grand-total-val mono"
                                 style={{
-                                  color: exchangeCustomerPayableMinor > 0 ? '#4338ca' : exchangeCustomerRefundMinor > 0 ? '#dc2626' : '#0284c7',
+                                  color: exchangeCustomerPayableMinor > 0 ? '#382A39' : exchangeCustomerRefundMinor > 0 ? '#dc2626' : '#0284c7',
                                 }}
                               >
                                 {formatRupees(exchangeCustomerPayableMinor > 0 ? exchangeCustomerPayableMinor : exchangeCustomerRefundMinor)}
@@ -14372,7 +14372,7 @@ export function App() {
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #E8E3E8', paddingBottom: '0.75rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                          <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: user?.role === 'cashier' ? 'var(--primary-soft)' : '#ede9fe', color: user?.role === 'cashier' ? 'var(--primary)' : '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: user?.role === 'cashier' ? 'var(--primary-soft)' : '#ede9fe', color: user?.role === 'cashier' ? 'var(--primary)' : '#49364A', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
                             </svg>
@@ -14527,7 +14527,7 @@ export function App() {
                               justifyContent: 'space-between',
                               padding: '0.6rem 0.85rem',
                               borderRadius: '8px',
-                              border: user?.role === 'cashier' ? (selectedPartyId === p.id ? '1.5px solid var(--primary)' : '1px solid var(--border)') : (selectedPartyId === p.id ? '1.5px solid #6366f1' : '1px solid #E8E3E8'),
+                              border: user?.role === 'cashier' ? (selectedPartyId === p.id ? '1.5px solid var(--primary)' : '1px solid var(--border)') : (selectedPartyId === p.id ? '1.5px solid #49364A' : '1px solid #E8E3E8'),
                               background: user?.role === 'cashier' ? (selectedPartyId === p.id ? 'var(--primary-soft)' : 'var(--surface)') : (selectedPartyId === p.id ? '#f5f3ff' : '#FAF9FA'),
                               cursor: 'pointer',
                               transition: 'all 0.15s ease',
@@ -16302,7 +16302,7 @@ export function App() {
                               <tr key={idx}>
                                 <td style={{ fontWeight: 600 }}>{item.name}</td>
                                 <td className="mono">{item.qtyMilli / 1000} units</td>
-                                <td className="mono" style={{ color: '#6d4aff', fontWeight: 700 }}>
+                                <td className="mono" style={{ color: '#49364A', fontWeight: 700 }}>
                                   {formatRupees(item.totalMinor)}
                                 </td>
                               </tr>
@@ -16490,7 +16490,7 @@ export function App() {
                               height: '32px',
                               borderRadius: '8px',
                               background: 'var(--primary-light, #ede9fe)',
-                              color: 'var(--primary, #6366f1)',
+                              color: 'var(--primary, #49364A)',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -16543,7 +16543,7 @@ export function App() {
                                     height: '28px',
                                     borderRadius: '7px',
                                     background: '#ede9fe',
-                                    color: '#6d4aff',
+                                    color: '#49364A',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -16904,14 +16904,14 @@ export function App() {
                                         {settingsLogoUrl ? (
                                           <img src={settingsLogoUrl} alt="Logo" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
                                         ) : (
-                                          <StoreIcon size={20} style={{ color: '#6d4aff' }} />
+                                          <StoreIcon size={20} style={{ color: '#49364A' }} />
                                         )}
                                       </div>
                                       <div style={{ overflow: 'hidden', flex: 1 }}>
                                         <div style={{ color: '#ffffff', fontWeight: 800, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                           {settingsName || 'Adaptive Billing'}
                                         </div>
-                                        <div style={{ color: '#c7d2fe', fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                        <div style={{ color: '#DDD6DE', fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                                           {getBusinessLabel(settingsType)} · POS &amp; GST
                                         </div>
                                       </div>
@@ -17280,8 +17280,8 @@ export function App() {
                                 {[
                                   { id: 'cash', label: 'Cash', desc: 'Physical currency & change drawer tracking', icon: <BanknoteIcon size={20} />, color: '#16a34a', bg: '#f0fdf4' },
                                   { id: 'upi', label: 'UPI / QR', desc: 'Scan & Pay via Google Pay, PhonePe, Paytm, BHIM', icon: <QrCodeIcon size={20} />, color: '#2563eb', bg: '#eff6ff' },
-                                  { id: 'card', label: 'Debit / Credit Card', desc: 'Swipe / Tap terminal card processing', icon: <CreditCardIcon size={20} />, color: '#6366f1', bg: '#f5f3ff' },
-                                  { id: 'bank', label: 'Bank Transfer', desc: 'Direct NEFT, RTGS, IMPS & Net Banking to shop account', icon: <LandmarkIcon size={20} />, color: '#17897d', bg: '#F4F0F4' },
+                                  { id: 'card', label: 'Debit / Credit Card', desc: 'Swipe / Tap terminal card processing', icon: <CreditCardIcon size={20} />, color: '#49364A', bg: '#f5f3ff' },
+                                  { id: 'bank', label: 'Bank Transfer', desc: 'Direct NEFT, RTGS, IMPS & Net Banking to shop account', icon: <LandmarkIcon size={20} />, color: '#49364A', bg: '#F4F0F4' },
                                   { id: 'credit', label: 'Customer Credit / Udhaar', desc: 'Account ledger credit billing & customer dues', icon: <BookUserIcon size={20} />, color: '#9333ea', bg: '#faf5ff' },
                                 ].map((item) => {
                                   const isChecked = item.id === 'bank' ? payBankEnabled : payMethodsEnabled.includes(item.id);
@@ -17503,7 +17503,7 @@ export function App() {
                                     padding: '0.7rem',
                                     fontSize: '0.9rem',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                     color: '#ffffff',
                                     border: 'none',
                                     borderRadius: '8px',
@@ -17671,7 +17671,7 @@ export function App() {
                                   disabled={user?.role === 'cashier'}
                                 />
                                 <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '5px', background: '#f8f7ff', border: '1px solid #ede9fe', padding: '6px 10px', borderRadius: '6px' }}>
-                                  Webhook URL: <code style={{ color: '#4338ca', fontWeight: 600 }}>{`${window.location.origin}/api/webhooks/razorpay/${shop?.id || 'tenantId'}`}</code>
+                                  Webhook URL: <code style={{ color: '#382A39', fontWeight: 600 }}>{`${window.location.origin}/api/webhooks/razorpay/${shop?.id || 'tenantId'}`}</code>
                                 </div>
                               </div>
 
@@ -17707,7 +17707,7 @@ export function App() {
                                     padding: '0.7rem 1.6rem',
                                     fontSize: '0.9rem',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                     color: '#ffffff',
                                     border: 'none',
                                     borderRadius: '8px',
@@ -17901,7 +17901,7 @@ export function App() {
                                     padding: '0.7rem 1.6rem',
                                     fontSize: '0.9rem',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                     color: '#ffffff',
                                     border: 'none',
                                     borderRadius: '8px',
@@ -18089,7 +18089,7 @@ export function App() {
                                     padding: '0.7rem 1.6rem',
                                     fontSize: '0.9rem',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                     color: '#ffffff',
                                     border: 'none',
                                     borderRadius: '8px',
@@ -18286,7 +18286,7 @@ export function App() {
                                     padding: '0.65rem 1.4rem',
                                     fontSize: '0.88rem',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                     color: '#ffffff',
                                     border: 'none',
                                     borderRadius: '8px',
@@ -19522,12 +19522,12 @@ export function App() {
                     }}
                   >
                     {editingItem ? (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#6366f1'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#49364A'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M12 20h9" />
                         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
                       </svg>
                     ) : (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#6366f1'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#49364A'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
                         <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
                         <line x1="12" y1="22.08" x2="12" y2="12" />
@@ -19689,7 +19689,7 @@ export function App() {
                             <label className="form-label" style={{ margin: 0 }}>Barcode / EAN</label>
                             <button
                               type="button"
-                              style={{ background: 'none', border: 'none', color: '#4f46e5', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                              style={{ background: 'none', border: 'none', color: '#49364A', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
                               onClick={async () => {
                                 try {
                                   const targetBranchId = activeBranch?.id || (selectedBranchScope && selectedBranchScope.toLowerCase() !== 'all' ? selectedBranchScope : '');
@@ -19861,8 +19861,8 @@ export function App() {
                                         fontSize: '0.65rem',
                                         padding: '1px 5px',
                                         borderRadius: '4px',
-                                        background: item.type === 'SAC' ? '#e0e7ff' : '#F4F0F4',
-                                        color: item.type === 'SAC' ? '#4338ca' : '#746D75',
+                                        background: item.type === 'SAC' ? '#EAE5EA' : '#F4F0F4',
+                                        color: item.type === 'SAC' ? '#382A39' : '#746D75',
                                         fontWeight: 600,
                                       }}
                                     >
@@ -19889,7 +19889,7 @@ export function App() {
                           value={itemFormItemType}
                           onChange={(e) => setItemFormItemType(e.target.value as 'simple' | 'variant')}
                           style={{
-                            borderColor: itemFormItemType === 'variant' ? '#6366f1' : undefined,
+                            borderColor: itemFormItemType === 'variant' ? '#49364A' : undefined,
                             background: itemFormItemType === 'variant' ? '#f8faff' : '#ffffff',
                             fontWeight: 600,
                           }}
@@ -19925,7 +19925,7 @@ export function App() {
                               type="button"
                               onClick={handleGenerateVariantMatrix}
                               style={{
-                                background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                                background: 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
                                 color: '#ffffff',
                                 border: 'none',
                                 borderRadius: '8px',
@@ -20312,7 +20312,7 @@ export function App() {
                         <div className="form-group" style={{ marginBottom: 0 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
                             <label className="form-label" style={{ margin: 0 }}>Wholesale Price (₹)</label>
-                            <span style={{ fontSize: '0.68rem', color: '#6366f1', fontWeight: 600, background: '#eef2ff', padding: '1px 6px', borderRadius: '4px' }}>Wholesale</span>
+                            <span style={{ fontSize: '0.68rem', color: '#49364A', fontWeight: 600, background: '#eef2ff', padding: '1px 6px', borderRadius: '4px' }}>Wholesale</span>
                           </div>
                           <input
                             type="number"
@@ -20361,7 +20361,7 @@ export function App() {
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #E8E3E8', paddingBottom: '0.4rem' }}>
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#6366f1'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#49364A'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                         </svg>
@@ -20929,13 +20929,13 @@ export function App() {
                           onClick={() => { setScannerProtocol('tunnel'); }}
                           style={{
                             background: scannerProtocol === 'tunnel'
-                              ? (user?.role === 'cashier' ? 'linear-gradient(135deg, var(--sidebar, #382A39) 0%, var(--primary, #49364A) 100%)' : 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)')
+                              ? (user?.role === 'cashier' ? 'linear-gradient(135deg, var(--sidebar, #382A39) 0%, var(--primary, #49364A) 100%)' : 'linear-gradient(135deg, #49364A 0%, #49364A 100%)')
                               : (user?.role === 'cashier' ? 'var(--primary-soft, #EAE5EA)' : '#eef2ff'),
                             color: scannerProtocol === 'tunnel'
                               ? '#ffffff'
-                              : (user?.role === 'cashier' ? 'var(--primary, #49364A)' : '#4338ca'),
+                              : (user?.role === 'cashier' ? 'var(--primary, #49364A)' : '#382A39'),
                             fontWeight: 700,
-                            border: user?.role === 'cashier' ? '1px solid rgba(73, 54, 74, 0.4)' : '1px solid #c7d2fe',
+                            border: user?.role === 'cashier' ? '1px solid rgba(73, 54, 74, 0.4)' : '1px solid #DDD6DE',
                             padding: '0.35rem 0.5rem',
                             borderRadius: '6px',
                             display: 'flex',
@@ -21453,9 +21453,9 @@ export function App() {
                                 fontWeight: 700,
                                 borderRadius: '4px',
                                 border: '1px solid',
-                                borderColor: modalCatStatusFilter === st ? '#6366f1' : '#E8E3E8',
+                                borderColor: modalCatStatusFilter === st ? '#49364A' : '#E8E3E8',
                                 background: modalCatStatusFilter === st ? '#ede9fe' : '#ffffff',
-                                color: modalCatStatusFilter === st ? '#4f46e5' : '#746D75',
+                                color: modalCatStatusFilter === st ? '#49364A' : '#746D75',
                                 cursor: 'pointer',
                                 textTransform: 'capitalize',
                                 transition: 'all 0.15s ease',
@@ -21474,7 +21474,7 @@ export function App() {
                     {/* Left Column: Quick Add Category */}
                     <div className="cat-bento-creator-card">
                       <div className="cat-bento-creator-header">
-                        <PlusIcon size={15} style={{ color: '#4f46e5' }} />
+                        <PlusIcon size={15} style={{ color: '#49364A' }} />
                         <span>Add New Category</span>
                       </div>
 
@@ -21604,7 +21604,7 @@ export function App() {
                                     />
                                   ) : (
                                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                      <TagIcon size={12} style={{ color: '#6366f1', opacity: 0.7, flexShrink: 0 }} />
+                                      <TagIcon size={12} style={{ color: '#49364A', opacity: 0.7, flexShrink: 0 }} />
                                       {cat.parentName && <span className="cat-parent-tag">{cat.parentName} →</span>}
                                       <span>{cat.name}</span>
                                     </div>
@@ -21728,7 +21728,7 @@ export function App() {
                 {/* Modal Footer */}
                 <div className="cat-bento-footer">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.74rem', color: '#746D75' }}>
-                    <InfoIcon size={13} style={{ color: '#6366f1' }} />
+                    <InfoIcon size={13} style={{ color: '#49364A' }} />
                     <span>Categories are automatically synchronized across POS billing and inventory hubs.</span>
                   </div>
                   <button
@@ -21895,9 +21895,9 @@ export function App() {
                   <div className="pbm-bento-tile">
                     <div className="pbm-tile-heading">
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                        <Building2Icon size={14} color="#6d4aff" /> Supplier &amp; Invoice Credentials
+                        <Building2Icon size={14} color="#49364A" /> Supplier &amp; Invoice Credentials
                       </span>
-                      <span style={{ fontSize: '0.68rem', color: '#6d4aff', fontWeight: 700 }}>Section 1</span>
+                      <span style={{ fontSize: '0.68rem', color: '#49364A', fontWeight: 700 }}>Section 1</span>
                     </div>
 
                     <div className="pbm-grid-credentials">
@@ -21910,7 +21910,7 @@ export function App() {
                             style={{
                               background: 'none',
                               border: 'none',
-                              color: '#6d4aff',
+                              color: '#49364A',
                               fontSize: '0.74rem',
                               fontWeight: 700,
                               cursor: 'pointer',
@@ -22111,7 +22111,7 @@ export function App() {
                       <button
                         type="button"
                         className="pbm-pill-btn"
-                        style={{ background: 'transparent', border: 'none', color: '#6d4aff', textDecoration: 'underline' }}
+                        style={{ background: 'transparent', border: 'none', color: '#49364A', textDecoration: 'underline' }}
                         onClick={handleDownloadPurchaseCsvTemplate}
                         title="Download sample CSV template"
                       >
@@ -22124,7 +22124,7 @@ export function App() {
                   <div className="pbm-lines-card">
                     <div className="pbm-lines-header">
                       <div className="pbm-lines-title-group">
-                        <LayersIcon size={17} color="#6d4aff" />
+                        <LayersIcon size={17} color="#49364A" />
                         <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#302A31' }}>
                           Purchase Lines ({purLines.length})
                         </span>
@@ -22153,7 +22153,7 @@ export function App() {
                         <button
                           type="button"
                           className="pbm-pill-btn purple"
-                          style={{ background: '#f5f3ff', color: '#6d4aff', borderColor: '#ddd6fe' }}
+                          style={{ background: '#f5f3ff', color: '#49364A', borderColor: '#ddd6fe' }}
                           onClick={handleAddPurLine}
                         >
                           <PlusIcon size={12} /> Add Line
@@ -22347,7 +22347,7 @@ export function App() {
                       <div>
                         <div className="pbm-tile-heading">
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <TruckIcon size={14} color="#6d4aff" /> Other Charges (Optional)
+                            <TruckIcon size={14} color="#49364A" /> Other Charges (Optional)
                           </span>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.65rem', marginTop: '0.6rem' }}>
@@ -22385,7 +22385,7 @@ export function App() {
                       <div style={{ borderTop: '1px solid #F4F0F4', paddingTop: '0.75rem' }}>
                         <div className="pbm-tile-heading">
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <WalletIcon size={14} color="#6d4aff" /> Payment at Purchase Time
+                            <WalletIcon size={14} color="#49364A" /> Payment at Purchase Time
                           </span>
                         </div>
                         <div style={{ marginTop: '0.6rem' }}>
@@ -22449,7 +22449,7 @@ export function App() {
                       <div>
                         <div className="pbm-tile-heading">
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <ReceiptIcon size={14} color="#6d4aff" /> Purchase Financial Summary
+                            <ReceiptIcon size={14} color="#49364A" /> Purchase Financial Summary
                           </span>
                         </div>
 
@@ -22474,7 +22474,7 @@ export function App() {
                             <span>
                               GST (Input Tax Credit){calcResult.isIntraState ? ' (CGST+SGST)' : ' (IGST)'}:
                             </span>
-                            <span style={{ color: '#6d4aff', fontWeight: 800 }}>
+                            <span style={{ color: '#49364A', fontWeight: 800 }}>
                               {formatRupees(calcResult.itcMinor)}
                             </span>
                           </div>
@@ -22569,7 +22569,7 @@ export function App() {
               <h2 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 0.35rem 0', color: '#1e1b4b' }}>
                 Purchase recorded — stock received
               </h2>
-              <div className="mono" style={{ fontSize: '1.1rem', fontWeight: 600, color: '#6d4aff', marginBottom: '1.25rem' }}>
+              <div className="mono" style={{ fontSize: '1.1rem', fontWeight: 600, color: '#49364A', marginBottom: '1.25rem' }}>
                 {purchaseSuccess.purchase.purchaseNumber || purchaseSuccess.purchase.billNo}
               </div>
 
@@ -22599,7 +22599,7 @@ export function App() {
                   </span>
                 </div>
                 {purchaseSuccess.itcMinor > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#6366f1', borderTop: '1px dashed #E8E3E8', paddingTop: '0.5rem', fontWeight: 600 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#49364A', borderTop: '1px dashed #E8E3E8', paddingTop: '0.5rem', fontWeight: 600 }}>
                     <span>Input Tax Credit (ITC) recorded:</span>
                     <span className="mono">{formatRupees(purchaseSuccess.itcMinor)}</span>
                   </div>
@@ -22793,7 +22793,7 @@ export function App() {
                             <td className="mono">{formatRupees(l.costMinor)}</td>
                             <td className="mono">{l.discountMinor ? formatRupees(l.discountMinor) : '—'}</td>
                             <td className="mono">{formatRupees(l.taxableMinor)}</td>
-                            <td className="mono" style={{ color: '#6366f1' }}>
+                            <td className="mono" style={{ color: '#49364A' }}>
                               {formatRupees(l.taxMinor || ((l.cgstMinor || 0) + (l.sgstMinor || 0) + (l.igstMinor || 0)))} ({l.taxRateBp / 100}%)
                             </td>
                             <td className="mono" style={{ fontWeight: 700 }}>{formatRupees(l.totalMinor)}</td>
@@ -22824,7 +22824,7 @@ export function App() {
                         <span>IGST:</span>
                         <span className="mono">{formatRupees(pur.igstMinor)}</span>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 600, color: '#6366f1', borderTop: '1px solid #E8E3E8', paddingTop: '0.35rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 600, color: '#49364A', borderTop: '1px solid #E8E3E8', paddingTop: '0.35rem' }}>
                         <span>Total ITC Claimable:</span>
                         <span className="mono">{formatRupees(pur.itcMinor ?? (pur.cgstMinor + pur.sgstMinor + pur.igstMinor))}</span>
                       </div>
@@ -22843,7 +22843,7 @@ export function App() {
                       ) : null}
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.3rem' }}>
                         <span style={{ color: '#746D75' }}>Input Tax Credit:</span>
-                        <span className="mono" style={{ color: '#6366f1' }}>{formatRupees(pur.itcMinor ?? (pur.cgstMinor + pur.sgstMinor + pur.igstMinor))}</span>
+                        <span className="mono" style={{ color: '#49364A' }}>{formatRupees(pur.itcMinor ?? (pur.cgstMinor + pur.sgstMinor + pur.igstMinor))}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.05rem', fontWeight: 700, paddingTop: '0.35rem', borderTop: '1px solid #E8E3E8', marginTop: '0.35rem' }}>
                         <span>Purchase Total:</span>
@@ -22904,7 +22904,7 @@ export function App() {
                     <button
                       type="button"
                       className="btn btn-secondary"
-                      style={{ background: '#e0e7ff', color: '#4338ca', borderColor: '#c7d2fe', fontWeight: 600 }}
+                      style={{ background: '#EAE5EA', color: '#382A39', borderColor: '#DDD6DE', fontWeight: 600 }}
                       onClick={() => {
                         const prev = pur;
                         setSelectedPurchaseDetails(null);

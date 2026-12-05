@@ -333,7 +333,7 @@ export const GstImportExportView: React.FC<GstImportExportViewProps> = ({ onNavi
           <div className="gst-kpi-val">
             {loadingMetrics ? '...' : fmtMoney(metrics?.purchaseTaxableMinor || 0)}
           </div>
-          <div className="gst-kpi-sub" style={{ color: '#4338ca', fontWeight: 600 }}>
+          <div className="gst-kpi-sub" style={{ color: '#382A39', fontWeight: 600 }}>
             Purchase GST: {loadingMetrics ? '...' : fmtMoney(metrics?.purchaseGstMinor || 0)}
           </div>
         </div>

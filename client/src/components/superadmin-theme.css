@@ -507,7 +507,7 @@ body.theme-super-admin .chart-filter-pill.active {
 /* NO RETAIL BILLS YET TODAY NOTIFICATION CARD */
 body.theme-super-admin .today-empty-alert-banner,
 .theme-super-admin .today-empty-alert-banner {
-  background: linear-gradient(135deg, #F4FAF9 0%, #EAE5EA 100%) !important;
+  background: linear-gradient(135deg, #F4F0F4 0%, #EAE5EA 100%) !important;
   border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
@@ -1572,7 +1572,7 @@ body.theme-super-admin .expense-preset-btn.active,
 
 body.theme-super-admin .expense-preset-btn:hover:not(.active),
 .theme-super-admin .expense-preset-btn:hover:not(.active) {
-  background: #EFF5F4 !important;
+  background: #F4F0F4 !important;
   border-color: #F4F0F4 !important;
   color: #49364A !important;
 }
@@ -1614,7 +1614,7 @@ body.theme-super-admin .sidebar-action-row-btn.active:hover,
 body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hover,
 .theme-super-admin .app-sidebar .sidebar-action-row-btn.active:hover,
 body.theme-super-admin .app-sidebar .sidebar-action-row-btn.active:hover {
-  background: #18524A !important;
+  background: #49364A !important;
   color: #FFFFFF !important;
 }
 
@@ -1622,7 +1622,7 @@ body.theme-super-admin .app-sidebar .sidebar-action-row-btn.active:hover {
 body.theme-super-admin .sidebar-action-row-btn.active:active,
 .theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:active,
 body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:active {
-  background: #13433c !important;
+  background: #49364A !important;
   color: #FFFFFF !important;
 }
 
@@ -2482,25 +2482,25 @@ body.theme-super-admin [style*="border: 1px solid #49364A"],
 }
 
 /* Light Borders */
-body.theme-super-admin [style*="border-color: #c7d2fe"],
+body.theme-super-admin [style*="border-color: #DDD6DE"],
 body.theme-super-admin [style*="border-color: #ddd6fe"],
 body.theme-super-admin [style*="border-color: #EAE5EA"],
 body.theme-super-admin [style*="border-color: #EAE5EA"],
 body.theme-super-admin [style*="border-color: #cfc6ff"],
 body.theme-super-admin [style*="border-color: #c4b5fd"],
-body.theme-super-admin [style*="border: 1px solid #c7d2fe"],
+body.theme-super-admin [style*="border: 1px solid #DDD6DE"],
 body.theme-super-admin [style*="border: 1px solid #ddd6fe"],
 body.theme-super-admin [style*="border: 1px solid #EAE5EA"],
 body.theme-super-admin [style*="border: 1px solid #EAE5EA"],
 body.theme-super-admin [style*="border: 1px solid #cfc6ff"],
 body.theme-super-admin [style*="border: 1px solid #c4b5fd"],
-.theme-super-admin [style*="border-color: #c7d2fe"],
+.theme-super-admin [style*="border-color: #DDD6DE"],
 .theme-super-admin [style*="border-color: #ddd6fe"],
 .theme-super-admin [style*="border-color: #EAE5EA"],
 .theme-super-admin [style*="border-color: #EAE5EA"],
 .theme-super-admin [style*="border-color: #cfc6ff"],
 .theme-super-admin [style*="border-color: #c4b5fd"],
-.theme-super-admin [style*="border: 1px solid #c7d2fe"],
+.theme-super-admin [style*="border: 1px solid #DDD6DE"],
 .theme-super-admin [style*="border: 1px solid #ddd6fe"],
 .theme-super-admin [style*="border: 1px solid #EAE5EA"],
 .theme-super-admin [style*="border: 1px solid #EAE5EA"],

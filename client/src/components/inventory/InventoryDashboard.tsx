@@ -1565,8 +1565,8 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                       fontWeight: 600,
                       padding: '0 14px',
                       background: '#FFFFFF',
-                      color: '#4338CA',
-                      border: '1.5px solid #C7D2FE',
+                      color: '#382A39',
+                      border: '1.5px solid #DDD6DE',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
@@ -1761,9 +1761,9 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                                   gap: '4px',
                                   padding: '0.2rem 0.55rem',
                                   borderRadius: '12px',
-                                  border: '1px solid #c7d2fe',
-                                  background: expandedProductIds.has(item.id) ? '#4338ca' : '#eef2ff',
-                                  color: expandedProductIds.has(item.id) ? '#ffffff' : '#4338ca',
+                                  border: '1px solid #DDD6DE',
+                                  background: expandedProductIds.has(item.id) ? '#382A39' : '#eef2ff',
+                                  color: expandedProductIds.has(item.id) ? '#ffffff' : '#382A39',
                                   fontSize: '0.72rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
@@ -1929,7 +1929,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                                         {v.costMinor ? formatIndianCurrency(v.costMinor / 100) : (item.costMinor ? formatIndianCurrency(item.costMinor / 100) : '—')}
                                       </td>
                                     )}
-                                    <td style={{ padding: '0.3rem 0.45rem', fontWeight: 700, color: '#4338ca' }}>
+                                    <td style={{ padding: '0.3rem 0.45rem', fontWeight: 700, color: '#382A39' }}>
                                       {formatIndianCurrency((v.priceMinor ?? item.priceMinor ?? 0) / 100)}
                                     </td>
                                     <td style={{ padding: '0.3rem 0.45rem', color: '#746D75' }}>
@@ -2211,9 +2211,9 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                                   gap: '4px',
                                   padding: '0.2rem 0.55rem',
                                   borderRadius: '12px',
-                                  border: '1px solid #c7d2fe',
-                                  background: expandedProductIds.has(item.id) ? '#4338ca' : '#eef2ff',
-                                  color: expandedProductIds.has(item.id) ? '#ffffff' : '#4338ca',
+                                  border: '1px solid #DDD6DE',
+                                  background: expandedProductIds.has(item.id) ? '#382A39' : '#eef2ff',
+                                  color: expandedProductIds.has(item.id) ? '#ffffff' : '#382A39',
                                   fontSize: '0.74rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
@@ -2392,7 +2392,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                                               {v.costMinor ? formatIndianCurrency(v.costMinor / 100) : (item.costMinor ? formatIndianCurrency(item.costMinor / 100) : '—')}
                                             </td>
                                           )}
-                                          <td style={{ padding: '0.35rem 0.55rem', fontWeight: 700, color: '#4338ca' }}>
+                                          <td style={{ padding: '0.35rem 0.55rem', fontWeight: 700, color: '#382A39' }}>
                                             {formatIndianCurrency((v.priceMinor ?? item.priceMinor ?? 0) / 100)}
                                           </td>
                                           <td style={{ padding: '0.35rem 0.55rem', color: '#746D75' }}>
@@ -3106,7 +3106,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
               <div className="insights-panel-card">
                 <div className="insights-panel-header">
                   <h3>
-                    <BarChart3Icon size={18} style={{ color: isSuperAdmin ? "#302A31" : "#6366f1", display: "inline", marginRight: "6px", verticalAlign: "middle" }} />Physical Count Audit Accuracy & Shrinkage Analytics
+                    <BarChart3Icon size={18} style={{ color: isSuperAdmin ? "#302A31" : "#49364A", display: "inline", marginRight: "6px", verticalAlign: "middle" }} />Physical Count Audit Accuracy & Shrinkage Analytics
                   </h3>
                   <span className="badge-live-sync">Audit Trail History</span>
                 </div>
