@@ -255,13 +255,13 @@ async function saveImport(ctx: Ctx, w: { branch: Branch | null; all: boolean }, 
             const cat = await resolveCategory(v.category);
             target = { id: newId('i'), name: v.productName, branchId: w.branch?.id ?? null, variantId: null };
             await q.exec(
-              `INSERT INTO items (id, tenant_id, branch_id, name, sku, hsn, unit, category, category_id, subcategory_id, company, units_per_pack, stock_location,
+              `INSERT INTO items (id, tenant_id, branch_id, name, sku, hsn, unit, category, category_id, subcategory_id, company, units_per_pack, loose_sale, stock_location,
                  pmbi_code, product_form, offer_percentage, mrp_minor, cost_minor, price_minor, preferred_supplier_id, import_id, active, deactivation_reason)
-               VALUES (?, ?, ?, ?, ?, ?, 'pcs', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               VALUES (?, ?, ?, ?, ?, ?, 'pcs', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               [
                 target.id, tenantId, target.branchId, v.productName, generateUniqueShortSku(v.productName, skus, skus), v.hsn,
                 cat.name, cat.id, cat.subId,
-                v.company, v.unitsPerPack, v.stockLocation, v.pmbiCode, detectCategory(v.productName)?.form ?? null, v.discount, v.mrpMinor, v.costMinor, v.priceMinor, supplierId, importId,
+                v.company, v.unitsPerPack, true, v.stockLocation, v.pmbiCode, detectCategory(v.productName)?.form ?? (v.category?.split('/')[1]?.trim() || null), v.discount, v.mrpMinor, v.costMinor, v.priceMinor, supplierId, importId,
                 v.qtyMilli > 0, v.qtyMilli > 0 ? null : 'out_of_stock',
               ],
             );

@@ -35,13 +35,14 @@ export const formatPct = (v: number | null): string => (v === null ? '-' : `${v.
 /** Settings a product still needs before it counts as complete. */
 export function missingSettings(p: {
   category?: string | null;
+  subcategory?: string | null;
   productForm?: string | null;
   looseSale?: boolean;
   unitsPerPack?: number | null;
 }): string[] {
   const missing: string[] = [];
   if (!p.category) missing.push('Category');
-  if (!p.productForm) missing.push('Product Form');
+  if (!p.productForm && !p.subcategory) missing.push('Product Form');
   if (p.looseSale && !p.unitsPerPack) missing.push('Units per pack');
   return missing;
 }

@@ -55,16 +55,27 @@ async function branchClause(ctx: Ctx): Promise<{ sql: string; params: unknown[] 
 // A product sold in variants can have its rates only on the variants: use their average when the product has none.
 const listSql = (where: string) => `
   SELECT i.id, i.name, i.branch_id, i.image_url, i.custom->>'image' AS custom_image, i.barcode, i.unit,
-         i.company, i.composition, i.product_form, i.stock_location, i.category, i.category_id, i.subcategory_id,
-         i.loose_sale, i.units_per_pack, i.shortage_calculation, i.min_sale_discount, i.max_sale_discount,
+         i.company, i.composition,
+         COALESCE(NULLIF(TRIM(i.product_form), ''), NULLIF(TRIM(c_sub.name), '')) AS product_form,
+         COALESCE(NULLIF(TRIM(i.stock_location), ''), NULLIF(TRIM(sb.location), '')) AS stock_location,
+         i.category, i.category_id, i.subcategory_id,
+         i.loose_sale, COALESCE(i.units_per_pack, sb.units_per_pack) AS units_per_pack, i.shortage_calculation, i.min_sale_discount, i.max_sale_discount,
          i.offer_percentage, i.sell_online, i.online_discount, i.preferred_supplier_id, i.reorder_milli,
-         c_main.name AS category_name, c_sub.name AS subcategory_name, p.name AS supplier_name,
+         c_main.name AS category_name, c_sub.name AS subcategory_name,
+         COALESCE(p.name, NULLIF(TRIM(sb.supplier_name), '')) AS supplier_name,
          CASE WHEN i.cost_minor > 0 AND i.price_minor > 0 THEN i.cost_minor ELSE COALESCE(v.cost, i.cost_minor) END AS eff_cost_minor,
          CASE WHEN i.cost_minor > 0 AND i.price_minor > 0 THEN i.price_minor ELSE COALESCE(v.price, i.price_minor) END AS eff_price_minor
   FROM items i
   LEFT JOIN categories c_main ON c_main.id = i.category_id AND c_main.tenant_id = i.tenant_id
   LEFT JOIN categories c_sub ON c_sub.id = i.subcategory_id AND c_sub.tenant_id = i.tenant_id
   LEFT JOIN parties p ON p.id = i.preferred_supplier_id AND p.tenant_id = i.tenant_id
+  LEFT JOIN LATERAL (
+    SELECT sb.location, sb.supplier_name, sb.units_per_pack
+    FROM stock_batches sb
+    WHERE sb.item_id = i.id AND sb.tenant_id = i.tenant_id
+    ORDER BY sb.created_at DESC
+    LIMIT 1
+  ) sb ON true
   LEFT JOIN (
     SELECT tenant_id, product_id, AVG(cost_minor) AS cost, AVG(price_minor) AS price
     FROM variants WHERE cost_minor > 0 AND price_minor > 0

@@ -346,7 +346,7 @@ export const ProductSettingsView: React.FC<Props> = ({ categoriesList, suppliers
                       : <span className="ps-flag ok" role="img" aria-label="Settings complete" title="Settings complete">✓</span>}
                     <small>{p.company || '-'}</small>
                   </td>
-                  <td>{p.productForm || '-'}<small>{p.stockLocation || '-'}</small></td>
+                  <td><strong>{p.stockLocation || '-'}</strong><small>{p.productForm || p.subcategory || '-'}</small></td>
                   <td>{p.looseSale ? <><strong>Enabled</strong><small>Pack: {p.unitsPerPack ?? '-'}</small></> : '-'}</td>
                   <td>{p.category || '-'}{p.subcategory && <small>{p.subcategory}</small>}</td>
                   <td>{percent(p.minSaleDiscount)}</td>
