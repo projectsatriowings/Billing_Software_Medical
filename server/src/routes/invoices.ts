@@ -1317,6 +1317,7 @@ export function registerInvoices(r: Router) {
         phone: isWholesale ? (wholesaleProfile?.phone || shop.phone) : (retailProfile?.phone || shop.phone),
         gstin: isWholesale ? (wholesaleProfile?.gstin || shop.gstin) : (retailProfile?.gstin || shop.gstin),
         upiId: shop.upiId ?? shop.upi_id,
+        email: retailProfile?.email || shop.email || null,
         logoUrl: activeProfile?.logoUrl || shop.logoUrl || shop.logo_url || null,
         drugLicenseNo: retailProfile?.drugLicenseNo || shop?.custom?.drugLicenseNo || shop?.drug_license_no || null,
         businessType: shop.businessType ?? shop.business_type ?? null,
@@ -1407,6 +1408,7 @@ export function registerInvoices(r: Router) {
       tender,
       customFields,
       intra: Boolean(inv.intra !== false),
+      billerName: inv.billerName ?? inv.biller_name ?? customObj?.billerName ?? customObj?.cashierName ?? null,
       wholesale: wholesaleMeta,
     };
 

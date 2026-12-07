@@ -18829,17 +18829,17 @@ export function App() {
             ? `Credit Note Thermal Preview: ${targetInv?.number || ''}`
             : isTargetWholesale
               ? `Wholesale Tax Invoice: ${targetInv?.number || ''}`
-              : 'Retail Thermal Receipt Preview';
+              : `Pharmacy Bill Preview: ${targetInv?.number || ''}`;
           const previewUrl = isCreditNote
             ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80`
             : isTargetWholesale
               ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4`
-              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80`;
+              : `/api/invoices/${printModalInvoiceId}/print?paper=a4`;
           const printUrl = isCreditNote
             ? `/api/credit-notes/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`
             : isTargetWholesale
               ? `/api/invoices/${printModalInvoiceId}/print?paper=wholesale_a4&autoprint=true`
-              : `/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`;
+              : `/api/invoices/${printModalInvoiceId}/print?paper=a4&autoprint=true`;
 
           return (
             <div
@@ -18852,8 +18852,8 @@ export function App() {
               <div
                 className="modal-content"
                 style={{
-                  maxWidth: isTargetWholesale ? '920px' : '440px',
-                  width: '95%',
+                  maxWidth: isCreditNote ? '440px' : '1040px',
+                  width: '96%',
                   background: '#ffffff',
                   color: '#111827',
                   zIndex: 1000006,
@@ -18872,10 +18872,10 @@ export function App() {
                     ✕
                   </button>
                 </div>
-                <div style={{ padding: '0.5rem', maxHeight: isTargetWholesale ? '75vh' : '520px', overflowY: 'auto' }}>
+                <div style={{ padding: '0.5rem', maxHeight: isCreditNote ? '520px' : '78vh', overflowY: 'auto' }}>
                   <iframe
                     src={previewUrl}
-                    style={{ width: '100%', height: isTargetWholesale ? '680px' : '480px', border: 'none' }}
+                    style={{ width: '100%', height: isCreditNote ? '480px' : '640px', border: 'none' }}
                     title={modalTitle}
                   />
                 </div>
@@ -18918,8 +18918,19 @@ export function App() {
                         className="btn btn-primary"
                         style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
                       >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Thermal Receipt'}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> {isCreditNote ? 'Print Thermal Credit Note' : 'Print Pharmacy Bill'}</span>
                       </a>
+                      {!isCreditNote && (
+                        <a
+                          href={`/api/invoices/${printModalInvoiceId}/print?paper=thermal80&autoprint=true`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn-secondary"
+                          style={{ textDecoration: 'none', textAlign: 'center' }}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PrinterIcon size={12} /> Thermal 80mm</span>
+                        </a>
+                      )}
                     </>
                   )}
                   <button
@@ -23817,7 +23828,7 @@ export function App() {
                   {/* Print Options */}
                   <div className="checkout-action-links">
                     <a
-                      href={`/api/invoices/${checkoutSuccess.invoiceId}/print?paper=thermal80&autoprint=true`}
+                      href={`/api/invoices/${checkoutSuccess.invoiceId}/print?paper=a4&autoprint=true`}
                       target="_blank"
                       rel="noreferrer"
                       className="btn btn-secondary checkout-action-btn"
@@ -23827,7 +23838,7 @@ export function App() {
                         <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                         <rect x="6" y="14" width="12" height="8"></rect>
                       </svg>
-                      <span>Print Thermal Receipt</span>
+                      <span>Print Pharmacy Bill</span>
                     </a>
                     <button
                       type="button"
@@ -23838,7 +23849,7 @@ export function App() {
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                         <circle cx="12" cy="12" r="3"></circle>
                       </svg>
-                      <span>Preview Receipt</span>
+                      <span>Preview Bill</span>
                     </button>
                   </div>
 
