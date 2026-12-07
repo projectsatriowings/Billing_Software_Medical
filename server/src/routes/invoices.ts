@@ -1183,12 +1183,26 @@ export function registerInvoices(r: Router) {
     if (!shop) throw notFound('Shop');
 
     const lines = await db.query(
-      `SELECT il.*, it.custom AS item_custom
+      `SELECT il.*,
+              it.custom AS item_custom,
+              it.company AS item_company,
+              it.units_per_pack AS item_units_per_pack,
+              it.stock_location AS item_stock_location,
+              sb.batch_no AS batch_no,
+              sb.expiry AS batch_expiry,
+              sb.units_per_pack AS batch_units_per_pack
        FROM invoice_lines il
        LEFT JOIN items it ON it.id = il.item_id
+       LEFT JOIN LATERAL (
+         SELECT sb2.batch_no, sb2.expiry, sb2.units_per_pack
+         FROM stock_batches sb2
+         WHERE sb2.item_id = il.item_id AND sb2.tenant_id = ?
+         ORDER BY sb2.expiry ASC NULLS LAST, sb2.id DESC
+         LIMIT 1
+       ) sb ON TRUE
        WHERE il.invoice_id = ?
        ORDER BY il.pos ASC`,
-      [inv.id],
+      [inv.tenantId ?? inv.tenant_id, inv.id],
     );
     const payments = await db.query('SELECT * FROM payments WHERE invoice_id = ? ORDER BY created_at ASC', [inv.id]);
 
@@ -1304,6 +1318,8 @@ export function registerInvoices(r: Router) {
         gstin: isWholesale ? (wholesaleProfile?.gstin || shop.gstin) : (retailProfile?.gstin || shop.gstin),
         upiId: shop.upiId ?? shop.upi_id,
         logoUrl: activeProfile?.logoUrl || shop.logoUrl || shop.logo_url || null,
+        drugLicenseNo: retailProfile?.drugLicenseNo || shop?.custom?.drugLicenseNo || shop?.drug_license_no || null,
+        businessType: shop.businessType ?? shop.business_type ?? null,
       },
       customer: finalCustName ? {
         name: finalCustName,
@@ -1317,9 +1333,10 @@ export function registerInvoices(r: Router) {
       } : null,
       lines: lines.map((l: any) => {
         let mrpMinor = 0;
+        let itemCustom: Record<string, any> = {};
         try {
           const customRaw = l.itemCustom ?? l.item_custom;
-          const itemCustom = typeof customRaw === 'string' ? JSON.parse(customRaw) : (customRaw || {});
+          itemCustom = typeof customRaw === 'string' ? JSON.parse(customRaw) : (customRaw || {});
           if (typeof itemCustom.mrpMinor === 'number' && itemCustom.mrpMinor > 0) {
             mrpMinor = itemCustom.mrpMinor;
           } else if (typeof itemCustom.mrp_minor === 'number' && itemCustom.mrp_minor > 0) {
@@ -1339,6 +1356,19 @@ export function registerInvoices(r: Router) {
           }
         }
 
+        const rawUnitsPerPack = Number(l.batchUnitsPerPack ?? l.batch_units_per_pack ?? l.itemUnitsPerPack ?? l.item_units_per_pack ?? 0);
+        const pack = rawUnitsPerPack >= 1 ? `${rawUnitsPerPack}'s` : null;
+        const rawExpiry = String(l.batchExpiry ?? l.batch_expiry ?? '').trim();
+        let expiry: string | null = null;
+        if (rawExpiry) {
+          const isoMatch = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(rawExpiry);
+          if (isoMatch) {
+            expiry = `${isoMatch[2]}/${isoMatch[1].slice(-2)}`;
+          } else {
+            expiry = rawExpiry;
+          }
+        }
+
         return {
           name: l.name,
           hsn: l.hsn,
@@ -1353,6 +1383,12 @@ export function registerInvoices(r: Router) {
           sgstMinor: Number(l.sgstMinor ?? l.sgst_minor),
           igstMinor: Number(l.igstMinor ?? l.igst_minor),
           totalMinor: Number(l.totalMinor ?? l.total_minor),
+          company: (l.itemCompany ?? l.item_company ?? null) || null,
+          pack,
+          batchNo: (l.batchNo ?? l.batch_no ?? null) || null,
+          expiry,
+          schedule: (itemCustom?.f_schedule ? String(itemCustom.f_schedule).trim() : null) || null,
+          rack: (l.itemStockLocation ?? l.item_stock_location ?? null) || null,
         };
       }),
       totals: {

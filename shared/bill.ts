@@ -18,6 +18,11 @@ export interface PrintableLine {
   totalMinor: number;
   serialNo?: string | null;
   batchNo?: string | null;
+  expiry?: string | null;
+  pack?: string | null;
+  company?: string | null;
+  schedule?: string | null;
+  rack?: string | null;
 }
 export interface PrintableWholesaleMeta {
   invoiceType?: 'retail' | 'wholesale';
@@ -50,7 +55,21 @@ export interface PrintableBill {
   invoiceType?: 'retail' | 'wholesale';
   status?: string;
   dateText: string; // already formatted, e.g. 16 Oct 2026, 11:45
-  shop: { name: string; address?: string | null; phone?: string | null; gstin?: string | null; stateName?: string | null; upiId?: string | null; logoUrl?: string | null; gstEnabled?: boolean };
+  shop: {
+    name: string;
+    address?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    gstin?: string | null;
+    drugLicenseNo?: string | null;
+    businessType?: string | null;
+    stateName?: string | null;
+    upiId?: string | null;
+    logoUrl?: string | null;
+    gstEnabled?: boolean;
+  };
+  doctorName?: string | null;
+  billerName?: string | null;
   customer?: {
     name?: string | null;
     phone?: string | null;
@@ -206,9 +225,14 @@ function thermalCopy(bill: PrintableBill, tpl: PrintTemplate, L: Record<string, 
   const itemRows = bill.lines
     .map((l, idx) => {
       const metaParts: string[] = [];
+      if (l.pack) metaParts.push(esc(l.pack));
+      if (l.company) metaParts.push(esc(l.company));
+      if (l.batchNo) metaParts.push(`B: ${esc(l.batchNo)}`);
+      if (l.expiry) metaParts.push(`Exp: ${esc(l.expiry)}`);
+      if (l.schedule) metaParts.push(`Sch: ${esc(l.schedule)}`);
+      if (l.hsn) metaParts.push(`HSN: ${esc(l.hsn)}`);
       if (tpl.showDiscount && l.discountMinor > 0) metaParts.push(`Disc: -₹${money(l.discountMinor)}`);
       if (l.serialNo) metaParts.push(`SN: ${esc(l.serialNo)}`);
-      if (l.batchNo) metaParts.push(`B: ${esc(l.batchNo)}`);
 
       const lineMrp = (l.mrpMinor && l.mrpMinor > 0) ? l.mrpMinor : Math.max(l.priceMinor, Math.ceil((l.priceMinor * 1.15) / 100) * 100);
       const qtyStr = `${fmtQty(l.qtyMilli)}`;
@@ -256,18 +280,17 @@ function thermalCopy(bill: PrintableBill, tpl: PrintTemplate, L: Record<string, 
       <div class="th-logo-box">
         ${bill.shop.logoUrl ? `<img src="${esc(bill.shop.logoUrl)}" class="th-logo-img" alt="Logo" />` : `
           <svg class="th-logo-svg" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="2" y="2" width="48" height="48" rx="4" stroke="#000" stroke-width="2.2" fill="#fff"/>
-            <path d="M26 8C21.5 13.5 15 18 15 25C15 30.5 19.5 35 26 35C20.5 31.5 19.5 26 23 21C24.5 18.5 26 13.5 26 8Z" fill="#000"/>
-            <path d="M26 12C28.8 16.5 33.5 19.5 33.5 25C33.5 29.5 30.5 32.5 26 35C30 31.5 30.5 26 28.5 21.8C27.5 19 26 15.5 26 12Z" fill="#000"/>
-            <path d="M26 17C24.8 20.2 23.5 23 24 26C24.5 28 26 29 26 30.5C26 29 27 27.5 26.8 25.5C26.5 23 26.2 20 26 17Z" fill="#fff"/>
+            <rect x="2" y="2" width="48" height="48" rx="6" stroke="#000" stroke-width="2.2" fill="#fff"/>
+            <rect x="22.5" y="9" width="7" height="22" rx="1.5" fill="#000"/>
+            <rect x="15" y="16.5" width="22" height="7" rx="1.5" fill="#000"/>
             <rect x="5.5" y="37" width="41" height="9.5" rx="2" fill="#000"/>
-            <text x="26" y="44" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif" font-size="6" font-weight="900" fill="#fff" text-anchor="middle" letter-spacing="0.4">SUPER STORE</text>
+            <text x="26" y="44" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif" font-size="6.2" font-weight="900" fill="#fff" text-anchor="middle" letter-spacing="0.5">PHARMACY</text>
           </svg>
         `}
       </div>
       <div class="th-brand-details">
         <div class="shop-name">${esc(bill.shop.name)}</div>
-        <div class="shop-tagline">${esc(tpl.header || 'Super Store of Shopping World')}</div>
+        <div class="shop-tagline">${esc(tpl.header || 'Pharmacy & Medical Store')}</div>
         <div class="shop-branch">${esc(bill.shop.name)} ${counterField ? `(${esc(counterField.value)})` : ''}</div>
       </div>
     </div>
@@ -277,6 +300,7 @@ function thermalCopy(bill: PrintableBill, tpl: PrintTemplate, L: Record<string, 
       ${bill.shop.phone && bill.shop.gstin ? `<span class="dot-sep">•</span>` : ''}
       ${bill.shop.gstin ? `<span>${L.gstin}: <b>${esc(bill.shop.gstin)}</b></span>` : ''}
     </div>
+    ${bill.shop.drugLicenseNo ? `<div class="c shop-contact"><span>DL No: <b>${esc(bill.shop.drugLicenseNo)}</b></span></div>` : ''}
   </div>
 
   <div class="th-divider"></div>
@@ -300,17 +324,25 @@ function thermalCopy(bill: PrintableBill, tpl: PrintTemplate, L: Record<string, 
     ${otherCustom.map((c) => `<div class="rw sm"><span>${esc(c.label)}:</span><span>${esc(c.value)}</span></div>`).join('')}
   </div>
 
-  <!-- CUSTOMER CARD (IF PRESENT) -->
-  ${(bill.customer?.name || bill.customer?.phone) ? `
-    <div class="th-cust-card">
-      <div class="rw">
-        <span>${L.customer}: <b>${esc(bill.customer.name || 'Walk-in')}</b></span>
-        ${bill.customer.phone ? `<span>Ph: <b>${esc(bill.customer.phone)}</b></span>` : ''}
+  <!-- PATIENT & DOCTOR CARD (IF PRESENT) -->
+  ${(() => {
+    const rawName = bill.customer?.name || '';
+    const rxMatch = rawName.match(/\[Prescribed by:\s*([^\]]+)\]/i);
+    const cleanPatient = rawName.replace(/\s*\[Prescribed by:[^\]]+\]/i, '').trim();
+    const docName = bill.doctorName || (rxMatch ? rxMatch[1].trim() : '');
+    if (!cleanPatient && !bill.customer?.phone && !docName) return '';
+    return `
+      <div class="th-cust-card">
+        <div class="rw">
+          <span>Patient: <b>${esc(cleanPatient || 'Walk-in Patient')}</b></span>
+          ${bill.customer?.phone ? `<span>Ph: <b>${esc(bill.customer.phone)}</b></span>` : ''}
+        </div>
+        ${docName ? `<div class="rw sm"><span>Doctor: <b>${esc(docName)}</b></span></div>` : ''}
+        ${bill.customer?.gstin ? `<div class="rw sm"><span>${L.gstin}:</span><span>${esc(bill.customer.gstin)}</span></div>` : ''}
+        ${loyaltyField ? `<div class="rw sm th-loyalty-row"><span>${esc(loyaltyField.label)}:</span><span><b>${esc(loyaltyField.value)}</b></span></div>` : ''}
       </div>
-      ${bill.customer.gstin ? `<div class="rw sm"><span>${L.gstin}:</span><span>${esc(bill.customer.gstin)}</span></div>` : ''}
-      ${loyaltyField ? `<div class="rw sm th-loyalty-row"><span>${esc(loyaltyField.label)}:</span><span><b>${esc(loyaltyField.value)}</b></span></div>` : ''}
-    </div>
-  ` : ''}
+    `;
+  })()}
 
   <div class="th-divider"></div>
 
@@ -821,21 +853,21 @@ const CSS = (paper: PrintTemplate['paper']) => {
 
 /* Totals */
 .th-totals-box{margin-top:4px;font-size:${fs}px}
-.th-savings-line{color:#15803d;font-weight:600}
+.th-savings-line{color:#49364A;font-weight:600}
 .th-net-value-wrap{display:flex;justify-content:space-between;align-items:center;border-top:2px dashed #000;border-bottom:2px solid #000;padding:4px 0;margin:5px 0}
 .th-eoe{font-size:${fs - 1.5}px;font-weight:800;letter-spacing:0.5px}
 .th-net-value{display:flex;align-items:baseline;gap:6px}
 .th-net-label{font-size:${fs + 1.5}px;font-weight:800;letter-spacing:0.5px}
 .th-net-amount{font-size:${fs + 4}px;font-weight:900;letter-spacing:0.5px}
-.th-savings-callout{text-align:center;font-size:${fs - 1}px;font-weight:800;color:#15803d;border:1px dashed #16a34a;background:#f0fdf4;padding:3px 6px;border-radius:4px;margin:4px 0}
+.th-savings-callout{text-align:center;font-size:${fs - 1}px;font-weight:800;color:#49364A;border:1px dashed #49364A;background:#F4F0F4;padding:3px 6px;border-radius:4px;margin:4px 0}
 
 /* Tender & Payment */
 .th-payment-section{margin-top:4px;font-size:${fs}px}
 .th-tender-head{font-weight:800;font-size:${fs - 1}px;border-bottom:1px dashed #aaa;padding-bottom:1px;margin-bottom:2px}
-.th-tender-details{background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:3px 6px;margin:4px 0;font-size:${fs - 0.5}px}
-.th-change-row{color:#047857;border-top:1px dashed #a7f3d0;padding-top:2px;margin-top:2px;font-size:${fs + 0.5}px}
-.th-due-banner{background:#fef2f2;border:1.5px solid #dc2626;border-radius:4px;padding:3px 6px;margin:4px 0;color:#b91c1c;font-size:${fs + 0.5}px}
-.th-settled-badge{text-align:center;font-size:${fs - 1.5}px;font-weight:700;color:#166534;margin:4px 0 14px 0;letter-spacing:0.5px}
+.th-tender-details{background:#FAF9FA;border:1px solid #DDD6DE;border-radius:4px;padding:3px 6px;margin:4px 0;font-size:${fs - 0.5}px}
+.th-change-row{color:#49364A;border-top:1px dashed #DDD6DE;padding-top:2px;margin-top:2px;font-size:${fs + 0.5}px}
+.th-due-banner{background:#fef2f2;border:1.5px solid #D64C4C;border-radius:4px;padding:3px 6px;margin:4px 0;color:#D64C4C;font-size:${fs + 0.5}px}
+.th-settled-badge{text-align:center;font-size:${fs - 1.5}px;font-weight:700;color:#49364A;margin:4px 0 14px 0;letter-spacing:0.5px}
 
 .th-qr-wrap{text-align:center;margin:6px 0}
 .th-qr-wrap .qr svg{width:30mm;height:30mm}
