@@ -529,7 +529,7 @@ const MappingStep: React.FC<{ session: Session; onColumns: () => void; onMap: (r
 /** Columns in screen order. `prefix` is shown inside the box. */
 const CELLS: { field: StockField; width: number; prefix?: string; placeholder?: string; numeric?: boolean }[] = [
   { field: 'productName', width: 140 }, { field: 'category', width: 150 }, { field: 'hsn', width: 96 }, { field: 'batchNo', width: 78 }, { field: 'expiry', width: 84, placeholder: 'MM/YY' },
-  { field: 'pack', width: 58, prefix: '1 x' }, { field: 'packsQty', width: 58, numeric: true, placeholder: '0' }, { field: 'freeQty', width: 58, numeric: true, placeholder: '0' }, { field: 'unitsQty', width: 58, numeric: true, placeholder: '0' },
+  { field: 'pack', width: 58, prefix: '1 x' }, { field: 'packsQty', width: 58, numeric: true, placeholder: '0' }, { field: 'unitsQty', width: 58, numeric: true, placeholder: '0' },
   { field: 'mrp', width: 74, prefix: '₹', numeric: true }, { field: 'purchaseRate', width: 74, prefix: '₹', numeric: true }, { field: 'saleRate', width: 74, prefix: '₹', numeric: true },
   { field: 'gstRate', width: 44, numeric: true }, { field: 'supplierName', width: 108 }, { field: 'invoiceNo', width: 78 }, { field: 'invoiceDate', width: 94, placeholder: 'DD/MM/YYYY' },
 ];
@@ -571,10 +571,9 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
   const showMore = expanded || MORE.some((m) => errors[m.field] || doubt.has(m.field));
   const mapped = row.target !== CREATE_NEW;
   const packNum = Math.max(1, parseInt(row.data.pack || '1', 10) || 1);
-  const paidPacks = Number(row.data.packsQty || 0) || 0;
-  const freePacks = Number(row.data.freeQty || 0) || 0;
+  const qtyPacks = Number(row.data.packsQty || 0) || 0;
   const looseUnits = Number(row.data.unitsQty || 0) || 0;
-  const totalUnits = Math.round((paidPacks + freePacks) * packNum + looseUnits);
+  const totalUnits = Math.round(qtyPacks * packNum + looseUnits);
   const startEdit = () => {
     setExpanded((v) => !v);
     if (!expanded) ref.current?.querySelector<HTMLInputElement>('.bad input, input:not([readonly])')?.focus();
@@ -592,7 +591,7 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
               </td>
             ) : <td><CellInput row={row} {...c} label={VERIFY_HEADS[i]} error={errors[c.field]} doubt={doubt.get(c.field)} tone={c.field === 'expiry' ? expiryTone : ''} readOnly={(c.field === 'productName' && mapped) || c.field === 'category'} onEdit={onEdit} /></td>}
             {c.field === 'unitsQty' && (
-              <td title={`(${paidPacks} paid + ${freePacks} free) × ${packNum} + ${looseUnits} loose = ${totalUnits} total units`}>
+              <td title={`${qtyPacks} × ${packNum} + ${looseUnits} loose = ${totalUnits} total units`}>
                 <span className="bs-cell" style={{ background: '#F4F0F4', justifyContent: 'center', fontWeight: 700, color: '#49364A', fontSize: '0.78rem' }}>
                   {totalUnits} {totalUnits === 1 ? 'unit' : 'units'}
                 </span>
@@ -707,12 +706,11 @@ const PurchaseDetails: React.FC<{ rows: MappedRow[]; bill: ImportBill; suppliers
   );
 };
 
-const VERIFY_HEADS = ['PRODUCT NAME', 'CATEGORY', 'HSN', 'BATCH', 'EXPIRY', 'PACK', 'PAID PACKS', 'FREE PACKS', 'LOOSE UNITS', 'MRP', 'RATE', 'SALE RATE', 'GST %', 'DISTRIBUTOR NAME', 'INVOICE NO', 'INVOICE DATE'];
+const VERIFY_HEADS = ['PRODUCT NAME', 'CATEGORY', 'HSN', 'BATCH', 'EXPIRY', 'PACK', 'QTY', 'LOOSE UNITS', 'MRP', 'RATE', 'SALE RATE', 'GST %', 'DISTRIBUTOR NAME', 'INVOICE NO', 'INVOICE DATE'];
 const VERIFY_TIPS: Record<string, string> = {
-  'PAID PACKS': 'Number of packs/strips billed by the distributor',
-  'FREE PACKS': 'Bonus/scheme packs given free (added to stock, not billed)',
+  QTY: 'Number of packs/strips',
   'LOOSE UNITS': 'Extra loose tablets/units outside full packs (leave 0 if none)',
-  'TOTAL UNITS': 'Total units added to stock = (Paid + Free) × Pack + Loose',
+  'TOTAL UNITS': 'Total units added to stock = QTY × Pack + Loose Units',
 };
 
 const VerifyStep: React.FC<{
