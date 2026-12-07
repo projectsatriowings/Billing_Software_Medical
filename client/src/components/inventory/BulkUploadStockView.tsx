@@ -529,7 +529,7 @@ const MappingStep: React.FC<{ session: Session; onColumns: () => void; onMap: (r
 /** Columns in screen order. `prefix` is shown inside the box. */
 const CELLS: { field: StockField; width: number; prefix?: string; placeholder?: string; numeric?: boolean }[] = [
   { field: 'productName', width: 140 }, { field: 'category', width: 150 }, { field: 'hsn', width: 96 }, { field: 'batchNo', width: 78 }, { field: 'expiry', width: 84, placeholder: 'MM/YY' },
-  { field: 'pack', width: 58, prefix: '1 x' }, { field: 'packsQty', width: 54, numeric: true }, { field: 'freeQty', width: 54, numeric: true }, { field: 'unitsQty', width: 54, numeric: true },
+  { field: 'pack', width: 58, prefix: '1 x' }, { field: 'packsQty', width: 58, numeric: true, placeholder: '0' }, { field: 'freeQty', width: 58, numeric: true, placeholder: '0' }, { field: 'unitsQty', width: 58, numeric: true, placeholder: '0' },
   { field: 'mrp', width: 74, prefix: '₹', numeric: true }, { field: 'purchaseRate', width: 74, prefix: '₹', numeric: true }, { field: 'saleRate', width: 74, prefix: '₹', numeric: true },
   { field: 'gstRate', width: 44, numeric: true }, { field: 'supplierName', width: 108 }, { field: 'invoiceNo', width: 78 }, { field: 'invoiceDate', width: 94, placeholder: 'DD/MM/YYYY' },
 ];
@@ -570,6 +570,11 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
   const ref = useRef<HTMLTableRowElement>(null);
   const showMore = expanded || MORE.some((m) => errors[m.field] || doubt.has(m.field));
   const mapped = row.target !== CREATE_NEW;
+  const packNum = Math.max(1, parseInt(row.data.pack || '1', 10) || 1);
+  const paidPacks = Number(row.data.packsQty || 0) || 0;
+  const freePacks = Number(row.data.freeQty || 0) || 0;
+  const looseUnits = Number(row.data.unitsQty || 0) || 0;
+  const totalUnits = Math.round((paidPacks + freePacks) * packNum + looseUnits);
   const startEdit = () => {
     setExpanded((v) => !v);
     if (!expanded) ref.current?.querySelector<HTMLInputElement>('.bad input, input:not([readonly])')?.focus();
@@ -580,11 +585,20 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
       <tr ref={ref} id={`bs-row-${row.rowNo}`} className={`${messages.length ? 'bs-bad-row' : ''} ${expanded ? 'bs-editing' : ''}`} onClick={onActive && (() => onActive(row))} onFocus={onActive && (() => onActive(row))}>
         <td>{row.rowNo}</td>
         {CELLS.map((c, i) => (
-          c.field === 'category' && !keepsCategory ? (
-            <td key={c.field} className={`bs-cat ${row.data.category ? '' : 'empty'}`}>
-              <SearchSelect id={`bs-cat-${row.rowNo}`} label={`CATEGORY, row ${row.rowNo}`} value={row.data.category} options={categoryList} placeholder="Choose category" onChange={(v) => { if (v !== row.data.category) onEdit(row.rowNo, 'category', v); }} />
-            </td>
-          ) : <td key={c.field}><CellInput row={row} {...c} label={VERIFY_HEADS[i]} error={errors[c.field]} doubt={doubt.get(c.field)} tone={c.field === 'expiry' ? expiryTone : ''} readOnly={(c.field === 'productName' && mapped) || c.field === 'category'} onEdit={onEdit} /></td>
+          <React.Fragment key={c.field}>
+            {c.field === 'category' && !keepsCategory ? (
+              <td className={`bs-cat ${row.data.category ? '' : 'empty'}`}>
+                <SearchSelect id={`bs-cat-${row.rowNo}`} label={`CATEGORY, row ${row.rowNo}`} value={row.data.category} options={categoryList} placeholder="Choose category" onChange={(v) => { if (v !== row.data.category) onEdit(row.rowNo, 'category', v); }} />
+              </td>
+            ) : <td><CellInput row={row} {...c} label={VERIFY_HEADS[i]} error={errors[c.field]} doubt={doubt.get(c.field)} tone={c.field === 'expiry' ? expiryTone : ''} readOnly={(c.field === 'productName' && mapped) || c.field === 'category'} onEdit={onEdit} /></td>}
+            {c.field === 'unitsQty' && (
+              <td title={`(${paidPacks} paid + ${freePacks} free) × ${packNum} + ${looseUnits} loose = ${totalUnits} total units`}>
+                <span className="bs-cell" style={{ background: '#F4F0F4', justifyContent: 'center', fontWeight: 700, color: '#49364A', fontSize: '0.78rem' }}>
+                  {totalUnits} {totalUnits === 1 ? 'unit' : 'units'}
+                </span>
+              </td>
+            )}
+          </React.Fragment>
         ))}
         <td className="bs-actions">
           <button type="button" className="ps-icon-btn" aria-expanded={showMore} title="Edit row" aria-label={`Edit row ${row.rowNo}`} onClick={startEdit}><SquarePen size={16} /></button>
@@ -594,7 +608,7 @@ const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCate
       {(showMore || messages.length > 0 || doubts.length > 0) && (
         <tr className={`bs-more ${messages.length ? 'bs-bad-row' : ''}`} onClick={onActive && (() => onActive(row))} onFocus={onActive && (() => onActive(row))}>
           <td />
-          <td colSpan={CELLS.length + 1}>
+          <td colSpan={CELLS.length + 2}>
             {showMore && (
               <div className="bs-more-fields">
                 {MORE.map((m) => <label key={m.field}><span>{m.label}</span><CellInput row={row} field={m.field} label={m.label} error={errors[m.field]} doubt={doubt.get(m.field)} onEdit={onEdit} /></label>)}
@@ -693,7 +707,13 @@ const PurchaseDetails: React.FC<{ rows: MappedRow[]; bill: ImportBill; suppliers
   );
 };
 
-const VERIFY_HEADS = ['PRODUCT NAME', 'CATEGORY', 'HSN', 'BATCH', 'EXPIRY', 'PACK', 'QTY (PACKS)', 'FREE (PACKS)', 'QTY (UNITS)', 'MRP', 'RATE', 'SALE RATE', 'GST %', 'DISTRIBUTOR NAME', 'INVOICE NO', 'INVOICE DATE'];
+const VERIFY_HEADS = ['PRODUCT NAME', 'CATEGORY', 'HSN', 'BATCH', 'EXPIRY', 'PACK', 'PAID PACKS', 'FREE PACKS', 'LOOSE UNITS', 'MRP', 'RATE', 'SALE RATE', 'GST %', 'DISTRIBUTOR NAME', 'INVOICE NO', 'INVOICE DATE'];
+const VERIFY_TIPS: Record<string, string> = {
+  'PAID PACKS': 'Number of packs/strips billed by the distributor',
+  'FREE PACKS': 'Bonus/scheme packs given free (added to stock, not billed)',
+  'LOOSE UNITS': 'Extra loose tablets/units outside full packs (leave 0 if none)',
+  'TOTAL UNITS': 'Total units added to stock = (Paid + Free) × Pack + Loose',
+};
 
 const VerifyStep: React.FC<{
   rows: MappedRow[]; bill: ImportBill; suppliers: Party[]; categories: Category[]; products: CatalogProduct[]; onBill: (patch: Partial<ImportBill>) => void; onFillRows: (field: BillField, value: string) => void; saveError: string | null; onBack: () => void; onCancel: () => void; onSave: () => void;
@@ -746,8 +766,28 @@ const VerifyStep: React.FC<{
       {reading && <><PictureNotice reading={reading} /><BillPicture reading={reading} line={active?.line ?? null} /></>}
       <div className="bs-scroll">
         <table className="data-table bs-table bs-verify">
-          <colgroup><col style={{ width: 34 }} />{CELLS.map((c) => <col key={c.field} style={{ width: c.width }} />)}<col style={{ width: 74 }} /></colgroup>
-          <thead><tr><th>#</th>{VERIFY_HEADS.map((h) => <th key={h}>{h}</th>)}<th aria-label="Actions" /></tr></thead>
+          <colgroup>
+            <col style={{ width: 34 }} />
+            {CELLS.map((c) => (
+              <React.Fragment key={c.field}>
+                <col style={{ width: c.width }} />
+                {c.field === 'unitsQty' && <col style={{ width: 82 }} />}
+              </React.Fragment>
+            ))}
+            <col style={{ width: 74 }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>#</th>
+              {VERIFY_HEADS.map((h, idx) => (
+                <React.Fragment key={h}>
+                  <th title={VERIFY_TIPS[h]}>{h}</th>
+                  {CELLS[idx]?.field === 'unitsQty' && <th title={VERIFY_TIPS['TOTAL UNITS']}>TOTAL UNITS</th>}
+                </React.Fragment>
+              ))}
+              <th aria-label="Actions" />
+            </tr>
+          </thead>
           <tbody>{rows.map((r) => <VerifyRow key={r.rowNo} row={r} categoryList={categoryList} keepsCategory={withCategory.has(r.target)} onEdit={edit} onAskDelete={askDelete} onActive={reading && setActive} onChecked={checked} />)}</tbody>
         </table>
       </div>
