@@ -4683,8 +4683,8 @@ export function App() {
       return true;
     }
     const currentQty = existing ? existing.qty : 0;
-    if (!existing && item.looseSale && avail < 1) {
-      // Less than one full pack left: it can only be sold loose.
+    if (!existing && item.looseSale && ((item.unitsPerPack ?? 1) > 1 || avail < 1)) {
+      // Loose-enabled multi-unit products (strips/packs) default to selling loose units; users can still toggle "Sell Pack".
       const line = toLooseLine({ item, qty: 1 }, qtyToAdd);
       if (!line) return false;
       setCart((prev) => [...prev, line]);
