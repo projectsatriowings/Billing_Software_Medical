@@ -11995,24 +11995,49 @@ export function App() {
                                       </div>
                                       <div className="bento-cart-item-meta" style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', marginTop: '3px' }}>
                                         {item.looseSale && !isReturn && !cartItem.isTemporary && (
-                                          <span className="pos-loose" onClick={(e) => e.stopPropagation()}>
-                                            <button
-                                              type="button"
-                                              onClick={() => toggleCartLoose(cartIdx)}
-                                              title={cartItem.looseUnits ? 'Sell full packs instead' : 'Sell single units out of a pack'}
+                                          <span className="pos-loose" onClick={(e) => e.stopPropagation()} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                            <span
                                               style={{
-                                                background: cartItem.looseUnits ? '#49364A' : '#EAE5EA',
-                                                color: cartItem.looseUnits ? '#FFFFFF' : '#49364A',
-                                                border: '1px solid #DDD6DE',
+                                                display: 'inline-flex',
                                                 borderRadius: '6px',
-                                                padding: '2px 8px',
-                                                fontSize: '0.7rem',
-                                                fontWeight: 700,
-                                                cursor: 'pointer',
+                                                overflow: 'hidden',
+                                                border: '1px solid #DDD6DE',
                                               }}
                                             >
-                                              {cartItem.looseUnits ? 'Sell Pack' : 'Sell Loose'}
-                                            </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => { if (!cartItem.looseUnits) toggleCartLoose(cartIdx); }}
+                                                title="Sell individual loose units / tablets"
+                                                style={{
+                                                  background: cartItem.looseUnits ? '#49364A' : '#FAF9FA',
+                                                  color: cartItem.looseUnits ? '#FFFFFF' : '#6B5D6C',
+                                                  border: 'none',
+                                                  padding: '2px 8px',
+                                                  fontSize: '0.7rem',
+                                                  fontWeight: 700,
+                                                  cursor: cartItem.looseUnits ? 'default' : 'pointer',
+                                                }}
+                                              >
+                                                Loose
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => { if (cartItem.looseUnits) toggleCartLoose(cartIdx); }}
+                                                title="Sell full packs / strips"
+                                                style={{
+                                                  background: !cartItem.looseUnits ? '#49364A' : '#FAF9FA',
+                                                  color: !cartItem.looseUnits ? '#FFFFFF' : '#6B5D6C',
+                                                  border: 'none',
+                                                  borderLeft: '1px solid #DDD6DE',
+                                                  padding: '2px 8px',
+                                                  fontSize: '0.7rem',
+                                                  fontWeight: 700,
+                                                  cursor: !cartItem.looseUnits ? 'default' : 'pointer',
+                                                }}
+                                              >
+                                                Pack
+                                              </button>
+                                            </span>
                                             {cartItem.looseUnits != null && (item.unitsPerPack ? (
                                               <span>Loose {cartItem.looseUnits} of {cartItem.loosePack} per pack</span>
                                             ) : (
