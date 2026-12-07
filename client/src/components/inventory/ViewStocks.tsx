@@ -26,9 +26,23 @@ const FILTERS = { all: 'All Products', in: 'In Stock', out: 'Out of Stock', expi
 const SORTS = { name: 'Name (A to Z)', stock: 'Stock (High to Low)', stockLow: 'Stock (Low to High)', expiry: 'Expiry (Soonest)', value: 'Stock Value (High to Low)', mrp: 'MRP (High to Low)' } as const;
 
 const rupees = (minor: number) => `₹${(minor / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const packsOnly = (milli: number, pack: number) => {
-  const q = splitQty(milli, pack);
-  return `${q.packs} packs${q.units ? ` ${q.units} units` : ''}`;
+const formatSimpleStock = (milli: number, pack: number, compact = false) => {
+  const safePack = pack >= 1 ? pack : 1;
+  const q = splitQty(milli, safePack);
+  const totalUnits = Math.round((Math.abs(milli) * safePack) / 1000) * (milli < 0 ? -1 : 1);
+  if (safePack <= 1) {
+    return `${totalUnits} ${Math.abs(totalUnits) === 1 ? 'unit' : 'units'}`;
+  }
+  if (totalUnits === 0) return compact ? '0 units' : '0 units (0 packs)';
+  if (q.packs === 0) return `${q.units} loose ${Math.abs(q.units) === 1 ? 'unit' : 'units'}`;
+  if (q.units === 0) {
+    return compact
+      ? `${q.packs}p (${totalUnits}u)`
+      : `${q.packs} ${Math.abs(q.packs) === 1 ? 'pack' : 'packs'} (${totalUnits} units)`;
+  }
+  return compact
+    ? `${q.packs}p + ${q.units}u (${totalUnits})`
+    : `${q.packs} ${Math.abs(q.packs) === 1 ? 'pack' : 'packs'} + ${q.units} loose (${totalUnits} units)`;
 };
 const day = (iso: string | null) => (iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString('en-GB') : '-');
 const KINDS: Record<string, string> = { opening: 'Stock added', purchase: 'Purchase', sale: 'Sale', return: 'Return', adjust: 'Adjustment', transfer: 'Transfer' };
@@ -161,9 +175,9 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
                   <span className={`vs-pill ${p.stockMilli > 0 ? 'in' : 'out'}`}>{p.stockMilli > 0 ? 'In Stock' : 'Out of Stock'}</span>
                   <small>Pack of {p.unitsPerPack}</small>
                 </span>
-                {p.expiredBatches > 0 && <span className="vs-expired">{p.expiredBatches} expired {p.expiredBatches === 1 ? 'batch' : 'batches'} : {packsOnly(p.expiredMilli, p.unitsPerPack)}</span>}
+                {p.expiredBatches > 0 && <span className="vs-expired">{p.expiredBatches} expired {p.expiredBatches === 1 ? 'batch' : 'batches'} : {formatSimpleStock(p.expiredMilli, p.unitsPerPack, true)}</span>}
               </span>
-              <span className="vs-row-side"><strong>{rupees(p.mrpMinor)}</strong><small>Exp : {formatExpiry(p.expiry)}</small><span>{packsOnly(p.stockMilli, p.unitsPerPack)}</span></span>
+              <span className="vs-row-side"><strong>{rupees(p.mrpMinor)}</strong><small>Exp : {formatExpiry(p.expiry)}</small><span>{formatSimpleStock(p.stockMilli, p.unitsPerPack, true)}</span></span>
             </button>
           ))}
           {rows.length === 0 && <div className="ps-empty">{loadError ? <>{loadError} <button type="button" className="ps-link" onClick={load}>Try again</button></> : !summary ? 'Loading stock…' : products.length === 0 ? 'No products yet. Use Bulk Upload Stock or add an item.' : 'No products match.'}</div>}
@@ -279,7 +293,7 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
                         {([
                           ['PACK', `${shown.product.unitsPerPack}'s`], ['EXPIRY', formatExpiry(shown.product.expiry)], ['LOCATION', shown.product.location || '-'], ['MRP', rupees(shown.product.mrpMinor)],
                           ['PURC RATE', rupees(shown.product.costMinor)], ['NET RATE', rupees(shown.product.netRateMinor)], ['SALE RATE', rupees(shown.product.priceMinor)],
-                          ['STOCK', `${splitQty(shown.product.stockMilli, shown.product.unitsPerPack).packs} packs ${splitQty(shown.product.stockMilli, shown.product.unitsPerPack).units} units`],
+                          ['STOCK', formatSimpleStock(shown.product.stockMilli, shown.product.unitsPerPack)],
                         ] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
                       </dl>
                     </div>
@@ -364,7 +378,7 @@ const DetailTab: React.FC<{ tab: Tab; detail: StockDetail; showZero: boolean; on
               <td>{rupees(b.costMinor)}</td>
               <td><strong>{rupees(b.netRateMinor)}</strong><small>{b.gstBp > 0 && b.costGstBp === 0 ? 'No GST on bill' : `${b.gstBp / 100}% GST`}</small></td>
               <td>{rupees(b.priceMinor)}<small>Mar: {b.marginPct === null ? '-' : `${b.marginPct.toFixed(2)}%`}</small></td>
-              <td><strong>{packsOnly(b.remainingMilli, b.unitsPerPack ?? pack)}</strong></td>
+              <td><strong>{formatSimpleStock(b.remainingMilli, b.unitsPerPack ?? pack)}</strong></td>
             </tr>
           ))}
         </Table>
@@ -373,37 +387,37 @@ const DetailTab: React.FC<{ tab: Tab; detail: StockDetail; showZero: boolean; on
     case 'PURCHASES':
       return (
         <Table heads={['DATE', 'INVOICE NO', 'DISTRIBUTOR', 'BATCH NO', 'QTY', 'PURC RATE', 'SOURCE']} empty="No purchases of this product yet.">
-          {detail.purchases.map((p) => <tr key={p.id}><td>{day(p.day)}</td><td>{p.invoiceNo || '-'}</td><td>{p.supplierName || '-'}</td><td>{p.batchNo || '-'}</td><td>{packsOnly(p.qtyMilli, pack)}</td><td>{rupees(p.costMinor)}</td><td>{p.source}</td></tr>)}
+          {detail.purchases.map((p) => <tr key={p.id}><td>{day(p.day)}</td><td>{p.invoiceNo || '-'}</td><td>{p.supplierName || '-'}</td><td>{p.batchNo || '-'}</td><td>{formatSimpleStock(p.qtyMilli, pack)}</td><td>{rupees(p.costMinor)}</td><td>{p.source}</td></tr>)}
         </Table>
       );
     case 'SALES':
       return (
         <Table heads={['DATE', 'BILL NO', 'CUSTOMER', 'QTY', 'SALE RATE', 'AMOUNT']} empty="No sales of this product yet.">
-          {detail.sales.map((s) => <tr key={s.id}><td>{day(s.day)}</td><td>{s.number}{s.isReturn && <small>Return</small>}</td><td>{s.customer || 'Walk-in'}</td><td>{packsOnly(s.qtyMilli, pack)}</td><td>{rupees(s.priceMinor)}</td><td>{s.isReturn ? '-' : ''}{rupees(Math.abs(s.totalMinor))}</td></tr>)}
+          {detail.sales.map((s) => <tr key={s.id}><td>{day(s.day)}</td><td>{s.number}{s.isReturn && <small>Return</small>}</td><td>{s.customer || 'Walk-in'}</td><td>{formatSimpleStock(s.qtyMilli, pack)}</td><td>{rupees(s.priceMinor)}</td><td>{s.isReturn ? '-' : ''}{rupees(Math.abs(s.totalMinor))}</td></tr>)}
         </Table>
       );
     case 'TIMELINE':
       return (
         <Table heads={['DATE', 'WHAT HAPPENED', 'BATCH NO', 'QTY', 'BY']} empty="No stock movements yet.">
-          {detail.timeline.map((t) => <tr key={t.id}><td>{new Date(t.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td><td>{KINDS[t.kind] ?? t.kind}{t.note && <small>{t.note}</small>}</td><td>{t.batchNo || '-'}</td><td className={t.qtyMilli < 0 ? 'vs-minus' : 'vs-plus'}>{t.qtyMilli < 0 ? '-' : '+'}{packsOnly(Math.abs(t.qtyMilli), pack)}</td><td>{t.userName || '-'}</td></tr>)}
+          {detail.timeline.map((t) => <tr key={t.id}><td>{new Date(t.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td><td>{KINDS[t.kind] ?? t.kind}{t.note && <small>{t.note}</small>}</td><td>{t.batchNo || '-'}</td><td className={t.qtyMilli < 0 ? 'vs-minus' : 'vs-plus'}>{t.qtyMilli < 0 ? '-' : '+'}{formatSimpleStock(Math.abs(t.qtyMilli), pack)}</td><td>{t.userName || '-'}</td></tr>)}
         </Table>
       );
     case 'SUBSTITUTE':
       return (
         <Table heads={['PRODUCT', 'PACK', 'MRP', 'SALE RATE', 'STOCK']} empty={detail.product.composition ? 'No other product has the same composition.' : 'Set the Composition in Product Settings to see substitutes here.'}>
-          {detail.substitutes.map((s) => <tr key={s.id}><td><button type="button" className="ps-link" onClick={() => onSelect(s.id)}>{s.name}</button><small>{s.company || '-'}</small></td><td>{s.unitsPerPack}'s</td><td>{rupees(s.mrpMinor)}</td><td>{rupees(s.priceMinor)}</td><td>{packsOnly(s.stockMilli, s.unitsPerPack)}</td></tr>)}
+          {detail.substitutes.map((s) => <tr key={s.id}><td><button type="button" className="ps-link" onClick={() => onSelect(s.id)}>{s.name}</button><small>{s.company || '-'}</small></td><td>{s.unitsPerPack}'s</td><td>{rupees(s.mrpMinor)}</td><td>{rupees(s.priceMinor)}</td><td>{formatSimpleStock(s.stockMilli, s.unitsPerPack)}</td></tr>)}
         </Table>
       );
     case 'BRANCH STK':
       return (
         <Table heads={['BRANCH', 'STOCK']} empty={detail.branchStock ? 'No branches.' : 'Only the owner can see the stock of other branches.'}>
-          {(detail.branchStock ?? []).map((b) => <tr key={b.id}><td><strong>{b.name}</strong></td><td>{packsOnly(b.stockMilli, pack)}</td></tr>)}
+          {(detail.branchStock ?? []).map((b) => <tr key={b.id}><td><strong>{b.name}</strong></td><td>{formatSimpleStock(b.stockMilli, pack)}</td></tr>)}
         </Table>
       );
     case 'DISTRIBUTOR':
       return (
         <Table heads={['DISTRIBUTOR', 'TIMES BOUGHT', 'TOTAL QTY', 'LAST BOUGHT', 'LAST RATE', 'LOWEST RATE']} empty="No distributor has supplied this product yet.">
-          {detail.distributors.map((d) => <tr key={d.name}><td><strong>{d.name}</strong></td><td>{d.times}</td><td>{packsOnly(d.qtyMilli, pack)}</td><td>{day(d.lastDay)}</td><td>{rupees(d.lastCostMinor)}</td><td>{rupees(d.bestCostMinor)}</td></tr>)}
+          {detail.distributors.map((d) => <tr key={d.name}><td><strong>{d.name}</strong></td><td>{d.times}</td><td>{formatSimpleStock(d.qtyMilli, pack)}</td><td>{day(d.lastDay)}</td><td>{rupees(d.lastCostMinor)}</td><td>{rupees(d.bestCostMinor)}</td></tr>)}
         </Table>
       );
   }
