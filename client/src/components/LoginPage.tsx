@@ -33,16 +33,16 @@ const StoreIllustration: React.FC = () => (
         <stop offset="100%" stopColor="#F4F0F4" />
       </linearGradient>
       <linearGradient id="plumFaceMid" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#EBF4F3" />
-        <stop offset="100%" stopColor="#D0E2E0" />
+        <stop offset="0%" stopColor="#EAE5EA" />
+        <stop offset="100%" stopColor="#DDD6DE" />
       </linearGradient>
       <linearGradient id="plumSide" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#5C9A92" />
-        <stop offset="100%" stopColor="#302A31" />
+        <stop offset="0%" stopColor="#6B4F6D" />
+        <stop offset="100%" stopColor="#49364A" />
       </linearGradient>
       <linearGradient id="plumSideSoft" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#B2D1CC" />
-        <stop offset="100%" stopColor="#75ACA5" />
+        <stop offset="0%" stopColor="#DDD6DE" />
+        <stop offset="100%" stopColor="#8C6E8E" />
       </linearGradient>
       <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
         <stop offset="0%" stopColor="rgba(48, 42, 49, 0.22)" />
@@ -86,17 +86,17 @@ const StoreIllustration: React.FC = () => (
     {/* 3D Shaded Foliage Trees */}
     <g>
       <circle cx="80" cy="212" r="19" fill="#EAE5EA" stroke="#302A31" strokeWidth="2.2" />
-      <path d="M80 193a19 19 0 0 1 0 38c6 0 12-8 12-19s-6-19-12-19z" fill="#BFD9D5" />
+      <path d="M80 193a19 19 0 0 1 0 38c6 0 12-8 12-19s-6-19-12-19z" fill="#DDD6DE" />
       <line x1="80" y1="224" x2="80" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>
     <g>
       <circle cx="230" cy="202" r="22" fill="#F4F0F4" stroke="#302A31" strokeWidth="2.2" />
-      <path d="M230 180a22 22 0 0 1 0 44c7 0 14-10 14-22s-7-22-14-22z" fill="#D0E2E0" />
+      <path d="M230 180a22 22 0 0 1 0 44c7 0 14-10 14-22s-7-22-14-22z" fill="#EAE5EA" />
       <line x1="230" y1="216" x2="230" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>
     <g>
       <circle cx="392" cy="218" r="16" fill="#EAE5EA" stroke="#302A31" strokeWidth="2.2" />
-      <path d="M392 202a16 16 0 0 1 0 32c5 0 10-7 10-16s-5-16-10-16z" fill="#BFD9D5" />
+      <path d="M392 202a16 16 0 0 1 0 32c5 0 10-7 10-16s-5-16-10-16z" fill="#DDD6DE" />
       <line x1="392" y1="228" x2="392" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>
   </svg>

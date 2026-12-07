@@ -44,18 +44,18 @@
   --role-ring-soft: rgba(48, 42, 49, 0.14);
   --role-shadow: rgba(48, 42, 49, 0.35);
   --role-border: #CCD9D7;
-  --role-banner-bg: linear-gradient(145deg, #49364A 0%, #0d2f2a 100%);
+  --role-banner-bg: linear-gradient(145deg, #49364A 0%, #382A39 100%);
 }
 
 .modern-login-card.role-store-manager {
   --role-primary: #49364A;
-  --role-primary-hover: #1C6158;
+  --role-primary-hover: #382A39;
   --role-primary-soft: #F4F0F4;
   --role-ring: #5A958D;
   --role-ring-soft: rgba(73, 54, 74, 0.14);
   --role-shadow: rgba(73, 54, 74, 0.35);
   --role-border: #C7DEDB;
-  --role-banner-bg: linear-gradient(145deg, #49364A 0%, #123F39 100%);
+  --role-banner-bg: linear-gradient(145deg, #49364A 0%, #382A39 100%);
 }
 
 .modern-login-card.role-cashier {
@@ -340,7 +340,7 @@
 }
 
 .felix-brand-mark {
-  color: var(--role-primary, #5B4DF5);
+  color: var(--role-primary, #49364A);
   display: flex;
   align-items: center;
   cursor: pointer;
@@ -544,7 +544,7 @@
 }
 
 .felix-input:focus {
-  border-color: var(--role-primary, #5B4DF5);
+  border-color: var(--role-primary, #49364A);
   box-shadow: 0 0 0 3px var(--role-ring-soft, rgba(73, 54, 74, 0.12));
 }
 
@@ -594,7 +594,7 @@
   height: 17px;
   border-radius: 4px;
   border: 1.5px solid #D1D5DB;
-  accent-color: var(--role-primary, #5B4DF5);
+  accent-color: var(--role-primary, #49364A);
   cursor: pointer;
 }
 
@@ -603,7 +603,7 @@
   border: none;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--role-primary, #5B4DF5);
+  color: var(--role-primary, #49364A);
   cursor: pointer;
   padding: 0;
   transition: color 0.15s ease;
@@ -620,7 +620,7 @@
   height: 50px;
   border-radius: 9999px;
   border: none;
-  background: var(--role-primary, #5B4DF5);
+  background: var(--role-primary, #49364A);
   color: #FFFFFF;
   font-size: 1rem;
   font-weight: 700;
@@ -660,7 +660,7 @@
 .felix-create-account-link {
   background: transparent;
   border: none;
-  color: var(--role-primary, #5B4DF5);
+  color: var(--role-primary, #49364A);
   font-weight: 700;
   font-size: 0.875rem;
   cursor: pointer;
@@ -1860,7 +1860,7 @@
 
 /* Left Panel (Admin Soft Plum Form with 3D Depth) */
 .rl-left {
-  background: linear-gradient(155deg, #FAF9FA 0%, #EBF4F3 55%, #DEEBE9 100%);
+  background: linear-gradient(155deg, #F8F7F8 0%, #F4F0F4 55%, #EAE5EA 100%);
   padding: 2.25rem 3rem;
   display: flex;
   flex-direction: column;
@@ -1883,7 +1883,7 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: linear-gradient(145deg, #46756F 0%, #49364A 100%);
+  background: linear-gradient(145deg, #6B4F6D 0%, #49364A 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1929,7 +1929,7 @@
   text-align: center;
   margin: 0.45rem 0 1.65rem;
   font-size: 0.85rem;
-  color: #DDD6DE;
+  color: #746D75;
   font-weight: 500;
 }
 
@@ -2059,8 +2059,8 @@
   height: 48px;
   border-radius: 999px;
   border: none;
-  border-bottom: 3px solid #123C37;
-  background: linear-gradient(180deg, #477670 0%, #49364A 100%);
+  border-bottom: 3px solid #382A39;
+  background: linear-gradient(180deg, #5C455D 0%, #49364A 100%);
   color: #FFFFFF;
   font-size: 0.94rem;
   font-weight: 700;
@@ -2090,7 +2090,7 @@
 .rl-footer-links {
   text-align: center;
   font-size: 0.76rem;
-  color: #DDD6DE;
+  color: #746D75;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -2109,7 +2109,7 @@
 
 /* Right Panel (White Editorial + 3D Isometric Scene) */
 .rl-right {
-  background: radial-gradient(circle at 75% 18%, #FFFFFF 0%, #F7FBFA 65%, #E8F3F2 100%);
+  background: radial-gradient(circle at 75% 18%, #FFFFFF 0%, #FAF9FA 65%, #F4F0F4 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2171,7 +2171,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(145deg, #46756F 0%, #49364A 100%);
+  background: linear-gradient(145deg, #6B4F6D 0%, #49364A 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2190,7 +2190,7 @@
 
 .rl-author-sub {
   font-size: 0.75rem;
-  color: #DDD6DE;
+  color: #746D75;
 }
 
 .rl-illustration-wrap {
