@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import type { Item, Role } from '../../api.ts';
 import { adjustStock, can } from '../../api.ts';
-import { formatExpiry } from '../../../../shared/stockImport.ts';
+import { formatExpiry, splitQty, qtyToMilli } from '../../../../shared/stockImport.ts';
+import { formatIndianCurrency } from '../../../../shared/inventorySummary.ts';
 import {
   SlidersIcon,
   LockIcon,
@@ -37,7 +38,9 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
   const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [adjustmentType, setAdjustmentType] = useState<'quantity' | 'physical_count'>('quantity');
-  const [qtyInput, setQtyInput] = useState<string>('');
+  const [deltaDirection, setDeltaDirection] = useState<'deduct' | 'add'>('deduct');
+  const [packsInput, setPacksInput] = useState<string>('');
+  const [unitsInput, setUnitsInput] = useState<string>('');
   const [reason, setReason] = useState<string>('correction');
   const [notes, setNotes] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -61,7 +64,9 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
       setSelectedVariantId('');
     }
     setAdjustmentType('quantity');
-    setQtyInput('');
+    setDeltaDirection('deduct');
+    setPacksInput('');
+    setUnitsInput('');
     setReason('correction');
     setNotes('');
     setError(null);
@@ -77,28 +82,34 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
   const currentStockMilli = activeVariant
     ? (activeVariant.stockMilli ?? 0)
     : (selectedItem ? selectedItem.currentStockMilli : 0);
-  const currentUnits = currentStockMilli / 1000;
-  const unit = selectedItem?.unit || 'pcs';
+  const packSize = selectedItem?.unitsPerPack && selectedItem.unitsPerPack > 1 ? selectedItem.unitsPerPack : 1;
+  const formatPacksUnits = (milli: number) => {
+    const { packs, units } = splitQty(milli, packSize);
+    if (packSize <= 1) return `${packs} pack${Math.abs(packs) === 1 ? '' : 's'}`;
+    if (units === 0) return `${packs} pack${Math.abs(packs) === 1 ? '' : 's'}`;
+    return `${packs}p ${units}u`;
+  };
+  const currentBalanceLabel = formatPacksUnits(currentStockMilli);
 
   const displaySku = activeVariant?.sku || selectedItem?.sku || null;
   const displayBarcode = activeVariant?.barcode || selectedItem?.barcode || null;
 
-  const enteredUnits = parseFloat(qtyInput) || 0;
-  const enteredMilli = Math.round(enteredUnits * 1000);
+  const parsedPacks = Math.max(0, parseInt(packsInput || '0', 10) || 0);
+  const parsedLoose = packSize > 1 ? Math.max(0, parseInt(unitsInput || '0', 10) || 0) : 0;
+  const hasQtyEntered = packsInput.trim() !== '' || unitsInput.trim() !== '';
+  const rawMagMilli = qtyToMilli(parsedPacks, parsedLoose, packSize);
 
   let newStockMilli = currentStockMilli;
   let changeMilli = 0;
 
   if (adjustmentType === 'physical_count') {
-    newStockMilli = Math.max(0, enteredMilli);
+    newStockMilli = Math.max(0, rawMagMilli);
     changeMilli = newStockMilli - currentStockMilli;
   } else {
-    changeMilli = enteredMilli;
+    changeMilli = deltaDirection === 'deduct' ? -rawMagMilli : rawMagMilli;
     newStockMilli = currentStockMilli + changeMilli;
   }
 
-  const newUnits = newStockMilli / 1000;
-  const changeUnits = changeMilli / 1000;
   const willBeNegative = newStockMilli < 0;
 
   // Filter items for searchable dropdown
@@ -124,8 +135,8 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
       return;
     }
 
-    if (qtyInput === '' || isNaN(enteredUnits)) {
-      setError('Please enter a valid quantity.');
+    if (!hasQtyEntered) {
+      setError('Please enter packs or loose units to adjust.');
       return;
     }
 
@@ -135,7 +146,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
     }
 
     if (willBeNegative && !allowNegativeStock) {
-      setError(`Adjustment would cause negative stock (${newUnits} ${unit}), which is forbidden by store policy.`);
+      setError(`Adjustment would cause negative stock (${formatPacksUnits(newStockMilli)}), which is forbidden by store policy.`);
       return;
     }
 
@@ -249,8 +260,9 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                         >
                           <div style={{ fontWeight: 600 }}>{it.name}</div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                            Current: {(it.currentStockMilli / 1000).toFixed(1)} {it.unit}
-                            {it.barcode ? ` • Barcode: ${it.barcode}` : ''}
+                            Stock: {formatPacksUnits(it.currentStockMilli)}
+                            {it.unitsPerPack && it.unitsPerPack > 1 ? ` • Pack of ${it.unitsPerPack}` : ''}
+                            {it.stockLocation ? ` • Rack: ${it.stockLocation}` : ''}
                             {it.sku ? ` • SKU: ${it.sku}` : ''}
                           </div>
                         </div>
@@ -259,29 +271,29 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="selected-item-pill-card">
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="selected-item-pill-card" style={{ alignItems: 'flex-start', gap: '12px' }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <span>{selectedItem?.name}</span>
-                      {activeVariant?.size && (
-                        <span className="badge badge-purple" style={{ fontSize: '0.75rem', padding: '2px 8px' }}>
-                          Size: {activeVariant.size}
+                      {selectedItem?.company && (
+                        <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#746D75' }}>
+                          ({selectedItem.company})
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                      {displaySku ? `SKU: ${displaySku} • ` : ''}
-                      {displayBarcode ? `Barcode: ${displayBarcode} • ` : ''}
-                      Category: {selectedItem?.category || 'General'}
-                      {selectedItem?.stockLocation ? ` • Location: ${selectedItem.stockLocation}` : ''}
-                      {selectedItem?.batchNo ? ` • Batch: ${selectedItem.batchNo}` : ''}
-                      {selectedItem?.expiry ? ` • Exp: ${formatExpiry(selectedItem.expiry)}` : ''}
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <span>Pack: <strong>{packSize}'s</strong></span>
+                      {selectedItem?.stockLocation && <span>• Rack: <strong>{selectedItem.stockLocation}</strong></span>}
+                      {selectedItem?.batchNo && <span>• Batch: <strong>{selectedItem.batchNo}</strong></span>}
+                      {selectedItem?.expiry && <span>• Exp: <strong>{formatExpiry(selectedItem.expiry)}</strong></span>}
+                      {selectedItem?.mrpMinor ? <span>• MRP: <strong>{formatIndianCurrency(selectedItem.mrpMinor / 100)}</strong></span> : null}
+                      {displaySku && <span>• SKU: {displaySku}</span>}
                     </div>
                   </div>
                   <div className="item-stock-stat-badge">
-                    <span className="badge-lbl">{activeVariant ? `Size ${activeVariant.size} Stock` : 'Current Stock'}</span>
+                    <span className="badge-lbl">In Stock</span>
                     <span className="badge-val">
-                      {currentUnits.toFixed(1)} {unit}
+                      {currentBalanceLabel}
                     </span>
                   </div>
                 </div>
@@ -319,7 +331,8 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                             type="button"
                             onClick={() => {
                               setSelectedVariantId(v.id);
-                              setQtyInput('');
+                              setPacksInput('');
+                              setUnitsInput('');
                               setError(null);
                             }}
                             style={{
@@ -349,7 +362,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                                 fontWeight: 700,
                               }}
                             >
-                              {vUnits.toFixed(1)} {unit}
+                              {formatPacksUnits(v.stockMilli ?? 0)}
                             </span>
                           </button>
                         );
@@ -369,22 +382,22 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                 <div className="current-stock-info-banner">
                   <div className="info-stat">
                     <span className="stat-label">
-                      {activeVariant ? `Size "${activeVariant.size}" Stock Balance` : 'System Stock Balance'}
+                      System Stock Balance ({packSize > 1 ? `${packSize} units/pack` : 'Single unit pack'})
                     </span>
                     <span className="stat-number">
-                      {currentUnits.toFixed(1)} <small>{unit}</small>
+                      {currentBalanceLabel}
                     </span>
                   </div>
                   <div className="info-stat">
                     <span className="stat-label">Stock Status</span>
                     <span
                       className={`status-pill ${
-                        currentUnits <= 0 ? 'red' : currentUnits <= (selectedItem.reorderMilli || 0) / 1000 ? 'amber' : 'green'
+                        currentStockMilli <= 0 ? 'red' : currentStockMilli <= (selectedItem.reorderMilli || 0) ? 'amber' : 'green'
                       }`}
                     >
-                      {currentUnits <= 0
+                      {currentStockMilli <= 0
                         ? 'Out of Stock'
-                        : currentUnits <= (selectedItem.reorderMilli || 0) / 1000
+                        : currentStockMilli <= (selectedItem.reorderMilli || 0)
                         ? 'Low Stock'
                         : 'In Stock'}
                     </span>
@@ -403,9 +416,9 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                         <PlusIcon size={13} />
                         <MinusIcon size={13} />
-                        Delta Adjustment
+                        Add / Deduct Stock
                       </span>
-                      <small>Add or deduct quantity</small>
+                      <small>Adjust packs or loose tablets</small>
                     </button>
                     <button
                       type="button"
@@ -414,36 +427,89 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                         <ClipboardCheckIcon size={14} />
-                        Physical Counted Quantity
+                        Physical Shelf Count
                       </span>
-                      <small>Set final stock count</small>
+                      <small>Set exact packs &amp; loose units</small>
                     </button>
                   </div>
                 </div>
 
-                {/* Quantity Input */}
+                {/* Pharmacy Quantity Input (Packs + Loose Units) */}
                 <div className="form-row-2col" style={{ marginBottom: '1rem' }}>
                   <div className="form-group">
-                    <label className="field-label required">
-                      {adjustmentType === 'quantity' ? 'Adjustment Quantity (+/-)' : 'Actual Physical Count'}
-                    </label>
-                    <div className="input-with-unit">
-                      <input
-                        type="number"
-                        step="any"
-                        className="form-input"
-                        placeholder={adjustmentType === 'quantity' ? 'e.g. -2 for damage, +5 for found' : 'e.g. 24'}
-                        value={qtyInput}
-                        onChange={(e) => setQtyInput(e.target.value)}
-                        required
-                        autoFocus
-                      />
-                      <span className="input-unit-tag">{unit}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <label className="field-label required" style={{ margin: 0 }}>
+                        {adjustmentType === 'quantity' ? 'Quantity to Adjust' : 'Counted on Shelf'}
+                      </label>
+                      {adjustmentType === 'quantity' && (
+                        <div style={{ display: 'inline-flex', borderRadius: '6px', overflow: 'hidden', border: '1px solid #DDD6DE' }}>
+                          <button
+                            type="button"
+                            onClick={() => setDeltaDirection('deduct')}
+                            style={{
+                              padding: '2px 8px',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              border: 'none',
+                              cursor: 'pointer',
+                              background: deltaDirection === 'deduct' ? '#D64C4C' : '#FFFFFF',
+                              color: deltaDirection === 'deduct' ? '#FFFFFF' : '#746D75',
+                            }}
+                          >
+                            − Deduct
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeltaDirection('add')}
+                            style={{
+                              padding: '2px 8px',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              border: 'none',
+                              cursor: 'pointer',
+                              background: deltaDirection === 'add' ? '#16865F' : '#FFFFFF',
+                              color: deltaDirection === 'add' ? '#FFFFFF' : '#746D75',
+                            }}
+                          >
+                            + Add
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: packSize > 1 ? '1fr 1fr' : '1fr', gap: '8px' }}>
+                      <div className="input-with-unit">
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          className="form-input"
+                          placeholder="0"
+                          value={packsInput}
+                          onChange={(e) => setPacksInput(e.target.value.replace(/[^0-9]/g, ''))}
+                          autoFocus
+                        />
+                        <span className="input-unit-tag">packs</span>
+                      </div>
+                      {packSize > 1 && (
+                        <div className="input-with-unit">
+                          <input
+                            type="number"
+                            min="0"
+                            max={packSize - 1}
+                            step="1"
+                            className="form-input"
+                            placeholder="0"
+                            value={unitsInput}
+                            onChange={(e) => setUnitsInput(e.target.value.replace(/[^0-9]/g, ''))}
+                          />
+                          <span className="input-unit-tag">units</span>
+                        </div>
+                      )}
                     </div>
                     <span className="field-helper">
-                      {adjustmentType === 'quantity'
-                        ? 'Use negative numbers (e.g. -5) for lost/damaged stock'
-                        : 'Enter the exact quantity counted on the shelf'}
+                      {packSize > 1
+                        ? `1 pack = ${packSize} tablets/units`
+                        : 'Single-unit pack item'}
                     </span>
                   </div>
 
@@ -456,30 +522,30 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                       required
                     >
                       <option value="correction">Stock Count Correction</option>
-                      <option value="damaged">Damaged / Breakage</option>
-                      <option value="expired">Expired / Past Date</option>
-                      <option value="missing">Missing / Shrinkage / Theft</option>
+                      <option value="damaged">Damaged / Broken Strip or Bottle</option>
+                      <option value="expired">Expired / Near-Expiry Write-off</option>
+                      <option value="missing">Missing / Pilferage / Shrinkage</option>
                       <option value="found">Found / Unrecorded Stock</option>
-                      <option value="other">Other Adjustment</option>
+                      <option value="other">Other Pharmacy Adjustment</option>
                     </select>
                   </div>
                 </div>
 
                 {/* Change Preview Box */}
-                {qtyInput !== '' && !isNaN(enteredUnits) && (
+                {hasQtyEntered && (
                   <div className={`adjustment-preview-box ${willBeNegative ? 'negative-alert' : ''}`}>
                     <div className="preview-flow">
                       <div className="preview-step">
                         <span className="step-lbl">Current</span>
-                        <span className="step-val">{currentUnits.toFixed(1)}</span>
+                        <span className="step-val">{currentBalanceLabel}</span>
                       </div>
                       <div className="preview-arrow">
-                        {changeMilli >= 0 ? `+${changeUnits.toFixed(1)}` : `${changeUnits.toFixed(1)}`}
+                        {changeMilli >= 0 ? `+${formatPacksUnits(changeMilli)}` : `-${formatPacksUnits(Math.abs(changeMilli))}`}
                       </div>
                       <div className="preview-step highlight">
                         <span className="step-lbl">Resulting Stock</span>
                         <span className={`step-val ${willBeNegative ? 'text-red' : 'text-stock-result'}`}>
-                          {newUnits.toFixed(1)} {unit}
+                          {formatPacksUnits(newStockMilli)}
                         </span>
                       </div>
                     </div>
@@ -513,7 +579,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
               <button
                 type="submit"
                 className="btn btn-primary"
-                disabled={isSubmitting || !selectedItem || qtyInput === '' || (willBeNegative && !allowNegativeStock)}
+                disabled={isSubmitting || !selectedItem || !hasQtyEntered || (willBeNegative && !allowNegativeStock)}
               >
                 Review & Save Adjustment
               </button>
@@ -535,19 +601,19 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                 <div className="summary-row">
                   <span>Current Balance:</span>
                   <strong>
-                    {currentUnits.toFixed(1)} {unit}
+                    {currentBalanceLabel}
                   </strong>
                 </div>
                 <div className="summary-row">
                   <span>Adjustment:</span>
-                  <strong style={{ color: changeMilli >= 0 ? '#10b981' : '#f43f5e' }}>
-                    {changeMilli >= 0 ? `+${changeUnits.toFixed(1)}` : `${changeUnits.toFixed(1)}`} {unit}
+                  <strong style={{ color: changeMilli >= 0 ? '#16865F' : '#D64C4C' }}>
+                    {changeMilli >= 0 ? `+${formatPacksUnits(changeMilli)}` : `-${formatPacksUnits(Math.abs(changeMilli))}`}
                   </strong>
                 </div>
                 <div className="summary-row highlight">
                   <span>New Balance:</span>
                   <strong>
-                    {newUnits.toFixed(1)} {unit}
+                    {formatPacksUnits(newStockMilli)}
                   </strong>
                 </div>
                 <div className="summary-row">

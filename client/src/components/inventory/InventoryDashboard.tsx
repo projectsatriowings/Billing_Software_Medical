@@ -10,7 +10,7 @@ import {
   calculateInventorySummary,
   parseNumberSafe,
 } from '../../../../shared/inventorySummary.ts';
-import { formatExpiry } from '../../../../shared/stockImport.ts';
+import { formatExpiry, splitQty } from '../../../../shared/stockImport.ts';
 import {
   fetchInventoryDashboard,
   fetchInventoryItems,
@@ -1804,7 +1804,11 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                       <span className="inv-mobile-spec-label">Current Stock</span>
                       <span className="inv-mobile-spec-val stock">
                         <span className={`stock-number-pill ${currentUnits < 0 ? 'negative' : currentUnits === 0 ? 'zero' : ''}`}>
-                          {formatStockQuantity(currentUnits, unit)}
+                          {(() => {
+                            const pack = item.unitsPerPack && item.unitsPerPack > 1 ? item.unitsPerPack : 1;
+                            const { packs, units } = splitQty(item.currentStockMilli, pack);
+                            return pack > 1 && units !== 0 ? `${packs}p ${units}u` : `${packs} pack${Math.abs(packs) === 1 ? '' : 's'}`;
+                          })()}
                         </span>
                       </span>
                     </div>
@@ -2229,12 +2233,18 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                             )}
                           </td>
                           )}
-                          <td style={{ textAlign: 'right' }}>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                           <span
                             className={`stock-number-pill ${currentUnits < 0 ? 'negative' : currentUnits === 0 ? 'zero' : ''
                               }`}
                           >
-                            {formatStockQuantity(currentUnits, unit)}
+                            {(() => {
+                              const pack = item.unitsPerPack && item.unitsPerPack > 1 ? item.unitsPerPack : 1;
+                              const { packs, units } = splitQty(item.currentStockMilli, pack);
+                              return pack > 1 && units !== 0
+                                ? `${packs} packs ${units} units`
+                                : `${packs} pack${Math.abs(packs) === 1 ? '' : 's'}`;
+                            })()}
                           </span>
                         </td>
                         <td>
