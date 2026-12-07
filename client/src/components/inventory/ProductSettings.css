@@ -116,7 +116,7 @@
 .ps-table .ps-product { min-width: 170px; }
 .ps-flag { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 6px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 800; line-height: 1; cursor: help; }
 .ps-flag.warn { background: var(--warning); }
-.ps-flag.ok { background: var(--success); }
+.ps-flag.ok { background: transparent; width: 17px; height: 17px; vertical-align: middle; }
 .ps-online { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .ps-online i { width: 9px; height: 9px; border-radius: 50%; background: var(--success); }
 .ps-icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--primary-active); cursor: pointer; }
