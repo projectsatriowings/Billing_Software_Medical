@@ -7,6 +7,7 @@ import { can } from '../../../shared/types.ts';
 import { normalizePhone } from '../../../shared/whatsapp.ts';
 import { qrSvg, upiUri } from '../../../shared/qr.ts';
 import { DEFAULT_CONFIG } from '../../../shared/types.ts';
+import { getTenantDb, resolveBillShareTenantFromMaster, syncBillShareToMaster } from '../db/tenantManager.ts';
 import {
   renderPaymentReceiptDoc,
   renderCustomerStatementDoc,
@@ -296,6 +297,16 @@ export function registerPayments(r: Router) {
         amountMinor: a.amountMinor,
       }));
     });
+
+    if (savedPayment?.share_token || savedPayment?.shareToken) {
+      await syncBillShareToMaster(
+        ctx.masterDb,
+        savedPayment.share_token || savedPayment.shareToken,
+        'payment',
+        tenantId,
+        savedPayment.id,
+      );
+    }
 
     return {
       payment: formatPaymentWithAllocations(savedPayment, savedAllocations, balanceAfterMinor),
@@ -1218,19 +1229,21 @@ export function registerPayments(r: Router) {
   // 10. Public Hosted Receipt Link (/r/:token)
   r.get('/r/:token', async (ctx) => {
     const rawToken = ctx.params.token.replace(/\.pdf$/i, '');
-    let payment = await ctx.db.one('SELECT * FROM payments WHERE share_token = ?', [rawToken]);
+    const resolvedTenantId = await resolveBillShareTenantFromMaster(ctx.masterDb, rawToken, 'payment');
+    const recDb = resolvedTenantId ? await getTenantDb(resolvedTenantId, ctx.masterDb) : ctx.db;
+    let payment = await recDb.one('SELECT * FROM payments WHERE share_token = ?', [rawToken]);
     if (!payment && rawToken.length >= 8) {
-      payment = await ctx.db.one('SELECT * FROM payments WHERE LOWER(share_token) = LOWER(?)', [rawToken]);
+      payment = await recDb.one('SELECT * FROM payments WHERE LOWER(share_token) = LOWER(?)', [rawToken]);
     }
     if (!payment) throw notFound('Receipt not found or link has expired.');
 
     const tenantId = payment.tenant_id ?? payment.tenantId;
-    const shop = await ctx.db.one('SELECT * FROM tenants WHERE id = ?', [tenantId]);
+    const shop = await recDb.one('SELECT * FROM tenants WHERE id = ?', [tenantId]);
     if (!shop) throw notFound('Shop');
 
-    const customer = await ctx.db.one('SELECT * FROM parties WHERE id = ?', [payment.customer_id ?? payment.customerId]);
+    const customer = await recDb.one('SELECT * FROM parties WHERE id = ?', [payment.customer_id ?? payment.customerId]);
 
-    const allocations = await ctx.db.query(
+    const allocations = await recDb.query(
       `SELECT pa.*, i.number AS invoice_number, i.bdate AS invoice_date
        FROM payment_allocations pa
        JOIN invoices i ON i.id = pa.invoice_id
@@ -1239,7 +1252,7 @@ export function registerPayments(r: Router) {
       [payment.id],
     );
 
-    const duesRow = await ctx.db.one<{ dues: number }>(
+    const duesRow = await recDb.one<{ dues: number }>(
       `SELECT COALESCE(SUM(balance_minor), 0)::bigint - (SELECT advance_minor FROM parties WHERE id = ?) AS dues
        FROM invoices
        WHERE tenant_id = ? AND party_id = ? AND status = 'posted'`,

@@ -1,4 +1,4 @@
-import { requirePerm, requireUser } from '../auth.ts';
+import { requireFeature, requirePerm, requireUser } from '../auth.ts';
 import { audit } from '../audit.ts';
 import { bad, conflict, notFound, forbidden, V, type Router } from '../http.ts';
 import { newId } from '../security.ts';
@@ -178,7 +178,7 @@ async function linkSourceBarcodesToDestination(
 
 export function registerStockTransfers(r: Router) {
   // 1. Get filtered list of stock transfers
-  r.get('/api/stock-transfers', requireUser, async (ctx) => {
+  r.get('/api/stock-transfers', requireUser, requireFeature('multi_branch'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const role = ctx.user!.role;
 
@@ -327,7 +327,7 @@ export function registerStockTransfers(r: Router) {
   });
 
   // 2. Next Transfer Number Preview
-  r.get('/api/stock-transfers/next-number', requireUser, async (ctx) => {
+  r.get('/api/stock-transfers/next-number', requireUser, requireFeature('multi_branch'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const primaryBranch = await ctx.db.one<{ id: string }>(
       `SELECT id FROM branches WHERE tenant_id = ? ORDER BY code = 'MAIN' DESC, created_at ASC LIMIT 1`,
@@ -366,7 +366,7 @@ export function registerStockTransfers(r: Router) {
   });
 
   // 3. Available stock per item for a specific branch (consolidated by unique product)
-  r.get('/api/stock-transfers/branch-stock', requireUser, async (ctx) => {
+  r.get('/api/stock-transfers/branch-stock', requireUser, requireFeature('multi_branch'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const branchParam = ((ctx.query.branch as string) ?? 'MAIN').trim();
     const q = (ctx.query.q ?? '').trim().toLowerCase();
@@ -504,7 +504,7 @@ export function registerStockTransfers(r: Router) {
   });
 
   // 4. Get single stock transfer details, lines, and stock movement records
-  r.get('/api/stock-transfers/:id', requireUser, async (ctx) => {
+  r.get('/api/stock-transfers/:id', requireUser, requireFeature('multi_branch'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const transferId = ctx.params.id;
 
@@ -718,7 +718,7 @@ export function registerStockTransfers(r: Router) {
   });
 
   // 5. Create a new Stock Transfer
-  r.post('/api/stock-transfers', requirePerm('stock.transfer'), async (ctx) => {
+  r.post('/api/stock-transfers', requirePerm('stock.transfer'), requireFeature('multi_branch'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const body = ctx.body ?? {};
 
@@ -917,7 +917,7 @@ export function registerStockTransfers(r: Router) {
   });
 
   // 6. Dispatch stock transfer (reduces available stock at source branch and marks in_transit)
-  r.post('/api/stock-transfers/:id/dispatch', requirePerm('stock.transfer'), async (ctx) => {
+  r.post('/api/stock-transfers/:id/dispatch', requirePerm('stock.transfer'), requireFeature('multi_branch'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const transferId = ctx.params.id;
 
@@ -1363,11 +1363,11 @@ export function registerStockTransfers(r: Router) {
     });
   };
 
-  r.post('/api/stock-transfers/:id/accept', requirePerm('stock.transfer'), handleAcceptTransfer);
-  r.post('/api/stock-transfers/:id/receive', requirePerm('stock.transfer'), handleAcceptTransfer);
+  r.post('/api/stock-transfers/:id/accept', requirePerm('stock.transfer'), requireFeature('multi_branch'), handleAcceptTransfer);
+  r.post('/api/stock-transfers/:id/receive', requirePerm('stock.transfer'), requireFeature('multi_branch'), handleAcceptTransfer);
 
   // 8. Cancel a stock transfer (if in-transit, reverses deducted stock back to source)
-  r.post('/api/stock-transfers/:id/cancel', requirePerm('stock.transfer'), async (ctx) => {
+  r.post('/api/stock-transfers/:id/cancel', requirePerm('stock.transfer'), requireFeature('multi_branch'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const transferId = ctx.params.id;
     const reason = typeof ctx.body?.reason === 'string' ? ctx.body.reason.trim() : 'Cancelled by user';

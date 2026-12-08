@@ -34,6 +34,21 @@ export interface ExtractedProductItem {
   rawDiscount?: string;
   rawTaxable?: string;
   rawTotal?: string;
+  batchNo?: string;
+  expiry?: string;
+  mrp?: string;
+  freeQty?: string;
+  manufacturer?: string;
+  mfgCode?: string;
+  packSize?: string;
+  ptr?: string;
+  pts?: string;
+  scheme?: string;
+  saltComposition?: string;
+  dosage?: string;
+  dosageForm?: string;
+  schedule?: string;
+  barcode?: string;
   confidence?: 'high' | 'medium' | 'low';
   flags?: string[];
 }
@@ -46,9 +61,12 @@ export interface InvoiceMetadata {
   totalAmount: number | null;
   rawText: string;
   subtotalAmount?: number | null;
+  discountAmount?: number | null;
   cgstAmount?: number | null;
   sgstAmount?: number | null;
   igstAmount?: number | null;
+  totalTaxAmount?: number | null;
+  roundOffAmount?: number | null;
   buyerName?: string;
   buyerAddress?: string;
   buyerGstin?: string;
@@ -65,6 +83,21 @@ export interface ColumnMapping {
   taxableCol?: string;
   discountCol?: string;
   totalCol?: string;
+  batchCol?: string;
+  expiryCol?: string;
+  mrpCol?: string;
+  freeQtyCol?: string;
+  manufacturerCol?: string;
+  mfgCodeCol?: string;
+  packSizeCol?: string;
+  ptrCol?: string;
+  ptsCol?: string;
+  schemeCol?: string;
+  saltCompositionCol?: string;
+  dosageCol?: string;
+  dosageFormCol?: string;
+  scheduleCol?: string;
+  barcodeCol?: string;
   [key: string]: string | undefined;
 }
 
@@ -80,6 +113,10 @@ export interface CatalogItemSummary {
 // ── Known Heading Variations ──────────────────────────────────────────────────
 export const HEADING_SYNONYMS: Record<string, string[]> = {
   productName: [
+    'medicine name',
+    'drug name',
+    'molecule name',
+    'brand name',
     'name of product / service',
     'name of product',
     'item description',
@@ -101,14 +138,38 @@ export const HEADING_SYNONYMS: Record<string, string[]> = {
     'descrip',
     'particul',
   ],
+  batchNo: [
+    'batch number',
+    'batch no.',
+    'batch no',
+    'batch id',
+    'b.no',
+    'b no',
+    'lot number',
+    'lot no',
+    'batch',
+  ],
+  expiry: [
+    'expiry date',
+    'exp. date',
+    'exp date',
+    'use before',
+    'valid till',
+    'expiry',
+    'exp',
+  ],
   quantity: [
+    'no. of packs',
+    'no of packs',
     'billed qty',
     'total qty',
     'quantity',
     'qty',
-    'units',
-    'pcs',
     'qnty',
+    'units',
+    'strips',
+    'packs',
+    'pcs',
     'nos',
     'count',
     'quant',
@@ -116,6 +177,32 @@ export const HEADING_SYNONYMS: Record<string, string[]> = {
     'ay',
     'qiy',
     'qt',
+  ],
+  freeQty: [
+    'free quantity',
+    'free qty',
+    'f.qty',
+    'f qty',
+    'scheme qty',
+    'bonus qty',
+    'free units',
+    'foc',
+  ],
+  scheme: [
+    'free scheme',
+    'quantity scheme',
+    'scheme',
+    'offer',
+    'bonus',
+  ],
+  packSize: [
+    'units per pack',
+    'pack size',
+    'pk size',
+    'pack qty',
+    'package',
+    'packing',
+    'pack',
   ],
   uom: [
     'uom',
@@ -127,25 +214,77 @@ export const HEADING_SYNONYMS: Record<string, string[]> = {
     'per',
     'u/m',
   ],
+  manufacturer: [
+    'manufacturer name',
+    'manufactured by',
+    'manufacturer',
+    'mfr name',
+    'mfg by',
+    'brand owner',
+    'company',
+    'mfg',
+    'mfr',
+  ],
+  mfgCode: [
+    'manufacturer code',
+    'mfg code',
+    'product code',
+    'item code',
+    'sku',
+  ],
   rate: [
+    'retailer purchase rate',
+    'price to retailer',
+    'purchase rate',
+    'effective rate',
+    'landed rate',
+    'basic rate',
+    'basic price',
     'unit rate',
     'unit price',
-    'basic rate',
-    'rate',
-    'price',
-    'price/unit',
+    'unit cost',
+    'cost price',
+    'rate per unit',
+    'strip rate',
+    'rate/strip',
+    'strip price',
+    'tablet rate',
+    'tab rate',
+    'final rate',
+    'net rate',
+    'p.t.r',
+    'ptr',
     'rate (rs)',
     'rate (in rs)',
-    'mrp',
-    'purchase rate',
-    'basic price',
-    'rate per unit',
+    'rate',
+    'price/unit',
+    'price',
     'roe',
     'rote',
+  ],
+  ptr: [
+    'retailer purchase rate',
+    'price to retailer',
+    'p.t.r',
+    'ptr',
+  ],
+  pts: [
+    'price to stockist',
+    'stockist price',
+    'p.t.s',
+    'pts',
+  ],
+  mrp: [
+    'maximum retail price',
+    'retail price',
+    'm.r.p.',
+    'm.r.p',
+    'mrp',
   ],
   hsn: [
     'hsn / sac',
     'hsn/sac',
+    'hsn/sac code',
     'hsn code',
     'hsn',
     'sac code',
@@ -153,40 +292,43 @@ export const HEADING_SYNONYMS: Record<string, string[]> = {
     'commodity code',
     'tariff',
     'hw sac',
-    'hsn/sac code',
   ],
   gstRate: [
-    'gst %',
-    'tax rate',
-    'tax %',
+    'tax percentage',
     'gst rate',
-    'gst',
-    'tax',
+    'tax rate',
+    'gst %',
+    'tax %',
     'rate %',
     'cgst %',
     'sgst %',
     'igst %',
-    'tax percentage',
+    'gst',
+    'tax',
   ],
   taxable: [
     'taxable value',
     'taxable amt',
     'taxable amount',
     'taxable val',
-    'basic amount',
-    'amount',
-    'taxable',
-    'net value',
     'assessable value',
+    'basic amount',
+    'taxable',
   ],
   discount: [
-    'discount',
-    'disc %',
-    'disc amt',
-    'disc',
+    'discount amount',
+    'discount value',
+    'less discount',
+    'scheme discount',
+    'cash discount',
     'trade discount',
-    'cd %',
+    'disc amt',
+    'discount %',
+    'disc %',
     'scheme disc',
+    'cd %',
+    'discount',
+    'disc',
   ],
   taxAmount: [
     'tax amount',
@@ -200,14 +342,51 @@ export const HEADING_SYNONYMS: Record<string, string[]> = {
   total: [
     'amount after tax',
     'total amount',
+    'line amount',
     'net amount',
+    'net value',
     'item total',
     'final amount',
     'bill amount',
     'amount (rs)',
     'total (rs)',
+    'amount',
     'value',
     'total',
+  ],
+  saltComposition: [
+    'salt / composition',
+    'generic name',
+    'salt name',
+    'composition',
+    'ingredients',
+    'molecule',
+  ],
+  dosage: [
+    'strength/pack',
+    'strength',
+    'dosage',
+    'power',
+    'mg',
+    'ml',
+  ],
+  dosageForm: [
+    'dosage form',
+    'tablet/capsule/syrup',
+    'form',
+    'type',
+  ],
+  schedule: [
+    'drug schedule',
+    'schedule h',
+    'schedule',
+    'h1',
+  ],
+  barcode: [
+    'barcode',
+    'ean',
+    'gtin',
+    'upc',
   ],
 };
 
@@ -424,11 +603,11 @@ export function isSummaryOrFooterRow(line: string): boolean {
   if (!l) return false;
 
   const summaryPatterns = [
-    /^(?:total|grand\s*total|sub\s*total|subtotal|net\s*payable|total\s*payable|amount\s*chargeable|invoice\s*total)\b/i,
+    /^(?:total|grand\s*total|sub\s*total|subtotal|gross\s*amount|gross\s*value|total\s*value|net\s*payable|total\s*payable|amount\s*chargeable|invoice\s*total|invoice\s*value|bill\s*amount|net\s*amount)\b/i,
     /^(?:toul|totl|tot)\b/i, // OCR variations of "Total"
-    /^(?:taxable\s*amount|taxable\s*value|basic\s*amount)\b/i,
-    /^(?:total\s*tax|add\s*:\s*(?:cgst|sgst|igst)|cgst\b|sgst\b|igst\b|tax\s*amount|cess\b)/i,
-    /^(?:round\s*off|rounded\s*off|discount\s*total|total\s*discount)\b/i,
+    /^(?:taxable\s*amount|taxable\s*value|basic\s*amount|assessable\s*value)\b/i,
+    /^(?:total\s*tax|gst\s*total|tax\s*total|total\s*gst|add\s*:\s*(?:cgst|sgst|igst)|cgst\b|sgst\b|igst\b|central\s*gst|state\s*gst|integrated\s*gst|tax\s*amount|cess\b)/i,
+    /^(?:round\s*off|rounded\s*off|rounding|discount\s*total|total\s*discount|total\s*disc\b|scheme\s*discount)\b/i,
     /^(?:total\s*in\s*words|amount\s*in\s*words|rupees\s+(?:only|in\s*words)|two\s+thousand|one\s+thousand|three\s+thousand)\b/i,
     /^(?:bank\s*details|account\s*(?:no|num|number)|a\/c|ifsc|branch|upi\s*id|pay\s*using\s*upi)\b/i,
     /^(?:terms\s*(?:and|&)\s*conditions|subject\s*to|our\s*responsibility|goods\s*once\s*sold|delivery\s*ex-premises)\b/i,
@@ -465,7 +644,7 @@ export function parseInvoiceMetadata(rawText: string, sparseText = ''): InvoiceM
     }
   }
 
-  const labelGstinMatch = fullText.match(/GSTIN\s*[:.-]?\s*([A-Za-z0-9]{15})/i);
+  const labelGstinMatch = fullText.match(/(?:GST\s*Registration\s*No|GSTIN\s*\/\s*UIN|GSTIN|GST\s*No\.?)\s*[:.-]?\s*([A-Za-z0-9]{15})/i);
   if (labelGstinMatch) {
     let g = labelGstinMatch[1].toUpperCase();
     if (g.startsWith('Z')) g = '2' + g.slice(1);
@@ -553,11 +732,11 @@ export function parseInvoiceMetadata(rawText: string, sparseText = ''): InvoiceM
     }
   }
 
-  // Strategy D: Explicit "Supplier: Name", "Sold By: Name", "M/s Name"
+  // Strategy D: Explicit "Supplier / Distributor / Stockist / Wholesaler / Vendor / Seller: Name"
   if (!supplierName) {
-    for (let i = 0; i < Math.min(lines.length, 12); i++) {
+    for (let i = 0; i < Math.min(lines.length, 14); i++) {
       const line = lines[i];
-      const prefixMatch = line.match(/^(?:m\/s\.?|sold by|from|supplier|vendor|seller)\s*[:.-]?\s*([A-Za-z0-9&.,\- ]+)/i);
+      const prefixMatch = line.match(/^(?:m\/s\.?|sold by|from|supplier(?:\s*name)?|distributor|stockist|wholesaler|vendor|seller)\s*[:.-]?\s*([A-Za-z0-9&.,\- ]+)/i);
       if (prefixMatch && prefixMatch[1].trim().length > 3 && !isAddressOrLocation(prefixMatch[1])) {
         supplierName = prefixMatch[1].trim();
         break;
@@ -599,7 +778,7 @@ export function parseInvoiceMetadata(rawText: string, sparseText = ''): InvoiceM
 
   // Sparse text matching for OCR
   if (!invoiceNumber && sparseText) {
-    const invMatchSparse = sparseText.match(/(?:Invoice\s*No|Inv\s*No|Bill\s*No|Tax\s*Invoice\s*No)[^\w\n]*\n+\s*([a-zA-Z0-9/_-]+)/i);
+    const invMatchSparse = sparseText.match(/(?:Invoice\s*No\.?|Inv\s*No\.?|Bill\s*No\.?|Tax\s*Invoice\s*No\.?|Memo\s*No\.?|Voucher\s*No\.?)[^\w\n]*\n+\s*([a-zA-Z0-9/_-]+)/i);
     if (invMatchSparse && invMatchSparse[1].trim()) {
       const v = invMatchSparse[1].trim();
       if ((v.length >= 2 || /[0-9]/.test(v)) && !/invoice|date|bill|gstin|phone|mobile|detail|delivery|ber/i.test(v)) {
@@ -609,7 +788,7 @@ export function parseInvoiceMetadata(rawText: string, sparseText = ''): InvoiceM
   }
 
   if (!invoiceNumber) {
-    const invNoRegex = /(?:invoice\s*(?:number\b|no\b\.?|num\b\.?|#)|inv\s*(?:number\b|no\b\.?|num\b\.?|#)|bill\s*(?:number\b|no\b\.?|num\b\.?|#)|tax\s*invoice\s*(?:number\b|no\b\.?|num\b\.?|#))[ \t.:#=-]+([a-zA-Z0-9/_-]+)/gi;
+    const invNoRegex = /(?:invoice\s*(?:number\b|no\b\.?|num\b\.?|#)|inv\s*(?:number\b|no\b\.?|num\b\.?|#)|bill\s*(?:number\b|no\b\.?|num\b\.?|#)|memo\s*(?:number\b|no\b\.?|#)|voucher\s*(?:number\b|no\b\.?|#)|tax\s*invoice\s*(?:number\b|no\b\.?|num\b\.?|#))[ \t.:#=-]+([a-zA-Z0-9/_-]+)/gi;
     let inMatch: RegExpExecArray | null;
     while ((inMatch = invNoRegex.exec(fullText)) !== null) {
       const val = inMatch[1].trim().replace(/[.,;]$/, '');
@@ -629,10 +808,10 @@ export function parseInvoiceMetadata(rawText: string, sparseText = ''): InvoiceM
     }
   }
 
-  // 4. Invoice Date
+  // 4. Invoice Date (supports Invoice Date, Bill Date, Inv Date, Document Date)
   if (!invoiceDate) {
     const dateMatch = fullText.match(
-      /(?:invoice\s*date|inv\s*date|bill\s*date|date\s*of\s*issue|dated?|date)[\s.:#-]*\n?\s*([0-9]{1,2}\s*[-/.]?\s*[a-zA-Z0-9]{2,9}\s*[-/.]?\s*[0-9]{2,4}|[0-9]{1,2}\s+[a-zA-Z]{3,9}\s+[0-9]{2,4})/i
+      /(?:invoice\s*date|inv\s*date|bill\s*date|document\s*date|date\s*of\s*issue|dated?|date)[\s.:#-]*\n?\s*([0-9]{1,2}\s*[-/.]?\s*[a-zA-Z0-9]{2,9}\s*[-/.]?\s*[0-9]{2,4}|[0-9]{1,2}\s+[a-zA-Z]{3,9}\s+[0-9]{2,4})/i
     );
     if (dateMatch && dateMatch[1].trim()) {
       let dStr = dateMatch[1].trim().replace(/\s+/g, '-').replace(/[.]/g, '-');
@@ -646,10 +825,10 @@ export function parseInvoiceMetadata(rawText: string, sparseText = ''): InvoiceM
     }
   }
 
-  // 5. Grand Total (Invoice Total)
+  // 5. Grand Total (supports Net Payable, Bill Amount, Invoice Value, Total Amount, Net Amount, Grand Total)
   let totalAmount: number | null = null;
   const totalMatch = fullText.match(
-    /(?:total\s*amount\s*after\s*tax|grand\s*total|invoice\s*total|invoice\s*value|net\s*payable|total\s*payable|amount\s*payable|tox)[\s.:¥₹$€RsINR#\-_]*([0-9,]+(?:\.[0-9]{1,2})?)/i
+    /(?:total\s*amount\s*after\s*tax|grand\s*total|invoice\s*total|invoice\s*value|bill\s*amount|net\s*payable|total\s*payable|amount\s*payable|tox)[\s.:¥₹$€RsINR#\-_]*([0-9,]+(?:\.[0-9]{1,2})?)/i
   );
   if (totalMatch && totalMatch[1]) {
     const parsed = parseFloat(totalMatch[1].replace(/,/g, ''));
@@ -683,16 +862,23 @@ export function parseInvoiceMetadata(rawText: string, sparseText = ''): InvoiceM
     }
   }
 
-  // 6. Subtotal & Taxes
+  // 6. Subtotal, Discount, Taxes & Round Off
   let subtotalAmount: number | null = null;
-  const subMatch = fullText.match(/(?:total\s*sale\s*=|taxable\s*amount|taxable\s*value|subtotal|sub\s*total|taxable\s*amourt)[\s.:=¥₹$€RsINR]*([0-9,]+(?:\.[0-9]{1,2})?)/i);
+  const subMatch = fullText.match(/(?:total\s*sale\s*=|taxable\s*amount|taxable\s*value|gross\s*amount|gross\s*value|total\s*value|subtotal|sub\s*total|taxable\s*amourt)[\s.:=¥₹$€RsINR]*([0-9,]+(?:\.[0-9]{1,2})?)/i);
   if (subMatch && subMatch[1]) {
     const parsed = parseFloat(subMatch[1].replace(/,/g, ''));
     if (!isNaN(parsed) && parsed > 0) subtotalAmount = parsed;
   }
 
-  // Tax breakdown match: e.g. "Tax = 637.65" or "Total Tax = 215.00"
-  const taxSumMatch = fullText.match(/(?:total\s*tax|tax\s*=)\s*[:.\s=¥₹$€RsINR]*([0-9,]+(?:\.[0-9]{1,2})?)/i);
+  let discountAmount: number | null = null;
+  const discMatch = fullText.match(/(?:total\s*discount|total\s*disc\.?|scheme\s*discount)\s*[:.\s=¥₹$€RsINR-]*([0-9,]+(?:\.[0-9]{1,2})?)/i);
+  if (discMatch && discMatch[1]) {
+    const parsed = parseFloat(discMatch[1].replace(/,/g, ''));
+    if (!isNaN(parsed) && parsed >= 0) discountAmount = parsed;
+  }
+
+  // Tax breakdown match: e.g. "GST Total = 637.65" or "Total Tax = 215.00"
+  const taxSumMatch = fullText.match(/(?:gst\s*total|tax\s*total|total\s*tax|total\s*gst|tax\s*=)\s*[:.\s=¥₹$€RsINR]*([0-9,]+(?:\.[0-9]{1,2})?)/i);
   let taxSumAmount: number | null = null;
   if (taxSumMatch && taxSumMatch[1]) {
     const parsed = parseFloat(taxSumMatch[1].replace(/,/g, ''));
@@ -704,21 +890,21 @@ export function parseInvoiceMetadata(rawText: string, sparseText = ''): InvoiceM
   }
 
   let cgstAmount: number | null = null;
-  const cgstMatch = fullText.match(/CGST\s*(?:\([0-9.]*%\))?[\s.:¥₹$€RsINR]*([0-9,]+(?:\.[0-9]{1,2})?)/i);
+  const cgstMatch = fullText.match(/(?:central\s*gst|cgst\s*amt\.?|cgst)\s*(?:\([0-9.]*%\))?[\s.:¥₹$€RsINR]*([0-9,]+(?:\.[0-9]{1,2})?)/i);
   if (cgstMatch && cgstMatch[1]) {
     const parsed = parseFloat(cgstMatch[1].replace(/,/g, ''));
     if (!isNaN(parsed) && parsed >= 0) cgstAmount = parsed;
   }
 
   let sgstAmount: number | null = null;
-  const sgstMatch = fullText.match(/SGST\s*(?:\([0-9.]*%\))?[\s.:¥₹$€RsINR]*([0-9,]+(?:\.[0-9]{1,2})?)/i);
+  const sgstMatch = fullText.match(/(?:state\s*gst|sgst\s*amt\.?|sgst)\s*(?:\([0-9.]*%\))?[\s.:¥₹$€RsINR]*([0-9,]+(?:\.[0-9]{1,2})?)/i);
   if (sgstMatch && sgstMatch[1]) {
     const parsed = parseFloat(sgstMatch[1].replace(/,/g, ''));
     if (!isNaN(parsed) && parsed >= 0) sgstAmount = parsed;
   }
 
   let igstAmount: number | null = null;
-  const igstMatch = fullText.match(/(?:Add\s*:\s*)?IGST\s*(?:\([0-9.]*%\))?[\s.:¥₹$€RsINR]*([0-9,]+(?:\.[0-9]{1,2})?)|(?:add\s*tosT)\s*([0-9,]+(?:\.[0-9]{1,2})?)/i);
+  const igstMatch = fullText.match(/(?:integrated\s*gst|igst\s*amt\.?|(?:Add\s*:\s*)?IGST)\s*(?:\([0-9.]*%\))?[\s.:¥₹$€RsINR]*([0-9,]+(?:\.[0-9]{1,2})?)|(?:add\s*tosT)\s*([0-9,]+(?:\.[0-9]{1,2})?)/i);
   if (igstMatch) {
     const val = igstMatch[1] || igstMatch[2];
     if (val) {
@@ -726,6 +912,13 @@ export function parseInvoiceMetadata(rawText: string, sparseText = ''): InvoiceM
       if (parsed > 10000 && !val.includes('.')) parsed = parsed / 100;
       if (!isNaN(parsed) && parsed >= 0) igstAmount = parsed;
     }
+  }
+
+  let roundOffAmount: number | null = null;
+  const roundMatch = fullText.match(/(?:round\s*off|rounding)\s*[:.\s=¥₹$€RsINR]*([+-]?[0-9,]+(?:\.[0-9]{1,2})?)/i);
+  if (roundMatch && roundMatch[1]) {
+    const parsed = parseFloat(roundMatch[1].replace(/,/g, ''));
+    if (!isNaN(parsed)) roundOffAmount = parsed;
   }
 
   // Cross-check totalAmount with subtotal + taxes if totalAmount was missed or looks like quantity
@@ -759,9 +952,12 @@ export function parseInvoiceMetadata(rawText: string, sparseText = ''): InvoiceM
     totalAmount,
     rawText,
     subtotalAmount,
+    discountAmount,
     cgstAmount,
     sgstAmount,
     igstAmount,
+    totalTaxAmount: taxSumAmount ?? (totalTax > 0 ? Math.round(totalTax * 100) / 100 : null),
+    roundOffAmount,
     buyerName,
     buyerAddress,
     buyerGstin,
@@ -833,19 +1029,39 @@ export function detectTableColumns(
   let headers: string[] = [];
 
   const CORE_KEYWORDS = [
+    'medicine',
+    'drug',
+    'molecule',
     'description',
     'particulars',
     'item',
     'product',
+    'batch',
+    'b.no',
+    'lot',
+    'expiry',
+    'exp',
+    'mfg',
+    'mfr',
+    'pack',
     'qty',
+    'free',
     'rate',
+    'ptr',
+    'pts',
+    'mrp',
     'price',
     'hsn',
     'sac',
+    'disc',
+    'gst',
+    'tax',
     'amount',
     'total',
     'uom',
     'unit',
+    'scheme',
+    'barcode',
   ];
 
   for (let i = 0; i < lines.length; i++) {
@@ -875,28 +1091,62 @@ export function detectTableColumns(
   }
 
   const columnMap: ColumnMapping = { ...(savedMapping || {}) };
+  const assignedCols = new Set<string>(Object.values(columnMap).filter(Boolean) as string[]);
 
   const findBestCol = (field: keyof typeof HEADING_SYNONYMS): string | undefined => {
-    if (columnMap[field]) return columnMap[field];
-    const synonyms = HEADING_SYNONYMS[field] || [];
+    const colKey = `${String(field)}Col`;
+    if (columnMap[colKey]) return columnMap[colKey];
+    const synonyms = [...(HEADING_SYNONYMS[field] || [])].sort((a, b) => b.length - a.length);
+    const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
     for (const h of headers) {
-      const hLower = h.toLowerCase();
-      if (synonyms.some((syn) => hLower.includes(syn))) {
+      if (assignedCols.has(h)) continue;
+      const hl = norm(h);
+      if (synonyms.some((syn) => hl === syn)) {
+        assignedCols.add(h);
         return h;
       }
     }
-    return undefined;
+    let bestHeader: string | undefined;
+    let bestLen = -1;
+    for (const h of headers) {
+      if (assignedCols.has(h)) continue;
+      const hl = norm(h);
+      for (const syn of synonyms) {
+        if (hl.includes(syn) && syn.length > bestLen) {
+          bestLen = syn.length;
+          bestHeader = h;
+        }
+      }
+    }
+    if (bestHeader) assignedCols.add(bestHeader);
+    return bestHeader;
   };
 
   columnMap.productNameCol = columnMap.productNameCol || findBestCol('productName');
+  columnMap.batchCol = columnMap.batchCol || findBestCol('batchNo');
+  columnMap.expiryCol = columnMap.expiryCol || findBestCol('expiry');
+  columnMap.freeQtyCol = columnMap.freeQtyCol || findBestCol('freeQty');
   columnMap.quantityCol = columnMap.quantityCol || findBestCol('quantity');
+  columnMap.packSizeCol = columnMap.packSizeCol || findBestCol('packSize');
   columnMap.uomCol = columnMap.uomCol || findBestCol('uom');
+  columnMap.manufacturerCol = columnMap.manufacturerCol || findBestCol('manufacturer');
+  columnMap.mfgCodeCol = columnMap.mfgCodeCol || findBestCol('mfgCode');
+  columnMap.mrpCol = columnMap.mrpCol || findBestCol('mrp');
+  columnMap.ptsCol = columnMap.ptsCol || findBestCol('pts');
+  columnMap.ptrCol = columnMap.ptrCol || findBestCol('ptr');
   columnMap.rateCol = columnMap.rateCol || findBestCol('rate');
   columnMap.hsnCol = columnMap.hsnCol || findBestCol('hsn');
   columnMap.gstRateCol = columnMap.gstRateCol || findBestCol('gstRate');
   columnMap.taxableCol = columnMap.taxableCol || findBestCol('taxable');
   columnMap.discountCol = columnMap.discountCol || findBestCol('discount');
+  columnMap.schemeCol = columnMap.schemeCol || findBestCol('scheme');
   columnMap.totalCol = columnMap.totalCol || findBestCol('total');
+  columnMap.saltCompositionCol = columnMap.saltCompositionCol || findBestCol('saltComposition');
+  columnMap.dosageCol = columnMap.dosageCol || findBestCol('dosage');
+  columnMap.dosageFormCol = columnMap.dosageFormCol || findBestCol('dosageForm');
+  columnMap.scheduleCol = columnMap.scheduleCol || findBestCol('schedule');
+  columnMap.barcodeCol = columnMap.barcodeCol || findBestCol('barcode');
 
   const dataLines = headerLineIndex >= 0 ? lines.slice(headerLineIndex + 1) : lines;
 
@@ -1772,7 +2022,31 @@ export function parseLineItems(
     }
 
     // Any other bill layout: Product [HSN] [Unit] Rate/Qty Qty/Rate Amount, resolved by arithmetic
-    const generic = parseArithmeticProductRow(rawLine, { qtyBeforeRate });
+    // Check if line is a summary or footer row -> stop table processing
+    if (isSummaryOrFooterRow(rawLine)) {
+      if (currentItem) {
+        items.push(currentItem);
+        currentItem = null;
+      }
+      break;
+    }
+
+    // Skip table subheader noise: e.g. "% | Amount"
+    if (/^(?:o\s*\|\s*ament|%\s*\|\s*amount|rate\s*\|\s*amount)/i.test(rawLine)) continue;
+
+    // Detect cleanly aligned multi-column rows matching detected table headers first
+    const alignedCandidateTokens = rawLine.includes('\t')
+      ? rawLine.split('\t').map((t) => t.trim())
+      : rawLine.includes('|')
+        ? rawLine.split('|').map((t) => t.trim()).filter(Boolean)
+        : rawLine.split(/\s{2,}/).map((t) => t.trim());
+    const hasAlignedColumns =
+      headers.length >= 3 &&
+      Boolean(columnMap.productNameCol) &&
+      alignedCandidateTokens.length >= 3 &&
+      Math.abs(headers.length - alignedCandidateTokens.length) <= 1;
+
+    const generic = hasAlignedColumns ? null : parseArithmeticProductRow(rawLine, { qtyBeforeRate });
     if (generic) {
       if (currentItem) items.push(currentItem);
       currentItem = {
@@ -1798,20 +2072,8 @@ export function parseLineItems(
       continue;
     }
 
-    // Check if line is a summary or footer row -> stop table processing
-    if (isSummaryOrFooterRow(rawLine)) {
-      if (currentItem) {
-        items.push(currentItem);
-        currentItem = null;
-      }
-      break;
-    }
-
-    // Skip table subheader noise: e.g. "% | Amount"
-    if (/^(?:o\s*\|\s*ament|%\s*\|\s*amount|rate\s*\|\s*amount)/i.test(rawLine)) continue;
-
-    // First attempt smart semantic line parsing
-    const smart = parseSmartProductLine(rawLine);
+    // First attempt smart semantic line parsing when headers are not cleanly aligned
+    const smart = hasAlignedColumns ? null : parseSmartProductLine(rawLine);
     if (smart && smart.name && smart.costPrice && parseFloat(smart.costPrice) > 0) {
       if (currentItem) {
         items.push(currentItem);
@@ -1881,6 +2143,21 @@ export function parseLineItems(
       let discount = '';
       let taxable = '';
       let total = '';
+      let batchNo = '';
+      let expiry = '';
+      let mrp = '';
+      let freeQty = '';
+      let manufacturer = '';
+      let mfgCode = '';
+      let packSize = '';
+      let ptr = '';
+      let pts = '';
+      let scheme = '';
+      let saltComposition = '';
+      let dosage = '';
+      let dosageForm = '';
+      let schedule = '';
+      let barcode = '';
 
       // Aligned columns mapping if token count matches headers
       if (headers.length > 0 && Math.abs(headers.length - tokens.length) <= 1) {
@@ -1893,12 +2170,27 @@ export function parseLineItems(
         name = getColVal(columnMap.productNameCol);
         qty = getColVal(columnMap.quantityCol);
         uom = getColVal(columnMap.uomCol);
-        rate = getColVal(columnMap.rateCol);
+        rate = getColVal(columnMap.rateCol) || getColVal(columnMap.ptrCol);
         hsn = getColVal(columnMap.hsnCol);
         gstRate = getColVal(columnMap.gstRateCol);
         taxable = getColVal(columnMap.taxableCol);
         discount = getColVal(columnMap.discountCol);
         total = getColVal(columnMap.totalCol);
+        batchNo = getColVal(columnMap.batchCol);
+        expiry = getColVal(columnMap.expiryCol);
+        mrp = getColVal(columnMap.mrpCol);
+        freeQty = getColVal(columnMap.freeQtyCol);
+        manufacturer = getColVal(columnMap.manufacturerCol);
+        mfgCode = getColVal(columnMap.mfgCodeCol);
+        packSize = getColVal(columnMap.packSizeCol);
+        ptr = getColVal(columnMap.ptrCol);
+        pts = getColVal(columnMap.ptsCol);
+        scheme = getColVal(columnMap.schemeCol);
+        saltComposition = getColVal(columnMap.saltCompositionCol);
+        dosage = getColVal(columnMap.dosageCol);
+        dosageForm = getColVal(columnMap.dosageFormCol);
+        schedule = getColVal(columnMap.scheduleCol);
+        barcode = getColVal(columnMap.barcodeCol);
       }
 
       // HSN extracted strictly from HSN column or HSN position
@@ -1972,11 +2264,15 @@ export function parseLineItems(
         .replace(/[|[\]()]+$/, '')
         .trim();
 
+      const resolvedSize = (packSize || dosage || '').trim();
+      const mrpNum = parseFloat((mrp || '').replace(/,/g, '').replace(/[^\d.]/g, ''));
+
       currentItem = {
         id: `inv-item-${rowSeq++}`,
         name: name || `Product Item ${rowSeq}`,
+        size: resolvedSize || undefined,
         uom,
-        sellingPrice: '', // Kept empty per requirement
+        sellingPrice: Number.isFinite(mrpNum) && mrpNum > 0 ? mrpNum.toFixed(2) : '',
         costPrice,
         hsn,
         gstRate,
@@ -1987,8 +2283,23 @@ export function parseLineItems(
         rawDiscount: discount,
         rawTaxable: taxable,
         rawTotal: total,
+        batchNo: batchNo || undefined,
+        expiry: expiry || undefined,
+        mrp: mrp || undefined,
+        freeQty: freeQty || undefined,
+        manufacturer: manufacturer || undefined,
+        mfgCode: mfgCode || undefined,
+        packSize: packSize || undefined,
+        ptr: ptr || undefined,
+        pts: pts || undefined,
+        scheme: scheme || undefined,
+        saltComposition: saltComposition || undefined,
+        dosage: dosage || undefined,
+        dosageForm: dosageForm || undefined,
+        schedule: schedule || undefined,
+        barcode: barcode || undefined,
         confidence: name && costPrice && parsedQty > 0 ? 'high' : 'medium',
-        flags: ['Selling Price required'],
+        flags: Number.isFinite(mrpNum) && mrpNum > 0 ? [] : ['Selling Price required'],
       };
 
       if (!costPrice) currentItem.flags?.push('Cost Price uncertain');
@@ -2054,7 +2365,7 @@ export function enrichWithCatalog(
       sellingPrice = (matched.spMinor / 100).toFixed(2);
       const flagIdx = flags.indexOf('Selling Price required');
       if (flagIdx >= 0) flags.splice(flagIdx, 1);
-    } else {
+    } else if (!sellingPrice) {
       sellingPrice = '';
       if (!flags.includes('Selling Price required')) {
         flags.push('Selling Price required');

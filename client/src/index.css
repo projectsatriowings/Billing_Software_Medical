@@ -637,7 +637,7 @@ body {
   border-radius: 10px;
 }
 
-.app-sidebar.icon-only .sidebar-action-row-btn span:last-child {
+.app-sidebar.icon-only .sidebar-action-row-btn > span:not(.action-row-icon) {
   display: none !important;
 }
 
@@ -827,6 +827,59 @@ body {
 .sidebar-nav-item.active .nav-text {
   color: #382A39;
   font-weight: 600;
+}
+
+/* Plan-locked sidebar items: visible in sidebar, dimmed text/icon + gold lock badge on right */
+.sidebar-nav-item.plan-locked,
+.sidebar-action-row-btn.plan-locked {
+  color: rgba(255, 255, 255, 0.36);
+}
+
+.sidebar-nav-item.plan-locked .nav-icon,
+.sidebar-action-row-btn.plan-locked .action-row-icon {
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.sidebar-nav-item.plan-locked .nav-text {
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.sidebar-nav-item.plan-locked:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.plan-lock-badge {
+  color: #d97706;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.95;
+}
+
+.app-sidebar.icon-only .sidebar-nav-item.plan-locked .nav-icon::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d97706;
+  border: 1.5px solid var(--sidebar, #1e1320);
+}
+
+.sidebar-plan-pill {
+  margin-left: auto;
+  background: #ffffff;
+  color: #5b21b6;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  line-height: 1.35;
+  flex-shrink: 0;
 }
 
 /* Right-side slot: count badges and chevrons in a fixed-width slot (min-width 24px) lining up in one column */
@@ -7137,6 +7190,16 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hov
   width: 100%;
   box-shadow: 0 25px 60px rgba(73, 54, 74, 0.25);
   border: 1px solid var(--border);
+  overflow: hidden;
+  animation: modalScale 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-card {
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 18px;
+  box-shadow: 0 25px 60px -12px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(226, 232, 240, 0.9);
+  border: 1px solid #e2e8f0;
   overflow: hidden;
   animation: modalScale 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }

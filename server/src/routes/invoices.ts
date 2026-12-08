@@ -14,6 +14,7 @@ import { invalidateTodayDashboardCache } from './dashboard.ts';
 import { sendInvoiceBillSms } from '../services/smsService.ts';
 import { generateInvoicePdf } from '../services/invoicePdfGenerator.ts';
 import { assertBranchStockAvailable, syncItemStockStatus } from '../services/stockStatus.ts';
+import { getTenantDb, resolveBillShareTenantFromMaster, syncBillShareToMaster } from '../db/tenantManager.ts';
 
 export function registerInvoices(r: Router) {
   // List invoices
@@ -1131,6 +1132,7 @@ export function registerInvoices(r: Router) {
       }
     }
 
+    await syncBillShareToMaster(ctx.masterDb, shareToken, 'invoice', tenantId, invoiceId);
     return {
       id: invoiceId,
       invoiceId,
@@ -1517,26 +1519,28 @@ export function registerInvoices(r: Router) {
   // Public Hosted Bill Link (/b/:token and /b/:token.pdf)
   r.get('/b/:token', async (ctx) => {
     const rawToken = ctx.params.token.replace(/\.pdf$/i, '');
-    let inv = await ctx.db.one('SELECT * FROM invoices WHERE share_token = ?', [rawToken]);
+    const resolvedTenantId = await resolveBillShareTenantFromMaster(ctx.masterDb, rawToken, 'invoice');
+    const billDb = resolvedTenantId ? await getTenantDb(resolvedTenantId, ctx.masterDb) : ctx.db;
+    let inv = await billDb.one('SELECT * FROM invoices WHERE share_token = ?', [rawToken]);
     if (!inv && rawToken.length >= 8) {
       // Fallback 1: Case-insensitive match (for mobile / URL auto-lowercasing)
-      inv = await ctx.db.one('SELECT * FROM invoices WHERE LOWER(share_token) = LOWER(?)', [rawToken]);
+      inv = await billDb.one('SELECT * FROM invoices WHERE LOWER(share_token) = LOWER(?)', [rawToken]);
     }
     if (!inv && rawToken.length >= 8) {
       // Fallback 2: zero ('0') vs uppercase ('O') typo tolerance
       const alt1 = rawToken.replace(/0/g, 'O');
       const alt2 = rawToken.replace(/O/g, '0');
-      inv = await ctx.db.one('SELECT * FROM invoices WHERE share_token = ? OR share_token = ?', [alt1, alt2]);
+      inv = await billDb.one('SELECT * FROM invoices WHERE share_token = ? OR share_token = ?', [alt1, alt2]);
     }
     if (!inv && rawToken.length >= 8) {
       // Fallback 3: 'c' vs 'o' typo tolerance (common font confusion in tokens)
       const alt3 = rawToken.replace(/o/g, 'c');
       const alt4 = rawToken.replace(/c/g, 'o');
-      inv = await ctx.db.one('SELECT * FROM invoices WHERE share_token = ? OR share_token = ?', [alt3, alt4]);
+      inv = await billDb.one('SELECT * FROM invoices WHERE share_token = ? OR share_token = ?', [alt3, alt4]);
     }
     if (!inv) throw notFound('Bill not found or link has expired.');
 
-    const { printable, isWholesale, paper, shop } = await loadPrintableInvoice(ctx.db, inv.id, ctx.query.paper);
+    const { printable, isWholesale, paper, shop } = await loadPrintableInvoice(billDb, inv.id, ctx.query.paper);
     const pdfBuffer = await generateInvoicePdf(printable);
     const safeNumber = (printable.number || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = isWholesale ? `Wholesale_Invoice_${safeNumber}.pdf` : `Bill_${safeNumber}.pdf`;

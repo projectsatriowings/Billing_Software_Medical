@@ -137,6 +137,31 @@
   border-color: #CFC6FF;
 }
 
+.um-btn-upgrade-secondary {
+  padding: 0 18px;
+  background-color: #FBFBFD;
+  color: #3D394C;
+  border: 1.5px dashed #D5D0E4;
+}
+
+.um-btn-upgrade-secondary:hover {
+  background-color: #FFFDF7;
+  border-color: #E5B94C;
+  color: #2A2538;
+}
+
+.um-btn-upgrade-primary {
+  padding: 0 20px;
+  background-color: #594E5C;
+  color: #FFFFFF;
+  border: 1px solid #594E5C;
+}
+
+.um-btn-upgrade-primary:hover {
+  background-color: #493E4C;
+  border-color: #493E4C;
+}
+
 .um-btn-purple-tint {
   padding: 0 14px;
   min-height: 36px;

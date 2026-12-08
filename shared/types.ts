@@ -1,7 +1,7 @@
 // Types and rules shared by server and client.
 
-export type Role = 'owner' | 'manager' | 'cashier' | 'accountant' | 'counter';
-export const ROLES: Role[] = ['owner', 'manager', 'cashier', 'accountant', 'counter'];
+export type Role = 'owner' | 'manager' | 'cashier' | 'accountant' | 'counter' | 'developer';
+export const ROLES: Role[] = ['owner', 'manager', 'cashier', 'accountant', 'counter', 'developer'];
 
 const ALL: Role[] = ['owner', 'manager', 'cashier', 'accountant'];
 /** Who may do what. The server enforces this; the client only uses it to hide buttons. */

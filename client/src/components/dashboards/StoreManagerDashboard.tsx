@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Crown } from 'lucide-react';
+import { isUnlimitedPlanLimit, type CustomerSubscriptionView } from '../../../../shared/plans.ts';
 import {
   api,
+  triggerPlanUpgradePrompt,
   type User,
   type Shop,
   type Branch,
@@ -13,6 +16,7 @@ import {
 interface StoreManagerDashboardProps {
   user: User;
   shop: Shop | null;
+  subscription?: CustomerSubscriptionView | null;
   onNavigate?: (tab: 'pos' | 'items' | 'inventory' | 'product-movement' | 'purchases' | 'invoices' | 'customers' | 'suppliers' | 'reports' | 'settings' | 'stock-transfer') => void;
 }
 
@@ -23,6 +27,7 @@ const formatRupees = (paise: number = 0) => {
 export function StoreManagerDashboard({
   user,
   shop,
+  subscription,
   onNavigate,
 }: StoreManagerDashboardProps) {
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -717,23 +722,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#302A31' }}>Branch Counters</h2>
               <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#746D75' }}>Configure point-of-sale checkout counters for this branch.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddCounterModal(true)}
-              style={{
-                padding: '0.45rem 0.9rem',
-                background: '#eef2ff',
-                color: '#382A39',
-                border: '1px solid #DDD6DE',
-                borderRadius: '8px',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              ➕ Add Counter
-            </button>
-          </div>
+\n          </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
             {branchSummary?.branch?.counters?.map((c) => (
@@ -751,24 +740,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#302A31' }}>Cashiers in this Branch</h2>
               <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#746D75' }}>Staff authorized to bill and operate registers at this location.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddCashierModal(true)}
-              style={{
-                padding: '0.45rem 0.9rem',
-                background: '#49364A',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '8px',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(73, 54, 74, 0.3)',
-              }}
-            >
-              ➕ Add Cashier
-            </button>
-          </div>
+\n          </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.5rem', maxHeight: '250px', overflowY: 'auto' }}>
             {branchSummary?.staff && branchSummary.staff.length > 0 ? (

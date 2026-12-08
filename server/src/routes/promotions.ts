@@ -1,4 +1,4 @@
-import { requirePerm, requireUser } from '../auth.ts';
+import { requireFeature, requirePerm, requireUser } from '../auth.ts';
 import { resolveBranchScope } from '../branchScope.ts';
 import { bad, notFound, forbidden, V, type Router } from '../http.ts';
 import { newId } from '../security.ts';
@@ -325,7 +325,7 @@ export function registerPromotions(r: Router) {
   });
 
   // 3. Create promotion
-  r.post('/api/promotions', requirePerm('promotions.write'), async (ctx) => {
+  r.post('/api/promotions', requirePerm('promotions.write'), requireFeature('promotions'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const role = ctx.user!.role;
     const b = ctx.body ?? {};
@@ -432,7 +432,7 @@ export function registerPromotions(r: Router) {
   });
 
   // 4. Update promotion
-  r.put('/api/promotions/:id', requirePerm('promotions.write'), async (ctx) => {
+  r.put('/api/promotions/:id', requirePerm('promotions.write'), requireFeature('promotions'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const existing = await ctx.db.one('SELECT * FROM promotions WHERE id = ? AND tenant_id = ?', [ctx.params.id, tenantId]);
     if (!existing) throw notFound('Promotion');
@@ -500,7 +500,7 @@ export function registerPromotions(r: Router) {
   });
 
   // 5. Duplicate promotion
-  r.post('/api/promotions/:id/duplicate', requirePerm('promotions.write'), async (ctx) => {
+  r.post('/api/promotions/:id/duplicate', requirePerm('promotions.write'), requireFeature('promotions'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const orig = await ctx.db.one('SELECT * FROM promotions WHERE id = ? AND tenant_id = ?', [ctx.params.id, tenantId]);
     if (!orig) throw notFound('Promotion');
@@ -543,7 +543,7 @@ export function registerPromotions(r: Router) {
   });
 
   // 6. Update promotion status (Pause / Activate / Expire)
-  r.patch('/api/promotions/:id/status', requirePerm('promotions.write'), async (ctx) => {
+  r.patch('/api/promotions/:id/status', requirePerm('promotions.write'), requireFeature('promotions'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const b = ctx.body ?? {};
     const newStatus = V.oneOf(b.status, 'Status', ['draft', 'scheduled', 'active', 'paused', 'expired'] as const, 'active');
@@ -561,7 +561,7 @@ export function registerPromotions(r: Router) {
   });
 
   // 7. Delete promotion
-  r.delete('/api/promotions/:id', requirePerm('promotions.write'), async (ctx) => {
+  r.delete('/api/promotions/:id', requirePerm('promotions.write'), requireFeature('promotions'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const promo = await ctx.db.one('SELECT * FROM promotions WHERE id = ? AND tenant_id = ?', [ctx.params.id, tenantId]);
     if (!promo) throw notFound('Promotion');

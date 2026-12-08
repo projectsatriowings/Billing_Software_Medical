@@ -34,6 +34,7 @@ export interface Ctx {
   req: http.IncomingMessage;
   res: http.ServerResponse;
   db: DB;
+  masterDb: DB;
   params: Record<string, string>;
   query: Record<string, string>;
   body: any;
@@ -208,7 +209,15 @@ function serveStatic(root: string, pathname: string, req: http.IncomingMessage, 
   return true;
 }
 
-export interface ServerOptions { db: DB; router: Router; authenticate: (ctx: Ctx) => Promise<AuthUser | null>; staticDir?: string; log?: boolean }
+export interface ServerOptions {
+  db: DB;
+  masterDb?: DB;
+  resolveTenantDb?: (tenantId: string, masterDb: DB) => Promise<DB>;
+  router: Router;
+  authenticate: (ctx: Ctx) => Promise<AuthUser | null>;
+  staticDir?: string;
+  log?: boolean;
+}
 
 export function createHandler(opts: ServerOptions): http.RequestListener {
   return async (req, res) => {
@@ -217,8 +226,9 @@ export function createHandler(opts: ServerOptions): http.RequestListener {
     const url = new URL(req.url ?? '/', 'http://x');
     const host = req.headers.host ?? 'localhost';
     const proto = (req.headers['x-forwarded-proto'] as string) ?? 'http';
+    const masterDb = opts.masterDb ?? opts.db;
     const ctx: Ctx = {
-      req, res, db: opts.db, params: {}, query: Object.fromEntries(url.searchParams), body: undefined, raw: null, user: null, requestId,
+      req, res, db: opts.db, masterDb, params: {}, query: Object.fromEntries(url.searchParams), body: undefined, raw: null, user: null, requestId,
       ip: ((req.headers['x-forwarded-for'] as string)?.split(',')[0] ?? req.socket.remoteAddress ?? '').trim(),
       origin: `${proto}://${host}`,
     };
@@ -254,6 +264,9 @@ export function createHandler(opts: ServerOptions): http.RequestListener {
           } else ctx.body = {};
         }
         ctx.user = await opts.authenticate(ctx);
+        if (ctx.user?.tenantId && opts.resolveTenantDb) {
+          ctx.db = await opts.resolveTenantDb(ctx.user.tenantId, ctx.masterDb);
+        }
         if (ctx.user?.mustChangePassword) {
           const isExcluded = url.pathname === '/api/auth/change-password' || url.pathname === '/api/auth/logout';
           if (!isExcluded) {
@@ -326,6 +339,7 @@ export function createHandler(opts: ServerOptions): http.RequestListener {
         }
         body = { error: { code: 'DUPLICATE', message: duplicateMsg, constraint: err.constraint, detail: err.detail, requestId } };
       } else if (err?.code === '23503') {
+        console.error(JSON.stringify({ level: 'warn', rid: requestId, path: url.pathname, msg: 'Postgres 23503 foreign key constraint violation', constraint: err.constraint, detail: err.detail, table: err.table }));
         code = 409;
         body = { error: { code: 'IN_USE', message: 'This record is linked to other records', requestId } };
       } else {

@@ -10,6 +10,7 @@ import {
   type AppSubModule,
 } from '../../../../shared/modules.ts';
 import { fetchModuleAccess, saveModuleAccess, type ModuleAccessChangeItem } from '../../api.ts';
+import { DeveloperModuleManagementPanel } from './DeveloperModuleManagementPanel.tsx';
 import './ModuleManagementView.css';
 
 // Lucide icon components or inline SVGs
@@ -44,6 +45,7 @@ import {
 } from 'lucide-react';
 
 interface ModuleManagementViewProps {
+  isDeveloperUser?: boolean;
   onModuleAccessUpdated?: (newConfig: RoleModuleAccessConfig) => void;
   onNavigateTab?: (tab: string) => void;
   onSelectSettingsTab?: (tab: string) => void;
@@ -51,11 +53,15 @@ interface ModuleManagementViewProps {
 }
 
 export const ModuleManagementView: React.FC<ModuleManagementViewProps> = ({
+  isDeveloperUser = false,
   onModuleAccessUpdated,
   onNavigateTab,
   onSelectSettingsTab,
   showToast = (msg: string) => alert(msg),
 }) => {
+  if (isDeveloperUser) {
+    return <DeveloperModuleManagementPanel showToast={showToast} />;
+  }
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [savedConfig, setSavedConfig] = useState<RoleModuleAccessConfig>(DEFAULT_ROLE_MODULE_ACCESS);

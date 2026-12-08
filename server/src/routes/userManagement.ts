@@ -6,6 +6,8 @@ import { parseEmail } from '../shopFields.ts';
 import { j, type DB } from '../db/index.ts';
 import { enqueueUserEmail, sendTestEmail, getOwnerEmailForTenant, enqueueDeletionAlertEmail } from '../services/mailer.ts';
 import { ensureDedicatedCounters } from './branches.ts';
+import { syncUserToDirectory } from '../db/tenantManager.ts';
+import { assertPlanLimit } from '../services/subscriptionService.ts';
 
 /**
  * Super Admin check: only 'owner' or 'super_admin' roles have access.
@@ -597,6 +599,12 @@ export function registerUserManagement(r: Router) {
     const tenantId = ctx.user!.tenantId;
     const b = ctx.body ?? {};
 
+    const mgrCountRow = await ctx.db.one<{ cnt: number }>(
+      "SELECT count(*)::int AS cnt FROM users WHERE tenant_id = ? AND role IN ('manager', 'store_manager') AND deleted_at IS NULL",
+      [tenantId],
+    );
+    await assertPlanLimit(ctx.masterDb, tenantId, 'maxManagers', Number(mgrCountRow?.cnt ?? 0), 1);
+
     const name = V.str(b.name, 'Full name', { required: true, max: 80 }).trim();
     if (name.length < 2) throw bad('Full name must be at least 2 characters.', 'VALIDATION');
 
@@ -649,13 +657,14 @@ export function registerUserManagement(r: Router) {
     const passwordHash = hashPassword(password);
 
     await ctx.db.tx(async (q) => {
-      // If branch is provided:
+      let brCode = 'MAIN';
       if (branchId) {
-        const br = await q.one<any>('SELECT id, name, manager_id FROM branches WHERE id = ? AND tenant_id = ?', [branchId, tenantId]);
+        const br = await q.one<any>('SELECT id, code, name, manager_id FROM branches WHERE id = ? AND tenant_id = ?', [branchId, tenantId]);
         if (!br) throw notFound('Branch');
+        brCode = br.code || 'MAIN';
 
         const prevMgrId = br.managerId ?? br.manager_id;
-        // Unassign old manager from this branch
+        // Unassign old manager from this branch (set branches.manager_id AFTER inserting new manager user to satisfy FK)
         if (prevMgrId) {
           await q.exec('UPDATE users SET branch_id = NULL WHERE id = ?', [prevMgrId]);
           await audit(q, ctx, {
@@ -665,9 +674,6 @@ export function registerUserManagement(r: Router) {
             detail: { previousManagerId: prevMgrId, branchName: br.name },
           });
         }
-
-        // Set branch manager
-        await q.exec('UPDATE branches SET manager_id = ?, updated_at = now() WHERE id = ?', [managerId, branchId]);
       }
 
       // Ensure dedicated manager counter for this branch
@@ -685,12 +691,31 @@ export function registerUserManagement(r: Router) {
         }
       }
 
-      // Insert manager
+      // Insert manager BEFORE updating branches.manager_id (branches_manager_id_fkey references users(id))
       await q.exec(
-        `INSERT INTO users (id, tenant_id, name, username, email, phone, password_hash, role, status, active, branch_id, counter_id, assigned_counter, must_change_password, created_by, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'manager', 'INVITED', true, ?, ?, ?, ?, ?, now(), now())`,
-        [managerId, tenantId, name, username, email, phone, passwordHash, branchId || null, mgrCounterId, mgrCounterCode, mustChangePassword, ctx.user!.id],
+        `INSERT INTO users (id, tenant_id, name, username, email, phone, password_hash, role, status, active, branch_id, counter_id, assigned_counter, assigned_location, allowed_locations, must_change_password, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'manager', 'INVITED', true, ?, ?, ?, ?, ?::jsonb, ?, ?, now(), now())`,
+        [
+          managerId,
+          tenantId,
+          name,
+          username,
+          email,
+          phone,
+          passwordHash,
+          branchId || null,
+          mgrCounterId,
+          mgrCounterCode,
+          brCode,
+          JSON.stringify([brCode]),
+          mustChangePassword,
+          ctx.user!.id,
+        ],
       );
+
+      if (branchId) {
+        await q.exec('UPDATE branches SET manager_id = ?, updated_at = now() WHERE id = ?', [managerId, branchId]);
+      }
 
       await audit(q, ctx, {
         action: 'user.create_manager',
@@ -698,6 +723,16 @@ export function registerUserManagement(r: Router) {
         entityId: managerId,
         detail: { name, username, email, branchId, sendEmail },
       });
+    });
+
+    await syncUserToDirectory(ctx.masterDb, {
+      tenantId,
+      userId: managerId,
+      email,
+      username,
+      employeeCode: managerId,
+      role: 'manager',
+      active: true,
     });
 
     if (sendEmail && email) {
@@ -1116,6 +1151,12 @@ export function registerUserManagement(r: Router) {
     const branch = await ctx.db.one('SELECT id FROM branches WHERE id = ? AND tenant_id = ?', [branchId, tenantId]);
     if (!branch) throw notFound('Branch');
 
+    const cntCountRow = await ctx.db.one<{ cnt: number }>(
+      "SELECT count(*)::int AS cnt FROM counters WHERE tenant_id = ? AND branch_id = ? AND upper(code) NOT LIKE '%-MGR'",
+      [tenantId, branchId],
+    );
+    await assertPlanLimit(ctx.masterDb, tenantId, 'maxCounters', Number(cntCountRow?.cnt ?? 0), 1);
+
     const existingCode = await ctx.db.one(
       'SELECT id FROM counters WHERE tenant_id = ? AND code = ?',
       [tenantId, code],
@@ -1162,6 +1203,15 @@ export function registerUserManagement(r: Router) {
          VALUES (?, ?, ?, ?, ?, ?, 'counter', 'INVITED', true, ?, ?, ?, now(), now())`,
         [uId, tenantId, name, loginUsername, email, passwordHash, branchId, counterId, mustChangePassword]
       );
+      await syncUserToDirectory(ctx.masterDb, {
+        tenantId,
+        userId: uId,
+        email,
+        username: loginUsername,
+        employeeCode: uId,
+        role: 'counter',
+        active: true,
+      });
       if (sendEmail && email) {
         const brInfo = await ctx.db.one<any>('SELECT name, code FROM branches WHERE id = ?', [branchId]);
         await enqueueUserEmail(ctx.db, {

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Crown } from 'lucide-react';
+import { isUnlimitedPlanLimit, type CustomerSubscriptionView } from '../../../../shared/plans.ts';
 import {
   api,
+  triggerPlanUpgradePrompt,
   type User,
   type Shop,
   type DashboardReport,
@@ -16,6 +19,7 @@ interface SuperAdminDashboardProps {
   user: User;
   shop: Shop | null;
   report?: DashboardReport | null;
+  subscription?: CustomerSubscriptionView | null;
   onNavigate?: (tab: 'pos' | 'shifts' | 'items' | 'inventory' | 'product-movement' | 'purchases' | 'invoices' | 'customers' | 'suppliers' | 'reports' | 'settings') => void;
   onRefreshReport?: () => void;
 }
@@ -28,6 +32,7 @@ export function SuperAdminDashboard({
   user,
   shop,
   report: propReport,
+  subscription,
   onNavigate,
   onRefreshReport,
 }: SuperAdminDashboardProps) {
@@ -616,27 +621,7 @@ export function SuperAdminDashboard({
                   Consolidated sales, payment collections, and branch performance across all authorized branches.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowAddBranchModal(true)}
-                style={{
-                  background: '#302A31',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '10px',
-                  padding: '0.6rem 1.25rem',
-                  fontSize: '0.85rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  boxShadow: '0 4px 12px rgba(48, 42, 49, 0.3)',
-                }}
-              >
-                <span>➕</span> Add Branch
-              </button>
-            </div>
+\n            </div>
 
             {report?.branchComparison && report.branchComparison.length > 0 ? (
               <div style={{ overflowX: 'auto' }}>
@@ -847,27 +832,7 @@ export function SuperAdminDashboard({
               <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#302A31' }}>Branch Configuration & Counters</h2>
               <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#746D75' }}>Add, activate, or reassign Store Managers to branches without deleting historical data.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddBranchModal(true)}
-              style={{
-                background: '#302A31',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '0.55rem 1.15rem',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                boxShadow: '0 4px 12px rgba(234, 229, 234, 0.3)',
-              }}
-            >
-              <span>➕</span> Add New Branch
-            </button>
-          </div>
+\n          </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
             {branches.map((b) => (

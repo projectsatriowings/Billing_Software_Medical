@@ -1,5 +1,5 @@
-import { requirePerm } from '../auth.ts';
-import { bad, notFound, FileResponse, V, type Router } from '../http.ts';
+import { requireFeature, requirePerm } from '../auth.ts';
+import { bad, notFound, FileResponse, HttpError, V, type Router } from '../http.ts';
 import { newId } from '../security.ts';
 import { audit } from '../audit.ts';
 import { j } from '../db/index.ts';
@@ -14,11 +14,12 @@ import {
   type ColumnMapping,
   type ExtractedProductItem,
 } from '../services/supplierInvoiceParser.ts';
+import { extractTextWithGoogleVision } from '../services/googleVisionOcrService.ts';
 import { parseImportNumeric } from '../../../shared/bulkImport.ts';
 
 export function registerSupplierInvoices(r: Router): void {
   // ── 1. EXTRACT INVOICE DATA (PDF / OCR) ──────────────────────────────────────
-  r.post('/api/supplier-invoices/extract', requirePerm('items.view'), async (ctx) => {
+  r.post('/api/supplier-invoices/extract', requirePerm('items.view'), requireFeature('photo_to_excel'), async (ctx) => {
     const b = ctx.body || {};
     const tenantId = ctx.user!.tenantId;
 
@@ -53,8 +54,31 @@ export function registerSupplierInvoices(r: Router): void {
       );
     }
 
-    // Extract text and tables
-    const { text, pages, isOcr, tableData, sparseText } = await extractTextFromInvoice(buffer, fileName, mimeType);
+    // Extract text and tables: prefer Google Cloud Vision OCR, falling back to local parser only if unconfigured
+    let text = '';
+    let pages = 1;
+    let isOcr = false;
+    let tableData: string[][] | undefined;
+    let sparseText: string | undefined;
+
+    try {
+      const visionRes = await extractTextWithGoogleVision(buffer, fileName, mimeType);
+      text = visionRes.rawText;
+      pages = visionRes.pages;
+      isOcr = visionRes.provider === 'google_cloud_vision';
+    } catch (visionErr: any) {
+      const errCode = visionErr instanceof HttpError ? visionErr.code : '';
+      if (errCode === 'OCR_NOT_CONFIGURED' || errCode === 'OCR_INVALID_CREDENTIALS') {
+        const fallback = await extractTextFromInvoice(buffer, fileName, mimeType);
+        text = fallback.text;
+        pages = fallback.pages;
+        isOcr = fallback.isOcr;
+        tableData = fallback.tableData;
+        sparseText = fallback.sparseText;
+      } else {
+        throw visionErr;
+      }
+    }
 
     if (!text || text.trim().length === 0) {
       throw bad(

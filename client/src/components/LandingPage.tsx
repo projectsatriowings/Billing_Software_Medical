@@ -697,7 +697,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <li>✓ Cashier Role Permissions</li>
             </ul>
             <button type="button" onClick={() => onNavigateRegister('grocery')} className="pricing-cta-btn primary">
-              Start Free 14-Day Trial
+              Start Free 7-Day Trial
             </button>
           </div>
 
