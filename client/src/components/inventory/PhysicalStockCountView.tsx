@@ -19,7 +19,10 @@ import {
   XIcon,
   CheckIcon,
   SparklesIcon,
+  ClockIcon,
+  CheckCircleIcon,
 } from './InventoryIcons.tsx';
+import { StatCard } from '../common/BentoUI.tsx';
 import { TableSkeleton, type TableSkeletonColumn } from '../common/TableSkeleton.tsx';
 import { CardSkeleton } from '../common/CardSkeleton.tsx';
 import { Skeleton } from '../common/Skeleton.tsx';
@@ -402,62 +405,110 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
     <div className="physical-count-container">
       {!activeCountId ? (
         // View 1: List of Count Sessions
-        <div>
-          <div className="count-sessions-header">
-            <div>
-              <h3 className="section-title">Physical Stock Count Sessions</h3>
-              <p className="section-subtitle">
-                Conduct periodic shelf audits, reconcile physical stock with system counts, and generate approved adjustments.
-              </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Bento 3D Header Card */}
+          <div className="cat-bento-header-card bento-card-3d" style={{ marginBottom: 0 }}>
+            <div className="cat-bento-header-content">
+              <div className="cat-bento-title-group">
+                <div className="cat-bento-icon-box">
+                  <ClipboardCheckIcon size={20} />
+                </div>
+                <div>
+                  <div className="cat-bento-title-row" style={{ margin: 0, marginBottom: '2px', gap: '8px' }}>
+                    <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#302A31', margin: 0 }}>
+                      Physical Stock Count Sessions
+                    </h2>
+                    <span className="cat-badge-live-sync">
+                      <span className="live-indicator-dot"></span>
+                      Shelf Audit
+                    </span>
+                  </div>
+                  <p className="cat-bento-subtitle" style={{ margin: 0 }}>
+                    Conduct periodic shelf audits, reconcile physical stock with system counts, and generate approved adjustments.
+                  </p>
+                </div>
+              </div>
+
+              {isAuthorized && (
+                <div className="cat-bento-header-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      setNewCountName(`Inventory Count - ${new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`);
+                      setShowNewModal(true);
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      backgroundColor: '#49364A',
+                      borderColor: '#49364A',
+                      borderRadius: '10px',
+                      padding: '0.6rem 1.15rem',
+                      fontWeight: 600,
+                      boxShadow: '0 2px 6px rgba(73, 54, 74, 0.22)',
+                    }}
+                  >
+                    <PlusIcon size={16} /> Start New Physical Count
+                  </button>
+                </div>
+              )}
             </div>
-            {isAuthorized && (
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => {
-                  setNewCountName(`Inventory Count - ${new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`);
-                  setShowNewModal(true);
-                }}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-              >
-                <PlusIcon size={16} /> Start New Physical Count
-              </button>
-            )}
           </div>
 
-          {/* Top Summary Stat Cards */}
+          {/* Top Summary Bento 3D Stat Cards (Single Row) */}
           {showSkeleton ? (
             <CardSkeleton variant="stat" count={4} />
-          ) : (
-            <div className={`stat-cards-skeleton-grid ${isRefreshing ? 'table-refreshing-dim' : 'skeleton-fade-in'}`}>
-              <div className="stat-card-skeleton-item">
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>Total Count Sessions</span>
-                <span style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1 }}>{counts.length}</span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Audits registered in store</span>
+          ) : (() => {
+            const inProgressCount = counts.filter((c) => c.status === 'in_progress').length;
+            const completedCount = counts.filter((c) => c.status === 'completed').length;
+            const totalDiscrepancies = counts.reduce((sum, c) => sum + (c.discrepancyCount || 0), 0);
+            return (
+              <div className={`inventory-stat-cards-grid ${isRefreshing ? 'table-refreshing-dim' : 'skeleton-fade-in'}`} style={{ marginBottom: 0 }}>
+                <StatCard
+                  icon={<ClipboardCheckIcon size={16} />}
+                  iconVariant="indigo"
+                  label="TOTAL SESSIONS"
+                  statusPill={{ text: 'Store', variant: 'indigo' }}
+                  count={counts.length}
+                  countColor="#302A31"
+                  hint="Audits registered in store"
+                  useSansFont={true}
+                />
+                <StatCard
+                  icon={<ClockIcon size={16} />}
+                  iconVariant="amber"
+                  label="IN PROGRESS"
+                  statusPill={{ text: 'Active', variant: 'amber' }}
+                  count={inProgressCount}
+                  countColor={inProgressCount > 0 ? '#D97706' : '#302A31'}
+                  hint="Active counts being audited"
+                  useSansFont={true}
+                />
+                <StatCard
+                  icon={<CheckCircleIcon size={16} />}
+                  iconVariant="green"
+                  label="COMPLETED"
+                  statusPill={{ text: 'Finalized', variant: 'green' }}
+                  count={completedCount}
+                  countColor={completedCount > 0 ? '#15803D' : '#302A31'}
+                  hint="Finalized with ledger adjustments"
+                  useSansFont={true}
+                />
+                <StatCard
+                  icon={<AlertTriangleIcon size={16} />}
+                  iconVariant="red"
+                  label="DISCREPANCIES"
+                  statusPill={{ text: 'Variances', variant: 'red' }}
+                  count={totalDiscrepancies}
+                  countColor={totalDiscrepancies > 0 ? '#DC2626' : '#302A31'}
+                  hint="Physical vs system variances"
+                  useSansFont={true}
+                />
               </div>
-              <div className="stat-card-skeleton-item">
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>In Progress Sessions</span>
-                <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#f59e0b', lineHeight: 1 }}>
-                  {counts.filter((c) => c.status === 'in_progress').length}
-                </span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Active counts being audited</span>
-              </div>
-              <div className="stat-card-skeleton-item">
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>Completed Reconciliations</span>
-                <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#10b981', lineHeight: 1 }}>
-                  {counts.filter((c) => c.status === 'completed').length}
-                </span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Finalized with ledger adjustments</span>
-              </div>
-              <div className="stat-card-skeleton-item">
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>Discrepancies Detected</span>
-                <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#ef4444', lineHeight: 1 }}>
-                  {counts.reduce((sum, c) => sum + (c.discrepancyCount || 0), 0)}
-                </span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Physical vs system variances</span>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Refresh Progress Bar */}
           {isRefreshing && (
@@ -491,7 +542,7 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
               </button>
             </div>
           ) : !loading && counts.length === 0 ? (
-            <div className="table-empty-state">
+            <div className="table-empty-state bento-card-3d" style={{ background: '#ffffff', borderRadius: '16px', padding: '3rem 1.5rem' }}>
               <ClipboardCheckIcon size={44} style={{ color: 'var(--text-dim)', marginBottom: '0.75rem' }} />
               <h3>No Physical Count Sessions Found</h3>
               <p>Start a new count session to audit inventory on your shelves and reconcile differences.</p>
@@ -499,7 +550,7 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                 <button
                   type="button"
                   className="btn-primary"
-                  style={{ marginTop: '1rem' }}
+                  style={{ marginTop: '1rem', backgroundColor: '#49364A', borderColor: '#49364A', borderRadius: '10px', padding: '0.6rem 1.25rem', fontWeight: 600 }}
                   onClick={() => setShowNewModal(true)}
                 >
                   Start First Count Session
@@ -507,7 +558,7 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
               )}
             </div>
           ) : (
-            <div className="ledger-table-wrap">
+            <div className="ledger-table-wrap bento-card-3d">
               <table className={`inventory-data-table count-sessions-table ${isRefreshing ? 'table-refreshing-dim' : 'skeleton-fade-in'}`}>
                 <thead>
                   <tr>

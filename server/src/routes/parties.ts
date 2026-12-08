@@ -84,7 +84,7 @@ export function registerParties(r: Router) {
              COALESCE((SELECT SUM(i.balance_minor) FROM invoices i WHERE i.party_id = p.id AND i.tenant_id = p.tenant_id AND i.branch_id = p.branch_id AND i.status = 'posted'), 0)::bigint AS unpaid_invoices_minor,
              COALESCE((SELECT SUM(pur.balance_minor) FROM purchases pur WHERE pur.supplier_id = p.id AND pur.tenant_id = p.tenant_id AND pur.branch_id = p.branch_id AND pur.status != 'voided'), 0)::bigint AS unpaid_purchases_minor,
              COALESCE((SELECT COUNT(*) FROM purchases pur WHERE pur.supplier_id = p.id AND pur.tenant_id = p.tenant_id AND pur.branch_id = p.branch_id AND pur.status != 'voided' AND pur.balance_minor > 0), 0)::int AS open_purchases_count,
-             (SELECT MIN(COALESCE(pur.supplier_invoice_date, pur.bdate)) FROM purchases pur WHERE pur.supplier_id = p.id AND pur.tenant_id = p.tenant_id AND pur.branch_id = p.branch_id AND pur.status != 'voided' AND pur.balance_minor > 0) AS oldest_due_date
+             (SELECT MIN(COALESCE(pur.due_date, pur.supplier_invoice_date, pur.bdate)) FROM purchases pur WHERE pur.supplier_id = p.id AND pur.tenant_id = p.tenant_id AND pur.branch_id = p.branch_id AND pur.status != 'voided' AND pur.balance_minor > 0) AS oldest_due_date
       FROM parties p
       WHERE p.tenant_id = ?
     `;

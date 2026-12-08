@@ -373,13 +373,13 @@ export function SuperAdminDashboard({
       {/* Top Banner / Role Identifier */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #1F1620 0%, #352638 45%, #49364A 100%)',
+          background: 'linear-gradient(135deg, #0C2A26 0%, #382A39 45%, #302A31 100%)',
           borderRadius: '16px',
           padding: '1.75rem 2rem',
           color: '#ffffff',
           position: 'relative',
           overflow: 'hidden',
-          boxShadow: '0 12px 30px -5px rgba(73, 54, 74, 0.35)',
+          boxShadow: '0 12px 30px -5px rgba(48, 42, 49, 0.35)',
           border: '1px solid rgba(255, 255, 255, 0.12)',
         }}
       >
@@ -388,9 +388,9 @@ export function SuperAdminDashboard({
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
               <span
                 style={{
-                  background: 'rgba(73, 54, 74, 0.35)',
-                  color: '#E9DFE9',
-                  border: '1px solid #D8CBD8',
+                  background: 'rgba(48, 42, 49, 0.35)',
+                  color: '#DFE9E8',
+                  border: '1px solid #DDD6DE',
                   padding: '3px 12px',
                   borderRadius: '999px',
                   fontSize: '0.75rem',
@@ -404,14 +404,14 @@ export function SuperAdminDashboard({
               >
                 👑 Company Super Admin
               </span>
-              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+              <span style={{ fontSize: '0.75rem', color: '#A29AA3' }}>
                 All Company Branches Access
               </span>
             </div>
             <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}>
               {shop?.name || 'Adaptive Billing Platform'}
             </h1>
-            <p style={{ margin: '0.35rem 0 0 0', color: '#cbd5e1', fontSize: '0.875rem' }}>
+            <p style={{ margin: '0.35rem 0 0 0', color: '#DDD6DE', fontSize: '0.875rem' }}>
               Consolidated enterprise headquarters: multi-branch telemetry, staff governance, and real-time ledger oversight.
             </p>
           </div>
@@ -441,7 +441,7 @@ export function SuperAdminDashboard({
               type="button"
               onClick={() => setActiveSubTab('branches')}
               style={{
-                background: '#49364A',
+                background: '#302A31',
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: '8px',
@@ -452,7 +452,7 @@ export function SuperAdminDashboard({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                boxShadow: '0 2px 8px rgba(79, 70, 229, 0.3)',
+                boxShadow: '0 2px 8px rgba(73, 54, 74, 0.3)',
               }}
             >
               <span>🌐</span> Branches Hub
@@ -461,9 +461,9 @@ export function SuperAdminDashboard({
               type="button"
               onClick={() => onNavigate?.('reports')}
               style={{
-                background: '#1e293b',
-                color: '#e2e8f0',
-                border: '1px solid #334155',
+                background: '#302A31',
+                color: '#E8E3E8',
+                border: '1px solid #302A31',
                 borderRadius: '8px',
                 padding: '0.55rem 1.15rem',
                 fontSize: '0.85rem',
@@ -491,9 +491,9 @@ export function SuperAdminDashboard({
               fontWeight: 700,
               cursor: 'pointer',
               border: 'none',
-              background: activeSubTab === 'overview' && !selectedBranchId ? '#49364A' : 'transparent',
-              color: activeSubTab === 'overview' && !selectedBranchId ? '#ffffff' : '#cbd5e1',
-              boxShadow: activeSubTab === 'overview' && !selectedBranchId ? '0 4px 12px rgba(73, 54, 74, 0.4)' : 'none',
+              background: activeSubTab === 'overview' && !selectedBranchId ? '#302A31' : 'transparent',
+              color: activeSubTab === 'overview' && !selectedBranchId ? '#ffffff' : '#DDD6DE',
+              boxShadow: activeSubTab === 'overview' && !selectedBranchId ? '0 4px 12px rgba(48, 42, 49, 0.4)' : 'none',
               transition: 'all 0.15s ease',
             }}
           >
@@ -509,9 +509,9 @@ export function SuperAdminDashboard({
               fontWeight: 700,
               cursor: 'pointer',
               border: 'none',
-              background: activeSubTab === 'branches' ? '#49364A' : 'transparent',
-              color: activeSubTab === 'branches' ? '#ffffff' : '#cbd5e1',
-              boxShadow: activeSubTab === 'branches' ? '0 4px 12px rgba(73, 54, 74, 0.4)' : 'none',
+              background: activeSubTab === 'branches' ? '#302A31' : 'transparent',
+              color: activeSubTab === 'branches' ? '#ffffff' : '#DDD6DE',
+              boxShadow: activeSubTab === 'branches' ? '0 4px 12px rgba(48, 42, 49, 0.4)' : 'none',
               transition: 'all 0.15s ease',
             }}
           >
@@ -527,9 +527,9 @@ export function SuperAdminDashboard({
               fontWeight: 700,
               cursor: 'pointer',
               border: 'none',
-              background: activeSubTab === 'staff' ? '#49364A' : 'transparent',
-              color: activeSubTab === 'staff' ? '#ffffff' : '#cbd5e1',
-              boxShadow: activeSubTab === 'staff' ? '0 4px 12px rgba(73, 54, 74, 0.4)' : 'none',
+              background: activeSubTab === 'staff' ? '#302A31' : 'transparent',
+              color: activeSubTab === 'staff' ? '#ffffff' : '#DDD6DE',
+              boxShadow: activeSubTab === 'staff' ? '0 4px 12px rgba(48, 42, 49, 0.4)' : 'none',
               transition: 'all 0.15s ease',
             }}
           >
@@ -544,48 +544,48 @@ export function SuperAdminDashboard({
           {/* Top Key Performance Metrics Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
             {/* 1. Today's Net Sales */}
-            <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Today's Net Sales</div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#0f172a', margin: '0.5rem 0' }}>{formatRupees(totalSalesMinor)}</div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', borderTop: '1px solid #f1f5f9', paddingTop: '0.5rem' }}>
+            <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Today's Net Sales</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#302A31', margin: '0.5rem 0' }}>{formatRupees(totalSalesMinor)}</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#746D75', borderTop: '1px solid #F4F0F4', paddingTop: '0.5rem' }}>
                 <span>{billCount} Invoices</span>
                 <span style={{ color: '#059669', fontWeight: 600 }}>Gross: {formatRupees(grossSalesMinor)}</span>
               </div>
             </div>
 
             {/* 2. Customer Collections & Dues */}
-            <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Customer Collections & Dues</div>
+            <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Customer Collections & Dues</div>
               <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#059669', margin: '0.5rem 0' }}>{formatRupees(customerCollectionsMinor)}</div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', borderTop: '1px solid #f1f5f9', paddingTop: '0.5rem' }}>
-                <span style={{ color: '#64748b' }}>Outstanding Dues:</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', borderTop: '1px solid #F4F0F4', paddingTop: '0.5rem' }}>
+                <span style={{ color: '#746D75' }}>Outstanding Dues:</span>
                 <span style={{ color: '#e11d48', fontWeight: 700 }}>{formatRupees(outstandingDues)}</span>
               </div>
             </div>
 
             {/* 3. Multi-Branch Operations */}
-            <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Branches & Counters</div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#49364A', margin: '0.5rem 0' }}>
-                {activeBranches} <span style={{ fontSize: '0.9rem', fontWeight: 500, color: '#64748b' }}>/ {totalBranches} Active</span>
+            <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Branches & Counters</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#302A31', margin: '0.5rem 0' }}>
+                {activeBranches} <span style={{ fontSize: '0.9rem', fontWeight: 500, color: '#746D75' }}>/ {totalBranches} Active</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', borderTop: '1px solid #f1f5f9', paddingTop: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#746D75', borderTop: '1px solid #F4F0F4', paddingTop: '0.5rem' }}>
                 <span>Total Counters: {totalCounters}</span>
-                <span style={{ color: '#49364A', fontWeight: 700, cursor: 'pointer' }} onClick={() => setActiveSubTab('branches')}>
+                <span style={{ color: '#302A31', fontWeight: 700, cursor: 'pointer' }} onClick={() => setActiveSubTab('branches')}>
                   Manage Branches ➔
                 </span>
               </div>
             </div>
 
             {/* 4. Total GST & Tax Revenue (Pure Enterprise Total) */}
-            <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total GST & Tax Revenue</div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#0f172a', margin: '0.5rem 0' }}>
+            <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total GST & Tax Revenue</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#302A31', margin: '0.5rem 0' }}>
                 {formatRupees(report?.today?.gstMinor ?? 0)}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', borderTop: '1px solid #f1f5f9', paddingTop: '0.5rem' }}>
-                <span style={{ color: '#64748b' }}>
-                  Taxable: <strong style={{ color: '#0f172a' }}>{formatRupees(report?.today?.taxableMinor ?? 0)}</strong>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', borderTop: '1px solid #F4F0F4', paddingTop: '0.5rem' }}>
+                <span style={{ color: '#746D75' }}>
+                  Taxable: <strong style={{ color: '#302A31' }}>{formatRupees(report?.today?.taxableMinor ?? 0)}</strong>
                 </span>
                 <span style={{ color: '#059669', fontWeight: 700 }}>✓ GST Compliant</span>
               </div>
@@ -594,16 +594,16 @@ export function SuperAdminDashboard({
 
           {/* Payment Method Breakdown Bar */}
           {report?.paymentBreakdown && report.paymentBreakdown.length > 0 && (
-            <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem 1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+            <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem 1.5rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1e293b' }}>Collections by Payment Instrument</span>
-                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Reconciles cash drawer and electronic settlements</span>
+                <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#302A31' }}>Collections by Payment Instrument</span>
+                <span style={{ fontSize: '0.75rem', color: '#746D75' }}>Reconciles cash drawer and electronic settlements</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
                 {report.paymentBreakdown.map((p: any) => (
-                  <div key={p.method} style={{ background: '#f8fafc', borderRadius: '10px', padding: '0.75rem 1rem', border: '1px solid #f1f5f9' }}>
-                    <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{p.method}</div>
-                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>{formatRupees(p.totalMinor)}</div>
+                  <div key={p.method} style={{ background: '#FAF9FA', borderRadius: '10px', padding: '0.75rem 1rem', border: '1px solid #F4F0F4' }}>
+                    <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase' }}>{p.method}</div>
+                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#302A31', marginTop: '2px' }}>{formatRupees(p.totalMinor)}</div>
                   </div>
                 ))}
               </div>
@@ -611,113 +611,48 @@ export function SuperAdminDashboard({
           )}
 
           {/* Branch-wise Sales & Collection Comparison Table */}
-          <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
+                <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#302A31' }}>
                   Branch Performance Comparison
                 </h2>
-                <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#64748b' }}>
+                <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#746D75' }}>
                   Consolidated sales, payment collections, and branch performance across all authorized branches.
                 </p>
               </div>
-              {(() => {
-                const planCode = subscription?.planCode || 'STANDARD';
-                const planDisplayName = subscription?.planName || planCode;
-                const maxBranchesLimit = Number(subscription?.effectiveLimits?.maxBranches ?? 0);
-                const multiBranchEnabled = subscription ? Boolean(subscription.effectiveFeatures?.multi_branch) : true;
-                const isBranchLimitReached =
-                  (!multiBranchEnabled && branches.length >= 1) ||
-                  (maxBranchesLimit > 0 &&
-                    !isUnlimitedPlanLimit('maxBranches', maxBranchesLimit) &&
-                    branches.length >= maxBranchesLimit);
-                return isBranchLimitReached ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      triggerPlanUpgradePrompt({
-                        code: 'PLAN_LIMIT_EXCEEDED',
-                        limitKey: 'maxBranches',
-                        current: branches.length,
-                        limit: maxBranchesLimit || 1,
-                        planCode,
-                        message: !multiBranchEnabled
-                          ? `Multi-Branch Access is disabled on your ${planDisplayName} plan (Single Store Only). Please upgrade your plan to add branches.`
-                          : `Branch limit reached (${branches.length}/${maxBranchesLimit} on ${planDisplayName}). Please upgrade your plan to add more branches.`,
-                      })
-                    }
-                    style={{
-                      background: '#FBFBFD',
-                      color: '#3D394C',
-                      border: '1.5px dashed #D5D0E4',
-                      borderRadius: '10px',
-                      padding: '0.6rem 1.25rem',
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                    }}
-                  >
-                    <Crown size={15} strokeWidth={2.2} style={{ color: '#d97706' }} />
-                    <span>Create branch (Upgrade Plan)</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setShowAddBranchModal(true)}
-                    style={{
-                      background: '#49364A',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '10px',
-                      padding: '0.6rem 1.25rem',
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      boxShadow: '0 4px 12px rgba(73, 54, 74, 0.3)',
-                    }}
-                  >
-                    <span>➕</span> Add Branch
-                  </button>
-                );
-              })()}
-            </div>
+\n            </div>
 
             {report?.branchComparison && report.branchComparison.length > 0 ? (
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
                   <thead>
-                    <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                      <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Branch Code</th>
-                      <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Branch Name</th>
-                      <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'center' }}>Counters</th>
-                      <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Today Invoices</th>
-                      <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Today Sales</th>
-                      <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Collections</th>
-                      <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'center' }}>Avg Bill Value</th>
-                      <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'center' }}>Status</th>
-                      <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Action</th>
+                    <tr style={{ background: '#FAF9FA', borderBottom: '2px solid #E8E3E8' }}>
+                      <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Branch Code</th>
+                      <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Branch Name</th>
+                      <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'center' }}>Counters</th>
+                      <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Today Invoices</th>
+                      <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Today Sales</th>
+                      <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Collections</th>
+                      <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'center' }}>Avg Bill Value</th>
+                      <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'center' }}>Status</th>
+                      <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {report.branchComparison.map((b: any) => (
-                      <tr key={b.id || b.code} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '0.875rem 1rem', fontFamily: 'monospace', fontWeight: 800, color: '#1e293b' }}>{b.code}</td>
-                        <td style={{ padding: '0.875rem 1rem', fontWeight: 700, color: '#0f172a' }}>{b.name}</td>
+                      <tr key={b.id || b.code} style={{ borderBottom: '1px solid #F4F0F4' }}>
+                        <td style={{ padding: '0.875rem 1rem', fontFamily: 'monospace', fontWeight: 800, color: '#302A31' }}>{b.code}</td>
+                        <td style={{ padding: '0.875rem 1rem', fontWeight: 700, color: '#302A31' }}>{b.name}</td>
                         <td style={{ padding: '0.875rem 1rem', textAlign: 'center' }}>
-                          <span style={{ padding: '2px 8px', background: '#f1f5f9', color: '#334155', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600 }}>
+                          <span style={{ padding: '2px 8px', background: '#F4F0F4', color: '#302A31', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600 }}>
                             {b.countersCount} counters
                           </span>
                         </td>
-                        <td style={{ padding: '0.875rem 1rem', textAlign: 'right', color: '#334155', fontWeight: 600 }}>{b.todaySalesCount}</td>
-                        <td style={{ padding: '0.875rem 1rem', textAlign: 'right', fontWeight: 800, color: '#0f172a' }}>{formatRupees(b.todaySalesTotalMinor)}</td>
+                        <td style={{ padding: '0.875rem 1rem', textAlign: 'right', color: '#302A31', fontWeight: 600 }}>{b.todaySalesCount}</td>
+                        <td style={{ padding: '0.875rem 1rem', textAlign: 'right', fontWeight: 800, color: '#302A31' }}>{formatRupees(b.todaySalesTotalMinor)}</td>
                         <td style={{ padding: '0.875rem 1rem', textAlign: 'right', fontWeight: 700, color: '#059669' }}>{formatRupees(b.todayCollectionsMinor)}</td>
-                        <td style={{ padding: '0.875rem 1rem', textAlign: 'center', fontWeight: 600, color: '#475569' }}>
+                        <td style={{ padding: '0.875rem 1rem', textAlign: 'center', fontWeight: 600, color: '#746D75' }}>
                           {b.todaySalesCount > 0
                             ? formatRupees(Math.round(b.todaySalesTotalMinor / b.todaySalesCount))
                             : '—'}
@@ -729,9 +664,9 @@ export function SuperAdminDashboard({
                               borderRadius: '999px',
                               fontSize: '0.75rem',
                               fontWeight: 700,
-                              background: b.active ? '#ecfdf5' : '#f1f5f9',
-                              color: b.active ? '#047857' : '#64748b',
-                              border: b.active ? '1px solid #a7f3d0' : '1px solid #e2e8f0',
+                              background: b.active ? '#ecfdf5' : '#F4F0F4',
+                              color: b.active ? '#047857' : '#746D75',
+                              border: b.active ? '1px solid #a7f3d0' : '1px solid #E8E3E8',
                             }}
                           >
                             {b.active ? 'Active' : 'Inactive'}
@@ -744,7 +679,7 @@ export function SuperAdminDashboard({
                             style={{
                               background: 'transparent',
                               border: 'none',
-                              color: '#49364A',
+                              color: '#302A31',
                               fontSize: '0.8rem',
                               fontWeight: 700,
                               cursor: 'pointer',
@@ -761,9 +696,9 @@ export function SuperAdminDashboard({
                 </table>
               </div>
             ) : (
-              <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#94a3b8' }}>
+              <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#A29AA3' }}>
                 <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>🌐</div>
-                <div style={{ fontWeight: 600, color: '#64748b' }}>No branches configured yet.</div>
+                <div style={{ fontWeight: 600, color: '#746D75' }}>No branches configured yet.</div>
                 <div style={{ fontSize: '0.85rem', marginTop: '4px' }}>Click "Add Branch" to create your first multi-branch node.</div>
               </div>
             )}
@@ -771,16 +706,16 @@ export function SuperAdminDashboard({
 
           {/* Low Stock Alerts Across Company */}
           {report?.lowStock && report.lowStock.length > 0 && (
-            <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+            <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <span style={{ fontSize: '1.2rem' }}>⚠️</span>
-                  <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#0f172a' }}>Inventory Alerts Across Company Branches</h3>
+                  <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#302A31' }}>Inventory Alerts Across Company Branches</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => onNavigate?.('inventory')}
-                  style={{ background: 'none', border: 'none', color: '#49364A', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', color: '#302A31', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}
                 >
                   View Inventory Hub ➔
                 </button>
@@ -789,12 +724,12 @@ export function SuperAdminDashboard({
                 {report.lowStock.map((item: any) => (
                   <div key={item.id} style={{ padding: '0.75rem 1rem', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
-                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1e293b' }}>{item.name}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>SKU: {item.sku || 'N/A'}</div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#302A31' }}>{item.name}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#746D75' }}>SKU: {item.sku || 'N/A'}</div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
                       <span style={{ fontSize: '1rem', fontWeight: 900, color: '#e11d48' }}>{(item.currentStockMilli / 1000).toFixed(0)}</span>
-                      <span style={{ fontSize: '0.75rem', color: '#64748b', marginLeft: '4px' }}>left</span>
+                      <span style={{ fontSize: '0.75rem', color: '#746D75', marginLeft: '4px' }}>left</span>
                     </div>
                   </div>
                 ))}
@@ -806,60 +741,60 @@ export function SuperAdminDashboard({
 
       {/* Selected Branch Detail Modal / Inspector */}
       {selectedBranchId && branchSummary && (
-        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem 2rem', border: '1px solid #D8CBD8', boxShadow: '0 10px 25px rgba(0,0,0,0.06)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem 2rem', border: '1px solid #DDD6DE', boxShadow: '0 10px 25px rgba(0,0,0,0.06)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid #E8E3E8' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <span style={{ padding: '3px 8px', background: '#F3EDF3', color: '#49364A', fontFamily: 'monospace', fontWeight: 800, fontSize: '0.8rem', borderRadius: '6px' }}>
+                <span style={{ padding: '3px 8px', background: '#F4F0F4', color: '#302A31', fontFamily: 'monospace', fontWeight: 800, fontSize: '0.8rem', borderRadius: '6px' }}>
                   {branchSummary.branch.code}
                 </span>
-                <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#0f172a' }}>{branchSummary.branch.name}</h2>
+                <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#302A31' }}>{branchSummary.branch.name}</h2>
               </div>
-              <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#64748b' }}>
+              <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#746D75' }}>
                 {branchSummary.branch.address || 'No physical address configured'} • Phone: {branchSummary.branch.phone || 'N/A'}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setSelectedBranchId(null)}
-              style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: 'none', color: '#475569', fontSize: '0.8rem', fontWeight: 700, borderRadius: '8px', cursor: 'pointer' }}
+              style={{ padding: '0.5rem 1rem', background: '#F4F0F4', border: 'none', color: '#746D75', fontSize: '0.8rem', fontWeight: 700, borderRadius: '8px', cursor: 'pointer' }}
             >
               ✕ Close Inspector
             </button>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', margin: '1.25rem 0' }}>
-            <div style={{ background: '#f8fafc', borderRadius: '12px', padding: '1rem', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Today Sales</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0f172a', marginTop: '4px' }}>
+            <div style={{ background: '#FAF9FA', borderRadius: '12px', padding: '1rem', border: '1px solid #E8E3E8' }}>
+              <div style={{ fontSize: '0.75rem', color: '#746D75', fontWeight: 700, textTransform: 'uppercase' }}>Today Sales</div>
+              <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#302A31', marginTop: '4px' }}>
                 {formatRupees(branchSummary.todaySalesTotalMinor)}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>{branchSummary.todaySalesCount} Invoices posted</div>
+              <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '4px' }}>{branchSummary.todaySalesCount} Invoices posted</div>
             </div>
 
-            <div style={{ background: '#f8fafc', borderRadius: '12px', padding: '1rem', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Today Collections</div>
+            <div style={{ background: '#FAF9FA', borderRadius: '12px', padding: '1rem', border: '1px solid #E8E3E8' }}>
+              <div style={{ fontSize: '0.75rem', color: '#746D75', fontWeight: 700, textTransform: 'uppercase' }}>Today Collections</div>
               <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#059669', marginTop: '4px' }}>
                 {formatRupees(branchSummary.todayCollectionsMinor)}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>Cash, UPI & Card collections</div>
+              <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '4px' }}>Cash, UPI & Card collections</div>
             </div>
 
-            <div style={{ background: '#f8fafc', borderRadius: '12px', padding: '1rem', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Active Cashier Shifts</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#49364A', marginTop: '4px' }}>
+            <div style={{ background: '#FAF9FA', borderRadius: '12px', padding: '1rem', border: '1px solid #E8E3E8' }}>
+              <div style={{ fontSize: '0.75rem', color: '#746D75', fontWeight: 700, textTransform: 'uppercase' }}>Active Cashier Shifts</div>
+              <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#302A31', marginTop: '4px' }}>
                 {branchSummary.activeShiftsCount} Active
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>{branchSummary.pendingReviewShiftsCount} shifts awaiting review</div>
+              <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '4px' }}>{branchSummary.pendingReviewShiftsCount} shifts awaiting review</div>
             </div>
           </div>
 
           {/* Active Counters */}
-          <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Configured Counters</div>
+          <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #F4F0F4' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Configured Counters</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {branchSummary.branch.counters.map((c) => (
-                <span key={c} style={{ padding: '4px 10px', background: '#F3EDF3', color: '#49364A', border: '1px solid #D8CBD8', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 700, borderRadius: '6px' }}>
+                <span key={c} style={{ padding: '4px 10px', background: '#F4F0F4', color: '#302A31', border: '1px solid #DDD6DE', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 700, borderRadius: '6px' }}>
                   🖥️ {c}
                 </span>
               ))}
@@ -867,23 +802,23 @@ export function SuperAdminDashboard({
           </div>
 
           {/* Assigned Staff */}
-          <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', marginBottom: '0.75rem' }}>Assigned Staff at this Branch</div>
+          <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #F4F0F4' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', marginBottom: '0.75rem' }}>Assigned Staff at this Branch</div>
             {branchSummary.staff && branchSummary.staff.length > 0 ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
                 {branchSummary.staff.map((s) => (
-                  <div key={s.id} style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.75rem' }}>
-                    <div style={{ fontWeight: 700, color: '#0f172a' }}>{s.name}</div>
-                    <div style={{ color: '#64748b' }}>{s.email}</div>
+                  <div key={s.id} style={{ padding: '0.75rem', background: '#FAF9FA', borderRadius: '8px', border: '1px solid #E8E3E8', fontSize: '0.75rem' }}>
+                    <div style={{ fontWeight: 700, color: '#302A31' }}>{s.name}</div>
+                    <div style={{ color: '#746D75' }}>{s.email}</div>
                     <div style={{ marginTop: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ textTransform: 'uppercase', fontWeight: 700, color: '#49364A' }}>{s.role}</span>
-                      <span style={{ color: '#94a3b8', fontFamily: 'monospace' }}>{s.counter || 'General'}</span>
+                      <span style={{ textTransform: 'uppercase', fontWeight: 700, color: '#302A31' }}>{s.role}</span>
+                      <span style={{ color: '#A29AA3', fontFamily: 'monospace' }}>{s.counter || 'General'}</span>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div style={{ fontSize: '0.8rem', color: '#94a3b8', fontStyle: 'italic' }}>No staff explicitly assigned to this branch yet.</div>
+              <div style={{ fontSize: '0.8rem', color: '#A29AA3', fontStyle: 'italic' }}>No staff explicitly assigned to this branch yet.</div>
             )}
           </div>
         </div>
@@ -891,91 +826,26 @@ export function SuperAdminDashboard({
 
       {/* Branches Management SubTab */}
       {activeSubTab === 'branches' && (
-        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>Branch Configuration & Counters</h2>
-              <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#64748b' }}>Add, activate, or reassign Store Managers to branches without deleting historical data.</p>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#302A31' }}>Branch Configuration & Counters</h2>
+              <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#746D75' }}>Add, activate, or reassign Store Managers to branches without deleting historical data.</p>
             </div>
-            {(() => {
-              const planCode = subscription?.planCode || 'STANDARD';
-              const planDisplayName = subscription?.planName || planCode;
-              const maxBranchesLimit = Number(subscription?.effectiveLimits?.maxBranches ?? 0);
-              const multiBranchEnabled = subscription ? Boolean(subscription.effectiveFeatures?.multi_branch) : true;
-              const isBranchLimitReached =
-                (!multiBranchEnabled && branches.length >= 1) ||
-                (maxBranchesLimit > 0 &&
-                  !isUnlimitedPlanLimit('maxBranches', maxBranchesLimit) &&
-                  branches.length >= maxBranchesLimit);
-              return isBranchLimitReached ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    triggerPlanUpgradePrompt({
-                      code: 'PLAN_LIMIT_EXCEEDED',
-                      limitKey: 'maxBranches',
-                      current: branches.length,
-                      limit: maxBranchesLimit || 1,
-                      planCode,
-                      message: !multiBranchEnabled
-                        ? `Multi-Branch Access is disabled on your ${planDisplayName} plan (Single Store Only). Please upgrade your plan to add branches.`
-                        : `Branch limit reached (${branches.length}/${maxBranchesLimit} on ${planDisplayName}). Please upgrade your plan to add more branches.`,
-                    })
-                  }
-                  style={{
-                    background: '#FBFBFD',
-                    color: '#3D394C',
-                    border: '1.5px dashed #D5D0E4',
-                    borderRadius: '8px',
-                    padding: '0.55rem 1.15rem',
-                    fontSize: '0.85rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                  }}
-                >
-                  <Crown size={15} strokeWidth={2.2} style={{ color: '#d97706' }} />
-                  <span>Create branch (Upgrade Plan)</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowAddBranchModal(true)}
-                  style={{
-                    background: '#49364A',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '0.55rem 1.15rem',
-                    fontSize: '0.85rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    boxShadow: '0 4px 12px rgba(109, 74, 255, 0.3)',
-                  }}
-                >
-                  <span>➕</span> Add New Branch
-                </button>
-              );
-            })()}
-          </div>
+\n          </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
             {branches.map((b) => (
-              <div key={b.id} style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem', background: '#fafafa' }}>
+              <div key={b.id} style={{ border: '1px solid #E8E3E8', borderRadius: '12px', padding: '1.25rem', background: '#fafafa' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <span style={{ fontFamily: 'monospace', fontSize: '0.8rem', fontWeight: 900, padding: '2px 8px', background: '#e2e8f0', color: '#1e293b', borderRadius: '4px' }}>
+                      <span style={{ fontFamily: 'monospace', fontSize: '0.8rem', fontWeight: 900, padding: '2px 8px', background: '#E8E3E8', color: '#302A31', borderRadius: '4px' }}>
                         {b.code}
                       </span>
-                      <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>{b.name}</h3>
+                      <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#302A31' }}>{b.name}</h3>
                     </div>
-                    <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '4px' }}>
+                    <div style={{ fontSize: '0.8rem', color: '#746D75', marginTop: '4px' }}>
                       {b.address || 'No physical address specified'}
                     </div>
                   </div>
@@ -1008,8 +878,8 @@ export function SuperAdminDashboard({
                         borderRadius: '999px',
                         border: 'none',
                         cursor: 'pointer',
-                        background: b.active ? '#dcfce7' : '#f1f5f9',
-                        color: b.active ? '#15803d' : '#64748b',
+                        background: b.active ? '#dcfce7' : '#F4F0F4',
+                        color: b.active ? '#15803d' : '#746D75',
                       }}
                     >
                       {b.active ? 'Active' : 'Disabled'}
@@ -1017,12 +887,12 @@ export function SuperAdminDashboard({
                   </div>
                 </div>
 
-                <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0', fontSize: '0.75rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.5rem' }}>
+                <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #E8E3E8', fontSize: '0.75rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.5rem' }}>
                   <div>
-                    <span style={{ fontWeight: 600, color: '#64748b' }}>Store Manager:</span>{' '}
-                    {b.managerName ? <span style={{ fontWeight: 700, color: '#49364A' }}>{b.managerName}</span> : <span style={{ color: '#94a3b8' }}>Unassigned</span>}
+                    <span style={{ fontWeight: 600, color: '#746D75' }}>Store Manager:</span>{' '}
+                    {b.managerName ? <span style={{ fontWeight: 700, color: '#302A31' }}>{b.managerName}</span> : <span style={{ color: '#A29AA3' }}>Unassigned</span>}
                   </div>
-                  <div style={{ fontFamily: 'monospace', color: '#475569' }}>
+                  <div style={{ fontFamily: 'monospace', color: '#746D75' }}>
                     <span style={{ fontWeight: 600 }}>Counters:</span> {b.counters.join(', ')}
                   </div>
                 </div>
@@ -1034,17 +904,17 @@ export function SuperAdminDashboard({
 
       {/* Staff Management SubTab */}
       {activeSubTab === 'staff' && (
-        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.5rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>Staff Hierarchy & Counter Assignments</h2>
-              <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#64748b' }}>Manage Store Managers, Cashiers, and Accountants. Assign each cashier to a specific branch and billing counter.</p>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#302A31' }}>Staff Hierarchy & Counter Assignments</h2>
+              <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#746D75' }}>Manage Store Managers, Cashiers, and Accountants. Assign each cashier to a specific branch and billing counter.</p>
             </div>
             <button
               type="button"
               onClick={() => setShowAddStaffModal(true)}
               style={{
-                background: '#49364A',
+                background: '#302A31',
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: '8px',
@@ -1055,7 +925,7 @@ export function SuperAdminDashboard({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                boxShadow: '0 4px 12px rgba(73, 54, 74, 0.3)',
+                boxShadow: '0 4px 12px rgba(48, 42, 49, 0.3)',
               }}
             >
               <span>👤</span> Add Staff Member
@@ -1065,21 +935,21 @@ export function SuperAdminDashboard({
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                  <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Name & Email</th>
-                  <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Role</th>
-                  <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Assigned Branch</th>
-                  <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Assigned Counter</th>
-                  <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'center' }}>Status</th>
-                  <th style={{ padding: '0.75rem 1rem', color: '#64748b', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Action</th>
+                <tr style={{ background: '#FAF9FA', borderBottom: '2px solid #E8E3E8' }}>
+                  <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Name & Email</th>
+                  <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Role</th>
+                  <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Assigned Branch</th>
+                  <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>Assigned Counter</th>
+                  <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'center' }}>Status</th>
+                  <th style={{ padding: '0.75rem 1rem', color: '#746D75', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {usersList.map((u) => (
-                  <tr key={u.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <tr key={u.id} style={{ borderBottom: '1px solid #F4F0F4' }}>
                     <td style={{ padding: '0.875rem 1rem' }}>
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{u.name}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{u.email}</div>
+                      <div style={{ fontWeight: 700, color: '#302A31' }}>{u.name}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#746D75' }}>{u.email}</div>
                     </td>
                     <td style={{ padding: '0.875rem 1rem' }}>
                       <span
@@ -1089,17 +959,17 @@ export function SuperAdminDashboard({
                           fontSize: '0.75rem',
                           fontWeight: 700,
                           textTransform: 'uppercase',
-                          background: u.role === 'owner' ? '#f3e8ff' : u.role === 'manager' ? '#dbeafe' : u.role === 'cashier' ? '#dcfce7' : '#f1f5f9',
-                          color: u.role === 'owner' ? '#7e22ce' : u.role === 'manager' ? '#1d4ed8' : u.role === 'cashier' ? '#15803d' : '#475569',
+                          background: u.role === 'owner' ? '#f3e8ff' : u.role === 'manager' ? '#dbeafe' : u.role === 'cashier' ? '#dcfce7' : '#F4F0F4',
+                          color: u.role === 'owner' ? '#7e22ce' : u.role === 'manager' ? '#1d4ed8' : u.role === 'cashier' ? '#15803d' : '#746D75',
                         }}
                       >
                         {u.role === 'owner' ? 'Super Admin' : u.role === 'manager' ? 'Store Manager' : u.role}
                       </span>
                     </td>
-                    <td style={{ padding: '0.875rem 1rem', fontFamily: 'monospace', fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>
+                    <td style={{ padding: '0.875rem 1rem', fontFamily: 'monospace', fontSize: '0.8rem', fontWeight: 700, color: '#302A31' }}>
                       {u.assignedLocation || 'MAIN'}
                     </td>
-                    <td style={{ padding: '0.875rem 1rem', fontFamily: 'monospace', fontSize: '0.8rem', color: '#64748b' }}>
+                    <td style={{ padding: '0.875rem 1rem', fontFamily: 'monospace', fontSize: '0.8rem', color: '#746D75' }}>
                       {u.assignedCounter || 'COUNTER-1'}
                     </td>
                     <td style={{ padding: '0.875rem 1rem', textAlign: 'center' }}>
@@ -1109,8 +979,8 @@ export function SuperAdminDashboard({
                           borderRadius: '999px',
                           fontSize: '0.75rem',
                           fontWeight: 700,
-                          background: u.active ? '#ecfdf5' : '#f1f5f9',
-                          color: u.active ? '#047857' : '#64748b',
+                          background: u.active ? '#ecfdf5' : '#F4F0F4',
+                          color: u.active ? '#047857' : '#746D75',
                         }}
                       >
                         {u.active ? 'Active' : 'Disabled'}
@@ -1123,12 +993,12 @@ export function SuperAdminDashboard({
                           onClick={() => handleToggleStaffActive(u)}
                           style={{
                             background: 'transparent',
-                            border: '1px solid #cbd5e1',
+                            border: '1px solid #DDD6DE',
                             borderRadius: '6px',
                             padding: '3px 8px',
                             fontSize: '0.75rem',
                             fontWeight: 600,
-                            color: '#475569',
+                            color: '#746D75',
                             cursor: 'pointer',
                           }}
                         >
@@ -1151,7 +1021,7 @@ export function SuperAdminDashboard({
             position: 'fixed',
             top: '1.5rem',
             right: '1.5rem',
-            background: '#0f172a',
+            background: '#302A31',
             color: '#ffffff',
             padding: '0.85rem 1.25rem',
             borderRadius: '10px',
@@ -1162,7 +1032,7 @@ export function SuperAdminDashboard({
             zIndex: 10000,
             fontSize: '0.875rem',
             fontWeight: 600,
-            border: '1px solid #334155',
+            border: '1px solid #302A31',
           }}
         >
           <span style={{ fontSize: '1.1rem' }}>✅</span>
@@ -1173,7 +1043,7 @@ export function SuperAdminDashboard({
             style={{
               background: 'none',
               border: 'none',
-              color: '#94a3b8',
+              color: '#A29AA3',
               fontSize: '1rem',
               cursor: 'pointer',
               padding: '0 0 0 8px',
@@ -1193,7 +1063,7 @@ export function SuperAdminDashboard({
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -1213,7 +1083,7 @@ export function SuperAdminDashboard({
               overflowY: 'auto',
               padding: '1.75rem',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #E8E3E8',
               display: 'flex',
               flexDirection: 'column',
               gap: '1rem',
@@ -1221,22 +1091,22 @@ export function SuperAdminDashboard({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #F4F0F4' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <div style={{ width: '34px', height: '34px', borderRadius: '8px', background: '#F3EDF3', color: '#49364A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>
+                <div style={{ width: '34px', height: '34px', borderRadius: '8px', background: '#F4F0F4', color: '#302A31', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>
                   ✏️
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>Edit Branch & Counters</h3>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
-                    Editing branch <strong style={{ color: '#49364A' }}>{editingBranch.name}</strong> ({editingBranch.code})
+                  <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#302A31' }}>Edit Branch & Counters</h3>
+                  <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '2px' }}>
+                    Editing branch <strong style={{ color: '#302A31' }}>{editingBranch.name}</strong> ({editingBranch.code})
                   </div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => !isSavingBranch && setEditingBranch(null)}
-                style={{ background: 'none', border: 'none', fontSize: '1.25rem', color: '#94a3b8', cursor: 'pointer', padding: '4px' }}
+                style={{ background: 'none', border: 'none', fontSize: '1.25rem', color: '#A29AA3', cursor: 'pointer', padding: '4px' }}
                 disabled={isSavingBranch}
                 aria-label="Close edit modal"
               >
@@ -1256,7 +1126,7 @@ export function SuperAdminDashboard({
               {/* Branch Code & Name */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>
                     Branch Code (Unique Identifier) <span style={{ color: '#e11d48' }}>*</span>
                   </label>
                   <input
@@ -1265,13 +1135,13 @@ export function SuperAdminDashboard({
                     value={editBranchCode}
                     onChange={(e) => setEditBranchCode(e.target.value.toUpperCase())}
                     placeholder="e.g. MAIN, GODOWN"
-                    style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontFamily: 'monospace', fontSize: '0.875rem', textTransform: 'uppercase', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontFamily: 'monospace', fontSize: '0.875rem', textTransform: 'uppercase', boxSizing: 'border-box' }}
                   />
-                  <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>Used for multi-branch isolation & registers.</div>
+                  <div style={{ fontSize: '0.7rem', color: '#746D75', marginTop: '2px' }}>Used for multi-branch isolation & registers.</div>
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>
                     Branch Name <span style={{ color: '#e11d48' }}>*</span>
                   </label>
                   <input
@@ -1280,42 +1150,42 @@ export function SuperAdminDashboard({
                     value={editBranchName}
                     onChange={(e) => setEditBranchName(e.target.value)}
                     placeholder="e.g. City Central Hub"
-                    style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
 
               {/* Physical Address */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Branch Address</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Branch Address</label>
                 <input
                   type="text"
                   value={editBranchAddress}
                   onChange={(e) => setEditBranchAddress(e.target.value)}
                   placeholder="Street address, City, Pincode"
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                 />
               </div>
 
               {/* Contact Phone & Status */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Contact Phone</label>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Contact Phone</label>
                   <input
                     type="text"
                     value={editBranchPhone}
                     onChange={(e) => setEditBranchPhone(e.target.value)}
                     placeholder="Mobile or landline number"
-                    style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Branch Status</label>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Branch Status</label>
                   <select
                     value={editBranchActive ? 'active' : 'inactive'}
                     onChange={(e) => setEditBranchActive(e.target.value === 'active')}
-                    style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box', background: '#ffffff' }}
+                    style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box', background: '#ffffff' }}
                   >
                     <option value="active">Active (Operational & Billed)</option>
                     <option value="inactive">Inactive (Suspended)</option>
@@ -1325,11 +1195,11 @@ export function SuperAdminDashboard({
 
               {/* Assigned Store Manager */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Assigned Store Manager</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Assigned Store Manager</label>
                 <select
                   value={editBranchManagerId}
                   onChange={(e) => setEditBranchManagerId(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box', background: '#ffffff' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box', background: '#ffffff' }}
                 >
                   <option value="">-- No Manager Assigned --</option>
                   {usersList
@@ -1340,19 +1210,19 @@ export function SuperAdminDashboard({
                       </option>
                     ))}
                 </select>
-                <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.7rem', color: '#746D75', marginTop: '2px' }}>
                   Store Managers have operational oversight of shifts, cashiers, and inventory in their assigned branches.
                 </div>
               </div>
 
               {/* Dedicated Counters Section */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div style={{ background: '#FAF9FA', border: '1px solid #E8E3E8', borderRadius: '12px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
-                    <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: '#302A31', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span>🖥️</span> Branch Counters ({editBranchCounters.length})
                     </h4>
-                    <p style={{ margin: '2px 0 0 0', fontSize: '0.75rem', color: '#64748b' }}>
+                    <p style={{ margin: '2px 0 0 0', fontSize: '0.75rem', color: '#746D75' }}>
                       Terminals belonging to this branch only. Counter numbering is branch-specific.
                     </p>
                   </div>
@@ -1375,7 +1245,7 @@ export function SuperAdminDashboard({
                         justifyContent: 'space-between',
                         padding: '6px 10px',
                         background: '#ffffff',
-                        border: '1px solid #e2e8f0',
+                        border: '1px solid #E8E3E8',
                         borderRadius: '8px',
                         fontSize: '0.8rem',
                       }}
@@ -1401,7 +1271,7 @@ export function SuperAdminDashboard({
                               fontFamily: 'monospace',
                               fontWeight: 700,
                               fontSize: '0.8rem',
-                              border: '1px solid #49364A',
+                              border: '1px solid #302A31',
                               borderRadius: '6px',
                               outline: 'none',
                             }}
@@ -1419,7 +1289,7 @@ export function SuperAdminDashboard({
                               setEditingCounterIndex(null);
                               setEditCounterError('');
                             }}
-                            style={{ padding: '3px 8px', background: '#f1f5f9', color: '#475569', border: 'none', borderRadius: '6px', fontSize: '0.75rem', cursor: 'pointer' }}
+                            style={{ padding: '3px 8px', background: '#F4F0F4', color: '#746D75', border: 'none', borderRadius: '6px', fontSize: '0.75rem', cursor: 'pointer' }}
                           >
                             ✕
                           </button>
@@ -1428,9 +1298,9 @@ export function SuperAdminDashboard({
                         <>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span style={{ fontSize: '0.9rem' }}>🖥️</span>
-                            <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#1e293b' }}>{cnt}</span>
+                            <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#302A31' }}>{cnt}</span>
                             {idx === 0 && (
-                              <span style={{ fontSize: '0.65rem', background: '#F3EDF3', color: '#49364A', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.65rem', background: '#F4F0F4', color: '#302A31', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
                                 Primary
                               </span>
                             )}
@@ -1439,7 +1309,7 @@ export function SuperAdminDashboard({
                             <button
                               type="button"
                               onClick={() => handleStartEditCounter(idx)}
-                              style={{ padding: '3px 7px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '4px', fontSize: '0.75rem', color: '#475569', cursor: 'pointer' }}
+                              style={{ padding: '3px 7px', background: '#FAF9FA', border: '1px solid #DDD6DE', borderRadius: '4px', fontSize: '0.75rem', color: '#746D75', cursor: 'pointer' }}
                               title="Rename counter"
                             >
                               ✏️ Edit
@@ -1450,11 +1320,11 @@ export function SuperAdminDashboard({
                               disabled={editBranchCounters.length <= 1}
                               style={{
                                 padding: '3px 7px',
-                                background: editBranchCounters.length <= 1 ? '#f8fafc' : '#fee2e2',
-                                border: '1px solid ' + (editBranchCounters.length <= 1 ? '#e2e8f0' : '#fca5a5'),
+                                background: editBranchCounters.length <= 1 ? '#FAF9FA' : '#fee2e2',
+                                border: '1px solid ' + (editBranchCounters.length <= 1 ? '#E8E3E8' : '#fca5a5'),
                                 borderRadius: '4px',
                                 fontSize: '0.75rem',
-                                color: editBranchCounters.length <= 1 ? '#94a3b8' : '#b91c1c',
+                                color: editBranchCounters.length <= 1 ? '#A29AA3' : '#b91c1c',
                                 cursor: editBranchCounters.length <= 1 ? 'not-allowed' : 'pointer',
                               }}
                               title={editBranchCounters.length <= 1 ? 'A branch must have at least one counter' : 'Remove counter'}
@@ -1484,7 +1354,7 @@ export function SuperAdminDashboard({
                     style={{
                       flex: 1,
                       padding: '0.5rem 0.75rem',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #DDD6DE',
                       borderRadius: '8px',
                       fontSize: '0.8rem',
                       fontFamily: 'monospace',
@@ -1497,7 +1367,7 @@ export function SuperAdminDashboard({
                     onClick={handleAddCounterToEdit}
                     style={{
                       padding: '0.5rem 1rem',
-                      background: '#49364A',
+                      background: '#302A31',
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '8px',
@@ -1513,12 +1383,12 @@ export function SuperAdminDashboard({
               </div>
 
               {/* Form Footer Buttons */}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #F4F0F4' }}>
                 <button
                   type="button"
                   onClick={() => setEditingBranch(null)}
                   disabled={isSavingBranch}
-                  style={{ padding: '0.6rem 1rem', background: '#f1f5f9', border: 'none', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, color: '#475569', cursor: 'pointer' }}
+                  style={{ padding: '0.6rem 1rem', background: '#F4F0F4', border: 'none', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, color: '#746D75', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1527,14 +1397,14 @@ export function SuperAdminDashboard({
                   disabled={isSavingBranch}
                   style={{
                     padding: '0.6rem 1.35rem',
-                    background: '#49364A',
+                    background: '#302A31',
                     border: 'none',
                     borderRadius: '8px',
                     fontSize: '0.85rem',
                     fontWeight: 700,
                     color: '#ffffff',
                     cursor: isSavingBranch ? 'not-allowed' : 'pointer',
-                    boxShadow: '0 4px 12px rgba(73, 54, 74, 0.3)',
+                    boxShadow: '0 4px 12px rgba(48, 42, 49, 0.3)',
                     opacity: isSavingBranch ? 0.75 : 1,
                     display: 'flex',
                     alignItems: 'center',
@@ -1558,7 +1428,7 @@ export function SuperAdminDashboard({
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -1576,16 +1446,16 @@ export function SuperAdminDashboard({
               width: '100%',
               padding: '1.75rem',
               boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #E8E3E8',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>Add New Branch</h3>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #F4F0F4' }}>
+              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#302A31' }}>Add New Branch</h3>
               <button
                 type="button"
                 onClick={() => setShowAddBranchModal(false)}
-                style={{ background: 'none', border: 'none', fontSize: '1.2rem', color: '#94a3b8', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', fontSize: '1.2rem', color: '#A29AA3', cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -1599,57 +1469,57 @@ export function SuperAdminDashboard({
 
             <form onSubmit={handleCreateBranch} style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', marginTop: '1rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Branch Code (Unique Identifier)</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Branch Code (Unique Identifier)</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. NORTH, VELACHERY"
                   value={newBranchCode}
                   onChange={(e) => setNewBranchCode(e.target.value.toUpperCase())}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontFamily: 'monospace', fontSize: '0.875rem', textTransform: 'uppercase', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontFamily: 'monospace', fontSize: '0.875rem', textTransform: 'uppercase', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Branch Name</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Branch Name</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. North City Outlet"
                   value={newBranchName}
                   onChange={(e) => setNewBranchName(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Physical Address</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Physical Address</label>
                 <input
                   type="text"
                   placeholder="Street, City, Pin"
                   value={newBranchAddress}
                   onChange={(e) => setNewBranchAddress(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Contact Phone</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Contact Phone</label>
                 <input
                   type="text"
                   placeholder="10-digit mobile number"
                   value={newBranchPhone}
                   onChange={(e) => setNewBranchPhone(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Assign Store Manager (Optional)</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Assign Store Manager (Optional)</label>
                 <select
                   value={newBranchManagerId}
                   onChange={(e) => setNewBranchManagerId(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box', background: '#ffffff' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box', background: '#ffffff' }}
                 >
                   <option value="">-- No Manager Assigned --</option>
                   {usersList.filter((u) => u.role === 'manager').map((m) => (
@@ -1659,28 +1529,28 @@ export function SuperAdminDashboard({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Configured Billing Counters (Comma-separated)</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Configured Billing Counters (Comma-separated)</label>
                 <input
                   type="text"
                   placeholder="COUNTER-1, COUNTER-2, EXPRESS"
                   value={newBranchCounters}
                   onChange={(e) => setNewBranchCounters(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #F4F0F4' }}>
                 <button
                   type="button"
                   onClick={() => setShowAddBranchModal(false)}
-                  style={{ padding: '0.6rem 1rem', background: '#f1f5f9', border: 'none', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, color: '#475569', cursor: 'pointer' }}
+                  style={{ padding: '0.6rem 1rem', background: '#F4F0F4', border: 'none', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, color: '#746D75', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingBranch}
-                  style={{ padding: '0.6rem 1.25rem', background: '#49364A', border: 'none', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', cursor: 'pointer', boxShadow: '0 4px 12px rgba(73, 54, 74, 0.3)' }}
+                  style={{ padding: '0.6rem 1.25rem', background: '#302A31', border: 'none', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', cursor: 'pointer', boxShadow: '0 4px 12px rgba(48, 42, 49, 0.3)' }}
                 >
                   {isSubmittingBranch ? 'Creating...' : 'Create Branch Node'}
                 </button>
@@ -1699,7 +1569,7 @@ export function SuperAdminDashboard({
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -1717,16 +1587,16 @@ export function SuperAdminDashboard({
               width: '100%',
               padding: '1.75rem',
               boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #E8E3E8',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>Add New Staff Member</h3>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #F4F0F4' }}>
+              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#302A31' }}>Add New Staff Member</h3>
               <button
                 type="button"
                 onClick={() => setShowAddStaffModal(false)}
-                style={{ background: 'none', border: 'none', fontSize: '1.2rem', color: '#94a3b8', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', fontSize: '1.2rem', color: '#A29AA3', cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -1740,46 +1610,46 @@ export function SuperAdminDashboard({
 
             <form onSubmit={handleCreateStaff} style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', marginTop: '1rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Full Name</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Full Name</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Ramesh Kumar"
                   value={newStaffName}
                   onChange={(e) => setNewStaffName(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Email Address (Login Username)</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Email Address (Login Username)</label>
                 <input
                   type="email"
                   required
                   placeholder="e.g. ramesh@store.local"
                   value={newStaffEmail}
                   onChange={(e) => setNewStaffEmail(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Login Password</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Login Password</label>
                 <input
                   type="password"
                   required
                   value={newStaffPassword}
                   onChange={(e) => setNewStaffPassword(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>System Role</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>System Role</label>
                 <select
                   value={newStaffRole}
                   onChange={(e) => setNewStaffRole(e.target.value as any)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box', background: '#ffffff' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box', background: '#ffffff' }}
                 >
                   <option value="cashier">Cashier (Counter Billing & Drawer Shifts)</option>
                   <option value="accountant">Accountant (Ledgers & GST)</option>
@@ -1787,11 +1657,11 @@ export function SuperAdminDashboard({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Assigned Branch</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Assigned Branch</label>
                 <select
                   value={newStaffBranch}
                   onChange={(e) => setNewStaffBranch(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box', background: '#ffffff' }}
+                  style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box', background: '#ffffff' }}
                 >
                   {branches.map((b) => (
                     <option key={b.code} value={b.code}>{b.name} ({b.code})</option>
@@ -1801,29 +1671,29 @@ export function SuperAdminDashboard({
 
               {newStaffRole === 'cashier' && (
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Assigned Billing Counter</label>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Assigned Billing Counter</label>
                   <input
                     type="text"
                     placeholder="e.g. COUNTER-1, COUNTER-2"
                     value={newStaffCounter}
                     onChange={(e) => setNewStaffCounter(e.target.value)}
-                    style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '0.6rem 0.75rem', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.875rem', boxSizing: 'border-box' }}
                   />
                 </div>
               )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #F4F0F4' }}>
                 <button
                   type="button"
                   onClick={() => setShowAddStaffModal(false)}
-                  style={{ padding: '0.6rem 1rem', background: '#f1f5f9', border: 'none', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, color: '#475569', cursor: 'pointer' }}
+                  style={{ padding: '0.6rem 1rem', background: '#F4F0F4', border: 'none', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, color: '#746D75', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingStaff}
-                  style={{ padding: '0.6rem 1.25rem', background: '#49364A', border: 'none', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', cursor: 'pointer', boxShadow: '0 4px 12px rgba(73, 54, 74, 0.3)' }}
+                  style={{ padding: '0.6rem 1.25rem', background: '#302A31', border: 'none', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', cursor: 'pointer', boxShadow: '0 4px 12px rgba(48, 42, 49, 0.3)' }}
                 >
                   {isSubmittingStaff ? 'Saving...' : 'Add Staff Member'}
                 </button>

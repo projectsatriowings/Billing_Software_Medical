@@ -52,7 +52,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
         position: 'fixed',
         inset: 0,
         zIndex: 999999,
-        background: 'rgba(15, 23, 42, 0.65)',
+        background: 'rgba(48, 42, 49, 0.65)',
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
         display: 'flex',
@@ -74,8 +74,8 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
           background: 'var(--surface, #ffffff)',
           borderRadius: '20px',
           overflow: 'hidden',
-          boxShadow: '0 25px 60px -15px rgba(15, 45, 46, 0.3), 0 10px 24px -5px rgba(15, 45, 46, 0.1)',
-          border: '1.5px solid var(--border, #e2e8f0)',
+          boxShadow: '0 25px 60px -15px rgba(48, 42, 49, 0.3), 0 10px 24px -5px rgba(48, 42, 49, 0.1)',
+          border: '1.5px solid var(--border, #E8E3E8)',
           animation: 'scaleInModal 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
@@ -83,7 +83,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
         <div
           style={{
             height: '4px',
-            background: 'linear-gradient(90deg, var(--sidebar, #0F2D2E) 0%, var(--primary, #0F766E) 50%, var(--ring, #14B8A6) 100%)',
+            background: 'linear-gradient(90deg, var(--sidebar, #382A39) 0%, var(--primary, #49364A) 50%, var(--ring, #49364A) 100%)',
           }}
         />
 
@@ -91,7 +91,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
         <div
           style={{
             padding: '1.2rem 1.6rem',
-            borderBottom: '1px solid var(--border, #e2e8f0)',
+            borderBottom: '1px solid var(--border, #E8E3E8)',
             background: 'var(--surface, #ffffff)',
             display: 'flex',
             alignItems: 'center',
@@ -123,7 +123,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                   margin: 0,
                   fontSize: '1.18rem',
                   fontWeight: 800,
-                  color: 'var(--sidebar, #0F2D2E)',
+                  color: 'var(--sidebar, #382A39)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.5rem',
@@ -145,7 +145,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                   Shift #{shiftNumber || 'ACTIVE'}
                 </span>
               </h3>
-              <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.82rem', color: 'var(--text-muted, #475569)' }}>
+              <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.82rem', color: 'var(--text-muted, #746D75)' }}>
                 You have a live register drawer currently active on this station.
               </p>
             </div>
@@ -158,7 +158,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
             title="Close"
             style={{
               background: 'var(--surface, #ffffff)',
-              border: '1px solid var(--border, #e2e8f0)',
+              border: '1px solid var(--border, #E8E3E8)',
               borderRadius: '10px',
               width: '32px',
               height: '32px',
@@ -166,7 +166,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              color: 'var(--text-muted, #475569)',
+              color: 'var(--text-muted, #746D75)',
               transition: 'all 0.15s ease',
               flexShrink: 0,
             }}
@@ -179,7 +179,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
         </div>
 
         {/* 2. Body */}
-        <div style={{ padding: '1.4rem 1.6rem', background: 'var(--bg, #f8fafc)', flex: 1, overflowY: 'auto' }}>
+        <div style={{ padding: '1.4rem 1.6rem', background: 'var(--bg, #FAF9FA)', flex: 1, overflowY: 'auto' }}>
           {/* Context Ribbon (Station & Shift Info) */}
           <div
             style={{
@@ -192,21 +192,21 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
             <div
               style={{
                 background: 'var(--surface, #ffffff)',
-                border: '1px solid var(--border, #e2e8f0)',
+                border: '1px solid var(--border, #E8E3E8)',
                 borderRadius: '12px',
                 padding: '0.85rem 1rem',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted, #475569)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted, #746D75)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Assigned Station
                 </span>
-                <StoreIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                <StoreIcon size={13} style={{ color: 'var(--primary, #49364A)' }} />
               </div>
-              <div style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>
+              <div style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                 {counterName}
               </div>
-              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #475569)' }}>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #746D75)' }}>
                 Branch: {branchName}
               </div>
             </div>
@@ -214,13 +214,13 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
             <div
               style={{
                 background: 'var(--surface, #ffffff)',
-                border: '1px solid var(--border, #e2e8f0)',
+                border: '1px solid var(--border, #E8E3E8)',
                 borderRadius: '12px',
                 padding: '0.85rem 1rem',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted, #475569)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted, #746D75)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Drawer Status
                 </span>
                 <WalletIcon size={13} style={{ color: '#d97706' }} />
@@ -229,7 +229,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                 <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#22c55e', display: 'inline-block' }} />
                 Shift #{shiftNumber || 'ACTIVE'}
               </div>
-              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #475569)' }}>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #746D75)' }}>
                 Station currently occupied
               </div>
             </div>
@@ -239,7 +239,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
           <div
             style={{
               background: 'var(--surface, #ffffff)',
-              border: '1.5px solid var(--border, #e2e8f0)',
+              border: '1.5px solid var(--border, #E8E3E8)',
               borderRadius: '14px',
               padding: '1.1rem 1.25rem',
               marginBottom: '1rem',
@@ -251,8 +251,8 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                   width: '32px',
                   height: '32px',
                   borderRadius: '8px',
-                  background: 'var(--primary-soft, #E6F4F3)',
-                  color: 'var(--primary, #0F766E)',
+                  background: 'var(--primary-soft, #EAE5EA)',
+                  color: 'var(--primary, #49364A)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -262,10 +262,10 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                 <LockIcon size={16} />
               </div>
               <div>
-                <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)', marginBottom: '0.35rem' }}>
+                <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--sidebar, #382A39)', marginBottom: '0.35rem' }}>
                   Release counter for the next cashier?
                 </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #475569)', lineHeight: 1.45 }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #746D75)', lineHeight: 1.45 }}>
                   While your shift is active, <strong>{counterName}</strong> is locked under your name. To allow your colleague or friend to select and use this counter immediately, your shift should be closed.
                 </div>
               </div>
@@ -284,7 +284,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
               onClick={onConfirmCloseAndLogout}
               style={{
                 background: 'var(--surface, #ffffff)',
-                border: '1.5px solid rgba(20, 184, 166, 0.45)',
+                border: '1.5px solid rgba(73, 54, 74, 0.45)',
                 borderRadius: '12px',
                 padding: '0.9rem 1.1rem',
                 cursor: 'pointer',
@@ -293,14 +293,14 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                 justifyContent: 'space-between',
                 gap: '0.75rem',
                 transition: 'all 0.15s ease',
-                boxShadow: '0 2px 6px rgba(15, 118, 110, 0.08)',
+                boxShadow: '0 2px 6px rgba(73, 54, 74, 0.08)',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = 'var(--primary, #0F766E)';
+                e.currentTarget.style.borderColor = 'var(--primary, #49364A)';
                 e.currentTarget.style.transform = 'translateY(-1px)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = 'rgba(20, 184, 166, 0.45)';
+                e.currentTarget.style.borderColor = 'rgba(73, 54, 74, 0.45)';
                 e.currentTarget.style.transform = 'none';
               }}
             >
@@ -310,8 +310,8 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                     width: '32px',
                     height: '32px',
                     borderRadius: '8px',
-                    background: 'var(--primary-soft, #E6F4F3)',
-                    color: 'var(--primary, #0F766E)',
+                    background: 'var(--primary-soft, #EAE5EA)',
+                    color: 'var(--primary, #49364A)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -320,22 +320,22 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                   <CheckCircle2Icon size={16} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>
+                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                     Close Shift & Logout (Recommended)
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #475569)' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #746D75)' }}>
                     Safely closes register drawer, frees {counterName}, and logs out.
                   </div>
                 </div>
               </div>
-              <ArrowRightIcon size={16} style={{ color: 'var(--primary, #0F766E)', flexShrink: 0 }} />
+              <ArrowRightIcon size={16} style={{ color: 'var(--primary, #49364A)', flexShrink: 0 }} />
             </div>
 
             <div
               onClick={onReconcileFirst}
               style={{
                 background: 'var(--surface, #ffffff)',
-                border: '1.5px solid var(--border, #e2e8f0)',
+                border: '1.5px solid var(--border, #E8E3E8)',
                 borderRadius: '12px',
                 padding: '0.9rem 1.1rem',
                 cursor: 'pointer',
@@ -346,11 +346,11 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                 transition: 'all 0.15s ease',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = 'var(--primary, #0F766E)';
+                e.currentTarget.style.borderColor = 'var(--primary, #49364A)';
                 e.currentTarget.style.transform = 'translateY(-1px)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = 'var(--border, #e2e8f0)';
+                e.currentTarget.style.borderColor = 'var(--border, #E8E3E8)';
                 e.currentTarget.style.transform = 'none';
               }}
             >
@@ -361,7 +361,7 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                     height: '32px',
                     borderRadius: '8px',
                     background: 'rgba(0, 0, 0, 0.05)',
-                    color: 'var(--text-muted, #475569)',
+                    color: 'var(--text-muted, #746D75)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -370,15 +370,15 @@ export const LogoutShiftModal: React.FC<LogoutShiftModalProps> = ({
                   <ClockIcon size={16} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>
+                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                     Reconcile Drawer First
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #475569)' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #746D75)' }}>
                     Count cash, check drawer variance, and print shift closing report.
                   </div>
                 </div>
               </div>
-              <ArrowRightIcon size={16} style={{ color: 'var(--text-muted, #475569)', flexShrink: 0 }} />
+              <ArrowRightIcon size={16} style={{ color: 'var(--text-muted, #746D75)', flexShrink: 0 }} />
             </div>
           </div>
         </div>

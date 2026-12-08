@@ -71,7 +71,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#f8fafc',
+          background: '#FAF9FA',
           padding: '24px',
           fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
           boxSizing: 'border-box',
@@ -81,8 +81,8 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
             width: '100%',
             background: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04)',
+            border: '1px solid #E8E3E8',
+            boxShadow: '0 10px 25px -5px rgba(48, 42, 49, 0.08), 0 8px 10px -6px rgba(48, 42, 49, 0.04)',
             padding: '32px 28px',
             textAlign: 'center',
           }}>
@@ -108,7 +108,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
             <h2 style={{
               fontSize: '20px',
               fontWeight: 700,
-              color: '#0f172a',
+              color: '#302A31',
               margin: '0 0 8px 0',
               letterSpacing: '-0.02em',
             }}>
@@ -117,7 +117,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
 
             <p style={{
               fontSize: '14px',
-              color: '#64748b',
+              color: '#746D75',
               lineHeight: 1.55,
               margin: '0 0 24px 0',
             }}>
@@ -134,7 +134,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 type="button"
                 onClick={this.handleReload}
                 style={{
-                  background: '#6366f1',
+                  background: '#49364A',
                   color: '#ffffff',
                   border: 'none',
                   padding: '11px 22px',
@@ -160,9 +160,9 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                   type="button"
                   onClick={this.handleGoDashboard}
                   style={{
-                    background: '#f8fafc',
-                    color: '#334155',
-                    border: '1px solid #cbd5e1',
+                    background: '#FAF9FA',
+                    color: '#302A31',
+                    border: '1px solid #DDD6DE',
                     padding: '11px 20px',
                     borderRadius: '10px',
                     fontSize: '14px',

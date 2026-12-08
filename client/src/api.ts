@@ -477,6 +477,13 @@ export interface Item {
   preferredSupplierPhone?: string | null;
   stockStatus?: 'in_stock' | 'low_stock' | 'out_of_stock';
   stockValueMinor?: number | null;
+  /** Loose billing: sell part of a pack (Product Settings) */
+  looseSale?: boolean;
+  unitsPerPack?: number | null;
+  stockLocation?: string | null;
+  company?: string | null;
+  batchNo?: string | null;
+  expiry?: string | null;
   purchaseDate?: string | null;
   importedDate?: string | null;
   restockedDate?: string | null;
@@ -510,6 +517,10 @@ export {
   type Perm,
 } from '../../shared/types.ts';
 import type { WholesaleCustomer } from '../../shared/types.ts';
+import type { BatchStock } from '../../shared/batches.ts';
+import type { CatalogProduct, ImportBill, ImportProgress, ImportRow, StockRow } from '../../shared/stockImport.ts';
+import type { SavedStyle } from '../../shared/supplierFile.ts';
+import type { BillJob } from '../../shared/billReading.ts';
 export type { WholesaleCustomer };
 export { calcPurchase, planSupplierPayment, type PurchaseLineInput, type CalculatedPurchase, type CalculatedPurchaseLine, type SupplierPaymentAllocationPlan, type OpenPurchaseForAllocation } from '../../shared/purchases.ts';
 
@@ -2029,6 +2040,152 @@ export const cancelPaymentAttempt = (attemptId: string) =>
     { method: 'POST' }
   );
 
+
+// Bulk Upload Stock and View Stocks APIs
+export const fetchStockImportCatalog = () => api<{ products: CatalogProduct[] }>('/api/stock-import/catalog');
+
+/** A PDF or photos of a bill are read on the server; ask `readBillStatus` until it is done. */
+export const startBillReading = (files: { name: string; data: string }[]) => api<{ id: string }>('/api/stock-import/read', { method: 'POST', body: JSON.stringify({ files }) });
+export const readBillStatus = (id: string) => api<BillJob>(`/api/stock-import/read/${encodeURIComponent(id)}`);
+
+export const fetchStockImportStyles = () => api<{ styles: SavedStyle[] }>('/api/stock-import/styles');
+
+export const checkStockImport = (fileName: string, rowCount: number) =>
+  api<{ previous: { importedAt: string; saved: number; userName: string | null } | null }>(
+    `/api/stock-import/check?${new URLSearchParams({ fileName, rowCount: String(rowCount) })}`,
+  );
+
+/**
+ * Saves an import. The server answers with one line per saved row. Throws when nothing was saved; after a lost
+ * connection the same import can be sent again safely, because the server knows its importId.
+ */
+export async function saveStockImport(
+  body: { importId: string; fileName: string; rowCount: number; confirmDuplicate: boolean; bill: ImportBill; style: SavedStyle; rows: ImportRow[] },
+  onSaved: (count: number) => void,
+): Promise<number> {
+  const lost = 'The connection was lost while saving. Press Add to Stock again: nothing will be added twice.';
+  const branch = getActiveBranchScope();
+  let res: Response;
+  try {
+    res = await fetch('/api/stock-import', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getToken()}`,
+        ...(branch && branch.toLowerCase() !== 'all' ? { 'x-branch-id': branch } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error(lost);
+  }
+  if (!res.ok || !res.body) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data?.error?.message || `The import could not be saved (HTTP ${res.status}).`);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  for (;;) {
+    const chunk = await reader.read().catch(() => { throw new Error(lost); });
+    text += decoder.decode(chunk.value, { stream: !chunk.done });
+    const lines = text.split('\n');
+    text = lines.pop() ?? '';
+    for (const line of lines) {
+      const p = JSON.parse(line) as ImportProgress;
+      if ('error' in p) throw new Error(`${p.rowNo ? `Row ${p.rowNo}: ` : ''}${p.error} Nothing was added to stock.`);
+      if ('done' in p) return p.saved;
+      onSaved(p.saved);
+    }
+    if (chunk.done) throw new Error(lost);
+  }
+}
+
+export interface StockSummary { stockValueMinor: number; skuCount: number }
+export interface StockProduct {
+  id: string;
+  name: string;
+  company: string | null;
+  composition: string | null;
+  category: string | null;
+  hsn: string | null;
+  imageUrl: string | null;
+  unitsPerPack: number;
+  location: string | null;
+  expiry: string | null;
+  mrpMinor: number;
+  costMinor: number;
+  priceMinor: number;
+  gstBp: number;
+  netRateMinor: number;
+  stockMilli: number;
+  valueMinor: number;
+  expiredBatches: number;
+  expiredMilli: number;
+  canAddBatch: boolean;
+}
+export interface StockDetail {
+  product: StockProduct;
+  batches: (BatchStock & { netRateMinor: number; marginPct: number | null })[];
+  purchases: { id: string; day: string | null; invoiceNo: string | null; supplierName: string | null; batchNo: string | null; qtyMilli: number; costMinor: number; source: string }[];
+  sales: { id: string; day: string | null; number: string; isReturn: boolean; customer: string | null; name: string; qtyMilli: number; priceMinor: number; totalMinor: number }[];
+  timeline: { id: string; at: string; kind: string; qtyMilli: number; batchNo: string | null; note: string | null; userName: string | null }[];
+  substitutes: { id: string; name: string; company: string | null; mrpMinor: number; priceMinor: number; unitsPerPack: number; stockMilli: number }[];
+  branchStock: { id: string; name: string; stockMilli: number }[] | null;
+  distributors: { name: string; times: number; qtyMilli: number; lastDay: string | null; lastCostMinor: number; bestCostMinor: number }[];
+}
+export const fetchStocks = () => api<{ summary: StockSummary; products: StockProduct[] }>('/api/stocks');
+export const fetchStockDetail = (id: string) => api<StockDetail>(`/api/stocks/${encodeURIComponent(id)}`);
+export const addStockBatch = (id: string, row: StockRow) =>
+  api(`/api/stocks/${encodeURIComponent(id)}/batches`, { method: 'POST', body: JSON.stringify(row) });
+
+// Product Settings APIs
+export interface ProductSettings {
+  id: string;
+  name: string;
+  branchId: string | null;
+  imageUrl: string | null;
+  barcode: string | null;
+  unit: string;
+  company: string | null;
+  composition: string | null;
+  productForm: string | null;
+  stockLocation: string | null;
+  category: string | null;
+  categoryId: string | null;
+  subcategory: string | null;
+  subcategoryId: string | null;
+  looseSale: boolean;
+  unitsPerPack: number | null;
+  shortageCalculation: 'consider' | 'ignore';
+  minSaleDiscount: number | null;
+  maxSaleDiscount: number | null;
+  discount: number;
+  sellOnline: boolean;
+  onlineDiscount: number | null;
+  preferredSupplierId: string | null;
+  preferredSupplierName: string | null;
+  reorderMilli: number;
+  costMinor: number;
+  priceMinor: number;
+}
+
+/** Only the fields that are present are changed on the server. */
+export type ProductSettingsChanges = Partial<Pick<ProductSettings,
+  | 'company' | 'composition' | 'productForm' | 'stockLocation' | 'categoryId' | 'looseSale' | 'unitsPerPack'
+  | 'shortageCalculation' | 'minSaleDiscount' | 'maxSaleDiscount' | 'sellOnline' | 'onlineDiscount'
+  | 'preferredSupplierId' | 'reorderMilli'>>;
+
+export const fetchProductSettings = () => api<{ products: ProductSettings[] }>('/api/product-settings');
+
+export const updateProductImage = (id: string, imageUrl: string | null) =>
+  api(`/api/product-settings/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ imageUrl }) });
+
+export const updateProductSettings = (id: string, changes: ProductSettingsChanges) =>
+  api<{ product: ProductSettings }>(`/api/product-settings/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(changes) });
+
+export const updateProductSettingsBulk = (ids: string[], changes: ProductSettingsChanges) =>
+  api<{ ok: boolean; updated: number }>('/api/product-settings/bulk', { method: 'PATCH', body: JSON.stringify({ ids, changes }) });
 
 // Stock Transfer APIs
 export const getStockTransfers = (params?: {
@@ -3793,7 +3950,6 @@ export const updateJobWork = (id: string, data: Partial<JobWork>) =>
     body: JSON.stringify(data),
   });
 
-
 // ==========================================
 // SAAS SUBSCRIPTION, TENANT DB & OCR API
 // ==========================================
@@ -4133,3 +4289,77 @@ export const scanPurchaseInvoiceOcr = (payload: {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+
+// ── Supplier Restock Orders (Shortbook / Refill Slips) ────────────────────────
+export interface SupplierOrderLine {
+  id?: string;
+  orderId?: string;
+  itemId?: string | null;
+  itemName: string;
+  company?: string | null;
+  sku?: string | null;
+  hsn?: string | null;
+  unitsPerPack: number;
+  orderPacks: number;
+  unitCostMinor: number;
+  lineTotalMinor?: number;
+}
+
+export interface SupplierOrder {
+  id: string;
+  branchId?: string | null;
+  orderNumber: string;
+  supplierId?: string | null;
+  supplierName: string;
+  supplierPhone?: string | null;
+  status: 'draft' | 'sent' | 'received' | 'cancelled';
+  notes?: string | null;
+  estimatedTotalMinor: number;
+  purchaseId?: string | null;
+  lineCount: number;
+  totalPacks: number;
+  createdBy?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export const fetchSupplierOrders = (status?: string) => {
+  const qs = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+  return api<{ orders: SupplierOrder[] }>(`/api/supplier-orders${qs}`);
+};
+
+export const fetchSupplierOrderDetail = (id: string) =>
+  api<{ order: SupplierOrder; lines: SupplierOrderLine[] }>(`/api/supplier-orders/${encodeURIComponent(id)}`);
+
+export const createSupplierOrder = (payload: {
+  supplierId?: string | null;
+  supplierName?: string;
+  supplierPhone?: string | null;
+  notes?: string | null;
+  status?: 'draft' | 'sent';
+  lines: SupplierOrderLine[];
+}) =>
+  api<{ order: SupplierOrder; lines: SupplierOrderLine[] }>('/api/supplier-orders', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateSupplierOrderStatus = (id: string, status: 'draft' | 'sent' | 'received' | 'cancelled') =>
+  api<{ order: SupplierOrder }>(`/api/supplier-orders/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+
+export const openSupplierOrderPrintWindow = async (id: string) => {
+  const token = getToken();
+  const res = await fetch(`/api/supplier-orders/${encodeURIComponent(id)}/print`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error('Failed to load printable supplier order');
+  const html = await res.text();
+  const win = window.open('', '_blank');
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+  }
+};

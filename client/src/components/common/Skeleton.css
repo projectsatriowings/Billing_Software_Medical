@@ -1,6 +1,6 @@
 /* ==========================================================================
    REUSABLE SKELETON & LOADING SYSTEM STYLES
-   Executive, clean, minimal design matching Deep Plum (#3B1E36) Theme
+   Executive, clean, minimal design matching Deep Plum (#49364A) Theme
    ========================================================================== */
 
 /* ── 1. BASE SKELETON ── */
@@ -65,7 +65,7 @@
 .refresh-progress-bar-wrap {
   width: 100%;
   height: 2px;
-  background-color: #F3EDF1;
+  background-color: #F4F0F4;
   overflow: hidden;
   position: relative;
   margin: 0;
@@ -78,7 +78,7 @@
   left: 0;
   bottom: 0;
   width: 35%;
-  background-color: #3B1E36;
+  background-color: #49364A;
   border-radius: 2px;
   animation: indeterminateBar 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
@@ -184,10 +184,10 @@
 
 .stat-card-skeleton-item {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E8E3E8;
   border-radius: 12px;
   padding: 1.15rem 1.25rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 3px rgba(48, 42, 49, 0.03);
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -203,10 +203,10 @@
 
 .replenish-card-skeleton-item {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E8E3E8;
   border-radius: 12px;
   padding: 1.2rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 3px rgba(48, 42, 49, 0.03);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -223,9 +223,9 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   padding: 10px;
-  background: #F8FAFC;
+  background: #FAF9FA;
   border-radius: 8px;
-  border: 1px solid #E2E8F0;
+  border: 1px solid #E8E3E8;
 }
 
 .replenish-card-skeleton-footer {
@@ -235,16 +235,16 @@
   gap: 10px;
   margin-top: auto;
   padding-top: 8px;
-  border-top: 1px dashed #E2E8F0;
+  border-top: 1px dashed #E8E3E8;
 }
 
 /* ── 8. CHART SKELETONS (INSIGHTS) ── */
 .chart-skeleton-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E8E3E8;
   border-radius: 12px;
   padding: 1.25rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 3px rgba(48, 42, 49, 0.03);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -321,8 +321,8 @@
   align-items: center;
   gap: 12px;
   padding: 0.85rem 1rem;
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
+  background: #FAF9FA;
+  border: 1px solid #E8E3E8;
   border-radius: 8px;
 }
 
@@ -333,11 +333,11 @@
   justify-content: center;
   gap: 8px;
   padding: 12px;
-  color: #64748B;
+  color: #746D75;
   font-size: 13px;
   font-weight: 500;
-  background: #F8FAFC;
-  border-top: 1px solid #E2E8F0;
+  background: #FAF9FA;
+  border-top: 1px solid #E8E3E8;
 }
 
 /* ── 11. INLINE ERROR STATE IN CARD ── */
@@ -365,20 +365,20 @@
 .inline-error-card-state h4 {
   font-size: 15px;
   font-weight: 700;
-  color: #0F172A;
+  color: #302A31;
   margin: 0;
 }
 
 .inline-error-card-state p {
   font-size: 13px;
-  color: #64748B;
+  color: #746D75;
   margin: 0;
   max-width: 380px;
 }
 
 .inline-error-card-state .error-retry-btn {
   margin-top: 4px;
-  background: #3B1E36;
+  background: #49364A;
   color: #ffffff;
   border: none;
   border-radius: 8px;

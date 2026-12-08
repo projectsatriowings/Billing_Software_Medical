@@ -1691,7 +1691,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
                           {/* Last Sign-in */}
                           <td>
-                            <span style={{ color: '#5F5B76' }}>{formatDate(mgr.lastLoginAt)}</span>
+                            <span style={{ color: '#746D75' }}>{formatDate(mgr.lastLoginAt)}</span>
                           </td>
 
                           {/* Actions */}
@@ -1905,7 +1905,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
                           {/* Last Sign-in */}
                           <td>
-                            <span style={{ color: '#5F5B76' }}>{formatDate(csh.lastLoginAt)}</span>
+                            <span style={{ color: '#746D75' }}>{formatDate(csh.lastLoginAt)}</span>
                           </td>
 
                           {/* Actions */}
@@ -2322,7 +2322,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   {/* Username */}
                   <div className="um-form-group">
                     <label className="um-form-label" htmlFor="um-mgr-username">
-                      <span>Username {Boolean(formEmail.trim()) && <span style={{ color: '#5F5B76', fontWeight: 400 }}>(optional)</span>}</span>
+                      <span>Username {Boolean(formEmail.trim()) && <span style={{ color: '#746D75', fontWeight: 400 }}>(optional)</span>}</span>
                     </label>
                     <div className="um-input-prefix-wrap">
                       <span className="um-input-prefix">@</span>
@@ -2373,7 +2373,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   {/* Email ID */}
                   <div className="um-form-group">
                     <label className="um-form-label" htmlFor="um-mgr-email">
-                      <span>Email ID {Boolean(formUsername.trim()) && <span style={{ color: '#5F5B76', fontWeight: 400 }}>(optional)</span>}</span>
+                      <span>Email ID {Boolean(formUsername.trim()) && <span style={{ color: '#746D75', fontWeight: 400 }}>(optional)</span>}</span>
                     </label>
                     <input
                       id="um-mgr-email"
@@ -2651,7 +2651,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   </button>
                 </div>
                 {resetModalData.managerEmail && (
-                  <p style={{ fontSize: '13px', color: '#5F5B76' }}>
+                  <p style={{ fontSize: '13px', color: '#746D75' }}>
                     Sign-in instructions have also been queued for <strong>{resetModalData.managerEmail}</strong>.
                   </p>
                 )}
@@ -2777,7 +2777,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   {/* Username */}
                   <div className="um-form-group">
                     <label className="um-form-label" htmlFor="um-csh-username">
-                      <span>Username {Boolean(cashierDrawer.email.trim()) && <span style={{ color: '#5F5B76', fontWeight: 400 }}>(optional)</span>}</span>
+                      <span>Username {Boolean(cashierDrawer.email.trim()) && <span style={{ color: '#746D75', fontWeight: 400 }}>(optional)</span>}</span>
                     </label>
                     <div className="um-input-prefix-wrap">
                       <span className="um-input-prefix">@</span>
@@ -2812,7 +2812,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   {/* Email */}
                   <div className="um-form-group">
                     <label className="um-form-label" htmlFor="um-csh-email">
-                      <span>Email ID {Boolean(cashierDrawer.username.trim()) && <span style={{ color: '#5F5B76', fontWeight: 400 }}>(optional)</span>}</span>
+                      <span>Email ID {Boolean(cashierDrawer.username.trim()) && <span style={{ color: '#746D75', fontWeight: 400 }}>(optional)</span>}</span>
                     </label>
                     <input
                       id="um-csh-email"
@@ -3076,23 +3076,23 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
               </div>
               <div className="um-modal-body">
                 <div>
-                  <span style={{ fontSize: '12px', color: '#5F5B76', fontWeight: 600 }}>CODE</span>
+                  <span style={{ fontSize: '12px', color: '#746D75', fontWeight: 600 }}>CODE</span>
                   <div><span className="um-mono-chip">{viewCounterModal.counter.code}</span></div>
                 </div>
                 <div>
-                  <span style={{ fontSize: '12px', color: '#5F5B76', fontWeight: 600 }}>BRANCH</span>
+                  <span style={{ fontSize: '12px', color: '#746D75', fontWeight: 600 }}>BRANCH</span>
                   <div style={{ fontWeight: 600 }}>
                     {viewCounterModal.counter.branch.name} ({viewCounterModal.counter.branch.code})
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: '12px', color: '#5F5B76', fontWeight: 600 }}>LOGIN USERNAME</span>
+                  <span style={{ fontSize: '12px', color: '#746D75', fontWeight: 600 }}>LOGIN USERNAME</span>
                   <div className="um-user-handle" style={{ fontSize: '14px' }}>
                     {viewCounterModal.counter.loginUsername ? `@${viewCounterModal.counter.loginUsername}` : '—'}
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: '12px', color: '#5F5B76', fontWeight: 600 }}>BRANCH MANAGER</span>
+                  <span style={{ fontSize: '12px', color: '#746D75', fontWeight: 600 }}>BRANCH MANAGER</span>
                   <div>
                     {viewCounterModal.counter.manager ? (
                       <span style={{ fontWeight: 600 }}>{viewCounterModal.counter.manager.name}</span>
@@ -3102,7 +3102,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: '12px', color: '#5F5B76', fontWeight: 600 }}>STATUS</span>
+                  <span style={{ fontSize: '12px', color: '#746D75', fontWeight: 600 }}>STATUS</span>
                   <div>
                     <span className={`um-status-pill ${viewCounterModal.counter.status.toLowerCase()}`}>
                       <span className="um-status-dot" />

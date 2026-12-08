@@ -885,7 +885,7 @@ export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> =
             <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#1A1830', margin: '0 0 8px 0' }}>
               Waiting for branch assignment
             </h2>
-            <p style={{ fontSize: '15px', color: '#5F5B76', maxWidth: '440px', margin: '0 auto' }}>
+            <p style={{ fontSize: '15px', color: '#746D75', maxWidth: '440px', margin: '0 auto' }}>
               Waiting for branch assignment — contact your admin. Your store manager account is not currently assigned to an active branch.
             </p>
           </div>
@@ -1362,7 +1362,7 @@ export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> =
 
                           {/* Last Sign-in */}
                           <td>
-                            <span style={{ color: '#5F5B76' }}>{formatDate(csh.lastLoginAt)}</span>
+                            <span style={{ color: '#746D75' }}>{formatDate(csh.lastLoginAt)}</span>
                           </td>
 
                           {/* Actions */}
@@ -1593,7 +1593,7 @@ export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> =
                     {/* Username */}
                     <div className="um-form-group">
                       <label className="um-form-label" htmlFor="bm-username">
-                        <span>Username {Boolean(formEmail.trim()) && <span style={{ color: '#5F5B76', fontWeight: 400 }}>(optional)</span>}</span>
+                        <span>Username {Boolean(formEmail.trim()) && <span style={{ color: '#746D75', fontWeight: 400 }}>(optional)</span>}</span>
                       </label>
                       <div className="um-input-prefix-wrap">
                         <span className="um-input-prefix">@</span>
@@ -1644,7 +1644,7 @@ export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> =
                     {/* Email ID */}
                     <div className="um-form-group">
                       <label className="um-form-label" htmlFor="bm-email">
-                        <span>Email ID {Boolean(formUsername.trim()) && <span style={{ color: '#5F5B76', fontWeight: 400 }}>(optional)</span>}</span>
+                        <span>Email ID {Boolean(formUsername.trim()) && <span style={{ color: '#746D75', fontWeight: 400 }}>(optional)</span>}</span>
                       </label>
                       <input
                         id="bm-email"
@@ -1857,7 +1857,7 @@ export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> =
                   </button>
                 </div>
                 {resetModalData.email && (
-                  <p style={{ fontSize: '13px', color: '#5F5B76' }}>
+                  <p style={{ fontSize: '13px', color: '#746D75' }}>
                     Sign-in instructions have also been queued for <strong>{resetModalData.email}</strong>.
                   </p>
                 )}

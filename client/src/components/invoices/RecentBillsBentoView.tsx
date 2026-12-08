@@ -620,7 +620,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                             <span className="invoices-date-text" style={{ color: '#b45309', fontWeight: 700 }}>
                               B-Date: {inv.bdate}
                             </span>
-                            <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                            <div style={{ fontSize: '0.68rem', color: '#746D75' }}>
                               Entry: {new Date(inv.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                             </div>
                           </div>
@@ -649,7 +649,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                     <div className="invoices-m-cust-row">
                       <div className="invoices-m-cust-info">
                         <div className="invoices-cust-name-row">
-                          <UserIcon size={13} style={{ color: '#64748b', flexShrink: 0 }} />
+                          <UserIcon size={13} style={{ color: '#746D75', flexShrink: 0 }} />
                           <span className="invoices-cust-name">{inv.customerName || 'Walk-in Customer'}</span>
                         </div>
                         {inv.customerPhone && (
@@ -659,7 +659,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                             title="Tap to call customer"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <PhoneIcon size={11} style={{ color: '#6366f1' }} />
+                            <PhoneIcon size={11} style={{ color: '#49364A' }} />
                             <span>{inv.customerPhone}</span>
                           </a>
                         )}
@@ -803,7 +803,7 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                             <div style={{ fontWeight: 800, color: '#b45309', fontSize: '0.78rem' }}>
                               {inv.bdate}
                             </div>
-                            <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                            <div style={{ fontSize: '0.68rem', color: '#746D75' }}>
                               Entry: {new Date(inv.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                             </div>
                           </div>
@@ -831,12 +831,12 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
                       <td>
                         <div className="invoices-cust-wrap">
                           <div className="invoices-cust-name-row">
-                            <UserIcon size={13} style={{ color: '#64748b', flexShrink: 0 }} />
+                            <UserIcon size={13} style={{ color: '#746D75', flexShrink: 0 }} />
                             <span className="invoices-cust-name">{inv.customerName || 'Walk-in Customer'}</span>
                           </div>
                           {inv.customerPhone && (
                             <div className="invoices-cust-phone-row">
-                              <PhoneIcon size={11} style={{ color: '#94a3b8', flexShrink: 0 }} />
+                              <PhoneIcon size={11} style={{ color: '#A29AA3', flexShrink: 0 }} />
                               <span className="invoices-cust-phone">{inv.customerPhone}</span>
                             </div>
                           )}

@@ -88,12 +88,11 @@ test('thermal receipt layout: numeric quantity only, GST column after RATE, no b
 
   const html = renderBillDoc(bill, tpl);
 
-  // 1. Verify Table Header column ordering: NAME, QTY, MRP, RATE, %, AMT
+  // 1. Verify Table Header column ordering: NAME, QTY, MRP, RATE, AMT
   assert.ok(html.includes('<th class="col-name">NAME</th>'), 'Header must have NAME');
   assert.ok(html.includes('<th class="col-qty">QTY</th>'), 'Header must have QTY');
   assert.ok(html.includes('<th class="col-mrp">MRP</th>'), 'Header must have MRP');
   assert.ok(html.includes('<th class="col-store">RATE</th>'), 'Header must have RATE');
-  assert.ok(html.includes('<th class="col-gst">%</th>'), 'Header must have % column');
   assert.ok(html.includes('<th class="col-total">AMT</th>'), 'Header must have AMT');
 
   // Verify column header sequence in HTML
@@ -101,36 +100,28 @@ test('thermal receipt layout: numeric quantity only, GST column after RATE, no b
   const qtyIdx = html.indexOf('<th class="col-qty">QTY</th>');
   const mrpIdx = html.indexOf('<th class="col-mrp">MRP</th>');
   const rateIdx = html.indexOf('<th class="col-store">RATE</th>');
-  const gstIdx = html.indexOf('<th class="col-gst">%</th>');
   const totalIdx = html.indexOf('<th class="col-total">AMT</th>');
 
   assert.ok(nameIdx < qtyIdx, 'NAME before QTY');
   assert.ok(qtyIdx < mrpIdx, 'QTY before MRP');
   assert.ok(mrpIdx < rateIdx, 'MRP before RATE');
-  assert.ok(rateIdx < gstIdx, 'RATE before GST');
-  assert.ok(gstIdx < totalIdx, 'GST before TOTAL PRICE');
+  assert.ok(rateIdx < totalIdx, 'RATE before TOTAL PRICE');
 
-  // 1b. Verify alignments in CSS: QTY (center), MRP (left), RATE (left), GST % (right), AMT (right)
+  // 1b. Verify alignments in CSS: QTY (center), MRP (left), RATE (left), AMT (right)
   assert.ok(html.includes('.th-bill-table thead th.col-qty{text-align:center'), 'QTY header is center-aligned');
   assert.ok(html.includes('.th-bill-table thead th.col-mrp{text-align:left'), 'MRP header is left-aligned');
   assert.ok(html.includes('.th-bill-table thead th.col-store{text-align:left'), 'RATE header is left-aligned');
-  assert.ok(html.includes('.th-bill-table thead th.col-gst{text-align:right'), 'GST % header is right-aligned');
   assert.ok(html.includes('.th-bill-table thead th.col-total{text-align:right'), 'AMT header is right-aligned');
 
   assert.ok(html.includes('.th-bill-table td.col-qty{text-align:center'), 'QTY cell is center-aligned');
   assert.ok(html.includes('.th-bill-table td.col-mrp{text-align:left'), 'MRP cell is left-aligned');
   assert.ok(html.includes('.th-bill-table td.col-store{text-align:left'), 'RATE cell is left-aligned');
-  assert.ok(html.includes('.th-bill-table td.col-gst{text-align:right'), 'GST % cell is right-aligned');
   assert.ok(html.includes('.th-bill-table td.col-total{text-align:right'), 'AMT cell is right-aligned');
 
   // 2. Verify Quantity Column has only numeric value (no 'pkt', no 'bag')
   assert.ok(html.includes('<td class="col-qty">1</td>'), 'Quantity must be numeric "1"');
   assert.ok(!html.includes('<td class="col-qty">1 pkt</td>'), 'Quantity must NOT have unit "pkt"');
   assert.ok(!html.includes('<td class="col-qty">1 bag</td>'), 'Quantity must NOT have unit "bag"');
-
-  // 3. Verify GST column in table rows
-  assert.ok(html.includes('<td class="col-gst">0%</td>'), 'First item has 0% GST');
-  assert.ok(html.includes('<td class="col-gst">5%</td>'), 'Second item has 5% GST');
 
   // 4. Verify bottom GST breakdown box is completely removed
   assert.ok(!html.includes('th-gst-box'), 'Bottom GST box must NOT be rendered');

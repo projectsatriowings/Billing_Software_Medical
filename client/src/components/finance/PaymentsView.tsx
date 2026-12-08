@@ -147,7 +147,7 @@ export function PaymentsView({ onOpenCustomerLedger, onOpenSupplierLedger }: Pay
             variant: netCashFlow >= 0 ? 'purple' : 'amber',
           }}
           count={fmtMoney(netCashFlow)}
-          countColor={netCashFlow >= 0 ? '#4338CA' : '#D97706'}
+          countColor={netCashFlow >= 0 ? '#382A39' : '#D97706'}
           hint="Inward collections minus payouts"
           title="Net treasury cash flow"
           cardVariant="bento-cat-kpi-total"
@@ -358,11 +358,11 @@ export function PaymentsView({ onOpenCustomerLedger, onOpenSupplierLedger }: Pay
                   <tbody>
                     {filteredCustomerPayments.map((p) => (
                       <tr key={p.id}>
-                        <td className="col-sticky-finance mono bold" style={{ color: '#0f172a' }}>
+                        <td className="col-sticky-finance mono bold" style={{ color: '#302A31' }}>
                           {p.receiptNumber}
                         </td>
-                        <td style={{ color: '#64748b' }}>{p.paymentDate}</td>
-                        <td style={{ fontWeight: 700, color: '#1e293b' }}>
+                        <td style={{ color: '#746D75' }}>{p.paymentDate}</td>
+                        <td style={{ fontWeight: 700, color: '#302A31' }}>
                           {p.customerName || 'Counter Customer'}
                         </td>
                         <td>
@@ -370,7 +370,7 @@ export function PaymentsView({ onOpenCustomerLedger, onOpenSupplierLedger }: Pay
                             {p.mode.toUpperCase()}
                           </span>
                         </td>
-                        <td className="mono" style={{ color: '#64748b', fontSize: '0.8rem' }}>
+                        <td className="mono" style={{ color: '#746D75', fontSize: '0.8rem' }}>
                           {p.referenceNo || '—'}
                         </td>
                         <td className="mono bold" style={{ textAlign: 'right', color: '#16a34a', fontSize: '0.9rem' }}>
@@ -507,11 +507,11 @@ export function PaymentsView({ onOpenCustomerLedger, onOpenSupplierLedger }: Pay
                   <tbody>
                     {filteredSupplierPayments.map((p) => (
                       <tr key={p.id}>
-                        <td className="col-sticky-finance mono bold" style={{ color: '#0f172a' }}>
+                        <td className="col-sticky-finance mono bold" style={{ color: '#302A31' }}>
                           {p.paymentNumber}
                         </td>
-                        <td style={{ color: '#64748b' }}>{p.date}</td>
-                        <td style={{ fontWeight: 700, color: '#1e293b' }}>
+                        <td style={{ color: '#746D75' }}>{p.date}</td>
+                        <td style={{ fontWeight: 700, color: '#302A31' }}>
                           {p.supplierName || 'Distributor'}
                         </td>
                         <td>
@@ -519,7 +519,7 @@ export function PaymentsView({ onOpenCustomerLedger, onOpenSupplierLedger }: Pay
                             {p.method.toUpperCase()}
                           </span>
                         </td>
-                        <td className="mono" style={{ color: '#64748b', fontSize: '0.8rem' }}>
+                        <td className="mono" style={{ color: '#746D75', fontSize: '0.8rem' }}>
                           {p.reference || '—'}
                         </td>
                         <td className="mono bold" style={{ textAlign: 'right', color: '#e11d48', fontSize: '0.9rem' }}>

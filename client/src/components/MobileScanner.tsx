@@ -364,11 +364,11 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
         <div
           style={{
             margin: '10px 14px 4px',
-            background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+            background: 'linear-gradient(135deg, #49364A 0%, #7c3aed 100%)',
             borderRadius: '14px',
             padding: '12px 14px',
             color: '#ffffff',
-            boxShadow: '0 4px 16px rgba(79, 70, 229, 0.4)',
+            boxShadow: '0 4px 16px rgba(73, 54, 74, 0.4)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -398,7 +398,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
               style={{
                 padding: '8px 14px',
                 background: '#ffffff',
-                color: '#4338ca',
+                color: '#382A39',
                 border: 'none',
                 borderRadius: '8px',
                 fontWeight: 800,
@@ -432,7 +432,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
               style={{
                 padding: '8px 14px',
                 background: '#ffffff',
-                color: '#4338ca',
+                color: '#382A39',
                 border: 'none',
                 borderRadius: '8px',
                 fontWeight: 800,
@@ -527,20 +527,20 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: 'rgba(15, 23, 42, 0.94)',
-                    color: '#f8fafc',
+                    background: 'rgba(48, 42, 49, 0.94)',
+                    color: '#FAF9FA',
                     zIndex: 20,
                     gap: '12px',
                     padding: '20px',
                     textAlign: 'center',
                   }}
                 >
-                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2.5" style={{ animation: 'spin 1s linear infinite' }}>
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#49364A" strokeWidth="2.5" style={{ animation: 'spin 1s linear infinite' }}>
                     <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
                     <path d="M12 2a10 10 0 0 1 10 10" />
                   </svg>
                   <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Opening Live Camera...</div>
-                  <div style={{ fontSize: '0.76rem', color: '#94a3b8', maxWidth: '240px' }}>
+                  <div style={{ fontSize: '0.76rem', color: '#A29AA3', maxWidth: '240px' }}>
                     Tap &quot;Allow&quot; if your phone browser asks for camera permission.
                   </div>
                 </div>
@@ -556,8 +556,8 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: 'rgba(15, 23, 42, 0.96)',
-                    color: '#f8fafc',
+                    background: 'rgba(48, 42, 49, 0.96)',
+                    color: '#FAF9FA',
                     zIndex: 25,
                     gap: '10px',
                     padding: '24px',
@@ -572,7 +572,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                     </svg>
                   </div>
                   <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#fca5a5' }}>Camera Not Opening</div>
-                  <div style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.45, maxWidth: '280px' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#DDD6DE', lineHeight: 1.45, maxWidth: '280px' }}>
                     {cameraError}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', maxWidth: '240px', marginTop: '6px' }}>
@@ -588,7 +588,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                         padding: '10px 16px',
                         borderRadius: '10px',
                         border: 'none',
-                        background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)',
+                        background: 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
                         color: '#ffffff',
                         fontWeight: 700,
                         fontSize: '0.84rem',
@@ -597,7 +597,7 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: '6px',
-                        boxShadow: '0 4px 12px rgba(79, 70, 229, 0.4)',
+                        boxShadow: '0 4px 12px rgba(73, 54, 74, 0.4)',
                       }}
                     >
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -611,9 +611,9 @@ export const MobileScanner: React.FC<MobileScannerProps> = ({ sessionId }) => {
                       style={{
                         padding: '8px 14px',
                         borderRadius: '10px',
-                        border: '1px solid #334155',
+                        border: '1px solid #302A31',
                         background: 'rgba(255, 255, 255, 0.08)',
-                        color: '#cbd5e1',
+                        color: '#DDD6DE',
                         fontWeight: 600,
                         fontSize: '0.78rem',
                         cursor: 'pointer',

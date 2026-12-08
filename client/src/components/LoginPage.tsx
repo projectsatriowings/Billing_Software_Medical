@@ -30,23 +30,23 @@ const StoreIllustration: React.FC = () => (
     <defs>
       <linearGradient id="plumFaceLight" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="100%" stopColor="#F5EDF4" />
+        <stop offset="100%" stopColor="#F4F0F4" />
       </linearGradient>
       <linearGradient id="plumFaceMid" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#F3EBF4" />
-        <stop offset="100%" stopColor="#DFD0E2" />
+        <stop offset="0%" stopColor="#EAE5EA" />
+        <stop offset="100%" stopColor="#DDD6DE" />
       </linearGradient>
       <linearGradient id="plumSide" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#866E88" />
+        <stop offset="0%" stopColor="#6B4F6D" />
         <stop offset="100%" stopColor="#49364A" />
       </linearGradient>
       <linearGradient id="plumSideSoft" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#C9B7CB" />
-        <stop offset="100%" stopColor="#9B839E" />
+        <stop offset="0%" stopColor="#DDD6DE" />
+        <stop offset="100%" stopColor="#8C6E8E" />
       </linearGradient>
       <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="rgba(73, 54, 74, 0.22)" />
-        <stop offset="100%" stopColor="rgba(73, 54, 74, 0)" />
+        <stop offset="0%" stopColor="rgba(48, 42, 49, 0.22)" />
+        <stop offset="100%" stopColor="rgba(48, 42, 49, 0)" />
       </radialGradient>
     </defs>
 
@@ -54,50 +54,50 @@ const StoreIllustration: React.FC = () => (
     <ellipse cx="230" cy="264" rx="205" ry="14" fill="url(#floorShadow)" />
 
     {/* Left 3D Building */}
-    <polygon points="34,262 34,132 100,112 100,262" fill="url(#plumFaceMid)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
-    <polygon points="100,262 100,112 118,122 118,262" fill="url(#plumSideSoft)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="34,262 34,132 100,112 100,262" fill="url(#plumFaceMid)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="100,262 100,112 118,122 118,262" fill="url(#plumSideSoft)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
 
     {/* Tall Center-Left 3D Building */}
-    <polygon points="112,262 112,72 184,48 184,262" fill="url(#plumFaceLight)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
-    <polygon points="184,262 184,48 206,62 206,262" fill="url(#plumSide)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
-    <line x1="130" y1="88" x2="130" y2="240" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
-    <line x1="148" y1="82" x2="148" y2="240" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
-    <line x1="166" y1="76" x2="166" y2="240" stroke="#49364A" strokeWidth="2" strokeLinecap="round" />
+    <polygon points="112,262 112,72 184,48 184,262" fill="url(#plumFaceLight)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="184,262 184,48 206,62 206,262" fill="url(#plumSide)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
+    <line x1="130" y1="88" x2="130" y2="240" stroke="#302A31" strokeWidth="2" strokeLinecap="round" />
+    <line x1="148" y1="82" x2="148" y2="240" stroke="#302A31" strokeWidth="2" strokeLinecap="round" />
+    <line x1="166" y1="76" x2="166" y2="240" stroke="#302A31" strokeWidth="2" strokeLinecap="round" />
 
     {/* Center 3D Storefront Block */}
-    <polygon points="196,262 196,118 258,136 258,262" fill="url(#plumFaceMid)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
-    <polygon points="258,262 258,136 276,144 276,262" fill="url(#plumSideSoft)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="196,262 196,118 258,136 258,262" fill="url(#plumFaceMid)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="258,262 258,136 276,144 276,262" fill="url(#plumSideSoft)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
 
     {/* Main Tall 3D Tower */}
-    <polygon points="266,262 266,42 352,42 352,262" fill="url(#plumFaceLight)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
-    <polygon points="352,262 352,42 378,56 378,262" fill="url(#plumSide)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="266,262 266,42 352,42 352,262" fill="url(#plumFaceLight)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="352,262 352,42 378,56 378,262" fill="url(#plumSide)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
     {[62, 88, 114, 140, 166].map((y) => (
       <g key={y}>
-        <rect x="282" y={y} width="10" height="14" rx="2" fill="#EADFE8" stroke="#49364A" strokeWidth="1.6" />
-        <rect x="304" y={y} width="10" height="14" rx="2" fill="#EADFE8" stroke="#49364A" strokeWidth="1.6" />
-        <rect x="326" y={y} width="10" height="14" rx="2" fill="#EADFE8" stroke="#49364A" strokeWidth="1.6" />
+        <rect x="282" y={y} width="10" height="14" rx="2" fill="#EAE5EA" stroke="#302A31" strokeWidth="1.6" />
+        <rect x="304" y={y} width="10" height="14" rx="2" fill="#EAE5EA" stroke="#302A31" strokeWidth="1.6" />
+        <rect x="326" y={y} width="10" height="14" rx="2" fill="#EAE5EA" stroke="#302A31" strokeWidth="1.6" />
       </g>
     ))}
 
     {/* Right 3D Wing */}
-    <polygon points="366,262 366,86 414,104 414,262" fill="url(#plumFaceMid)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
-    <polygon points="414,262 414,104 430,114 430,262" fill="url(#plumSideSoft)" stroke="#49364A" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="366,262 366,86 414,104 414,262" fill="url(#plumFaceMid)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
+    <polygon points="414,262 414,104 430,114 430,262" fill="url(#plumSideSoft)" stroke="#302A31" strokeWidth="2.2" strokeLinejoin="round" />
 
     {/* 3D Shaded Foliage Trees */}
     <g>
-      <circle cx="80" cy="212" r="19" fill="#EADFE8" stroke="#49364A" strokeWidth="2.2" />
-      <path d="M80 193a19 19 0 0 1 0 38c6 0 12-8 12-19s-6-19-12-19z" fill="#D5C2D6" />
-      <line x1="80" y1="224" x2="80" y2="262" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="80" cy="212" r="19" fill="#EAE5EA" stroke="#302A31" strokeWidth="2.2" />
+      <path d="M80 193a19 19 0 0 1 0 38c6 0 12-8 12-19s-6-19-12-19z" fill="#DDD6DE" />
+      <line x1="80" y1="224" x2="80" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>
     <g>
-      <circle cx="230" cy="202" r="22" fill="#F5EDF4" stroke="#49364A" strokeWidth="2.2" />
-      <path d="M230 180a22 22 0 0 1 0 44c7 0 14-10 14-22s-7-22-14-22z" fill="#DFD0E2" />
-      <line x1="230" y1="216" x2="230" y2="262" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="230" cy="202" r="22" fill="#F4F0F4" stroke="#302A31" strokeWidth="2.2" />
+      <path d="M230 180a22 22 0 0 1 0 44c7 0 14-10 14-22s-7-22-14-22z" fill="#EAE5EA" />
+      <line x1="230" y1="216" x2="230" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>
     <g>
-      <circle cx="392" cy="218" r="16" fill="#EADFE8" stroke="#49364A" strokeWidth="2.2" />
-      <path d="M392 202a16 16 0 0 1 0 32c5 0 10-7 10-16s-5-16-10-16z" fill="#D5C2D6" />
-      <line x1="392" y1="228" x2="392" y2="262" stroke="#49364A" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="392" cy="218" r="16" fill="#EAE5EA" stroke="#302A31" strokeWidth="2.2" />
+      <path d="M392 202a16 16 0 0 1 0 32c5 0 10-7 10-16s-5-16-10-16z" fill="#DDD6DE" />
+      <line x1="392" y1="228" x2="392" y2="262" stroke="#302A31" strokeWidth="2.4" strokeLinecap="round" />
     </g>
   </svg>
 );
@@ -413,7 +413,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(4px)',
             WebkitBackdropFilter: 'blur(4px)',
             display: 'flex',
@@ -444,19 +444,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#0F172A' }}>
+              <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#302A31' }}>
                 Reset Your Password
               </h3>
               <button
                 type="button"
-                style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#94A3B8' }}
+                style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#A29AA3' }}
                 onClick={() => setShowForgotModal(false)}
               >
                 ✕
               </button>
             </div>
 
-            <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748B', lineHeight: '1.5' }}>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: '#746D75', lineHeight: '1.5' }}>
               Enter your username or registered email address. We&apos;ll send you a secure link to reset your credentials.
             </p>
 
@@ -501,13 +501,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <button
                   type="button"
                   style={{
-                    background: '#F1F5F9',
+                    background: '#F4F0F4',
                     border: 'none',
                     padding: '0.65rem 1.15rem',
                     borderRadius: '10px',
                     fontWeight: 700,
                     fontSize: '0.85rem',
-                    color: '#475569',
+                    color: '#746D75',
                     cursor: 'pointer',
                   }}
                   onClick={() => setShowForgotModal(false)}
@@ -535,7 +535,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.72)',
+            background: 'rgba(48, 42, 49, 0.72)',
             backdropFilter: 'blur(6px)',
             WebkitBackdropFilter: 'blur(6px)',
             display: 'flex',
@@ -574,18 +574,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     width: '46px',
                     height: '46px',
                     borderRadius: '12px',
-                    boxShadow: '0 4px 12px rgba(73, 54, 74, 0.25)',
+                    boxShadow: '0 4px 12px rgba(48, 42, 49, 0.25)',
                     objectFit: 'contain',
                   }}
                 />
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     A2Z Software Download
-                    <span style={{ fontSize: '0.7rem', background: '#F5EDF4', color: '#49364A', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.7rem', background: '#F4F0F4', color: '#302A31', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700 }}>
                       v0.1.0
                     </span>
                   </h3>
-                  <p style={{ margin: '3px 0 0', fontSize: '0.8rem', color: '#64748B' }}>
+                  <p style={{ margin: '3px 0 0', fontSize: '0.8rem', color: '#746D75' }}>
                     Full Windows installer (.exe) &amp; Android mobile app (.apk)
                   </p>
                 </div>
@@ -593,7 +593,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <button
                 type="button"
                 style={{
-                  background: '#F1F5F9',
+                  background: '#F4F0F4',
                   border: 'none',
                   borderRadius: '50%',
                   width: '32px',
@@ -603,7 +603,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   justifyContent: 'center',
                   fontSize: '1rem',
                   cursor: 'pointer',
-                  color: '#64748B',
+                  color: '#746D75',
                 }}
                 onClick={() => setShowDownloadModal(false)}
               >
@@ -622,7 +622,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   gap: '0.65rem',
                   padding: '0.9rem 1.25rem',
                   borderRadius: '14px',
-                  backgroundColor: '#49364A',
+                  backgroundColor: '#302A31',
                   color: '#FFFFFF',
                   border: 'none',
                   fontSize: '0.95rem',
@@ -643,9 +643,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   gap: '0.55rem',
                   padding: '0.7rem 1rem',
                   borderRadius: '12px',
-                  background: '#F8FAFC',
-                  color: '#475569',
-                  border: '1.5px solid #E2E8F0',
+                  background: '#FAF9FA',
+                  color: '#746D75',
+                  border: '1.5px solid #E8E3E8',
                   fontSize: '0.825rem',
                   fontWeight: 600,
                   cursor: 'pointer',

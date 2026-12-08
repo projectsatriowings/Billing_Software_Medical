@@ -168,7 +168,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
       {/* Top Banner / Cashier Station Identity */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+          background: 'linear-gradient(135deg, #302A31 0%, #302A31 100%)',
           borderRadius: '16px',
           padding: '1.5rem 2rem',
           color: '#ffffff',
@@ -178,7 +178,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '1rem',
-          boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.3)',
+          boxShadow: '0 10px 25px -5px rgba(48, 42, 49, 0.3)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
@@ -219,7 +219,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
               <span
                 style={{
                   background: 'rgba(148, 163, 184, 0.15)',
-                  color: '#cbd5e1',
+                  color: '#DDD6DE',
                   border: '1px solid rgba(148, 163, 184, 0.3)',
                   padding: '2px 10px',
                   borderRadius: '999px',
@@ -232,7 +232,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                 ID: {user.employeeId || user.id}
               </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: '#94a3b8', fontSize: '0.875rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: '#A29AA3', fontSize: '0.875rem' }}>
               <span>
                 🏪 <strong>Branch:</strong> {assignedBranch}
               </span>
@@ -319,7 +319,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
           style={{
             background: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #E8E3E8',
             padding: '1.5rem',
             boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
           }}
@@ -327,7 +327,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <span style={{ fontSize: '1.25rem' }}></span>
-              <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#302A31' }}>
                 Cash Register & Shift Status
               </h2>
             </div>
@@ -365,33 +365,33 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
           </div>
 
           {loading ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>Loading shift state...</div>
+            <div style={{ padding: '2rem', textAlign: 'center', color: '#746D75' }}>Loading shift state...</div>
           ) : activeShift && summary ? (
             <div>
               {/* Active Shift Timing & Duration Banner */}
               <div
                 style={{
-                  background: '#f8fafc',
+                  background: '#FAF9FA',
                   borderRadius: '12px',
                   padding: '1rem',
                   marginBottom: '1.25rem',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #E8E3E8',
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#746D75', fontWeight: 600 }}>
                     Shift Opened At
                   </div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#1e293b' }}>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#302A31' }}>
                     {new Date(activeShift.openedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                     {' '}• {new Date(activeShift.openedAt).toLocaleDateString('en-IN')}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#746D75', fontWeight: 600 }}>
                     Running Duration
                   </div>
                   <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#2563eb' }}>
@@ -446,13 +446,13 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                   onClick={() => setIsMovementModalOpen(true)}
                   style={{
                     flex: 1,
-                    background: '#f8fafc',
-                    border: '1px solid #cbd5e1',
+                    background: '#FAF9FA',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '10px',
                     padding: '0.75rem 1rem',
                     fontWeight: 600,
                     fontSize: '0.9rem',
-                    color: '#334155',
+                    color: '#302A31',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -492,14 +492,14 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                 padding: '2.5rem 1.5rem',
                 background: '#fafafa',
                 borderRadius: '12px',
-                border: '2px dashed #e2e8f0',
+                border: '2px dashed #E8E3E8',
               }}
             >
               <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🛡️</div>
-              <h3 style={{ margin: '0 0 0.5rem 0', color: '#1e293b', fontSize: '1.2rem', fontWeight: 700 }}>
+              <h3 style={{ margin: '0 0 0.5rem 0', color: '#302A31', fontSize: '1.2rem', fontWeight: 700 }}>
                 No Active Shift Register Open
               </h3>
-              <p style={{ color: '#64748b', fontSize: '0.9rem', maxWidth: '420px', margin: '0 auto 1.5rem auto' }}>
+              <p style={{ color: '#746D75', fontSize: '0.9rem', maxWidth: '420px', margin: '0 auto 1.5rem auto' }}>
                 Open a shift register for <strong>{assignedBranch}</strong> ({assignedCounter}) with an initial cash float before starting your billing operations.
               </p>
               <button
@@ -528,7 +528,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
           style={{
             background: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #E8E3E8',
             padding: '1.5rem',
             boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
             display: 'flex',
@@ -538,12 +538,12 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <span style={{ fontSize: '1.25rem' }}>📊</span>
-              <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#302A31' }}>
                 Sales by Payment Mode
               </h2>
             </div>
             {summary && (
-              <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+              <span style={{ fontSize: '0.85rem', color: '#746D75' }}>
                 {totalTransactions} transactions
               </span>
             )}
@@ -554,7 +554,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
               {/* Cash Sales */}
               <div
                 style={{
-                  background: '#f8fafc',
+                  background: '#FAF9FA',
                   borderRadius: '10px',
                   padding: '0.875rem 1rem',
                   display: 'flex',
@@ -566,11 +566,11 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <span style={{ fontSize: '1.2rem' }}></span>
                   <div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b' }}>Cash Sales</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Direct in drawer</div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#302A31' }}>Cash Sales</div>
+                    <div style={{ fontSize: '0.75rem', color: '#746D75' }}>Direct in drawer</div>
                   </div>
                 </div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>
+                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#302A31' }}>
                   {formatMoney(cashSalesMinor)}
                 </div>
               </div>
@@ -578,7 +578,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
               {/* UPI Sales */}
               <div
                 style={{
-                  background: '#f8fafc',
+                  background: '#FAF9FA',
                   borderRadius: '10px',
                   padding: '0.875rem 1rem',
                   display: 'flex',
@@ -590,11 +590,11 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <span style={{ fontSize: '1.2rem' }}>📱</span>
                   <div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b' }}>UPI / QR Pay</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Instant bank transfer</div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#302A31' }}>UPI / QR Pay</div>
+                    <div style={{ fontSize: '0.75rem', color: '#746D75' }}>Instant bank transfer</div>
                   </div>
                 </div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>
+                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#302A31' }}>
                   {formatMoney(upiSalesMinor)}
                 </div>
               </div>
@@ -602,7 +602,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
               {/* Card Sales */}
               <div
                 style={{
-                  background: '#f8fafc',
+                  background: '#FAF9FA',
                   borderRadius: '10px',
                   padding: '0.875rem 1rem',
                   display: 'flex',
@@ -614,11 +614,11 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <span style={{ fontSize: '1.2rem' }}>💳</span>
                   <div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b' }}>Card / POS Swipe</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Debit / Credit cards</div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#302A31' }}>Card / POS Swipe</div>
+                    <div style={{ fontSize: '0.75rem', color: '#746D75' }}>Debit / Credit cards</div>
                   </div>
                 </div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>
+                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#302A31' }}>
                   {formatMoney(cardSalesMinor)}
                 </div>
               </div>
@@ -626,7 +626,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
               {/* Other / Bank */}
               <div
                 style={{
-                  background: '#f8fafc',
+                  background: '#FAF9FA',
                   borderRadius: '10px',
                   padding: '0.875rem 1rem',
                   display: 'flex',
@@ -638,17 +638,17 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <span style={{ fontSize: '1.2rem' }}>📑</span>
                   <div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b' }}>Other / Bank Transfer</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Bank transfer or other payment methods</div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#302A31' }}>Other / Bank Transfer</div>
+                    <div style={{ fontSize: '0.75rem', color: '#746D75' }}>Bank transfer or other payment methods</div>
                   </div>
                 </div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>
+                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#302A31' }}>
                   {formatMoney(otherSalesMinor)}
                 </div>
               </div>
             </div>
           ) : (
-            <div style={{ textAlign: 'center', color: '#94a3b8', margin: 'auto', padding: '2rem' }}>
+            <div style={{ textAlign: 'center', color: '#A29AA3', margin: 'auto', padding: '2rem' }}>
               Open a shift to view live sales distribution by payment method.
             </div>
           )}
@@ -660,17 +660,17 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
         style={{
           background: '#ffffff',
           borderRadius: '16px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #E8E3E8',
           padding: '1.5rem',
           boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
+            <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#302A31' }}>
               Current Shift Activity Log
             </h2>
-            <p style={{ margin: '4px 0 0 0', color: '#64748b', fontSize: '0.85rem' }}>
+            <p style={{ margin: '4px 0 0 0', color: '#746D75', fontSize: '0.85rem' }}>
               Real-time feed of invoices, payments, and drawer movements for Counter {assignedCounter}
             </p>
           </div>
@@ -680,12 +680,12 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
               onClick={onNavigateToShifts}
               style={{
                 background: 'transparent',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #DDD6DE',
                 borderRadius: '8px',
                 padding: '6px 14px',
                 fontSize: '0.85rem',
                 fontWeight: 600,
-                color: '#475569',
+                color: '#746D75',
                 cursor: 'pointer',
               }}
             >
@@ -695,16 +695,16 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
         </div>
 
         {payments.length === 0 && movements.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#94a3b8' }}>
+          <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#A29AA3' }}>
             <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>🧾</div>
-            <div style={{ fontWeight: 600, color: '#64748b' }}>No transactions recorded in this shift yet.</div>
+            <div style={{ fontWeight: 600, color: '#746D75' }}>No transactions recorded in this shift yet.</div>
             <div style={{ fontSize: '0.85rem', marginTop: '4px' }}>Click "Start Billing / Launch POS" above to issue your first invoice!</div>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
               <thead>
-                <tr style={{ borderBottom: '2px solid #f1f5f9', color: '#64748b' }}>
+                <tr style={{ borderBottom: '2px solid #F4F0F4', color: '#746D75' }}>
                   <th style={{ padding: '0.75rem 1rem' }}>Type</th>
                   <th style={{ padding: '0.75rem 1rem' }}>Time</th>
                   <th style={{ padding: '0.75rem 1rem' }}>Reference / Details</th>
@@ -715,7 +715,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
               <tbody>
                 {/* Payments */}
                 {payments.map((p) => (
-                  <tr key={p.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <tr key={p.id} style={{ borderBottom: '1px solid #F4F0F4' }}>
                     <td style={{ padding: '0.75rem 1rem' }}>
                       <span
                         style={{
@@ -730,13 +730,13 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                         BILL SALE
                       </span>
                     </td>
-                    <td style={{ padding: '0.75rem 1rem', color: '#64748b' }}>
+                    <td style={{ padding: '0.75rem 1rem', color: '#746D75' }}>
                       {new Date(p.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                     </td>
-                    <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#1e293b' }}>
+                    <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#302A31' }}>
                       {p.invoiceNumber ? `Invoice #${p.invoiceNumber}` : `Payment #${p.id.slice(0, 8)}`}
                     </td>
-                    <td style={{ padding: '0.75rem 1rem', textTransform: 'uppercase', color: '#475569', fontSize: '0.8rem' }}>
+                    <td style={{ padding: '0.75rem 1rem', textTransform: 'uppercase', color: '#746D75', fontSize: '0.8rem' }}>
                       {p.method}
                     </td>
                     <td style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 700, color: '#10b981' }}>
@@ -747,7 +747,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
 
                 {/* Movements */}
                 {movements.map((m) => (
-                  <tr key={m.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <tr key={m.id} style={{ borderBottom: '1px solid #F4F0F4' }}>
                     <td style={{ padding: '0.75rem 1rem' }}>
                       <span
                         style={{
@@ -762,14 +762,14 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                         {m.movementType === 'cash_in' ? 'CASH IN' : 'CASH OUT'}
                       </span>
                     </td>
-                    <td style={{ padding: '0.75rem 1rem', color: '#64748b' }}>
+                    <td style={{ padding: '0.75rem 1rem', color: '#746D75' }}>
                       {new Date(m.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                     </td>
-                    <td style={{ padding: '0.75rem 1rem', color: '#334155' }}>
+                    <td style={{ padding: '0.75rem 1rem', color: '#302A31' }}>
                       {m.reason || 'Drawer Cash Movement'}
-                      {m.notes && <span style={{ color: '#94a3b8', fontSize: '0.75rem', marginLeft: '6px' }}>({m.notes})</span>}
+                      {m.notes && <span style={{ color: '#A29AA3', fontSize: '0.75rem', marginLeft: '6px' }}>({m.notes})</span>}
                     </td>
-                    <td style={{ padding: '0.75rem 1rem', color: '#64748b', fontSize: '0.8rem' }}>
+                    <td style={{ padding: '0.75rem 1rem', color: '#746D75', fontSize: '0.8rem' }}>
                       DRAWER FLOAT
                     </td>
                     <td
@@ -842,7 +842,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -869,10 +869,10 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#302A31' }}>
                   🔐 Change Password
                 </h3>
-                <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.875rem', color: '#64748b' }}>
+                <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.875rem', color: '#746D75' }}>
                   Update your initial login password securely.
                 </p>
               </div>
@@ -885,7 +885,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                   border: 'none',
                   fontSize: '1.25rem',
                   cursor: 'pointer',
-                  color: '#94a3b8',
+                  color: '#A29AA3',
                   padding: '4px',
                 }}
               >
@@ -895,12 +895,12 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
 
             <div
               style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: '#FAF9FA',
+                border: '1px solid #E8E3E8',
                 borderRadius: '8px',
                 padding: '0.75rem 1rem',
                 fontSize: '0.85rem',
-                color: '#475569',
+                color: '#746D75',
                 marginBottom: '1.25rem',
               }}
             >
@@ -943,7 +943,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
 
             <form onSubmit={handlePasswordSubmit}>
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
+                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#302A31', marginBottom: '0.35rem' }}>
                   Current Password (Initial Password) *
                 </label>
                 <div style={{ position: 'relative' }}>
@@ -957,7 +957,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                       width: '100%',
                       padding: '0.65rem 2.5rem 0.65rem 0.75rem',
                       borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #DDD6DE',
                       fontSize: '0.95rem',
                       boxSizing: 'border-box',
                     }}
@@ -974,7 +974,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                       border: 'none',
                       cursor: 'pointer',
                       fontSize: '0.85rem',
-                      color: '#64748b',
+                      color: '#746D75',
                     }}
                   >
                     {showCurrentPw ? '🙈' : '👁️'}
@@ -983,7 +983,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
               </div>
 
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
+                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#302A31', marginBottom: '0.35rem' }}>
                   New Password (Min. 8 characters) *
                 </label>
                 <div style={{ position: 'relative' }}>
@@ -998,7 +998,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                       width: '100%',
                       padding: '0.65rem 2.5rem 0.65rem 0.75rem',
                       borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #DDD6DE',
                       fontSize: '0.95rem',
                       boxSizing: 'border-box',
                     }}
@@ -1015,7 +1015,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                       border: 'none',
                       cursor: 'pointer',
                       fontSize: '0.85rem',
-                      color: '#64748b',
+                      color: '#746D75',
                     }}
                   >
                     {showNewPw ? '🙈' : '👁️'}
@@ -1024,7 +1024,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
               </div>
 
               <div style={{ marginBottom: '1.5rem' }}>
-                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
+                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#302A31', marginBottom: '0.35rem' }}>
                   Confirm New Password *
                 </label>
                 <input
@@ -1037,7 +1037,7 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                     width: '100%',
                     padding: '0.65rem 0.75rem',
                     borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     fontSize: '0.95rem',
                     boxSizing: 'border-box',
                   }}
@@ -1052,9 +1052,9 @@ export const CashierDashboard: React.FC<CashierDashboardProps> = ({
                   style={{
                     padding: '0.65rem 1.25rem',
                     borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    background: '#f8fafc',
-                    color: '#475569',
+                    border: '1px solid #DDD6DE',
+                    background: '#FAF9FA',
+                    color: '#746D75',
                     fontSize: '0.95rem',
                     fontWeight: 600,
                     cursor: 'pointer',

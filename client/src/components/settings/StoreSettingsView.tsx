@@ -342,7 +342,7 @@ export function StoreSettingsView({
           background: '#ffffff',
           padding: '0.5rem',
           borderRadius: '12px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #E8E3E8',
           marginBottom: '1.5rem',
           boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
         }}
@@ -373,9 +373,9 @@ export function StoreSettingsView({
                 fontWeight: 600,
                 fontSize: '0.86rem',
                 cursor: 'pointer',
-                background: isActive ? '#6d4aff' : 'transparent',
-                color: isActive ? '#ffffff' : '#64748b',
-                boxShadow: isActive ? '0 2px 6px rgba(109,74,255,0.25)' : 'none',
+                background: isActive ? '#49364A' : 'transparent',
+                color: isActive ? '#ffffff' : '#746D75',
+                boxShadow: isActive ? '0 2px 6px rgba(234, 229, 234,0.25)' : 'none',
                 transition: 'all 0.15s ease',
               }}
             >
@@ -388,11 +388,11 @@ export function StoreSettingsView({
 
       {/* SECTION 1: STORE PROFILE */}
       {activeSection === 'profile' && (
-        <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem' }}>
-          <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
+        <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #E8E3E8', padding: '1.5rem' }}>
+          <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.75rem' }}>
             <div>
               <span style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e1b4b' }}>🏢 Store & Enterprise Profile</span>
-              <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
                 Primary legal and operational identifiers printed on statutory invoices, tax registers, and thermal receipts.
               </div>
             </div>
@@ -403,7 +403,7 @@ export function StoreSettingsView({
                 fontSize: '0.78rem',
                 fontWeight: 700,
                 background: '#f3f0ff',
-                color: '#6d4aff',
+                color: '#49364A',
                 border: '1px solid #e9d5ff',
               }}
             >
@@ -426,7 +426,7 @@ export function StoreSettingsView({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', display: 'block' }}>
+                <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                   Legal trade name displayed at top of printed bills and customer displays.
                 </span>
               </div>
@@ -447,7 +447,7 @@ export function StoreSettingsView({
                     </option>
                   ))}
                 </select>
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', display: 'block' }}>
+                <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                   {BUSINESS_TYPE_LABELS[businessType]?.desc}
                 </span>
               </div>
@@ -470,7 +470,7 @@ export function StoreSettingsView({
                     ✓ State Identified: {gstinState}
                   </span>
                 ) : (
-                  <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', display: 'block' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                     Leave blank if composition dealer or unregistered B2C retail counter.
                   </span>
                 )}
@@ -489,7 +489,7 @@ export function StoreSettingsView({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', display: 'block' }}>
+                <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                   10-digit customer helpline printed on receipts.
                 </span>
               </div>
@@ -506,7 +506,7 @@ export function StoreSettingsView({
                   value={ownerEmail}
                   onChange={(e) => setOwnerEmail(e.target.value)}
                 />
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', display: 'block' }}>
+                <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                   Critical notification email where permanent deletion alerts for managers, counters, and cashiers are sent.
                 </span>
               </div>
@@ -538,7 +538,7 @@ export function StoreSettingsView({
                   value={invoicePrefix}
                   onChange={(e) => setInvoicePrefix(e.target.value.toUpperCase())}
                 />
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', display: 'block' }}>
+                <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                   Generates sequential bill numbers like <strong>{invoicePrefix || 'INV'}-0001</strong>. Historical invoices are permanently preserved.
                 </span>
               </div>
@@ -548,13 +548,13 @@ export function StoreSettingsView({
             <div
               style={{
                 marginTop: '1.5rem',
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: '#FAF9FA',
+                border: '1px solid #E8E3E8',
                 borderRadius: '10px',
                 padding: '1rem',
               }}
             >
-              <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#1e293b', marginBottom: '0.4rem' }}>
+              <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#302A31', marginBottom: '0.4rem' }}>
                 📍 Store Location
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -563,12 +563,12 @@ export function StoreSettingsView({
                     key={loc}
                     style={{
                       background: '#ffffff',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #DDD6DE',
                       padding: '4px 10px',
                       borderRadius: '6px',
                       fontSize: '0.8rem',
                       fontWeight: 600,
-                      color: '#334155',
+                      color: '#302A31',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.35rem',
@@ -578,7 +578,7 @@ export function StoreSettingsView({
                   </span>
                 ))}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '6px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '6px' }}>
                 Locations with recorded stock ledger movements are safeguarded from deletion to preserve audit history.
               </div>
             </div>
@@ -603,10 +603,10 @@ export function StoreSettingsView({
       {activeSection === 'billing' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {/* Thermal Receipt & POS Checkout Rules */}
-          <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem' }}>
-            <div className="card-title" style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
+          <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #E8E3E8', padding: '1.5rem' }}>
+            <div className="card-title" style={{ marginBottom: '1.25rem', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.75rem' }}>
               <span style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e1b4b' }}>🖨️ Thermal Receipt & POS Checkout Preferences</span>
-              <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
                 Hardware printer paper width and customer bill presentation rules.
               </div>
             </div>
@@ -624,7 +624,7 @@ export function StoreSettingsView({
                   <option value="thermal80">80mm Standard POS Thermal (Recommended)</option>
                   <option value="thermal58">58mm Compact Bluetooth Thermal Printer</option>
                 </select>
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', display: 'block' }}>
+                <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                   Controls auto-formatting of columns, item names, and tax tables on receipt printers.
                 </span>
               </div>
@@ -639,7 +639,7 @@ export function StoreSettingsView({
                   value={receiptFooterNote}
                   onChange={(e) => setReceiptFooterNote(e.target.value)}
                 />
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', display: 'block' }}>
+                <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                   Closing greeting printed at bottom of every customer receipt.
                 </span>
               </div>
@@ -654,16 +654,16 @@ export function StoreSettingsView({
                 gap: '1rem',
               }}
             >
-              <div style={{ padding: '0.85rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#1e293b' }}>🛡️ Cashier Discount Safeguard</div>
-                <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '4px' }}>
+              <div style={{ padding: '0.85rem', background: '#FAF9FA', borderRadius: '8px', border: '1px solid #E8E3E8' }}>
+                <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>🛡️ Cashier Discount Safeguard</div>
+                <div style={{ fontSize: '0.78rem', color: '#746D75', marginTop: '4px' }}>
                   Standard cashier discount is capped at <strong>10%</strong>. Higher discounts require Store Manager or Owner authorization.
                 </div>
               </div>
 
-              <div style={{ padding: '0.85rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#1e293b' }}>🏷️ Price Override Policy</div>
-                <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '4px' }}>
+              <div style={{ padding: '0.85rem', background: '#FAF9FA', borderRadius: '8px', border: '1px solid #E8E3E8' }}>
+                <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>🏷️ Price Override Policy</div>
+                <div style={{ fontSize: '0.78rem', color: '#746D75', marginTop: '4px' }}>
                   Catalog price edits require <code>items.write</code> permission. Enforces audit defense against arbitrary price tampering.
                 </div>
               </div>
@@ -675,19 +675,19 @@ export function StoreSettingsView({
       {/* SECTION 3: INVENTORY & PURCHASE PREFERENCES */}
       {activeSection === 'inventory' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem' }}>
-            <div className="card-title" style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
+          <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #E8E3E8', padding: '1.5rem' }}>
+            <div className="card-title" style={{ marginBottom: '1.25rem', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.75rem' }}>
               <span style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e1b4b' }}> Inventory Control & Stock Policies</span>
-              <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
                 Server-side safeguards governing stock decrements, replenishment, and reorder levels.
               </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
               {/* Negative Stock Policy */}
-              <div style={{ padding: '1.25rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+              <div style={{ padding: '1.25rem', background: '#FAF9FA', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                  <span style={{ fontWeight: 700, fontSize: '0.92rem', color: '#1e293b' }}>
+                  <span style={{ fontWeight: 700, fontSize: '0.92rem', color: '#302A31' }}>
                     Negative Stock Policy
                   </span>
                   <span
@@ -703,7 +703,7 @@ export function StoreSettingsView({
                     {businessType === 'restaurant' || businessType === 'service' ? 'Flexible (Allowed)' : 'Strict (Prohibited)'}
                   </span>
                 </div>
-                <p style={{ fontSize: '0.82rem', color: '#64748b', lineHeight: 1.5, margin: 0 }}>
+                <p style={{ fontSize: '0.82rem', color: '#746D75', lineHeight: 1.5, margin: 0 }}>
                   {businessType === 'restaurant' || businessType === 'service'
                     ? 'Restaurant and service businesses permit negative stock to accommodate dynamic kitchen preparation and order fulfillment before supplier inward entry.'
                     : 'Retail, pharmacy, and wholesale stores strictly prohibit negative stock. The backend API validates every transaction to prevent inventory drifting.'}
@@ -714,11 +714,11 @@ export function StoreSettingsView({
               </div>
 
               {/* Reorder Thresholds */}
-              <div style={{ padding: '1.25rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#1e293b', marginBottom: '0.5rem' }}>
+              <div style={{ padding: '1.25rem', background: '#FAF9FA', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#302A31', marginBottom: '0.5rem' }}>
                   Automated Low-Stock Thresholds
                 </div>
-                <p style={{ fontSize: '0.82rem', color: '#64748b', lineHeight: 1.5, margin: 0 }}>
+                <p style={{ fontSize: '0.82rem', color: '#746D75', lineHeight: 1.5, margin: 0 }}>
                   Each SKU in your catalog maintains its own <strong>Reorder Level</strong>. When quantity falls at or below this threshold, automated alerts surface in the Inventory Hub and Replenishment Dashboard.
                 </p>
                 <div style={{ marginTop: '0.75rem' }}>
@@ -739,7 +739,7 @@ export function StoreSettingsView({
               style={{
                 marginTop: '1.25rem',
                 padding: '1rem',
-                background: '#f1f5f9',
+                background: '#F4F0F4',
                 borderRadius: '8px',
                 display: 'flex',
                 alignItems: 'center',
@@ -749,10 +749,10 @@ export function StoreSettingsView({
               }}
             >
               <div>
-                <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#1e293b' }}>
+                <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
                   🏷️ Batch & Expiry Tracking Mode: {businessType === 'pharmacy' ? 'Active (Strict)' : 'Standard'}
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                <div style={{ fontSize: '0.78rem', color: '#746D75' }}>
                   Pharmaceutical and perishable inward stock maintains lot numbers and expiry dates to prevent dispensing expired products.
                 </div>
               </div>
@@ -768,10 +768,10 @@ export function StoreSettingsView({
           {/* Informational Header */}
           <div
             style={{
-              background: '#f8fafc',
+              background: '#FAF9FA',
               padding: '1.25rem 1.5rem',
               borderRadius: '12px',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #E8E3E8',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -782,10 +782,10 @@ export function StoreSettingsView({
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem' }}>
               <span style={{ fontSize: '1.75rem', lineHeight: 1 }}>🧾</span>
               <div>
-                <strong style={{ fontSize: '1rem', color: '#1e293b' }}>
+                <strong style={{ fontSize: '1rem', color: '#302A31' }}>
                   Retail POS Invoice Profile
                 </strong>
-                <p style={{ margin: '0.25rem 0 0', fontSize: '0.82rem', color: '#64748b', maxWidth: '680px' }}>
+                <p style={{ margin: '0.25rem 0 0', fontSize: '0.82rem', color: '#746D75', maxWidth: '680px' }}>
                   Configure legal entity details, tax details, sequential invoice series, and print layout for <strong>Retail POS (Thermal Receipts)</strong>.
                 </p>
               </div>
@@ -798,25 +798,25 @@ export function StoreSettingsView({
               style={{
                 background: '#ffffff',
                 borderRadius: '12px',
-                border: '1px solid #e2e8f0',
+                border: '1px solid #E8E3E8',
                 padding: '1.75rem',
                 boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #F4F0F4' }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <span>🛒</span> Retail POS Receipt Profile
                     <span style={{ fontSize: '0.72rem', background: '#dcfce7', color: '#15803d', padding: '2px 8px', borderRadius: '12px', fontWeight: 600 }}>
                       Fast Thermal Receipt
                     </span>
                   </h3>
-                  <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+                  <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#746D75' }}>
                     Used for high-speed counter billing, barcode scanning, and thermal slip printers.
                   </p>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ fontSize: '0.84rem', fontWeight: 500, color: '#475569' }}>Profile Active</span>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 500, color: '#746D75' }}>Profile Active</span>
                   <ToggleSwitch
                     checked={invoiceProfiles.retail.enabled !== false}
                     onChange={() => {
@@ -832,7 +832,7 @@ export function StoreSettingsView({
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                     Store Display Name <span style={{ color: '#ef4444' }}>*</span>
                   </label>
                   <input
@@ -852,7 +852,7 @@ export function StoreSettingsView({
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                     Registered Legal Entity Name
                   </label>
                   <input
@@ -872,7 +872,7 @@ export function StoreSettingsView({
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                     Retail Business Logo URL
                   </label>
                   <input
@@ -892,7 +892,7 @@ export function StoreSettingsView({
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                     Retail GSTIN
                   </label>
                   <input
@@ -914,7 +914,7 @@ export function StoreSettingsView({
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                     Invoice Number Series Prefix <span style={{ color: '#ef4444' }}>*</span>
                   </label>
                   <input
@@ -932,13 +932,13 @@ export function StoreSettingsView({
                     placeholder="e.g. INV"
                     disabled={!isEditable}
                   />
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.25rem' }}>
+                  <div style={{ fontSize: '0.74rem', color: '#746D75', marginTop: '0.25rem' }}>
                     Consecutive counter numbering (e.g. <strong>{invoiceProfiles.retail.invoicePrefix || 'INV'}-1001</strong>).
                   </div>
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                     Thermal Paper Format
                   </label>
                   <select
@@ -959,7 +959,7 @@ export function StoreSettingsView({
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                     Retail Store Phone
                   </label>
                   <input
@@ -979,7 +979,7 @@ export function StoreSettingsView({
                 </div>
 
                 <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                     Retail Store Email
                   </label>
                   <input
@@ -1001,7 +1001,7 @@ export function StoreSettingsView({
 
               {/* Retail Store Address */}
               <div style={{ marginTop: '1.25rem' }}>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                   Retail Store Address <span style={{ color: '#ef4444' }}>*</span>
                 </label>
                 <textarea
@@ -1027,20 +1027,20 @@ export function StoreSettingsView({
                   marginTop: '1.5rem',
                   padding: '1.25rem',
                   borderRadius: '10px',
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: '#FAF9FA',
+                  border: '1px solid #E8E3E8',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.85rem' }}>
                   <span style={{ fontSize: '1.1rem' }}>🏦</span>
-                  <strong style={{ fontSize: '0.9rem', color: '#1e293b' }}>
+                  <strong style={{ fontSize: '0.9rem', color: '#302A31' }}>
                     Retail Bank Account Details (Printed on Receipts if configured)
                   </strong>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
                   <div>
-                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#475569', display: 'block', marginBottom: '0.25rem' }}>
+                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#746D75', display: 'block', marginBottom: '0.25rem' }}>
                       Bank Name
                     </label>
                     <input
@@ -1063,7 +1063,7 @@ export function StoreSettingsView({
                   </div>
 
                   <div>
-                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#475569', display: 'block', marginBottom: '0.25rem' }}>
+                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#746D75', display: 'block', marginBottom: '0.25rem' }}>
                       Account Number
                     </label>
                     <input
@@ -1086,7 +1086,7 @@ export function StoreSettingsView({
                   </div>
 
                   <div>
-                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#475569', display: 'block', marginBottom: '0.25rem' }}>
+                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#746D75', display: 'block', marginBottom: '0.25rem' }}>
                       Branch Name
                     </label>
                     <input
@@ -1109,7 +1109,7 @@ export function StoreSettingsView({
                   </div>
 
                   <div>
-                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#475569', display: 'block', marginBottom: '0.25rem' }}>
+                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#746D75', display: 'block', marginBottom: '0.25rem' }}>
                       IFSC Code
                     </label>
                     <input
@@ -1134,7 +1134,7 @@ export function StoreSettingsView({
               </div>
 
               <div style={{ marginTop: '1.25rem' }}>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                   Receipt Footer Thank You Note / Terms
                 </label>
                 <textarea
@@ -1192,33 +1192,33 @@ export function StoreSettingsView({
       {activeSection === 'payments' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {/* Isolation & Tenant notice */}
-          <div style={{ background: '#f8fafc', padding: '0.85rem 1.25rem', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div style={{ background: '#FAF9FA', padding: '0.85rem 1.25rem', borderRadius: '10px', border: '1px solid #E8E3E8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <span style={{ fontSize: '1.2rem' }}>🔒</span>
               <div>
-                <strong style={{ fontSize: '0.88rem', color: '#1e293b' }}>Shop-Isolated Payment Configuration</strong>
-                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Changes apply strictly to {shop?.name || 'this shop'}. Secrets are encrypted at rest with zero client exposure.</div>
+                <strong style={{ fontSize: '0.88rem', color: '#302A31' }}>Shop-Isolated Payment Configuration</strong>
+                <div style={{ fontSize: '0.78rem', color: '#746D75' }}>Changes apply strictly to {shop?.name || 'this shop'}. Secrets are encrypted at rest with zero client exposure.</div>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Integration Status:</span>
+              <span style={{ fontSize: '0.78rem', color: '#746D75' }}>Integration Status:</span>
               <span style={{
                 fontSize: '0.75rem',
                 fontWeight: 700,
                 padding: '3px 10px',
                 borderRadius: '999px',
-                background: integrationStatus === 'connected' ? '#dcfce7' : integrationStatus === 'error' ? '#fee2e2' : '#f1f5f9',
-                color: integrationStatus === 'connected' ? '#166534' : integrationStatus === 'error' ? '#991b1b' : '#475569',
-                border: `1px solid ${integrationStatus === 'connected' ? '#86efac' : integrationStatus === 'error' ? '#fca5a5' : '#cbd5e1'}`
+                background: integrationStatus === 'connected' ? '#dcfce7' : integrationStatus === 'error' ? '#fee2e2' : '#F4F0F4',
+                color: integrationStatus === 'connected' ? '#166534' : integrationStatus === 'error' ? '#991b1b' : '#746D75',
+                border: `1px solid ${integrationStatus === 'connected' ? '#86efac' : integrationStatus === 'error' ? '#fca5a5' : '#DDD6DE'}`
               }}>
                 {integrationStatus === 'connected' ? '● Connected' : integrationStatus === 'error' ? '✕ Error' : '○ Not Configured'}
               </span>
             </div>
           </div>
 
-          <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem' }}>
+          <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #E8E3E8', padding: '1.5rem' }}>
             {/* Top Sub-tabs Bar */}
-            <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', marginBottom: '1.5rem', gap: '1rem' }}>
+            <div style={{ display: 'flex', borderBottom: '1px solid #E8E3E8', marginBottom: '1.5rem', gap: '1rem' }}>
               {[
                 { id: 'methods', label: 'Payment Methods', icon: <CreditCardIcon size={15} /> },
                 { id: 'qr', label: 'UPI / QR Configuration', icon: <QrCodeIcon size={15} /> },
@@ -1231,9 +1231,9 @@ export function StoreSettingsView({
                   style={{
                     padding: '0.65rem 1rem',
                     border: 'none',
-                    borderBottom: paymentSubTab === sub.id ? '2px solid #6d4aff' : '2px solid transparent',
+                    borderBottom: paymentSubTab === sub.id ? '2px solid #49364A' : '2px solid transparent',
                     background: 'transparent',
-                    color: paymentSubTab === sub.id ? '#6d4aff' : '#64748b',
+                    color: paymentSubTab === sub.id ? '#49364A' : '#746D75',
                     fontWeight: paymentSubTab === sub.id ? 700 : 500,
                     fontSize: '0.9rem',
                     cursor: 'pointer',
@@ -1252,7 +1252,7 @@ export function StoreSettingsView({
               {/* SUBTAB 1: PAYMENT METHODS */}
               {paymentSubTab === 'methods' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  <div style={{ fontSize: '0.86rem', color: '#475569', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: '0.86rem', color: '#746D75', lineHeight: 1.5 }}>
                     Enable or disable payment methods for this store. Only enabled methods will appear on the cashier POS checkout screen.
                   </div>
 
@@ -1268,8 +1268,8 @@ export function StoreSettingsView({
                         <div
                           key={method.id}
                           style={{
-                            background: '#f8fafc',
-                            border: `1px solid ${isChecked ? '#cbd5e1' : '#e2e8f0'}`,
+                            background: '#FAF9FA',
+                            border: `1px solid ${isChecked ? '#DDD6DE' : '#E8E3E8'}`,
                             borderRadius: '10px',
                             padding: '1rem',
                             display: 'flex',
@@ -1278,8 +1278,8 @@ export function StoreSettingsView({
                           }}
                         >
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#1e293b' }}>{method.label}</div>
-                            <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '2px' }}>{method.desc}</div>
+                            <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#302A31' }}>{method.label}</div>
+                            <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>{method.desc}</div>
                           </div>
                           <ToggleSwitch
                             checked={isChecked}
@@ -1302,10 +1302,10 @@ export function StoreSettingsView({
               {/* SUBTAB 2: UPI / QR CONFIGURATION */}
               {paymentSubTab === 'qr' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#FAF9FA', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b' }}>Enable UPI QR Code at POS</div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>Display QR code on checkout screen and printed receipts.</div>
+                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#302A31' }}>Enable UPI QR Code at POS</div>
+                      <div style={{ fontSize: '0.78rem', color: '#746D75', marginTop: '2px' }}>Display QR code on checkout screen and printed receipts.</div>
                     </div>
                     <ToggleSwitch
                       checked={upiEnabled}
@@ -1322,7 +1322,7 @@ export function StoreSettingsView({
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginTop: '0.4rem' }}>
                           <label
                             style={{
-                              border: `2px solid ${qrType === 'static' ? '#6d4aff' : '#e2e8f0'}`,
+                              border: `2px solid ${qrType === 'static' ? '#49364A' : '#E8E3E8'}`,
                               background: qrType === 'static' ? '#f5f3ff' : '#ffffff',
                               borderRadius: '10px',
                               padding: '1rem',
@@ -1341,16 +1341,16 @@ export function StoreSettingsView({
                                 onChange={() => setQrType('static')}
                                 disabled={!isEditable}
                               />
-                              <strong style={{ fontSize: '0.88rem', color: '#1e293b' }}>Static QR (Counter VPA)</strong>
+                              <strong style={{ fontSize: '0.88rem', color: '#302A31' }}>Static QR (Counter VPA)</strong>
                             </div>
-                            <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                            <span style={{ fontSize: '0.76rem', color: '#746D75' }}>
                               Fixed merchant UPI QR. Customer enters or confirms amount; Cashier verifies manually.
                             </span>
                           </label>
 
                           <label
                             style={{
-                              border: `2px solid ${qrType === 'dynamic' ? '#6d4aff' : '#e2e8f0'}`,
+                              border: `2px solid ${qrType === 'dynamic' ? '#49364A' : '#E8E3E8'}`,
                               background: qrType === 'dynamic' ? '#f5f3ff' : '#ffffff',
                               borderRadius: '10px',
                               padding: '1rem',
@@ -1369,9 +1369,9 @@ export function StoreSettingsView({
                                 onChange={() => setQrType('dynamic')}
                                 disabled={!isEditable}
                               />
-                              <strong style={{ fontSize: '0.88rem', color: '#1e293b' }}>Dynamic QR (Auto-reconciled)</strong>
+                              <strong style={{ fontSize: '0.88rem', color: '#302A31' }}>Dynamic QR (Auto-reconciled)</strong>
                             </div>
-                            <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                            <span style={{ fontSize: '0.76rem', color: '#746D75' }}>
                               Unique QR created per bill with exact payable amount. Auto-marks invoice Paid via webhook.
                             </span>
                           </label>
@@ -1407,7 +1407,7 @@ export function StoreSettingsView({
                               disabled={!isEditable}
                               onChange={(e) => setStaticUpiId(e.target.value.trim())}
                             />
-                            <span style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '3px', display: 'block' }}>
+                            <span style={{ fontSize: '0.74rem', color: '#746D75', marginTop: '3px', display: 'block' }}>
                               Counter UPI ID for instant customer payments.
                             </span>
                           </div>
@@ -1431,8 +1431,8 @@ export function StoreSettingsView({
                         </div>
 
                         {/* Live QR Preview Box */}
-                        <div style={{ background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0', padding: '1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-                          <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.5rem' }}>Counter QR Preview</span>
+                        <div style={{ background: '#FAF9FA', borderRadius: '10px', border: '1px solid #E8E3E8', padding: '1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+                          <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#302A31', marginBottom: '0.5rem' }}>Counter QR Preview</span>
                           {staticUpiId && staticUpiId.includes('@') ? (
                             <div
                               style={{ background: '#ffffff', padding: '8px', borderRadius: '8px', boxShadow: '0 2px 6px rgba(0,0,0,0.06)' }}
@@ -1441,9 +1441,9 @@ export function StoreSettingsView({
                               }}
                             />
                           ) : (
-                            <div style={{ color: '#94a3b8', fontSize: '0.8rem', padding: '1.5rem' }}>Enter a valid UPI ID (e.g. store@bank) to preview QR.</div>
+                            <div style={{ color: '#A29AA3', fontSize: '0.8rem', padding: '1.5rem' }}>Enter a valid UPI ID (e.g. store@bank) to preview QR.</div>
                           )}
-                          <span style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '0.5rem' }}>{staticUpiId || 'No UPI ID'}</span>
+                          <span style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '0.5rem' }}>{staticUpiId || 'No UPI ID'}</span>
                         </div>
                       </div>
                     </>
@@ -1454,10 +1454,10 @@ export function StoreSettingsView({
               {/* SUBTAB 3: RAZORPAY INTEGRATION */}
               {paymentSubTab === 'razorpay' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#FAF9FA', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b' }}>Enable Razorpay Gateway</div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>Automates dynamic QR code generation, webhook verification, and instant bill payment reconciliation.</div>
+                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#302A31' }}>Enable Razorpay Gateway</div>
+                      <div style={{ fontSize: '0.78rem', color: '#746D75', marginTop: '2px' }}>Automates dynamic QR code generation, webhook verification, and instant bill payment reconciliation.</div>
                     </div>
                     <ToggleSwitch
                       checked={rzpEnabled}
@@ -1532,7 +1532,7 @@ export function StoreSettingsView({
                         <button
                           type="button"
                           onClick={() => setShowKeySecret(!showKeySecret)}
-                          style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem', color: '#64748b' }}
+                          style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem', color: '#746D75' }}
                         >
                           {showKeySecret ? 'Hide' : 'Show'}
                         </button>
@@ -1557,7 +1557,7 @@ export function StoreSettingsView({
                         disabled={!isEditable}
                         onChange={(e) => setRzpWebhookSecret(e.target.value)}
                       />
-                      <span style={{ fontSize: '0.73rem', color: '#64748b', marginTop: '3px', display: 'block' }}>
+                      <span style={{ fontSize: '0.73rem', color: '#746D75', marginTop: '3px', display: 'block' }}>
                         Webhook URL: <code>{window.location.origin}/api/webhooks/razorpay/{shop?.id || 'tenant_id'}</code>
                       </span>
                     </div>
@@ -1573,15 +1573,15 @@ export function StoreSettingsView({
                         disabled={!isEditable}
                         onChange={(e) => setRzpQrExpiryMinutes(Number(e.target.value))}
                       />
-                      <span style={{ fontSize: '0.73rem', color: '#64748b', marginTop: '3px', display: 'block' }}>
+                      <span style={{ fontSize: '0.73rem', color: '#746D75', marginTop: '3px', display: 'block' }}>
                         QR automatically expires at customer screen if not paid within this window.
                       </span>
                     </div>
                   </div>
 
                   {/* Live Key Change / Rotation Notice Card */}
-                  <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '0.78rem', color: '#475569', lineHeight: 1.5 }}>
-                    <div style={{ fontWeight: 700, color: '#1e293b', marginBottom: '2px' }}>🔄 Live Key Update & Rotation:</div>
+                  <div style={{ background: '#FAF9FA', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8', fontSize: '0.78rem', color: '#746D75', lineHeight: 1.5 }}>
+                    <div style={{ fontWeight: 700, color: '#302A31', marginBottom: '2px' }}>🔄 Live Key Update & Rotation:</div>
                     Shop owner can update Razorpay live keys anytime. New keys are validated against Razorpay APIs server-side before activation. Existing pending transactions will still reconcile safely.
                   </div>
 
@@ -1590,9 +1590,9 @@ export function StoreSettingsView({
                       padding: '0.75rem 1rem',
                       borderRadius: '8px',
                       fontSize: '0.82rem',
-                      background: integrationStatus === 'connected' ? '#f0fdf4' : integrationStatus === 'error' ? '#fef2f2' : '#f8fafc',
-                      color: integrationStatus === 'connected' ? '#166534' : integrationStatus === 'error' ? '#991b1b' : '#334155',
-                      border: `1px solid ${integrationStatus === 'connected' ? '#bbf7d0' : integrationStatus === 'error' ? '#fecaca' : '#e2e8f0'}`
+                      background: integrationStatus === 'connected' ? '#f0fdf4' : integrationStatus === 'error' ? '#fef2f2' : '#FAF9FA',
+                      color: integrationStatus === 'connected' ? '#166534' : integrationStatus === 'error' ? '#991b1b' : '#302A31',
+                      border: `1px solid ${integrationStatus === 'connected' ? '#bbf7d0' : integrationStatus === 'error' ? '#fecaca' : '#E8E3E8'}`
                     }}>
                       {integrationStatus === 'connected' ? '✓ ' : integrationStatus === 'error' ? '✕ ' : 'ℹ '} {integrationStatusMsg}
                     </div>
@@ -1602,7 +1602,7 @@ export function StoreSettingsView({
 
               {/* Bottom Action Bar */}
               {isEditable && (
-                <div style={{ marginTop: '1.75rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid #f1f5f9', paddingTop: '1rem' }}>
+                <div style={{ marginTop: '1.75rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid #F4F0F4', paddingTop: '1rem' }}>
                   <button
                     type="submit"
                     disabled={isSavingPayments}
@@ -1637,11 +1637,11 @@ export function StoreSettingsView({
       {/* SECTION 5: WHATSAPP & NOTIFICATIONS */}
       {activeSection === 'whatsapp' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem' }}>
-            <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
+          <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #E8E3E8', padding: '1.5rem' }}>
+            <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.75rem' }}>
               <div>
                 <span style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e1b4b', display: 'inline-flex', alignItems: 'center', gap: '8px' }}><WhatsAppIcon size={18} style={{ color: '#16a34a' }} /> WhatsApp Bill Sharing</span>
-                <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
                   Instant Click-to-Chat digital receipt sharing at POS checkout and historical invoice view.
                 </div>
               </div>
@@ -1671,7 +1671,7 @@ export function StoreSettingsView({
                       <option value="hi">हिन्दी (Hindi)</option>
                       <option value="ta">தமிழ் (Tamil)</option>
                     </select>
-                    <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', display: 'block' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                       Pre-selected language for POS checkout modal and resend popover.
                     </span>
                   </div>
@@ -1688,11 +1688,11 @@ export function StoreSettingsView({
                         onChange={() => setWhatsappIncludeLink(!whatsappIncludeLink)}
                         ariaLabel="Toggle hosted bill link in WhatsApp message"
                       />
-                      <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#334155' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#302A31' }}>
                         {whatsappIncludeLink ? 'Include public bill link' : 'Exclude link (text summary only)'}
                       </span>
                     </div>
-                    <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '4px', display: 'block' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '4px', display: 'block' }}>
                       Allows customers to view and download full PDF bills online without account login.
                     </span>
                   </div>
@@ -1723,26 +1723,26 @@ export function StoreSettingsView({
                 <div
                   style={{
                     marginTop: '1.25rem',
-                    background: '#f8fafc',
+                    background: '#FAF9FA',
                     borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid #E8E3E8',
                     padding: '1.25rem',
                   }}
                 >
-                  <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#1e293b', marginBottom: '0.5rem' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', marginBottom: '0.5rem' }}>
                     💬 Live Message Preview ({whatsappDefaultLang.toUpperCase()})
                   </div>
                   <pre
                     style={{
                       background: '#ffffff',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #DDD6DE',
                       borderRadius: '8px',
                       padding: '1rem',
                       fontSize: '0.82rem',
                       fontFamily: 'inherit',
                       whiteSpace: 'pre-wrap',
                       wordBreak: 'break-word',
-                      color: '#1e293b',
+                      color: '#302A31',
                       lineHeight: 1.5,
                       margin: 0,
                     }}
@@ -1776,11 +1776,11 @@ export function StoreSettingsView({
           <StrictIsolationBanner />
 
           {/* Role & Permission Matrix */}
-          <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem' }}>
-            <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
+          <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #E8E3E8', padding: '1.5rem' }}>
+            <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.75rem' }}>
               <div>
                 <span style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e1b4b' }}>🛡️ Role-Based Access Control (RBAC) Matrix</span>
-                <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
                   System roles, capabilities, and tenant data isolation boundaries.
                 </div>
               </div>
@@ -1808,7 +1808,7 @@ export function StoreSettingsView({
                 </thead>
                 <tbody>
                   <tr>
-                    <td style={{ fontWeight: 700, color: '#6d4aff' }}>👑 Owner</td>
+                    <td style={{ fontWeight: 700, color: '#49364A' }}>👑 Owner</td>
                     <td><span className="badge badge-emerald">Full</span></td>
                     <td><span className="badge badge-emerald">Full</span></td>
                     <td><span className="badge badge-emerald">Full</span></td>
@@ -1826,7 +1826,7 @@ export function StoreSettingsView({
                   <tr>
                     <td style={{ fontWeight: 700, color: '#10b981' }}>🛒 Cashier</td>
                     <td><span className="badge badge-emerald">Assigned Counter</span></td>
-                    <td><span className="badge" style={{ background: '#f1f5f9', color: '#64748b' }}>Read-Only</span></td>
+                    <td><span className="badge" style={{ background: '#F4F0F4', color: '#746D75' }}>Read-Only</span></td>
                     <td><span className="badge" style={{ background: '#fef2f2', color: '#991b1b' }}>No Access</span></td>
                     <td><span className="badge" style={{ background: '#fef2f2', color: '#991b1b' }}>No Access</span></td>
                     <td><span className="badge" style={{ background: '#fef2f2', color: '#991b1b' }}>Read-Only</span></td>
@@ -1834,7 +1834,7 @@ export function StoreSettingsView({
                   <tr>
                     <td style={{ fontWeight: 700, color: '#f59e0b' }}>📊 Accountant</td>
                     <td><span className="badge" style={{ background: '#fef2f2', color: '#991b1b' }}>No Access</span></td>
-                    <td><span className="badge" style={{ background: '#f1f5f9', color: '#64748b' }}>Read-Only</span></td>
+                    <td><span className="badge" style={{ background: '#F4F0F4', color: '#746D75' }}>Read-Only</span></td>
                     <td><span className="badge badge-emerald">Full Ledger</span></td>
                     <td><span className="badge badge-emerald">Full (GSTR-1, 3B, ITC)</span></td>
                     <td><span className="badge" style={{ background: '#fef2f2', color: '#991b1b' }}>No Access</span></td>
@@ -1848,11 +1848,11 @@ export function StoreSettingsView({
               style={{
                 marginTop: '1.25rem',
                 padding: '1rem',
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: '#FAF9FA',
+                border: '1px solid #E8E3E8',
                 borderRadius: '8px',
                 fontSize: '0.82rem',
-                color: '#334155',
+                color: '#302A31',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '0.75rem',
@@ -1860,8 +1860,8 @@ export function StoreSettingsView({
             >
               <span style={{ fontSize: '1.25rem' }}>📋</span>
               <div>
-                <strong style={{ color: '#1e293b' }}>Authoritative Immutable Audit Trail Active:</strong>
-                <div style={{ marginTop: '3px', color: '#64748b', lineHeight: 1.5 }}>
+                <strong style={{ color: '#302A31' }}>Authoritative Immutable Audit Trail Active:</strong>
+                <div style={{ marginTop: '3px', color: '#746D75', lineHeight: 1.5 }}>
                   Every configuration edit, profile update, and discount override is atomically recorded into the PostgreSQL <code>audit_log</code> table with user ID (<code>{user.id}</code>), user name, timestamp, and JSON difference tracking.
                 </div>
               </div>

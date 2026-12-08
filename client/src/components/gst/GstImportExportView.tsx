@@ -319,7 +319,7 @@ export const GstImportExportView: React.FC<GstImportExportViewProps> = ({ onNavi
           <div className="gst-kpi-val">
             {loadingMetrics ? '...' : fmtMoney(metrics?.purchaseTaxableMinor || 0)}
           </div>
-          <div className="gst-kpi-sub" style={{ color: '#4338ca', fontWeight: 600 }}>
+          <div className="gst-kpi-sub" style={{ color: '#382A39', fontWeight: 600 }}>
             Purchase GST: {loadingMetrics ? '...' : fmtMoney(metrics?.purchaseGstMinor || 0)}
           </div>
         </div>
@@ -438,11 +438,11 @@ export const GstImportExportView: React.FC<GstImportExportViewProps> = ({ onNavi
                     <span className="gst-register-stat-val">{reg.statValue}</span>
                   </div>
                   <div className="gst-register-stat-sub">
-                    <span style={{ fontWeight: 700, color: '#475569' }} className="inline-flex items-center gap-1">
+                    <span style={{ fontWeight: 700, color: '#746D75' }} className="inline-flex items-center gap-1">
                       <ClockIcon className="h-3.5 w-3.5" />
                       <span>{reg.filingDeadline}</span>
                     </span>
-                    <span style={{ fontWeight: 600, color: '#0f172a' }}>{reg.statSub}</span>
+                    <span style={{ fontWeight: 600, color: '#302A31' }}>{reg.statSub}</span>
                   </div>
                 </div>
               </div>

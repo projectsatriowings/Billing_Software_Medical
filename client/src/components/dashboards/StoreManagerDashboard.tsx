@@ -296,7 +296,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
     }
   }; if (loading) {
     return (
-      <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
+      <div style={{ padding: '3rem', textAlign: 'center', color: '#746D75', fontSize: '0.9rem' }}>
         Loading authorized branch operations...
       </div>
     );
@@ -309,7 +309,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
       {/* Top Banner */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 50%, #0f172a 100%)',
+          background: 'linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 50%, #302A31 100%)',
           borderRadius: '16px',
           padding: '1.75rem 2rem',
           color: '#ffffff',
@@ -340,14 +340,14 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               >
                 🏪 Store Manager Dashboard
               </span>
-              <span style={{ fontSize: '0.75rem', color: '#cbd5e1' }}>
+              <span style={{ fontSize: '0.75rem', color: '#DDD6DE' }}>
                 Managing: <strong style={{ color: '#ffffff' }}>{currentBranch?.name || selectedBranchCode}</strong> ({selectedBranchCode})
               </span>
             </div>
             <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}>
               {currentBranch?.name || shop?.name || 'Store Branch'}
             </h1>
-            <p style={{ margin: '0.35rem 0 0 0', color: '#cbd5e1', fontSize: '0.875rem' }}>
+            <p style={{ margin: '0.35rem 0 0 0', color: '#DDD6DE', fontSize: '0.875rem' }}>
               Branch operations hub: cashier shift monitoring, counter management, and physical inventory reconciliations.
             </p>
           </div>
@@ -378,9 +378,9 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               type="button"
               onClick={() => onNavigate?.('inventory')}
               style={{
-                background: '#1e293b',
-                color: '#e2e8f0',
-                border: '1px solid #334155',
+                background: '#302A31',
+                color: '#E8E3E8',
+                border: '1px solid #302A31',
                 borderRadius: '8px',
                 padding: '0.55rem 1.15rem',
                 fontSize: '0.85rem',
@@ -399,7 +399,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
         {/* Branch Selector (if manager has multiple branches assigned) */}
         {branches.length > 1 && (
           <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid rgba(255, 255, 255, 0.1)', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>🏪 Branch:</span>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#A29AA3', textTransform: 'uppercase', letterSpacing: '0.05em' }}>🏪 Branch:</span>
             <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
               <span style={{
                 position: 'absolute',
@@ -458,47 +458,47 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
       {/* Branch Metrics KPI Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
         {/* Today's Branch Sales */}
-        <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Today's Branch Sales</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#0f172a', margin: '0.5rem 0' }}>
+        <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Today's Branch Sales</div>
+          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#302A31', margin: '0.5rem 0' }}>
             {formatRupees(branchSummary?.todaySalesTotalMinor ?? 0)}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', borderTop: '1px solid #f1f5f9', paddingTop: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#746D75', borderTop: '1px solid #F4F0F4', paddingTop: '0.5rem' }}>
             <span>{branchSummary?.todaySalesCount ?? 0} Invoices</span>
             <span style={{ color: '#059669', fontWeight: 600 }}>Active Counter Sales</span>
           </div>
         </div>
 
         {/* Collections */}
-        <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Today's Collections</div>
+        <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Today's Collections</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#059669', margin: '0.5rem 0' }}>
             {formatRupees(branchSummary?.todayCollectionsMinor ?? 0)}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b', borderTop: '1px solid #f1f5f9', paddingTop: '0.5rem' }}>
+          <div style={{ fontSize: '0.75rem', color: '#746D75', borderTop: '1px solid #F4F0F4', paddingTop: '0.5rem' }}>
             <span>Drawer cash & digital settlements</span>
           </div>
         </div>
 
         {/* Active Cashier Shifts */}
-        <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Open Cashier Shifts</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#4338ca', margin: '0.5rem 0' }}>
-            {branchSummary?.activeShiftsCount ?? 0} <span style={{ fontSize: '0.9rem', fontWeight: 500, color: '#64748b' }}>Active</span>
+        <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Open Cashier Shifts</div>
+          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#382A39', margin: '0.5rem 0' }}>
+            {branchSummary?.activeShiftsCount ?? 0} <span style={{ fontSize: '0.9rem', fontWeight: 500, color: '#746D75' }}>Active</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', borderTop: '1px solid #f1f5f9', paddingTop: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#746D75', borderTop: '1px solid #F4F0F4', paddingTop: '0.5rem' }}>
             <span>Counters: {branchSummary?.branch?.counters?.length ?? 0}</span>
           </div>
         </div>
 
         {/* Shift Reviews & Discrepancies */}
-        <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Shift Reviews</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#0f172a', margin: '0.5rem 0' }}>
+        <div style={{ background: '#ffffff', borderRadius: '14px', padding: '1.25rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Shift Reviews</div>
+          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#302A31', margin: '0.5rem 0' }}>
             {branchSummary?.pendingReviewShiftsCount ?? 0}{' '}
             <span style={{ fontSize: '0.9rem', fontWeight: 500, color: '#d97706' }}>Pending</span>
           </div>
-          <div style={{ fontSize: '0.75rem', borderTop: '1px solid #f1f5f9', paddingTop: '0.5rem' }}>
+          <div style={{ fontSize: '0.75rem', borderTop: '1px solid #F4F0F4', paddingTop: '0.5rem' }}>
             {branchSummary && branchSummary.pendingReviewShiftsCount > 0 ? (
               <span style={{ color: '#d97706', fontWeight: 700 }}>⚠️ Requires Manager Approval</span>
             ) : (
@@ -586,11 +586,11 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                 }}
               >
                 <div>
-                  <span style={{ fontWeight: 800, color: '#0f172a', marginRight: '8px' }}>
+                  <span style={{ fontWeight: 800, color: '#302A31', marginRight: '8px' }}>
                     {t.transferNumber}
                   </span>
-                  <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                    From: <strong style={{ color: '#334155' }}>{t.fromBranchName || t.fromBranch}</strong> ({t.itemsCount || 0} items)
+                  <span style={{ fontSize: '0.82rem', color: '#746D75' }}>
+                    From: <strong style={{ color: '#302A31' }}>{t.fromBranchName || t.fromBranch}</strong> ({t.itemsCount || 0} items)
                   </span>
                 </div>
                 <button
@@ -618,27 +618,27 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
       {/* Main Grid: Active Shifts & Shift Reviews */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.5rem' }}>
         {/* Active Cashiers & Counters */}
-        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem 1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem 1.5rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>Active Cashiers & Counters</h2>
-              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>Live open shifts currently processing billing in this branch.</p>
+              <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#302A31' }}>Active Cashiers & Counters</h2>
+              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#746D75' }}>Live open shifts currently processing billing in this branch.</p>
             </div>
           </div>
 
           {branchSummary?.activeShifts && branchSummary.activeShifts.length > 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {branchSummary.activeShifts.map((s) => (
-                <div key={s.id} style={{ padding: '0.875rem 1rem', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div key={s.id} style={{ padding: '0.875rem 1rem', background: '#FAF9FA', borderRadius: '12px', border: '1px solid #E8E3E8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <span style={{ padding: '2px 8px', background: '#e0e7ff', color: '#3730a3', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 800, borderRadius: '4px' }}>
+                      <span style={{ padding: '2px 8px', background: '#EAE5EA', color: '#3730a3', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 800, borderRadius: '4px' }}>
                         {s.counter}
                       </span>
-                      <span style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.9rem' }}>{s.cashierName}</span>
+                      <span style={{ fontWeight: 800, color: '#302A31', fontSize: '0.9rem' }}>{s.cashierName}</span>
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
-                      Shift: <strong style={{ color: '#334155' }}>{s.shiftNumber}</strong> • Float: {formatRupees(s.openingCashMinor)}
+                    <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '4px' }}>
+                      Shift: <strong style={{ color: '#302A31' }}>{s.shiftNumber}</strong> • Float: {formatRupees(s.openingCashMinor)}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
@@ -650,28 +650,28 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               ))}
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94a3b8', fontSize: '0.85rem', background: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
+            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#A29AA3', fontSize: '0.85rem', background: '#FAF9FA', borderRadius: '12px', border: '1px dashed #DDD6DE' }}>
               No active cashier shifts right now. Cashiers can log in and open their counter shift.
             </div>
           )}
         </div>
 
         {/* Closed Shifts Awaiting Manager Review / Discrepancies */}
-        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem 1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem 1.5rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>Shift Closures Awaiting Review</h2>
-              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>Confirm cash drawer reconciliations and approve variance notes.</p>
+              <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#302A31' }}>Shift Closures Awaiting Review</h2>
+              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#746D75' }}>Confirm cash drawer reconciliations and approve variance notes.</p>
             </div>
           </div>
 
           {branchSummary?.pendingReviewShifts && branchSummary.pendingReviewShifts.length > 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {branchSummary.pendingReviewShifts.map((s) => (
-                <div key={s.id} style={{ padding: '0.875rem 1rem', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div key={s.id} style={{ padding: '0.875rem 1rem', background: '#FAF9FA', borderRadius: '12px', border: '1px solid #E8E3E8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
-                    <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.9rem' }}>{s.cashierName}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
+                    <div style={{ fontWeight: 800, color: '#302A31', fontSize: '0.9rem' }}>{s.cashierName}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '2px' }}>
                       Shift {s.shiftNumber} • Closed at: {new Date(s.closedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
                     <div style={{ fontSize: '0.75rem', marginTop: '4px' }}>
@@ -690,14 +690,14 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     onClick={() => { setReviewShiftId(s.id); setReviewNotes(''); }}
                     style={{
                       padding: '0.45rem 1rem',
-                      background: '#4f46e5',
+                      background: '#49364A',
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '8px',
                       fontSize: '0.75rem',
                       fontWeight: 700,
                       cursor: 'pointer',
-                      boxShadow: '0 2px 6px rgba(79, 70, 229, 0.3)',
+                      boxShadow: '0 2px 6px rgba(73, 54, 74, 0.3)',
                     }}
                   >
                     Approve ➔
@@ -706,7 +706,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               ))}
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94a3b8', fontSize: '0.85rem', background: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
+            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#A29AA3', fontSize: '0.85rem', background: '#FAF9FA', borderRadius: '12px', border: '1px dashed #DDD6DE' }}>
               No shifts awaiting review. All past shifts are reviewed and approved.
             </div>
           )}
@@ -716,77 +716,17 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
       {/* Branch Management & Staff Section */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.5rem' }}>
         {/* Branch Counters Management */}
-        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem 1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem 1.5rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>Branch Counters</h2>
-              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>Configure point-of-sale checkout counters for this branch.</p>
+              <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#302A31' }}>Branch Counters</h2>
+              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#746D75' }}>Configure point-of-sale checkout counters for this branch.</p>
             </div>
-            {(() => {
-              const planCode = subscription?.planCode || 'STANDARD';
-              const planDisplayName = subscription?.planName || planCode;
-              const maxCountersLimit = Number(subscription?.effectiveLimits?.maxCounters ?? 0);
-              const countersUsed = (branchSummary?.branch?.counters || []).filter(
-                (c) => !String(c || '').toUpperCase().endsWith('-MGR'),
-              ).length;
-              const isCounterLimitReached =
-                maxCountersLimit > 0 &&
-                !isUnlimitedPlanLimit('maxCounters', maxCountersLimit) &&
-                countersUsed >= maxCountersLimit;
-              return isCounterLimitReached ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    triggerPlanUpgradePrompt({
-                      code: 'PLAN_LIMIT_EXCEEDED',
-                      limitKey: 'maxCounters',
-                      current: countersUsed,
-                      limit: maxCountersLimit,
-                      planCode,
-                      message: `Counter limit reached (${countersUsed}/${maxCountersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more counters.`,
-                    })
-                  }
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    background: '#FBFBFD',
-                    color: '#3D394C',
-                    border: '1.5px dashed #D5D0E4',
-                    borderRadius: '8px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Crown size={14} strokeWidth={2.2} style={{ color: '#d97706' }} />
-                  <span>Add Counter (Upgrade Plan)</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowAddCounterModal(true)}
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    background: '#eef2ff',
-                    color: '#4338ca',
-                    border: '1px solid #c7d2fe',
-                    borderRadius: '8px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  ➕ Add Counter
-                </button>
-              );
-            })()}
-          </div>
+\n          </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
             {branchSummary?.branch?.counters?.map((c) => (
-              <div key={c} style={{ padding: '0.4rem 0.75rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.75rem', fontFamily: 'monospace', fontWeight: 700, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div key={c} style={{ padding: '0.4rem 0.75rem', background: '#FAF9FA', border: '1px solid #E8E3E8', borderRadius: '8px', fontSize: '0.75rem', fontFamily: 'monospace', fontWeight: 700, color: '#302A31', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span>🖥️</span> {c}
               </div>
             ))}
@@ -794,89 +734,30 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
         </div>
 
         {/* Branch Cashiers */}
-        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem 1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem 1.5rem', border: '1px solid #E8E3E8', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>Cashiers in this Branch</h2>
-              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>Staff authorized to bill and operate registers at this location.</p>
+              <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#302A31' }}>Cashiers in this Branch</h2>
+              <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#746D75' }}>Staff authorized to bill and operate registers at this location.</p>
             </div>
-            {(() => {
-              const planCode = subscription?.planCode || 'STANDARD';
-              const planDisplayName = subscription?.planName || planCode;
-              const maxCashiersLimit = Number(subscription?.effectiveLimits?.maxCashiers ?? 0);
-              const cashiersUsed = branchSummary?.staff?.length ?? 0;
-              const isCashierLimitReached =
-                maxCashiersLimit > 0 &&
-                !isUnlimitedPlanLimit('maxCashiers', maxCashiersLimit) &&
-                cashiersUsed >= maxCashiersLimit;
-              return isCashierLimitReached ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    triggerPlanUpgradePrompt({
-                      code: 'PLAN_LIMIT_EXCEEDED',
-                      limitKey: 'maxCashiers',
-                      current: cashiersUsed,
-                      limit: maxCashiersLimit,
-                      planCode,
-                      message: `Cashier limit reached (${cashiersUsed}/${maxCashiersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more cashiers.`,
-                    })
-                  }
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    background: '#594E5C',
-                    color: '#ffffff',
-                    border: '1px solid #594E5C',
-                    borderRadius: '8px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Crown size={14} strokeWidth={2.2} style={{ color: '#fbbf24' }} />
-                  <span>Add Cashier (Upgrade Plan)</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowAddCashierModal(true)}
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    background: '#4f46e5',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(79, 70, 229, 0.3)',
-                  }}
-                >
-                  ➕ Add Cashier
-                </button>
-              );
-            })()}
-          </div>
+\n          </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.5rem', maxHeight: '250px', overflowY: 'auto' }}>
             {branchSummary?.staff && branchSummary.staff.length > 0 ? (
               branchSummary.staff.map((st) => (
-                <div key={st.id} style={{ padding: '0.65rem 0.85rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', gap: '0.5rem' }}>
+                <div key={st.id} style={{ padding: '0.65rem 0.85rem', background: '#FAF9FA', borderRadius: '10px', border: '1px solid #E8E3E8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: '#e0e7ff', color: '#4338ca', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>
+                    <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: '#EAE5EA', color: '#382A39', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>
                       💳
                     </div>
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 800, color: '#0f172a' }}>{st.name}</span>
-                        <span style={{ fontFamily: 'monospace', fontSize: '0.68rem', padding: '1px 5px', background: '#eef2ff', color: '#4338ca', borderRadius: '4px', fontWeight: 700 }}>
+                        <span style={{ fontWeight: 800, color: '#302A31' }}>{st.name}</span>
+                        <span style={{ fontFamily: 'monospace', fontSize: '0.68rem', padding: '1px 5px', background: '#eef2ff', color: '#382A39', borderRadius: '4px', fontWeight: 700 }}>
                           ID: {st.id}
                         </span>
                       </div>
-                      <div style={{ color: '#64748b', fontSize: '0.72rem', marginTop: '2px' }}>
+                      <div style={{ color: '#746D75', fontSize: '0.72rem', marginTop: '2px' }}>
                         <span>{st.email}</span>
                       </div>
                     </div>
@@ -897,11 +778,11 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                       style={{
                         padding: '3px 7px',
                         background: '#ffffff',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid #DDD6DE',
                         borderRadius: '6px',
                         fontSize: '0.7rem',
                         fontWeight: 700,
-                        color: '#475569',
+                        color: '#746D75',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -914,7 +795,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                 </div>
               ))
             ) : (
-              <div style={{ textAlign: 'center', padding: '1.5rem', fontSize: '0.8rem', color: '#94a3b8', fontStyle: 'italic' }}>
+              <div style={{ textAlign: 'center', padding: '1.5rem', fontSize: '0.8rem', color: '#A29AA3', fontStyle: 'italic' }}>
                 No cashiers assigned to this branch yet.
               </div>
             )}
@@ -931,7 +812,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -949,17 +830,17 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               width: '100%',
               padding: '1.75rem',
               boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #E8E3E8',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>Approve Shift Closure</h3>
-            <p style={{ margin: '4px 0 1rem 0', fontSize: '0.8rem', color: '#64748b' }}>
+            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#302A31' }}>Approve Shift Closure</h3>
+            <p style={{ margin: '4px 0 1rem 0', fontSize: '0.8rem', color: '#746D75' }}>
               Add your manager sign-off note to confirm drawer physical cash reconciliation.
             </p>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Manager Review Notes</label>
+              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Manager Review Notes</label>
               <textarea
                 rows={3}
                 placeholder="e.g. Physical cash verified, variance verified against receipts."
@@ -968,7 +849,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                 style={{
                   width: '100%',
                   padding: '0.6rem 0.75rem',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid #DDD6DE',
                   borderRadius: '8px',
                   fontSize: '0.85rem',
                   fontFamily: 'inherit',
@@ -977,15 +858,15 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               />
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #F4F0F4' }}>
               <button
                 type="button"
                 onClick={() => setReviewShiftId(null)}
                 style={{
                   padding: '0.5rem 1rem',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid #DDD6DE',
                   background: '#ffffff',
-                  color: '#475569',
+                  color: '#746D75',
                   borderRadius: '8px',
                   fontSize: '0.8rem',
                   fontWeight: 700,
@@ -1027,7 +908,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -1045,14 +926,14 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               width: '100%',
               padding: '1.75rem',
               boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #E8E3E8',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>Add Branch Counter</h3>
+            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#302A31' }}>Add Branch Counter</h3>
             <form onSubmit={handleAddCounter} style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Counter Identifier</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>Counter Identifier</label>
                 <input
                   type="text"
                   required
@@ -1062,7 +943,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   style={{
                     width: '100%',
                     padding: '0.6rem 0.75rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '8px',
                     fontFamily: 'monospace',
                     fontSize: '0.85rem',
@@ -1072,15 +953,15 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                 />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #F4F0F4' }}>
                 <button
                   type="button"
                   onClick={() => setShowAddCounterModal(false)}
                   style={{
                     padding: '0.5rem 1rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     background: '#ffffff',
-                    color: '#475569',
+                    color: '#746D75',
                     borderRadius: '8px',
                     fontSize: '0.8rem',
                     fontWeight: 700,
@@ -1093,14 +974,14 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   type="submit"
                   style={{
                     padding: '0.5rem 1.25rem',
-                    background: '#4f46e5',
+                    background: '#49364A',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
                     fontSize: '0.8rem',
                     fontWeight: 700,
                     cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(79, 70, 229, 0.3)',
+                    boxShadow: '0 2px 8px rgba(73, 54, 74, 0.3)',
                   }}
                 >
                   Add Counter
@@ -1120,7 +1001,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -1138,21 +1019,21 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               width: '100%',
               padding: '1.75rem',
               boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #E8E3E8',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #F4F0F4' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '1.25rem' }}>💳</span>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#302A31' }}>
                   Create Cashier Account
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddCashierModal(false)}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.1rem', cursor: 'pointer', fontWeight: 700 }}
+                style={{ background: 'none', border: 'none', color: '#A29AA3', fontSize: '1.1rem', cursor: 'pointer', fontWeight: 700 }}
               >
                 ✕
               </button>
@@ -1170,7 +1051,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
 
             <form onSubmit={handleCreateCashier} style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>
                   Cashier Employee Full Name <span style={{ color: '#ef4444' }}>*</span>
                 </label>
                 <input
@@ -1182,7 +1063,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   style={{
                     width: '100%',
                     padding: '0.6rem 0.75rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '8px',
                     fontSize: '0.85rem',
                     boxSizing: 'border-box',
@@ -1192,8 +1073,8 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
 
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
-                    Employee ID <span style={{ color: '#64748b', fontWeight: 500 }}>(Login Identifier)</span>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#302A31' }}>
+                    Employee ID <span style={{ color: '#746D75', fontWeight: 500 }}>(Login Identifier)</span>
                   </label>
                   <button
                     type="button"
@@ -1201,7 +1082,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#4f46e5',
+                      color: '#49364A',
                       fontSize: '0.72rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -1219,7 +1100,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   style={{
                     width: '100%',
                     padding: '0.6rem 0.75rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '8px',
                     fontFamily: 'monospace',
                     fontSize: '0.85rem',
@@ -1230,8 +1111,8 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                  Email ID <span style={{ color: '#64748b', fontWeight: 500 }}>(Optional — Employee ID can be used to log in)</span>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>
+                  Email ID <span style={{ color: '#746D75', fontWeight: 500 }}>(Optional — Employee ID can be used to log in)</span>
                 </label>
                 <input
                   type="email"
@@ -1241,7 +1122,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   style={{
                     width: '100%',
                     padding: '0.6rem 0.75rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '8px',
                     fontSize: '0.85rem',
                     boxSizing: 'border-box',
@@ -1251,7 +1132,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
 
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#302A31' }}>
                     Initial Password <span style={{ color: '#ef4444' }}>*</span>
                   </label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1261,7 +1142,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: '#4f46e5',
+                        color: '#49364A',
                         fontSize: '0.72rem',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -1276,7 +1157,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: '#64748b',
+                        color: '#746D75',
                         fontSize: '0.72rem',
                         cursor: 'pointer',
                         padding: 0,
@@ -1294,20 +1175,20 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   style={{
                     width: '100%',
                     padding: '0.6rem 0.75rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '8px',
                     fontFamily: 'monospace',
                     fontSize: '0.85rem',
                     boxSizing: 'border-box',
                   }}
                 />
-                <span style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px', display: 'block' }}>
+                <span style={{ fontSize: '0.7rem', color: '#746D75', marginTop: '2px', display: 'block' }}>
                   Minimum 8 characters. Stored securely hashed using scrypt.
                 </span>
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#302A31', marginBottom: '4px' }}>
                   Assigned POS Counter <span style={{ color: '#ef4444' }}>*</span>
                 </label>
                 <select
@@ -1316,7 +1197,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   style={{
                     width: '100%',
                     padding: '0.6rem 0.75rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '8px',
                     fontSize: '0.85rem',
                     boxSizing: 'border-box',
@@ -1331,15 +1212,15 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                 </select>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', paddingTop: '1rem', borderTop: '1px solid #F4F0F4' }}>
                 <button
                   type="button"
                   onClick={() => setShowAddCashierModal(false)}
                   style={{
                     padding: '0.55rem 1.1rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     background: '#ffffff',
-                    color: '#475569',
+                    color: '#746D75',
                     borderRadius: '8px',
                     fontSize: '0.8rem',
                     fontWeight: 700,
@@ -1353,7 +1234,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   disabled={isSubmittingCashier}
                   style={{
                     padding: '0.55rem 1.35rem',
-                    background: '#4f46e5',
+                    background: '#49364A',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
@@ -1361,7 +1242,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     fontWeight: 700,
                     cursor: 'pointer',
                     opacity: isSubmittingCashier ? 0.6 : 1,
-                    boxShadow: '0 2px 8px rgba(79, 70, 229, 0.3)',
+                    boxShadow: '0 2px 8px rgba(73, 54, 74, 0.3)',
                   }}
                 >
                   {isSubmittingCashier ? 'Creating...' : 'Create Cashier Account'}
@@ -1381,7 +1262,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(15, 23, 42, 0.75)',
+            background: 'rgba(48, 42, 49, 0.75)',
             backdropFilter: 'blur(5px)',
             display: 'flex',
             alignItems: 'center',
@@ -1399,7 +1280,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               width: '100%',
               padding: '2rem',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #E8E3E8',
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1407,10 +1288,10 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#dcfce7', color: '#16a34a', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px', marginBottom: '0.75rem' }}>
                 ✓
               </div>
-              <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#302A31' }}>
                 {createdCashierCredentials.isReset ? 'Cashier Password Reset Successfully' : 'Cashier Account Created!'}
               </h3>
-              <p style={{ margin: '6px 0 0 0', fontSize: '0.82rem', color: '#64748b' }}>
+              <p style={{ margin: '6px 0 0 0', fontSize: '0.82rem', color: '#746D75' }}>
                 Initial credentials are shown <strong>only once</strong>. Copy and send them to the employee via WhatsApp now.
               </p>
             </div>
@@ -1418,8 +1299,8 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
             {/* Credentials Card */}
             <div
               style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: '#FAF9FA',
+                border: '1px solid #E8E3E8',
                 borderRadius: '12px',
                 padding: '1.25rem',
                 display: 'flex',
@@ -1428,39 +1309,39 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                 fontSize: '0.85rem',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
-                <span style={{ color: '#64748b', fontWeight: 600 }}>Employee Name:</span>
-                <span style={{ fontWeight: 800, color: '#0f172a' }}>{createdCashierCredentials.name}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.5rem' }}>
+                <span style={{ color: '#746D75', fontWeight: 600 }}>Employee Name:</span>
+                <span style={{ fontWeight: 800, color: '#302A31' }}>{createdCashierCredentials.name}</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
-                <span style={{ color: '#64748b', fontWeight: 600 }}>Employee ID (Sign-in):</span>
-                <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#4338ca', background: '#eef2ff', padding: '2px 8px', borderRadius: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.5rem' }}>
+                <span style={{ color: '#746D75', fontWeight: 600 }}>Employee ID (Sign-in):</span>
+                <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#382A39', background: '#eef2ff', padding: '2px 8px', borderRadius: '6px' }}>
                   {createdCashierCredentials.employeeId}
                 </span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
-                <span style={{ color: '#64748b', fontWeight: 600 }}>Sign-in Email / ID:</span>
-                <span style={{ fontWeight: 700, color: '#334155' }}>{createdCashierCredentials.email}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.5rem' }}>
+                <span style={{ color: '#746D75', fontWeight: 600 }}>Sign-in Email / ID:</span>
+                <span style={{ fontWeight: 700, color: '#302A31' }}>{createdCashierCredentials.email}</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
-                <span style={{ color: '#64748b', fontWeight: 600 }}>Initial Password:</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.5rem' }}>
+                <span style={{ color: '#746D75', fontWeight: 600 }}>Initial Password:</span>
                 <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecdd3', padding: '3px 8px', borderRadius: '6px' }}>
                   {createdCashierCredentials.initialPassword}
                 </span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
-                <span style={{ color: '#64748b', fontWeight: 600 }}>Assigned Station:</span>
-                <span style={{ fontWeight: 700, color: '#0f172a' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.5rem' }}>
+                <span style={{ color: '#746D75', fontWeight: 600 }}>Assigned Station:</span>
+                <span style={{ fontWeight: 700, color: '#302A31' }}>
                   {createdCashierCredentials.branch} • {createdCashierCredentials.counter}
                 </span>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: '#64748b', fontWeight: 600 }}>Login Portal URL:</span>
+                <span style={{ color: '#746D75', fontWeight: 600 }}>Login Portal URL:</span>
                 <span style={{ fontFamily: 'monospace', fontSize: '0.78rem', color: '#2563eb' }}>
                   {createdCashierCredentials.loginUrl}
                 </span>
@@ -1484,7 +1365,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   style={{
                     flex: 1,
                     padding: '0.75rem 1rem',
-                    background: copiedCredentials ? '#16a34a' : '#4f46e5',
+                    background: copiedCredentials ? '#16a34a' : '#49364A',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '10px',
@@ -1495,7 +1376,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '6px',
-                    boxShadow: '0 4px 12px rgba(79, 70, 229, 0.25)',
+                    boxShadow: '0 4px 12px rgba(73, 54, 74, 0.25)',
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -1535,8 +1416,8 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                 style={{
                   width: '100%',
                   padding: '0.65rem',
-                  background: '#f1f5f9',
-                  color: '#475569',
+                  background: '#F4F0F4',
+                  color: '#746D75',
                   border: 'none',
                   borderRadius: '10px',
                   fontSize: '0.85rem',
@@ -1560,7 +1441,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
+            background: 'rgba(48, 42, 49, 0.65)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -1578,27 +1459,27 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               width: '100%',
               padding: '1.75rem',
               boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #E8E3E8',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid #F4F0F4' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '1.25rem' }}>🔑</span>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#302A31' }}>
                   Reset Cashier Password
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setResetCashierUser(null)}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.1rem', cursor: 'pointer', fontWeight: 700 }}
+                style={{ background: 'none', border: 'none', color: '#A29AA3', fontSize: '1.1rem', cursor: 'pointer', fontWeight: 700 }}
               >
                 ✕
               </button>
             </div>
 
-            <p style={{ margin: '8px 0 0 0', fontSize: '0.82rem', color: '#64748b' }}>
+            <p style={{ margin: '8px 0 0 0', fontSize: '0.82rem', color: '#746D75' }}>
               Reset password for <strong>{resetCashierUser.name}</strong> ({resetCashierUser.id}).
             </p>
 
@@ -1611,7 +1492,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
             <form onSubmit={handleResetCashierPassword} style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#302A31' }}>
                     New Initial Password <span style={{ color: '#ef4444' }}>*</span>
                   </label>
                   <button
@@ -1620,7 +1501,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#4f46e5',
+                      color: '#49364A',
                       fontSize: '0.72rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -1638,27 +1519,27 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   style={{
                     width: '100%',
                     padding: '0.6rem 0.75rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '8px',
                     fontFamily: 'monospace',
                     fontSize: '0.85rem',
                     boxSizing: 'border-box',
                   }}
                 />
-                <span style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '3px', display: 'block' }}>
+                <span style={{ fontSize: '0.7rem', color: '#746D75', marginTop: '3px', display: 'block' }}>
                   New password will be securely hashed. You can copy details to WhatsApp right after saving.
                 </span>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #F4F0F4' }}>
                 <button
                   type="button"
                   onClick={() => setResetCashierUser(null)}
                   style={{
                     padding: '0.55rem 1rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     background: '#ffffff',
-                    color: '#475569',
+                    color: '#746D75',
                     borderRadius: '8px',
                     fontSize: '0.8rem',
                     fontWeight: 700,
@@ -1672,7 +1553,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                   disabled={isSubmittingReset}
                   style={{
                     padding: '0.55rem 1.35rem',
-                    background: '#4f46e5',
+                    background: '#49364A',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
@@ -1680,7 +1561,7 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
                     fontWeight: 700,
                     cursor: 'pointer',
                     opacity: isSubmittingReset ? 0.6 : 1,
-                    boxShadow: '0 2px 8px rgba(79, 70, 229, 0.3)',
+                    boxShadow: '0 2px 8px rgba(73, 54, 74, 0.3)',
                   }}
                 >
                   {isSubmittingReset ? 'Updating...' : 'Save & Share Credentials'}

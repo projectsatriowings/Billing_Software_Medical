@@ -193,7 +193,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
         {/* Impact description */}
         <div className="um-delete-impact-box">
           {loadingImpact ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#5F5B76' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#746D75' }}>
               <div className="um-btn-spinner" style={{ width: 14, height: 14 }} />
               <span>Checking dependencies and impact...</span>
             </div>

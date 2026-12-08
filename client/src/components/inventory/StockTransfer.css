@@ -15,20 +15,20 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #7A475B 0%, #653B4B 100%);
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(101, 59, 75, 0.25);
+  box-shadow: 0 2px 8px rgba(73, 54, 74, 0.25);
 }
 
 .top-stock-transfer-title {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 1.35rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #302A31;
   letter-spacing: -0.01em;
   margin: 0;
   padding: 0;
@@ -61,8 +61,8 @@
   height: 38px;
   padding: 0 14px;
   background: #ffffff;
-  color: #475569;
-  border: 1.5px solid #cbd5e1;
+  color: #746D75;
+  border: 1.5px solid #DDD6DE;
   border-radius: 8px;
   font-size: 13.5px;
   font-weight: 600;
@@ -77,15 +77,15 @@
 }
 
 .stock-transfer-btn-refresh:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
-  color: #1e293b;
+  background: #FAF9FA;
+  border-color: #A29AA3;
+  color: #302A31;
 }
 
 .stock-transfer-btn-create {
   height: 38px;
   padding: 0 16px;
-  background: linear-gradient(135deg, #7A475B 0%, #653B4B 100%);
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -97,20 +97,20 @@
   gap: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
-  box-shadow: 0 3px 10px rgba(101, 59, 75, 0.28);
+  box-shadow: 0 3px 10px rgba(73, 54, 74, 0.28);
   box-sizing: border-box;
 }
 
 .stock-transfer-btn-create:hover {
-  box-shadow: 0 5px 14px rgba(101, 59, 75, 0.38);
+  box-shadow: 0 5px 14px rgba(73, 54, 74, 0.38);
   transform: translateY(-1px);
 }
 
 .stock-transfer-list-card {
   background: #ffffff;
   border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+  border: 1px solid #E8E3E8;
+  box-shadow: 0 4px 20px rgba(48, 42, 49, 0.05);
   padding: 24px;
   box-sizing: border-box;
   width: 100%;
@@ -120,10 +120,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #f8fafc;
+  background: #FAF9FA;
   padding: 0.75rem 1rem;
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E8E3E8;
   margin-bottom: 1.25rem;
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -143,7 +143,7 @@
   align-items: center;
   gap: 0.4rem;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #DDD6DE;
   border-radius: 8px;
   padding: 0 0.6rem;
   height: 38px;
@@ -176,7 +176,7 @@
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E8E3E8;
   border-radius: 12px;
   background: #ffffff;
   position: relative;
@@ -192,18 +192,18 @@
 }
 
 .stock-transfer-table th {
-  background: #f8fafc;
-  color: #475569;
+  background: #FAF9FA;
+  color: #746D75;
   padding: 0.85rem 1rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #E8E3E8;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .stock-transfer-table td {
   padding: 0.85rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
-  color: #334155;
+  border-bottom: 1px solid #F4F0F4;
+  color: #302A31;
   white-space: nowrap;
 }
 
@@ -212,13 +212,13 @@
 }
 
 .stock-transfer-table tr:hover td {
-  background: #f8fafc;
+  background: #FAF9FA;
 }
 
 .trf-mobile-subdate {
   display: none;
   font-size: 0.74rem;
-  color: #64748b;
+  color: #746D75;
   font-weight: 500;
 }
 
@@ -243,21 +243,21 @@
 }
 
 .stock-transfer-action-btn.view-btn {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  background: #F4F0F4;
+  border: 1px solid #DDD6DE;
+  color: #302A31;
 }
 
 .stock-transfer-action-btn.view-btn:hover {
-  background: #e2e8f0;
-  border-color: #94a3b8;
+  background: #E8E3E8;
+  border-color: #A29AA3;
 }
 
 .stock-transfer-action-btn.dispatch-btn {
-  background: linear-gradient(135deg, #7A475B 0%, #653B4B 100%);
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
   color: #ffffff;
   border: none;
-  box-shadow: 0 2px 6px rgba(101, 59, 75, 0.3);
+  box-shadow: 0 2px 6px rgba(73, 54, 74, 0.3);
 }
 
 .stock-transfer-action-btn.receive-btn {
@@ -334,8 +334,8 @@
   .stock-transfer-view-toggle {
     display: inline-flex !important;
     align-items: center !important;
-    background: #f1f5f9 !important;
-    border: 1px solid #cbd5e1 !important;
+    background: #F4F0F4 !important;
+    border: 1px solid #DDD6DE !important;
     border-radius: 8px !important;
     padding: 2px !important;
     gap: 2px !important;
@@ -352,14 +352,14 @@
     border: none !important;
     border-radius: 6px !important;
     background: transparent !important;
-    color: #64748b !important;
+    color: #746D75 !important;
     cursor: pointer !important;
     transition: all 0.15s ease !important;
   }
 
   .stock-transfer-toggle-btn.active {
     background: #ffffff !important;
-    color: #1e293b !important;
+    color: #302A31 !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
     font-weight: 700 !important;
   }
@@ -381,10 +381,10 @@
 
   .stock-transfer-card-item {
     background: #ffffff;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #E8E3E8;
     border-radius: 12px;
     padding: 0.95rem;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 1px 4px rgba(48, 42, 49, 0.04);
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -402,7 +402,7 @@
   .stock-transfer-card-id {
     font-size: 0.92rem;
     font-weight: 700;
-    color: #0f172a;
+    color: #302A31;
     letter-spacing: -0.01em;
   }
 
@@ -411,12 +411,12 @@
     align-items: center;
     gap: 4px;
     font-size: 0.76rem;
-    color: #64748b;
+    color: #746D75;
     margin-top: 2px;
   }
 
   .stock-transfer-card-route {
-    background: #f8fafc;
+    background: #FAF9FA;
     border: 1px solid #edf2f7;
     border-radius: 10px;
     padding: 0.75rem 0.85rem;
@@ -437,7 +437,7 @@
   .route-label {
     font-size: 0.7rem;
     font-weight: 700;
-    color: #94a3b8;
+    color: #A29AA3;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     display: block;
@@ -447,7 +447,7 @@
   .route-name {
     font-size: 0.84rem;
     font-weight: 600;
-    color: #1e293b;
+    color: #302A31;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -455,7 +455,7 @@
   }
 
   .route-arrow-wrap {
-    color: #653B4B;
+    color: #49364A;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -468,7 +468,7 @@
     align-items: center;
     justify-content: space-between;
     font-size: 0.78rem;
-    color: #475569;
+    color: #746D75;
     padding: 0 2px;
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -481,17 +481,17 @@
   }
 
   .card-meta-label {
-    color: #64748b;
+    color: #746D75;
   }
 
   .card-meta-val {
     font-weight: 600;
-    color: #1e293b;
+    color: #302A31;
   }
 
   .stock-transfer-card-footer {
     padding-top: 0.65rem;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid #F4F0F4;
   }
 
   .mobile-card-actions {
@@ -524,10 +524,10 @@
     position: sticky !important;
     left: 0 !important;
     font-size: 0.75rem !important;
-    color: #64748b !important;
-    background: #f1f5f9 !important;
+    color: #746D75 !important;
+    background: #F4F0F4 !important;
     padding: 0.4rem 0.65rem !important;
-    border-bottom: 1px solid #e2e8f0 !important;
+    border-bottom: 1px solid #E8E3E8 !important;
     font-weight: 500 !important;
   }
 
@@ -546,9 +546,9 @@
     position: sticky !important;
     left: 0 !important;
     z-index: 15 !important;
-    background: #f8fafc !important;
-    border-right: 1px solid #e2e8f0 !important;
-    box-shadow: 3px 0 8px rgba(15, 23, 42, 0.06) !important;
+    background: #FAF9FA !important;
+    border-right: 1px solid #E8E3E8 !important;
+    box-shadow: 3px 0 8px rgba(48, 42, 49, 0.06) !important;
   }
 
   .stock-transfer-table td.sticky-col-left {
@@ -556,12 +556,12 @@
     left: 0 !important;
     z-index: 10 !important;
     background: #ffffff !important;
-    border-right: 1px solid #e2e8f0 !important;
-    box-shadow: 3px 0 8px rgba(15, 23, 42, 0.06) !important;
+    border-right: 1px solid #E8E3E8 !important;
+    box-shadow: 3px 0 8px rgba(48, 42, 49, 0.06) !important;
   }
 
   .stock-transfer-table tr:hover td.sticky-col-left {
-    background: #f8fafc !important;
+    background: #FAF9FA !important;
   }
 
   /* Do NOT lock Actions column on mobile so middle columns have full scroll space */

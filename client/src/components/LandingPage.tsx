@@ -13,7 +13,7 @@ const RETAIL_STORE_FORMATS: RetailFormatItem[] = [
     id: 'supermarket',
     title: 'Grocery & Supermarket',
     icon: '🛒',
-    badgeColor: '#6d4aff',
+    badgeColor: '#49364A',
     shortDesc: 'Manage products, stock, barcode scanning, and high-speed counter checkout.',
   },
   {
@@ -115,8 +115,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <header className="landing-navbar">
         <div className="landing-nav-container">
           <div className="landing-brand" onClick={() => scrollToSection('hero')} style={{ cursor: 'pointer' }}>
-            <span className="landing-brand-icon" style={{ display: 'inline-flex', alignItems: 'center', color: '#6d4aff' }}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="#6d4aff" stroke="#4338ca" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <span className="landing-brand-icon" style={{ display: 'inline-flex', alignItems: 'center', color: '#49364A' }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="#49364A" stroke="#382A39" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
               </svg>
             </span>
@@ -140,8 +140,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={onNavigateDashboard}
                   className="landing-btn-register"
                   style={{
-                    background: 'linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)',
-                    boxShadow: '0 4px 14px rgba(15, 118, 110, 0.25)',
+                    background: 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
+                    boxShadow: '0 4px 14px rgba(73, 54, 74, 0.25)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
@@ -211,8 +211,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     onClick={onNavigateDashboard}
                     className="hero-btn-primary"
                     style={{
-                      background: 'linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)',
-                      boxShadow: '0 4px 14px rgba(15, 118, 110, 0.35)',
+                      background: 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
+                      boxShadow: '0 4px 14px rgba(73, 54, 74, 0.35)',
                     }}
                   >
                     <span>{user.role === 'cashier' ? 'Launch POS Terminal' : 'Go to Dashboard'} ({user.name ? user.name.split(' ')[0] : 'Active Session'})</span>
@@ -282,7 +282,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="mockup-inner-sidebar">
                   <div className="mockup-sidebar-brand">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <polygon points="12 2 2 22 22 22" fill="#6D4AFF" />
+                      <polygon points="12 2 2 22 22 22" fill="#49364A" />
                       <polygon points="12 6 5 20 19 20" fill="#312E81" />
                     </svg>
                     <span>Retail POS</span>
@@ -332,9 +332,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <div className="mockup-avatar-circle">JD</div>
                       <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
                         <span style={{ fontSize: '0.68rem', fontWeight: 800 }}>Store Owner</span>
-                        <span style={{ fontSize: '0.58rem', color: '#64748b' }}>Supermarket Manager</span>
+                        <span style={{ fontSize: '0.58rem', color: '#746D75' }}>Supermarket Manager</span>
                       </div>
-                      <span style={{ fontSize: '0.6rem', color: '#94a3b8' }}>▼</span>
+                      <span style={{ fontSize: '0.6rem', color: '#A29AA3' }}>▼</span>
                     </div>
                   </div>
 
@@ -355,7 +355,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="mockup-metric-card">
                       <div className="metric-header">
                         <span>Total Sales</span>
-                        <span style={{ color: '#6d4aff', fontSize: '0.8rem' }}>📊</span>
+                        <span style={{ color: '#49364A', fontSize: '0.8rem' }}>📊</span>
                       </div>
                       <div className="metric-val">₹45,720</div>
                       <div className="metric-badge">↑ 12% from yesterday</div>
@@ -386,28 +386,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="mockup-chart-card">
                       <div className="card-mini-title">
                         <span>Hourly Counter Velocity</span>
-                        <span style={{ fontSize: '0.62rem', color: '#64748b', fontWeight: 600 }}>Today ▼</span>
+                        <span style={{ fontSize: '0.62rem', color: '#746D75', fontWeight: 600 }}>Today ▼</span>
                       </div>
                       <div className="mockup-svg-chart-wrapper" style={{ position: 'relative', height: '110px' }}>
                         <svg viewBox="0 0 280 110" width="100%" height="100%" preserveAspectRatio="none">
                           <defs>
                             <linearGradient id="purpleAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#6D4AFF" stopOpacity="0.32" />
+                              <stop offset="0%" stopColor="#49364A" stopOpacity="0.32" />
                               <stop offset="70%" stopColor="#A78BFA" stopOpacity="0.1" />
                               <stop offset="100%" stopColor="#ffffff" stopOpacity="0.0" />
                             </linearGradient>
                           </defs>
                           {/* Grid Lines */}
-                          <line x1="25" y1="18" x2="275" y2="18" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
-                          <line x1="25" y1="42" x2="275" y2="42" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
-                          <line x1="25" y1="68" x2="275" y2="68" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
-                          <line x1="25" y1="92" x2="275" y2="92" stroke="#e2e8f0" strokeWidth="1" />
+                          <line x1="25" y1="18" x2="275" y2="18" stroke="#F4F0F4" strokeWidth="1" strokeDasharray="3 3" />
+                          <line x1="25" y1="42" x2="275" y2="42" stroke="#F4F0F4" strokeWidth="1" strokeDasharray="3 3" />
+                          <line x1="25" y1="68" x2="275" y2="68" stroke="#F4F0F4" strokeWidth="1" strokeDasharray="3 3" />
+                          <line x1="25" y1="92" x2="275" y2="92" stroke="#E8E3E8" strokeWidth="1" />
 
                           {/* Y-Axis Labels */}
-                          <text x="5" y="22" fill="#94a3b8" fontSize="6" fontFamily="sans-serif">60k</text>
-                          <text x="5" y="46" fill="#94a3b8" fontSize="6" fontFamily="sans-serif">40k</text>
-                          <text x="5" y="72" fill="#94a3b8" fontSize="6" fontFamily="sans-serif">20k</text>
-                          <text x="5" y="94" fill="#94a3b8" fontSize="6" fontFamily="sans-serif">0</text>
+                          <text x="5" y="22" fill="#A29AA3" fontSize="6" fontFamily="sans-serif">60k</text>
+                          <text x="5" y="46" fill="#A29AA3" fontSize="6" fontFamily="sans-serif">40k</text>
+                          <text x="5" y="72" fill="#A29AA3" fontSize="6" fontFamily="sans-serif">20k</text>
+                          <text x="5" y="94" fill="#A29AA3" fontSize="6" fontFamily="sans-serif">0</text>
 
                           {/* Chart Area Fill */}
                           <path
@@ -418,17 +418,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           <path
                             d="M 30,86 C 50,84 65,72 80,70 C 95,68 110,65 130,55 C 150,45 170,52 190,48 C 210,44 235,38 250,28 C 265,20 270,18 275,15"
                             fill="none"
-                            stroke="#6D4AFF"
+                            stroke="#49364A"
                             strokeWidth="2.5"
                             strokeLinecap="round"
                           />
                           {/* Data points */}
-                          <circle cx="80" cy="70" r="3" fill="#ffffff" stroke="#6D4AFF" strokeWidth="2" />
-                          <circle cx="130" cy="55" r="3" fill="#ffffff" stroke="#6D4AFF" strokeWidth="2" />
-                          <circle cx="190" cy="48" r="3" fill="#ffffff" stroke="#6D4AFF" strokeWidth="2" />
-                          <circle cx="250" cy="28" r="3" fill="#ffffff" stroke="#6D4AFF" strokeWidth="2" />
+                          <circle cx="80" cy="70" r="3" fill="#ffffff" stroke="#49364A" strokeWidth="2" />
+                          <circle cx="130" cy="55" r="3" fill="#ffffff" stroke="#49364A" strokeWidth="2" />
+                          <circle cx="190" cy="48" r="3" fill="#ffffff" stroke="#49364A" strokeWidth="2" />
+                          <circle cx="250" cy="28" r="3" fill="#ffffff" stroke="#49364A" strokeWidth="2" />
                         </svg>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: '25px', fontSize: '0.55rem', color: '#94a3b8', marginTop: '2px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: '25px', fontSize: '0.55rem', color: '#A29AA3', marginTop: '2px' }}>
                           <span>9 AM</span><span>11 AM</span><span>1 PM</span><span>3 PM</span><span>5 PM</span><span>7 PM</span><span>9 PM</span>
                         </div>
                       </div>
@@ -477,38 +477,38 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {/* Bottom Category Quick Strip (Supermarket & Retail Formats) */}
               <div className="mockup-category-strip">
                 <div className="category-mini-chip" onClick={() => onNavigateRegister('grocery')}>
-                  <div className="category-mini-chip-icon" style={{ background: '#eef2ff', color: '#4f46e5' }}>🛒</div>
+                  <div className="category-mini-chip-icon" style={{ background: '#eef2ff', color: '#49364A' }}>🛒</div>
                   <div>
                     <strong style={{ display: 'block', fontSize: '0.68rem', color: '#1e1b4b' }}>Supermarket</strong>
-                    <span style={{ fontSize: '0.58rem', color: '#64748b' }}>Express Checkout</span>
+                    <span style={{ fontSize: '0.58rem', color: '#746D75' }}>Express Checkout</span>
                   </div>
                 </div>
                 <div className="category-mini-chip" onClick={() => onNavigateRegister('grocery')}>
                   <div className="category-mini-chip-icon" style={{ background: '#ecfdf5', color: '#059669' }}>🌾</div>
                   <div>
                     <strong style={{ display: 'block', fontSize: '0.68rem', color: '#1e1b4b' }}>Grocery & Kirana</strong>
-                    <span style={{ fontSize: '0.58rem', color: '#64748b' }}>Loose & FMCG</span>
+                    <span style={{ fontSize: '0.58rem', color: '#746D75' }}>Loose & FMCG</span>
                   </div>
                 </div>
                 <div className="category-mini-chip" onClick={() => onNavigateRegister('grocery')}>
                   <div className="category-mini-chip-icon" style={{ background: '#fff7ed', color: '#ea580c' }}>🍎</div>
                   <div>
                     <strong style={{ display: 'block', fontSize: '0.68rem', color: '#1e1b4b' }}>Fruits & Veggies</strong>
-                    <span style={{ fontSize: '0.58rem', color: '#64748b' }}>Weighing Scale</span>
+                    <span style={{ fontSize: '0.58rem', color: '#746D75' }}>Weighing Scale</span>
                   </div>
                 </div>
                 <div className="category-mini-chip" onClick={() => onNavigateRegister('grocery')}>
                   <div className="category-mini-chip-icon" style={{ background: '#fdf2f8', color: '#db2777' }}>🏬</div>
                   <div>
                     <strong style={{ display: 'block', fontSize: '0.68rem', color: '#1e1b4b' }}>Departmental</strong>
-                    <span style={{ fontSize: '0.58rem', color: '#64748b' }}>Multi-SKU Stock</span>
+                    <span style={{ fontSize: '0.58rem', color: '#746D75' }}>Multi-SKU Stock</span>
                   </div>
                 </div>
                 <div className="category-mini-chip" onClick={() => onNavigateRegister('grocery')}>
                   <div className="category-mini-chip-icon" style={{ background: '#f5f3ff', color: '#7c3aed' }}>⚡</div>
                   <div>
                     <strong style={{ display: 'block', fontSize: '0.68rem', color: '#1e1b4b' }}>Express Mart</strong>
-                    <span style={{ fontSize: '0.58rem', color: '#64748b' }}>Quick Barcode POS</span>
+                    <span style={{ fontSize: '0.58rem', color: '#746D75' }}>Quick Barcode POS</span>
                   </div>
                 </div>
               </div>

@@ -460,8 +460,8 @@ export const ModuleManagementView: React.FC<ModuleManagementViewProps> = ({
         style={{
           marginBottom: '1.25rem',
           padding: '1.25rem 1.5rem',
-          background: isStoreManagerActive ? '#ffffff' : '#f8fafc',
-          border: isStoreManagerActive ? '1px solid #e2e8f0' : '1px solid #cbd5e1',
+          background: isStoreManagerActive ? '#ffffff' : '#FAF9FA',
+          border: isStoreManagerActive ? '1px solid #E8E3E8' : '1px solid #DDD6DE',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -475,8 +475,8 @@ export const ModuleManagementView: React.FC<ModuleManagementViewProps> = ({
               width: '40px',
               height: '40px',
               borderRadius: '10px',
-              background: isStoreManagerActive ? '#eff6ff' : '#f1f5f9',
-              color: isStoreManagerActive ? '#2563eb' : '#64748b',
+              background: isStoreManagerActive ? '#eff6ff' : '#F4F0F4',
+              color: isStoreManagerActive ? '#2563eb' : '#746D75',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -487,7 +487,7 @@ export const ModuleManagementView: React.FC<ModuleManagementViewProps> = ({
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#302A31' }}>
                 Store Manager Module &amp; Login Portal
               </h3>
               <span
@@ -497,14 +497,14 @@ export const ModuleManagementView: React.FC<ModuleManagementViewProps> = ({
                   textTransform: 'uppercase',
                   padding: '2px 8px',
                   borderRadius: '999px',
-                  background: isStoreManagerActive ? '#dcfce7' : '#f1f5f9',
-                  color: isStoreManagerActive ? '#15803d' : '#64748b',
+                  background: isStoreManagerActive ? '#dcfce7' : '#F4F0F4',
+                  color: isStoreManagerActive ? '#15803d' : '#746D75',
                 }}
               >
                 {isStoreManagerActive ? 'Active' : 'Disabled (Single Shop Mode)'}
               </span>
             </div>
-            <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: '#64748b', lineHeight: 1.45 }}>
+            <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: '#746D75', lineHeight: 1.45 }}>
               Turn OFF for small shops. When disabled, the Store Manager login tab is hidden and Super Admin directly manages Cashiers and Counters.
             </p>
           </div>
@@ -518,7 +518,7 @@ export const ModuleManagementView: React.FC<ModuleManagementViewProps> = ({
             width: '48px',
             height: '26px',
             borderRadius: '999px',
-            background: isStoreManagerActive ? '#16a34a' : '#cbd5e1',
+            background: isStoreManagerActive ? '#16a34a' : '#DDD6DE',
             border: 'none',
             cursor: 'pointer',
             padding: '2px',

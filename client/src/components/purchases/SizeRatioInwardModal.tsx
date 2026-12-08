@@ -155,7 +155,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backgroundColor: 'rgba(48, 42, 49, 0.65)',
         backdropFilter: 'blur(4px)',
         zIndex: 99999,
         display: 'flex',
@@ -183,18 +183,18 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
         <div
           style={{
             padding: '1.25rem 1.5rem',
-            borderBottom: '1px solid #e2e8f0',
+            borderBottom: '1px solid #E8E3E8',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: '#f8fafc',
+            background: '#FAF9FA',
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#1e293b' }}>
+            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#302A31' }}>
               Textile Purchase &amp; Inward Tools
             </h3>
-            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+            <div style={{ fontSize: '0.8rem', color: '#746D75' }}>
               Size-Ratio Inward • Fabric Inward with Wastage % • Job-Work Issue
             </div>
           </div>
@@ -205,7 +205,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
               background: 'transparent',
               border: 'none',
               fontSize: '1.4rem',
-              color: '#94a3b8',
+              color: '#A29AA3',
               cursor: 'pointer',
             }}
           >
@@ -214,7 +214,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
         </div>
 
         {/* Tabs */}
-        <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', background: '#ffffff', padding: '0 1.5rem' }}>
+        <div style={{ display: 'flex', borderBottom: '1px solid #E8E3E8', background: '#ffffff', padding: '0 1.5rem' }}>
           <button
             type="button"
             onClick={() => setActiveTab('size_ratio')}
@@ -223,9 +223,9 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
               fontWeight: 700,
               fontSize: '0.85rem',
               border: 'none',
-              borderBottom: activeTab === 'size_ratio' ? '3px solid #4f46e5' : '3px solid transparent',
+              borderBottom: activeTab === 'size_ratio' ? '3px solid #49364A' : '3px solid transparent',
               background: 'transparent',
-              color: activeTab === 'size_ratio' ? '#4f46e5' : '#64748b',
+              color: activeTab === 'size_ratio' ? '#49364A' : '#746D75',
               cursor: 'pointer',
             }}
           >
@@ -239,9 +239,9 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
               fontWeight: 700,
               fontSize: '0.85rem',
               border: 'none',
-              borderBottom: activeTab === 'fabric' ? '3px solid #4f46e5' : '3px solid transparent',
+              borderBottom: activeTab === 'fabric' ? '3px solid #49364A' : '3px solid transparent',
               background: 'transparent',
-              color: activeTab === 'fabric' ? '#4f46e5' : '#64748b',
+              color: activeTab === 'fabric' ? '#49364A' : '#746D75',
               cursor: 'pointer',
             }}
           >
@@ -255,9 +255,9 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
               fontWeight: 700,
               fontSize: '0.85rem',
               border: 'none',
-              borderBottom: activeTab === 'job_work' ? '3px solid #4f46e5' : '3px solid transparent',
+              borderBottom: activeTab === 'job_work' ? '3px solid #49364A' : '3px solid transparent',
               background: 'transparent',
-              color: activeTab === 'job_work' ? '#4f46e5' : '#64748b',
+              color: activeTab === 'job_work' ? '#49364A' : '#746D75',
               cursor: 'pointer',
             }}
           >
@@ -270,7 +270,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
           {activeTab === 'size_ratio' && (
             <div>
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '4px' }}>
                   Select Master Product
                 </label>
                 <select
@@ -288,7 +288,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '4px' }}>
                     Total Quantity (Pieces)
                   </label>
                   <input
@@ -299,7 +299,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '4px' }}>
                     Cost Rate Per Piece (₹)
                   </label>
                   <input
@@ -312,16 +312,16 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
               </div>
 
               {/* Ratio Setup */}
-              <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#1e293b', marginBottom: '0.75rem' }}>
+              <div style={{ background: '#FAF9FA', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#302A31', marginBottom: '0.75rem' }}>
                   Size Ratio Distribution (e.g. S:M:L:XL = 1:2:2:1)
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem' }}>
                   {sizeRatioPairs.map((p, idx) => (
-                    <div key={p.size} style={{ background: '#ffffff', padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-                      <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#1e293b' }}>Size {p.size}</div>
+                    <div key={p.size} style={{ background: '#ffffff', padding: '0.65rem', borderRadius: '8px', border: '1px solid #DDD6DE' }}>
+                      <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#302A31' }}>Size {p.size}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '4px' }}>
-                        <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Ratio:</span>
+                        <span style={{ fontSize: '0.75rem', color: '#746D75' }}>Ratio:</span>
                         <input
                           type="number"
                           style={{ width: '45px', padding: '2px 4px', fontSize: '0.85rem', fontWeight: 700 }}
@@ -332,7 +332,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                           }}
                         />
                       </div>
-                      <div style={{ marginTop: '0.4rem', fontSize: '0.85rem', fontWeight: 800, color: '#4f46e5' }}>
+                      <div style={{ marginTop: '0.4rem', fontSize: '0.85rem', fontWeight: 800, color: '#49364A' }}>
                         Qty: {calculatedQuantities[idx]} pcs
                       </div>
                     </div>
@@ -359,7 +359,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
           {activeTab === 'fabric' && (
             <div>
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '4px' }}>
                   Select Fabric Product
                 </label>
                 <select
@@ -377,7 +377,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '1.25rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '4px' }}>
                     Total Roll Metres
                   </label>
                   <input
@@ -389,7 +389,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '4px' }}>
                     Wastage / Shrinkage %
                   </label>
                   <input
@@ -401,7 +401,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '4px' }}>
                     Cost Per Metre (₹)
                   </label>
                   <input
@@ -423,22 +423,22 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                 const effectiveRate = netM > 0 ? totalCost / netM : 0;
 
                 return (
-                  <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ background: '#FAF9FA', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                      <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Billed Metres:</span>
+                      <span style={{ fontSize: '0.85rem', color: '#746D75' }}>Billed Metres:</span>
                       <strong>{totalM.toFixed(2)} m</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                      <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Estimated Cutting/Shrinkage Loss ({waste}%):</span>
+                      <span style={{ fontSize: '0.85rem', color: '#746D75' }}>Estimated Cutting/Shrinkage Loss ({waste}%):</span>
                       <strong style={{ color: '#ea580c' }}>-{(totalM * (waste / 100)).toFixed(2)} m</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                      <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Net Usable Stock Inward:</span>
+                      <span style={{ fontSize: '0.85rem', color: '#746D75' }}>Net Usable Stock Inward:</span>
                       <strong style={{ color: '#16a34a', fontSize: '1.05rem' }}>{netM.toFixed(2)} m</strong>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #cbd5e1', paddingTop: '0.5rem' }}>
-                      <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Effective Usable Cost / Metre:</span>
-                      <strong style={{ color: '#4f46e5' }}>₹{effectiveRate.toFixed(2)} / m</strong>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #DDD6DE', paddingTop: '0.5rem' }}>
+                      <span style={{ fontSize: '0.85rem', color: '#746D75' }}>Effective Usable Cost / Metre:</span>
+                      <strong style={{ color: '#49364A' }}>₹{effectiveRate.toFixed(2)} / m</strong>
                     </div>
                   </div>
                 );
@@ -464,7 +464,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
             <form onSubmit={handleCreateJobWork}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '4px' }}>
                     Tailor / Worker Name *
                   </label>
                   <input
@@ -477,7 +477,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '4px' }}>
                     Tailor Mobile Number
                   </label>
                   <input
@@ -492,7 +492,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', marginBottom: '1rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Fabric Metres Issued</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#746D75' }}>Fabric Metres Issued</label>
                   <input
                     type="number"
                     className="form-input"
@@ -501,7 +501,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Wastage Allowed %</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#746D75' }}>Wastage Allowed %</label>
                   <input
                     type="number"
                     className="form-input"
@@ -510,7 +510,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Expected Pieces</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#746D75' }}>Expected Pieces</label>
                   <input
                     type="number"
                     className="form-input"
@@ -519,7 +519,7 @@ export const SizeRatioInwardModal: React.FC<SizeRatioInwardModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Cost / Pc (₹)</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#746D75' }}>Cost / Pc (₹)</label>
                   <input
                     type="number"
                     className="form-input"

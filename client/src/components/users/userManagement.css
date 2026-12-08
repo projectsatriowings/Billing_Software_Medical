@@ -1,20 +1,20 @@
 /* ==========================================================================
    User Management Module - Responsive, Clean, Accessible
    Colors:
-     Page bg: #F8F7FF
-     Text primary: #1A1830, secondary: #5F5B76, muted: #4A4760
-     Primary purple: #5B3BE8 (hover #482BC2), light tint: #EFEBFF / #F4F1FF, text #4A2FC4
+     Page bg: #F8F7F8
+     Text primary: #1A1830, secondary: #746D75, muted: #4A4760
+     Primary purple: #49364A (hover #482BC2), light tint: #EFEBFF / #F4F1FF, text #4A2FC4
      Cards: #FFFFFF, border: #E6E4F0, radius: 16px
      Table header: #FCFBFF, divider: #ECEAF4
      Inputs: height 44-46px, border #DAD8E6, radius 10px, search bg #FCFBFF
-     Fonts: "Plus Jakarta Sans", "JetBrains Mono"
+     Fonts: "Inter", "JetBrains Mono"
    ========================================================================== */
 
 .um-page-wrapper {
   
   min-height: calc(100vh - 65px);
   padding: 24px;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: #1A1830;
   box-sizing: border-box;
 }
@@ -73,7 +73,7 @@
 
 .um-header-titles p {
   font-size: 14.5px;
-  color: #5F5B76;
+  color: #746D75;
   margin: 0;
 }
 
@@ -87,7 +87,7 @@
 /* Primary and Secondary Buttons */
 .um-btn-base {
   min-height: 44px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 14px;
   font-weight: 600;
   border-radius: 10px;
@@ -102,15 +102,15 @@
 }
 
 .um-btn-base:focus-visible {
-  outline: 2px solid #5B3BE8;
+  outline: 2px solid #49364A;
   outline-offset: 2px;
 }
 
 .um-btn-primary {
   padding: 0 20px;
-  background-color: #5B3BE8;
+  background-color: #49364A;
   color: #FFFFFF;
-  border: 1px solid #5B3BE8;
+  border: 1px solid #49364A;
 }
 
 .um-btn-primary:hover:not(:disabled) {
@@ -175,7 +175,7 @@
 
 .um-btn-purple-tint:hover {
   background-color: #EFEBFF;
-  border-color: #5B3BE8;
+  border-color: #49364A;
 }
 
 /* ==========================================================================
@@ -228,7 +228,7 @@
 
 .um-stat-icon-tile.purple {
   background-color: #F4F1FF;
-  color: #5B3BE8;
+  color: #49364A;
 }
 
 .um-stat-icon-tile.blue {
@@ -251,7 +251,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #5F5B76;
+  color: #746D75;
 }
 
 .um-stat-value {
@@ -263,7 +263,7 @@
 
 .um-stat-hint {
   font-size: 13px;
-  color: #5F5B76;
+  color: #746D75;
 }
 
 /* ==========================================================================
@@ -281,10 +281,10 @@
   background: none;
   border: none;
   padding: 12px 2px 14px 2px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 15px;
   font-weight: 500;
-  color: #5F5B76;
+  color: #746D75;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -298,7 +298,7 @@
 }
 
 .um-tab-btn.active {
-  color: #5B3BE8;
+  color: #49364A;
   font-weight: 700;
 }
 
@@ -309,7 +309,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background-color: #5B3BE8;
+  background-color: #49364A;
   border-radius: 2px 2px 0 0;
 }
 
@@ -360,7 +360,7 @@
 .um-search-icon {
   position: absolute;
   left: 14px;
-  color: #5F5B76;
+  color: #746D75;
   pointer-events: none;
 }
 
@@ -370,7 +370,7 @@
   border: 1px solid #DAD8E6;
   border-radius: 10px;
   padding: 0 14px 0 42px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 14px;
   color: #1A1830;
   background-color: #FCFBFF;
@@ -380,7 +380,7 @@
 
 .um-search-input:focus {
   outline: none;
-  border-color: #5B3BE8;
+  border-color: #49364A;
 }
 
 .um-search-input::placeholder {
@@ -392,7 +392,7 @@
   border: 1px solid #DAD8E6;
   border-radius: 10px;
   padding: 0 34px 0 14px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 14px;
   color: #1A1830;
   background-color: #FCFBFF;
@@ -407,7 +407,7 @@
 
 .um-select:focus {
   outline: none;
-  border-color: #5B3BE8;
+  border-color: #49364A;
 }
 
 /* ==========================================================================
@@ -433,7 +433,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #5F5B76;
+  color: #746D75;
   white-space: nowrap;
 }
 
@@ -494,12 +494,12 @@
 
 .um-user-sub {
   font-size: 13px;
-  color: #5F5B76;
+  color: #746D75;
 }
 
 .um-user-handle {
   font-family: 'JetBrains Mono', monospace;
-  color: #5B3BE8;
+  color: #49364A;
   font-weight: 500;
   font-size: 12.5px;
 }
@@ -610,7 +610,7 @@
   border-radius: 8px;
   background-color: #FFFFFF;
   border: 1px solid #DAD8E6;
-  color: #5F5B76;
+  color: #746D75;
   cursor: pointer;
   transition: all 0.15s ease;
   display: inline-flex;
@@ -627,13 +627,13 @@
 
 .um-action-btn:hover {
   background-color: #F4F1FF;
-  border-color: #5B3BE8;
-  color: #5B3BE8;
-  box-shadow: 0 2px 6px rgba(91, 59, 232, 0.12);
+  border-color: #49364A;
+  color: #49364A;
+  box-shadow: 0 2px 6px rgba(73, 54, 74, 0.12);
 }
 
 .um-action-btn:focus-visible {
-  outline: 2px solid #5B3BE8;
+  outline: 2px solid #49364A;
   outline-offset: 2px;
 }
 
@@ -641,8 +641,8 @@
 .um-action-btn.view:hover,
 .um-action-btn.manager:hover {
   background-color: #F4F1FF;
-  border-color: #5B3BE8;
-  color: #5B3BE8;
+  border-color: #49364A;
+  color: #49364A;
 }
 
 .um-action-btn.key:hover {
@@ -696,7 +696,7 @@
 .um-btn-action {
   height: 34px;
   padding: 0 12px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 13px;
   font-weight: 600;
   border-radius: 8px;
@@ -750,7 +750,7 @@
 
 .um-empty-sub {
   font-size: 14px;
-  color: #5F5B76;
+  color: #746D75;
   margin: 0;
 }
 
@@ -759,7 +759,7 @@
   border-top: 1px solid #ECEAF4;
   background-color: #FCFBFF;
   font-size: 13px;
-  color: #5F5B76;
+  color: #746D75;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -829,7 +829,7 @@
 
 .um-drawer-title-group p {
   font-size: 13.5px;
-  color: #5F5B76;
+  color: #746D75;
   margin: 0;
   line-height: 1.4;
 }
@@ -840,7 +840,7 @@
   background: none;
   border: none;
   font-size: 22px;
-  color: #5F5B76;
+  color: #746D75;
   cursor: pointer;
   border-radius: 8px;
   display: flex;
@@ -884,7 +884,7 @@
   border: 1px solid #DAD8E6;
   border-radius: 10px;
   padding: 0 14px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 14px;
   color: #1A1830;
   background-color: #FFFFFF;
@@ -894,7 +894,7 @@
 
 .um-form-input:focus {
   outline: none;
-  border-color: #5B3BE8;
+  border-color: #49364A;
 }
 
 .um-form-input::placeholder {
@@ -927,7 +927,7 @@
 
 .um-signin-group-sub {
   font-size: 12.5px;
-  color: #5F5B76;
+  color: #746D75;
   margin: -4px 0 0 0;
   line-height: 1.4;
 }
@@ -944,7 +944,7 @@
   font-family: 'JetBrains Mono', monospace;
   font-size: 14px;
   font-weight: 600;
-  color: #5F5B76;
+  color: #746D75;
   pointer-events: none;
 }
 
@@ -985,7 +985,7 @@
 .um-field-helper {
   font-size: 12px;
   margin-top: 3px;
-  color: #5F5B76;
+  color: #746D75;
 }
 
 .um-field-helper.error {
@@ -1049,7 +1049,7 @@
   height: 32px;
   background: none;
   border: none;
-  color: #5F5B76;
+  color: #746D75;
   cursor: pointer;
   border-radius: 6px;
   display: flex;
@@ -1080,7 +1080,7 @@
   font-size: 12px;
   font-weight: 600;
   margin-top: 4px;
-  color: #5F5B76;
+  color: #746D75;
 }
 
 .um-pw-checklist {
@@ -1095,7 +1095,7 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #5F5B76;
+  color: #746D75;
 }
 
 .um-pw-check-item.met {
@@ -1125,7 +1125,7 @@
 .um-checkbox-input {
   width: 18px;
   height: 18px;
-  accent-color: #5B3BE8;
+  accent-color: #49364A;
   cursor: pointer;
   margin-top: 2px;
 }
@@ -1144,7 +1144,7 @@
 
 .um-checkbox-hint {
   font-size: 12px;
-  color: #5F5B76;
+  color: #746D75;
   line-height: 1.4;
 }
 
@@ -1234,7 +1234,7 @@
   flex-direction: column;
   gap: 16px;
   font-size: 14px;
-  color: #5F5B76;
+  color: #746D75;
 }
 
 .um-modal-footer {
@@ -1392,7 +1392,7 @@
   text-align: center;
   padding: 5px 8px;
   border-radius: 6px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -1470,7 +1470,7 @@
 }
 .um-delete-title-area p {
   font-size: 13.5px;
-  color: #5F5B76;
+  color: #746D75;
   margin: 0;
 }
 .um-delete-impact-box {
@@ -1521,13 +1521,13 @@
 }
 .um-delete-alt-link {
   font-size: 13px;
-  color: #5F5B76;
+  color: #746D75;
   margin-bottom: 22px;
 }
 .um-delete-alt-link button {
   background: none;
   border: none;
-  color: #5B3BE8;
+  color: #49364A;
   font-weight: 600;
   cursor: pointer;
   padding: 0;
