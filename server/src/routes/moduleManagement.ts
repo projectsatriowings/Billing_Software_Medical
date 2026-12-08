@@ -4,6 +4,7 @@ import { bad, forbidden, type Router, type Handler } from '../http.ts';
 import { newId } from '../security.ts';
 import { audit } from '../audit.ts';
 import { requireDeveloperMode } from './developer.ts';
+import { getTenantDb } from '../db/tenantManager.ts';
 import {
   DEFAULT_ROLE_MODULE_ACCESS,
   type RoleModuleAccessConfig,
@@ -107,16 +108,33 @@ export function registerModuleManagement(r: Router, tokens: { secret: string }) 
     };
   });
 
-  // 2. PUT /api/module-access - Save module access configuration (Developer Mode REQUIRED)
+  // 1b. GET /api/admin/subscriptions/:tenantId/role-modules - Developer loads customer role module access
+  r.get('/api/admin/subscriptions/:tenantId/role-modules', requireUser, async (ctx) => {
+    if (ctx.user!.role !== 'developer') {
+      throw forbidden('Only the authenticated Developer account can inspect customer role module access.', 'DEVELOPER_REQUIRED');
+    }
+    const targetTenantId = ctx.params.tenantId;
+    const targetDb = await getTenantDb(targetTenantId, ctx.masterDb);
+    const config = await getTenantModuleAccess(targetDb, targetTenantId);
+    return {
+      success: true,
+      tenantId: targetTenantId,
+      access: config,
+    };
+  });
+
+  // 2. PUT /api/module-access - Save module access configuration (Developer role or Owner with Developer Mode)
   r.put('/api/module-access', requireUser, requireDeveloperMode(tokens), async (ctx) => {
     const user = ctx.user!;
+    const isDeveloperRole = user.role === 'developer';
     const isSuperAdmin = user.role === 'owner' || String(user.role).toUpperCase() === 'SUPER_ADMIN';
 
-    if (!isSuperAdmin) {
-      throw forbidden('Only Super Admin with Developer Mode can manage module access permissions.', 'SUPER_ADMIN_REQUIRED');
+    if (!isDeveloperRole && !isSuperAdmin) {
+      throw forbidden('Only Developer or Super Admin with Developer Mode can manage module access permissions.', 'SUPER_ADMIN_REQUIRED');
     }
 
     const body = ctx.body as {
+      tenantId?: string;
       access?: RoleModuleAccessConfig;
       changes?: Array<{ role: 'owner' | 'manager' | 'cashier'; moduleKey: string; enabled: boolean }>;
     };
@@ -125,8 +143,9 @@ export function registerModuleManagement(r: Router, tokens: { secret: string }) 
       throw bad('Invalid configuration payload provided.', 'INVALID_PAYLOAD');
     }
 
-    const tenantId = user.tenantId;
-    const currentConfig = await getTenantModuleAccess(ctx.db, tenantId);
+    const tenantId = isDeveloperRole && body.tenantId ? String(body.tenantId).trim() : user.tenantId;
+    const targetDb = isDeveloperRole && body.tenantId ? await getTenantDb(tenantId, ctx.masterDb) : ctx.db;
+    const currentConfig = await getTenantModuleAccess(targetDb, tenantId);
 
     // Collect all requested changes to evaluate (only Super Admin and Store Manager)
     const candidateChanges: Array<{
@@ -219,7 +238,7 @@ export function registerModuleManagement(r: Router, tokens: { secret: string }) 
       params.push(newId('rma'), tenantId, item.role, item.moduleKey, item.effectiveEnabled, user.id);
     }
 
-    await ctx.db.tx(async (tx: any) => {
+    await targetDb.tx(async (tx: any) => {
       await tx.exec(sql, params);
     });
 
@@ -238,10 +257,11 @@ export function registerModuleManagement(r: Router, tokens: { secret: string }) 
     accessCache.set(tenantId, { config: updatedConfig, timestamp: Date.now() });
 
     // Non-blocking audit log
-    audit(ctx.db, ctx, {
+    audit(targetDb, ctx, {
       action: 'module_access.update',
       entity: 'role_module_access',
       entityId: 'role_modules',
+      tenantId,
       detail: {
         updatedBy: user.name,
         updatedCount: toUpdate.length,

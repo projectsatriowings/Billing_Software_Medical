@@ -2,6 +2,10 @@ import { PDFParse } from 'pdf-parse';
 import { env } from '../../../env.ts';
 import type { BoundingBox, FieldConfidence } from '../schemas/invoice.schema.ts';
 import { MAX_INVOICE_PAGES } from './image-preprocessor.ts';
+import {
+  extractTextWithGoogleVision,
+  getGoogleVisionConfigStatus,
+} from '../../../services/googleVisionOcrService.ts';
 
 export interface OcrLineToken {
   text: string;
@@ -11,7 +15,7 @@ export interface OcrLineToken {
 }
 
 export interface OcrExtractionOutput {
-  provider: 'local-tesseract' | 'pdf-parse' | 'google-document-ai';
+  provider: 'local-tesseract' | 'pdf-parse' | 'google-cloud-vision' | 'google-document-ai';
   text: string;
   sparseText: string;
   pages: number;
@@ -341,6 +345,61 @@ export class GoogleDocumentAiOcrProvider implements OcrProvider {
       isOcr: true,
       lines,
       averageConfidence: avgConf,
+    };
+  }
+}
+
+/**
+ * Cloud OCR Provider: Google Cloud Vision API (Service Account JSON).
+ * Used as the primary OCR engine for Image-to-Excel and scanned invoices.
+ */
+export class GoogleVisionCloudOcrProvider implements OcrProvider {
+  readonly name = 'google-cloud-vision';
+
+  isConfigured(): boolean {
+    return getGoogleVisionConfigStatus().configured;
+  }
+
+  async extract(buffer: Buffer, fileName: string, mimeType: string): Promise<OcrExtractionOutput> {
+    if (mimeType.startsWith('text/') || fileName.toLowerCase().endsWith('.txt')) {
+      const text = buffer.toString('utf8');
+      return {
+        provider: 'pdf-parse',
+        text,
+        sparseText: '',
+        pages: 1,
+        isOcr: false,
+        lines: text.split(/\r?\n/).filter(Boolean).map((l) => ({
+          text: l,
+          page: 1,
+          confidence: { score: null, status: 'unknown' },
+          bbox: null,
+        })),
+        averageConfidence: null,
+      };
+    }
+
+    const res = await extractTextWithGoogleVision(buffer, fileName, mimeType);
+    const lines: OcrLineToken[] = (res.layoutLines.length ? res.layoutLines : res.rawText.split(/\r?\n/))
+      .filter((l) => l.trim().length > 0)
+      .map((l) => ({
+        text: l.trim(),
+        page: 1,
+        confidence:
+          res.confidence !== null
+            ? { score: res.confidence, status: 'scored' }
+            : { score: null, status: 'unknown' },
+        bbox: null,
+      }));
+
+    return {
+      provider: res.provider === 'pdf_text' ? 'pdf-parse' : 'google-cloud-vision',
+      text: res.rawText,
+      sparseText: '',
+      pages: res.pages,
+      isOcr: res.provider === 'google_cloud_vision',
+      lines,
+      averageConfidence: res.confidence,
     };
   }
 }

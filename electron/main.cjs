@@ -61,6 +61,27 @@ function getConfigPath() {
   return path.join(app.getPath('userData'), 'server-config.json');
 }
 
+function getFirstLaunchFlagPath() {
+  return path.join(app.getPath('userData'), 'first-launch-done.json');
+}
+
+function consumeIsFirstDesktopLaunch() {
+  try {
+    const flagPath = getFirstLaunchFlagPath();
+    if (!fs.existsSync(flagPath)) {
+      fs.mkdirSync(path.dirname(flagPath), { recursive: true });
+      fs.writeFileSync(
+        flagPath,
+        JSON.stringify({ firstLaunchedAt: new Date().toISOString() }, null, 2),
+      );
+      return true;
+    }
+  } catch (err) {
+    logToFile(`First-launch flag check error: ${err.message}`);
+  }
+  return false;
+}
+
 function getSavedServerUrl() {
   try {
     const cfgPath = getConfigPath();
@@ -296,8 +317,13 @@ async function createWindow() {
 
   const isDev = process.env.ELECTRON_DEV === 'true' || !app.isPackaged;
   const targetUrl = getSavedServerUrl();
+  const isFirstLaunch = consumeIsFirstDesktopLaunch();
+  const initialUrl =
+    isFirstLaunch && !targetUrl.includes('#')
+      ? `${targetUrl}${targetUrl.includes('?') ? '&' : '?'}desktopFirstRun=1#register`
+      : targetUrl;
 
-  logToFile(`Target URL: ${targetUrl}, isDev: ${isDev}, isPackaged: ${app.isPackaged}`);
+  logToFile(`Target URL: ${targetUrl}, initialUrl: ${initialUrl}, isFirstLaunch: ${isFirstLaunch}, isDev: ${isDev}, isPackaged: ${app.isPackaged}`);
 
   // Handle connection errors gracefully
   mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
@@ -314,8 +340,8 @@ async function createWindow() {
     console.log(`[A2Z Desktop] Checking connection to dev server at ${targetUrl}...`);
     const ready = await pollServer(targetUrl, 25000);
     if (mainWindow) {
-      console.log(`[A2Z Desktop] Loading ${targetUrl}`);
-      mainWindow.loadURL(targetUrl).catch((err) => {
+      console.log(`[A2Z Desktop] Loading ${initialUrl}`);
+      mainWindow.loadURL(initialUrl).catch((err) => {
         logToFile(`Error loading dev URL: ${err.message}`);
         if (mainWindow) {
           mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(getFallbackHtml(targetUrl, err.message))}`).catch(() => {});
@@ -323,8 +349,8 @@ async function createWindow() {
       });
     }
   } else {
-    console.log(`[A2Z Desktop] Loading target URL: ${targetUrl}`);
-    mainWindow.loadURL(targetUrl).catch((err) => {
+    console.log(`[A2Z Desktop] Loading target URL: ${initialUrl}`);
+    mainWindow.loadURL(initialUrl).catch((err) => {
       logToFile(`Error loading target URL: ${err.message}`);
       if (mainWindow) {
         mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(getFallbackHtml(targetUrl, err.message))}`).catch(() => {});

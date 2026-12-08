@@ -7,6 +7,8 @@ import { j, type DB } from '../db/index.ts';
 import { enqueueUserEmail, getOwnerEmailForTenant, enqueueDeletionAlertEmail } from '../services/mailer.ts';
 import { invalidateTodayDashboardCache } from './dashboard.ts';
 import { deleteCashierRecord } from './userManagement.ts';
+import { syncUserToDirectory } from '../db/tenantManager.ts';
+import { assertPlanLimit } from '../services/subscriptionService.ts';
 
 /**
  * Resolves the logged-in Store Manager's branch strictly from their session/record.
@@ -266,6 +268,12 @@ export function registerBranchUsers(r: Router) {
     const tenantId = ctx.user!.tenantId;
     const b = ctx.body ?? {};
 
+    const cntRow = await ctx.db.one<{ cnt: number }>(
+      "SELECT count(*)::int AS cnt FROM counters WHERE tenant_id = ? AND branch_id = ? AND upper(code) NOT LIKE '%-MGR'",
+      [tenantId, branch.id],
+    );
+    await assertPlanLimit(ctx.masterDb, tenantId, 'maxCounters', Number(cntRow?.cnt ?? 0), 1);
+
     const name = V.str(b.name, 'Counter name', { required: true, max: 80 }).trim();
     if (name.length < 2) throw bad('Counter name must be at least 2 characters.', 'VALIDATION');
 
@@ -494,6 +502,14 @@ export function registerBranchUsers(r: Router) {
     const tenantId = ctx.user!.tenantId;
     const b = ctx.body ?? {};
 
+    const cashRow = await ctx.db.one<{ cnt: number }>(
+      `SELECT count(*)::int AS cnt FROM users
+       WHERE tenant_id = ? AND role = 'cashier' AND deleted_at IS NULL
+         AND (branch_id = ? OR UPPER(COALESCE(assigned_location, 'MAIN')) = UPPER(?))`,
+      [tenantId, branch.id, branch.code],
+    );
+    await assertPlanLimit(ctx.masterDb, tenantId, 'maxCashiers', Number(cashRow?.cnt ?? 0), 1);
+
     const name = V.str(b.name, 'Full name', { required: true, max: 80 }).trim();
     if (name.length < 2) throw bad('Full name must be at least 2 characters.', 'VALIDATION');
 
@@ -546,6 +562,16 @@ export function registerBranchUsers(r: Router) {
         entityId: cashierId,
         detail: { name, username, email, branchId: branch.id },
       });
+    });
+
+    await syncUserToDirectory(ctx.masterDb, {
+      tenantId,
+      userId: cashierId,
+      email,
+      username,
+      employeeCode: cashierId,
+      role: 'cashier',
+      active: true,
     });
 
     return {

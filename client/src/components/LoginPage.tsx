@@ -141,6 +141,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string>('');
+  const [isTrialEndedError, setIsTrialEndedError] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // Forgot password modal state
@@ -176,6 +177,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setIsTrialEndedError(false);
 
     if (!email.trim() || !password) {
       setError('Please provide both your email/username and password.');
@@ -217,7 +219,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         onSuccess(data as { token: string; user: User; shop: Shop });
       }
     } catch (err: any) {
-      setError(err?.message || 'Invalid credentials. Please verify your email/username and password.');
+      const code = String(err?.code || '');
+      const msg = err?.message || 'Invalid credentials. Please verify your email/username and password.';
+      if (code === 'TRIAL_ENDED' || /trial has ended|trial ends/i.test(msg)) {
+        setIsTrialEndedError(true);
+      }
+      setError(msg);
     } finally {
       setIsLoading(false);
     }
@@ -268,14 +275,33 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <p className="rl-subheading">Welcome back! Please enter your details to continue</p>
 
             {error && (
-              <div className="modern-error-banner" role="alert" style={{ marginBottom: '1rem' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="8" x2="12" y2="12"></line>
-                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                </svg>
-                <span>{error}</span>
-              </div>
+              isTrialEndedError ? (
+                <div
+                  role="alert"
+                  style={{
+                    marginBottom: '1rem',
+                    padding: '0.85rem 1rem',
+                    borderRadius: '12px',
+                    background: '#fef2f2',
+                    border: '1.5px solid #fecaca',
+                    color: '#991b1b',
+                  }}
+                >
+                  <div style={{ fontWeight: 800, fontSize: '0.92rem', marginBottom: '0.2rem' }}>
+                    Trial Ends
+                  </div>
+                  <div style={{ fontSize: '0.82rem', lineHeight: 1.45 }}>{error}</div>
+                </div>
+              ) : (
+                <div className="modern-error-banner" role="alert" style={{ marginBottom: '1rem' }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  </svg>
+                  <span>{error}</span>
+                </div>
+              )
             )}
 
             <form onSubmit={handleSubmit} className="rl-form">

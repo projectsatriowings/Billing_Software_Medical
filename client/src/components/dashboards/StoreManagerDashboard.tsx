@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Crown } from 'lucide-react';
+import { isUnlimitedPlanLimit, type CustomerSubscriptionView } from '../../../../shared/plans.ts';
 import {
   api,
+  triggerPlanUpgradePrompt,
   type User,
   type Shop,
   type Branch,
@@ -13,6 +16,7 @@ import {
 interface StoreManagerDashboardProps {
   user: User;
   shop: Shop | null;
+  subscription?: CustomerSubscriptionView | null;
   onNavigate?: (tab: 'pos' | 'items' | 'inventory' | 'product-movement' | 'purchases' | 'invoices' | 'customers' | 'suppliers' | 'reports' | 'settings' | 'stock-transfer') => void;
 }
 
@@ -23,6 +27,7 @@ const formatRupees = (paise: number = 0) => {
 export function StoreManagerDashboard({
   user,
   shop,
+  subscription,
   onNavigate,
 }: StoreManagerDashboardProps) {
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -717,22 +722,66 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>Branch Counters</h2>
               <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>Configure point-of-sale checkout counters for this branch.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddCounterModal(true)}
-              style={{
-                padding: '0.45rem 0.9rem',
-                background: '#eef2ff',
-                color: '#4338ca',
-                border: '1px solid #c7d2fe',
-                borderRadius: '8px',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              ➕ Add Counter
-            </button>
+            {(() => {
+              const planCode = subscription?.planCode || 'STANDARD';
+              const planDisplayName = subscription?.planName || planCode;
+              const maxCountersLimit = Number(subscription?.effectiveLimits?.maxCounters ?? 0);
+              const countersUsed = (branchSummary?.branch?.counters || []).filter(
+                (c) => !String(c || '').toUpperCase().endsWith('-MGR'),
+              ).length;
+              const isCounterLimitReached =
+                maxCountersLimit > 0 &&
+                !isUnlimitedPlanLimit('maxCounters', maxCountersLimit) &&
+                countersUsed >= maxCountersLimit;
+              return isCounterLimitReached ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    triggerPlanUpgradePrompt({
+                      code: 'PLAN_LIMIT_EXCEEDED',
+                      limitKey: 'maxCounters',
+                      current: countersUsed,
+                      limit: maxCountersLimit,
+                      planCode,
+                      message: `Counter limit reached (${countersUsed}/${maxCountersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more counters.`,
+                    })
+                  }
+                  style={{
+                    padding: '0.45rem 0.9rem',
+                    background: '#FBFBFD',
+                    color: '#3D394C',
+                    border: '1.5px dashed #D5D0E4',
+                    borderRadius: '8px',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <Crown size={14} strokeWidth={2.2} style={{ color: '#d97706' }} />
+                  <span>Add Counter (Upgrade Plan)</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowAddCounterModal(true)}
+                  style={{
+                    padding: '0.45rem 0.9rem',
+                    background: '#eef2ff',
+                    color: '#4338ca',
+                    border: '1px solid #c7d2fe',
+                    borderRadius: '8px',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ➕ Add Counter
+                </button>
+              );
+            })()}
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
@@ -751,23 +800,65 @@ ${creds.isReset ? `🔑 Your Cashier login credentials for ${storeName} have bee
               <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>Cashiers in this Branch</h2>
               <p style={{ margin: '3px 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>Staff authorized to bill and operate registers at this location.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddCashierModal(true)}
-              style={{
-                padding: '0.45rem 0.9rem',
-                background: '#4f46e5',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '8px',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(79, 70, 229, 0.3)',
-              }}
-            >
-              ➕ Add Cashier
-            </button>
+            {(() => {
+              const planCode = subscription?.planCode || 'STANDARD';
+              const planDisplayName = subscription?.planName || planCode;
+              const maxCashiersLimit = Number(subscription?.effectiveLimits?.maxCashiers ?? 0);
+              const cashiersUsed = branchSummary?.staff?.length ?? 0;
+              const isCashierLimitReached =
+                maxCashiersLimit > 0 &&
+                !isUnlimitedPlanLimit('maxCashiers', maxCashiersLimit) &&
+                cashiersUsed >= maxCashiersLimit;
+              return isCashierLimitReached ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    triggerPlanUpgradePrompt({
+                      code: 'PLAN_LIMIT_EXCEEDED',
+                      limitKey: 'maxCashiers',
+                      current: cashiersUsed,
+                      limit: maxCashiersLimit,
+                      planCode,
+                      message: `Cashier limit reached (${cashiersUsed}/${maxCashiersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more cashiers.`,
+                    })
+                  }
+                  style={{
+                    padding: '0.45rem 0.9rem',
+                    background: '#594E5C',
+                    color: '#ffffff',
+                    border: '1px solid #594E5C',
+                    borderRadius: '8px',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <Crown size={14} strokeWidth={2.2} style={{ color: '#fbbf24' }} />
+                  <span>Add Cashier (Upgrade Plan)</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowAddCashierModal(true)}
+                  style={{
+                    padding: '0.45rem 0.9rem',
+                    background: '#4f46e5',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(79, 70, 229, 0.3)',
+                  }}
+                >
+                  ➕ Add Cashier
+                </button>
+              );
+            })()}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.5rem', maxHeight: '250px', overflowY: 'auto' }}>

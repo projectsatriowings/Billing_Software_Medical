@@ -2743,4 +2743,320 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE store_credits ALTER COLUMN party_id DROP NOT NULL`,
     ],
   },
+  {
+    version: 20261206,
+    statements: [
+      // 1. Extend tenants with SaaS control-plane & Neon provisioning metadata
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS shop_name TEXT`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS owner_name TEXT`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS email TEXT`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS mobile_number TEXT`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS subscription_plan TEXT NOT NULL DEFAULT 'STANDARD'`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS pro_store_option INTEGER`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS subscription_status TEXT NOT NULL DEFAULT 'active'`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'paid'`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS database_name TEXT`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS database_host TEXT`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS encrypted_database_url TEXT`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS provisioning_status TEXT NOT NULL DEFAULT 'legacy_shared'`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS provisioning_error TEXT`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS provisioned_at TIMESTAMPTZ`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS pending_admin_password_hash TEXT`,
+      `ALTER TABLE tenants ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`,
+      `UPDATE tenants SET shop_name = COALESCE(shop_name, name), email = COALESCE(email, owner_email), mobile_number = COALESCE(mobile_number, phone) WHERE shop_name IS NULL OR email IS NULL OR mobile_number IS NULL`,
+
+      // 2. Allow 'developer' role in users table
+      `ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check`,
+      `ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('owner','manager','cashier','accountant','counter','developer'))`,
+
+      // 3. Subscription Plans
+      `CREATE TABLE IF NOT EXISTS subscription_plans (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        monthly_price_minor BIGINT NOT NULL DEFAULT 0,
+        yearly_price_minor BIGINT NOT NULL DEFAULT 0,
+        duration_days INTEGER NOT NULL DEFAULT 30,
+        features JSONB NOT NULL DEFAULT '{}'::jsonb,
+        active BOOLEAN NOT NULL DEFAULT TRUE,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+
+      // 4. Customer Subscriptions
+      `CREATE TABLE IF NOT EXISTS customer_subscriptions (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL UNIQUE REFERENCES tenants(id) ON DELETE CASCADE,
+        customer_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        plan_id TEXT NOT NULL REFERENCES subscription_plans(id),
+        pro_store_option INTEGER,
+        requested_plan_id TEXT,
+        requested_pro_store_option INTEGER,
+        requested_billing_cycle TEXT,
+        requested_at TIMESTAMPTZ,
+        billing_cycle TEXT NOT NULL DEFAULT 'monthly' CHECK (billing_cycle IN ('monthly','yearly','custom')),
+        start_date TIMESTAMPTZ NOT NULL DEFAULT now(),
+        expiry_date TIMESTAMPTZ NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('new','pending_payment','payment_verified','provisioning','active','trial','expired','suspended','cancelled','provisioning_failed')),
+        payment_status TEXT NOT NULL DEFAULT 'paid' CHECK (payment_status IN ('paid','pending','failed','trial','waived','refunded')),
+        module_overrides JSONB NOT NULL DEFAULT '{}'::jsonb,
+        limit_overrides JSONB NOT NULL DEFAULT '{}'::jsonb,
+        activated_by TEXT,
+        activated_by_name TEXT,
+        activated_at TIMESTAMPTZ,
+        notes TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+
+      // 5. Subscription History
+      `CREATE TABLE IF NOT EXISTS subscription_history (
+        id TEXT PRIMARY KEY,
+        subscription_id TEXT NOT NULL REFERENCES customer_subscriptions(id) ON DELETE CASCADE,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+        customer_user_id TEXT,
+        action TEXT NOT NULL,
+        previous_plan_id TEXT,
+        new_plan_id TEXT,
+        previous_status TEXT,
+        new_status TEXT,
+        billing_cycle TEXT,
+        amount_minor BIGINT NOT NULL DEFAULT 0,
+        payment_status TEXT NOT NULL DEFAULT 'paid',
+        payment_ref TEXT,
+        start_date TIMESTAMPTZ,
+        expiry_date TIMESTAMPTZ,
+        performed_by TEXT,
+        performed_by_name TEXT,
+        notes TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_sub_history_tenant ON subscription_history (tenant_id, created_at DESC)`,
+
+      // 6. Platform Payment Orders
+      `CREATE TABLE IF NOT EXISTS platform_payment_orders (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+        subscription_id TEXT REFERENCES customer_subscriptions(id) ON DELETE SET NULL,
+        plan_id TEXT,
+        billing_cycle TEXT,
+        amount_minor BIGINT NOT NULL DEFAULT 0,
+        currency TEXT NOT NULL DEFAULT 'INR',
+        provider TEXT,
+        provider_order_id TEXT,
+        provider_payment_id TEXT,
+        status TEXT NOT NULL DEFAULT 'created',
+        metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+
+      // 7. Master User Directory (global login routing across Master + isolated tenant DBs)
+      `CREATE TABLE IF NOT EXISTS master_user_directory (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL,
+        email TEXT,
+        username TEXT,
+        employee_code TEXT,
+        role TEXT NOT NULL,
+        active BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_mud_tenant_user_uq ON master_user_directory (tenant_id, user_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_mud_email ON master_user_directory (lower(email)) WHERE email IS NOT NULL`,
+      `CREATE INDEX IF NOT EXISTS idx_mud_username ON master_user_directory (lower(username)) WHERE username IS NOT NULL`,
+      `CREATE INDEX IF NOT EXISTS idx_mud_emp_code ON master_user_directory (upper(employee_code)) WHERE employee_code IS NOT NULL`,
+
+      // 8. Provisioning & Backup Audit Logs
+      `CREATE TABLE IF NOT EXISTS tenant_provisioning_logs (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+        status TEXT NOT NULL,
+        database_name TEXT,
+        database_host TEXT,
+        step TEXT,
+        error_message TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_tpl_tenant_created ON tenant_provisioning_logs (tenant_id, created_at DESC)`,
+
+      `CREATE TABLE IF NOT EXISTS tenant_backup_records (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+        database_name TEXT,
+        status TEXT NOT NULL,
+        table_count INTEGER NOT NULL DEFAULT 0,
+        total_rows INTEGER NOT NULL DEFAULT 0,
+        file_path TEXT,
+        error_message TEXT,
+        created_by TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_tbr_tenant_created ON tenant_backup_records (tenant_id, created_at DESC)`,
+
+      // 9. Master Bill Shares (public /b/:token & /r/:token routing to isolated tenant DBs)
+      `CREATE TABLE IF NOT EXISTS master_bill_shares (
+        share_token TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('invoice','payment')),
+        tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+        record_id TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (share_token, kind)
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_mbs_token_lower ON master_bill_shares (lower(share_token), kind)`,
+
+      // 10. Backfill existing users and share tokens into Master routing tables
+      `INSERT INTO master_user_directory (id, tenant_id, user_id, email, username, employee_code, role, active)
+       SELECT 'mud_' || id, tenant_id, id, NULLIF(trim(email), ''), NULLIF(trim(username), ''), id, role, active
+       FROM users
+       WHERE deleted_at IS NULL
+       ON CONFLICT (tenant_id, user_id) DO NOTHING`,
+
+      `INSERT INTO master_bill_shares (share_token, kind, tenant_id, record_id)
+       SELECT share_token, 'invoice', tenant_id, id
+       FROM invoices
+       WHERE share_token IS NOT NULL AND trim(share_token) <> ''
+       ON CONFLICT (share_token, kind) DO NOTHING`,
+
+      `INSERT INTO master_bill_shares (share_token, kind, tenant_id, record_id)
+       SELECT share_token, 'payment', tenant_id, id
+       FROM payments
+       WHERE share_token IS NOT NULL AND trim(share_token) <> ''
+       ON CONFLICT (share_token, kind) DO NOTHING`,
+    ],
+  },
+  {
+    version: 20261208,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS wholesale_invoices (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        branch_id TEXT REFERENCES branches(id),
+        number TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'sale' CHECK (kind IN ('sale', 'credit_note')),
+        status TEXT NOT NULL DEFAULT 'posted' CHECK (status IN ('posted', 'cancelled', 'voided')),
+        bdate TEXT NOT NULL,
+        wholesale_customer_id TEXT REFERENCES wholesale_customers(id),
+        customer_name TEXT,
+        customer_company TEXT,
+        customer_phone TEXT,
+        customer_gstin TEXT,
+        customer_state_code TEXT,
+        billing_address TEXT,
+        shipping_address TEXT,
+        linked_invoice_id TEXT,
+        intra BOOLEAN NOT NULL DEFAULT TRUE,
+        subtotal_minor BIGINT NOT NULL DEFAULT 0,
+        discount_minor BIGINT NOT NULL DEFAULT 0,
+        bill_discount_minor BIGINT NOT NULL DEFAULT 0,
+        taxable_minor BIGINT NOT NULL DEFAULT 0,
+        cgst_minor BIGINT NOT NULL DEFAULT 0,
+        sgst_minor BIGINT NOT NULL DEFAULT 0,
+        igst_minor BIGINT NOT NULL DEFAULT 0,
+        round_off_minor BIGINT NOT NULL DEFAULT 0,
+        total_minor BIGINT NOT NULL DEFAULT 0,
+        paid_minor BIGINT NOT NULL DEFAULT 0,
+        balance_minor BIGINT NOT NULL DEFAULT 0,
+        payment_method TEXT,
+        notes TEXT,
+        void_reason TEXT,
+        created_by TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_ws_inv_tenant_number_uq ON wholesale_invoices (tenant_id, number)`,
+      `CREATE INDEX IF NOT EXISTS idx_ws_inv_tenant_bdate ON wholesale_invoices (tenant_id, bdate DESC)`,
+      `CREATE INDEX IF NOT EXISTS idx_ws_inv_tenant_cust ON wholesale_invoices (tenant_id, wholesale_customer_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_ws_inv_tenant_branch ON wholesale_invoices (tenant_id, branch_id)`,
+      `CREATE TABLE IF NOT EXISTS wholesale_invoice_lines (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        wholesale_invoice_id TEXT NOT NULL REFERENCES wholesale_invoices(id) ON DELETE CASCADE,
+        pos INTEGER NOT NULL,
+        item_id TEXT REFERENCES items(id),
+        name TEXT NOT NULL,
+        sku TEXT,
+        hsn TEXT,
+        unit TEXT NOT NULL DEFAULT 'pcs',
+        qty_milli BIGINT NOT NULL,
+        cost_minor BIGINT NOT NULL DEFAULT 0,
+        price_minor BIGINT NOT NULL,
+        discount_minor BIGINT NOT NULL DEFAULT 0,
+        tax_rate_bp INTEGER NOT NULL DEFAULT 0,
+        taxable_minor BIGINT NOT NULL DEFAULT 0,
+        cgst_minor BIGINT NOT NULL DEFAULT 0,
+        sgst_minor BIGINT NOT NULL DEFAULT 0,
+        igst_minor BIGINT NOT NULL DEFAULT 0,
+        total_minor BIGINT NOT NULL DEFAULT 0,
+        profit_minor BIGINT NOT NULL DEFAULT 0,
+        restocked BOOLEAN NOT NULL DEFAULT FALSE
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_ws_inv_lines_inv ON wholesale_invoice_lines (wholesale_invoice_id, pos)`,
+      `CREATE INDEX IF NOT EXISTS idx_ws_inv_lines_item ON wholesale_invoice_lines (tenant_id, item_id)`,
+      `CREATE TABLE IF NOT EXISTS wholesale_payments (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        branch_id TEXT REFERENCES branches(id),
+        wholesale_invoice_id TEXT REFERENCES wholesale_invoices(id) ON DELETE CASCADE,
+        wholesale_customer_id TEXT REFERENCES wholesale_customers(id),
+        kind TEXT NOT NULL DEFAULT 'receipt' CHECK (kind IN ('receipt', 'refund')),
+        method TEXT NOT NULL CHECK (method IN ('cash', 'upi', 'cheque', 'bank', 'card')),
+        amount_minor BIGINT NOT NULL CHECK (amount_minor > 0),
+        reference TEXT,
+        notes TEXT,
+        bdate TEXT,
+        status TEXT NOT NULL DEFAULT 'posted' CHECK (status IN ('posted', 'reversed')),
+        created_by TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_ws_pay_inv ON wholesale_payments (wholesale_invoice_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_ws_pay_cust ON wholesale_payments (tenant_id, wholesale_customer_id)`,
+    ],
+  },
+  {
+    version: 20261209,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS subscription_feature_prices (
+        feature_key TEXT PRIMARY KEY,
+        monthly_price_minor BIGINT NOT NULL DEFAULT 0,
+        updated_by TEXT,
+        updated_by_name TEXT,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE TABLE IF NOT EXISTS subscription_addon_requests (
+        id TEXT PRIMARY KEY,
+        subscription_id TEXT NOT NULL REFERENCES customer_subscriptions(id) ON DELETE CASCADE,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+        feature_key TEXT NOT NULL,
+        feature_name TEXT NOT NULL,
+        plan_code TEXT NOT NULL DEFAULT 'STANDARD',
+        billing_cycle TEXT NOT NULL DEFAULT 'monthly' CHECK (billing_cycle IN ('monthly','yearly')),
+        amount_minor BIGINT NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+        payment_ref TEXT,
+        notes TEXT,
+        requested_by TEXT,
+        requested_by_name TEXT,
+        reviewed_by TEXT,
+        reviewed_by_name TEXT,
+        reviewed_at TIMESTAMPTZ,
+        rejection_reason TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_sub_addon_req_tenant ON subscription_addon_requests (tenant_id, status, created_at DESC)`,
+      `ALTER TABLE subscription_history ADD COLUMN IF NOT EXISTS feature_key TEXT`,
+      `ALTER TABLE subscription_history ADD COLUMN IF NOT EXISTS feature_label TEXT`,
+    ],
+  },
+  {
+    version: 20261210,
+    statements: [
+      `ALTER TABLE customer_subscriptions ADD COLUMN IF NOT EXISTS addon_price_overrides JSONB NOT NULL DEFAULT '{}'::jsonb`,
+    ],
+  },
 ];

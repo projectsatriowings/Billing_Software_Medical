@@ -184,9 +184,11 @@ export function SupplierInvoiceConverterModal({
       setJobId(uploadRes.jobId);
       setCapabilities(uploadRes.capabilities);
       setExtractingProgress(
-        uploadRes.capabilities.aiConfigured
-          ? 'Preprocessing image, running OCR & Gemini Vision understanding...'
-          : 'Preprocessing image, running local OCR & table extraction...'
+        uploadRes.capabilities.cloudOcrProvider === 'google-cloud-vision'
+          ? 'Scanning invoice with Google Cloud Vision OCR & extracting table...'
+          : uploadRes.capabilities.aiConfigured
+            ? 'Preprocessing image, running OCR & Gemini Vision understanding...'
+            : 'Preprocessing image, running local OCR & table extraction...'
       );
 
       const extractPayload = {

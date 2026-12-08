@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import net from 'node:net';
 import esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +13,29 @@ try { process.loadEnvFile('.env'); } catch {}
 try { process.loadEnvFile('server/.env'); } catch {}
 const port = Number(process.env.PORT || 3000);
 
+function checkPortAvailable(targetPort) {
+  return new Promise((resolve) => {
+    const tester = net.createServer();
+    tester.once('error', () => resolve(false));
+    tester.once('listening', () => {
+      tester.close(() => resolve(true));
+    });
+    tester.listen(targetPort);
+  });
+}
+
 async function startDev() {
+  const [httpFree, httpsFree] = await Promise.all([
+    checkPortAvailable(port),
+    checkPortAvailable(port + 443),
+  ]);
+  if (!httpFree || !httpsFree) {
+    console.error(
+      `\n❌ Port ${!httpFree ? port : port + 443} is already in use by another running server instance.\n   Close the duplicate terminal/process first, then run "npm run dev" again.\n`,
+    );
+    process.exit(1);
+  }
+
   const distDir = path.resolve('client/dist');
   if (!fs.existsSync(distDir)) {
     fs.mkdirSync(distDir, { recursive: true });
@@ -86,8 +109,8 @@ async function startDev() {
   const cleanup = () => {
     try {
       if (process.platform === 'win32') {
-        if (server.pid) spawn('taskkill', ['/pid', server.pid.toString(), '/f', '/t']);
-        if (tunnelProcess?.pid) spawn('taskkill', ['/pid', tunnelProcess.pid.toString(), '/f', '/t']);
+        if (server.pid) spawnSync('taskkill', ['/pid', server.pid.toString(), '/f', '/t']);
+        if (tunnelProcess?.pid) spawnSync('taskkill', ['/pid', tunnelProcess.pid.toString(), '/f', '/t']);
       } else {
         server.kill('SIGINT');
         tunnelProcess?.kill('SIGINT');
@@ -101,6 +124,13 @@ async function startDev() {
   process.on('SIGTERM', cleanup);
 
   server.on('close', (code) => {
+    try {
+      if (process.platform === 'win32' && tunnelProcess?.pid) {
+        spawnSync('taskkill', ['/pid', tunnelProcess.pid.toString(), '/f', '/t']);
+      } else {
+        tunnelProcess?.kill('SIGINT');
+      }
+    } catch {}
     try { ctx.dispose(); } catch {}
     process.exit(code || 0);
   });

@@ -5,6 +5,7 @@ import { audit } from '../audit.ts';
 import { resolveBranchScope } from '../branchScope.ts';
 import { generateUniqueInternalBarcode } from '../../../shared/bulkImport.ts';
 import { syncItemStockStatus, type DeactivationReason } from '../services/stockStatus.ts';
+import { assertPlanLimit } from '../services/subscriptionService.ts';
 
 function isInternalBarcode(barcode?: string | null, barcodeType?: string | null): boolean {
   if (!barcode) return false;
@@ -1219,6 +1220,11 @@ export function registerItems(r: Router) {
   r.post('/api/items', requirePerm('items.write'), async (ctx) => {
     const b = ctx.body ?? {};
     const tenantId = ctx.user!.tenantId;
+    const itemCountRow = await ctx.db.one<{ cnt: number }>(
+      'SELECT count(*)::int AS cnt FROM items WHERE tenant_id = ?',
+      [tenantId],
+    );
+    await assertPlanLimit(ctx.masterDb, tenantId, 'maxProducts', Number(itemCountRow?.cnt ?? 0), 1);
     const scope = await resolveBranchScope(ctx);
     let branchId: string | null = null;
     const candidateBranch = (b.branchId || b.branch_id || scope.branchId || '').toString().trim();

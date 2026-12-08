@@ -3,6 +3,8 @@ import { forbidden, unauthorized, type AuthUser, type Ctx, type Handler } from '
 import { passwordStamp, verifyToken } from './security.ts';
 import { getTenantModuleAccess } from './routes/moduleManagement.ts';
 import { isModuleEnabledForRole } from '../../shared/modules.ts';
+import { getTenantDb } from './db/tenantManager.ts';
+import { assertAnyFeatureAccess } from './services/subscriptionService.ts';
 
 export const PERM_TO_MODULE: Partial<Record<Perm, string | string[]>> = {
   sell: 'pos',
@@ -48,10 +50,17 @@ export function makeAuthenticator(secret: string) {
     if (!tokenStr) return null;
     const p = verifyToken(tokenStr, secret);
     if (!p) return null;
-    const u = await ctx.db.one<any>(
+    const lookupDb = p.tid ? await getTenantDb(p.tid, ctx.masterDb).catch(() => ctx.masterDb) : ctx.masterDb;
+    let u = await lookupDb.one<any>(
       'SELECT * FROM users WHERE id = ? AND tenant_id = ?',
       [p.sub, p.tid],
     );
+    if (!u && lookupDb !== ctx.masterDb) {
+      u = await ctx.masterDb.one<any>(
+        'SELECT * FROM users WHERE id = ? AND tenant_id = ?',
+        [p.sub, p.tid],
+      );
+    }
     if (!u || !u.active || passwordStamp(u.passwordHash) !== p.ph) return null;
     const parseAllowed = (v: any): string[] | null => {
       if (Array.isArray(v)) return v;
@@ -87,6 +96,7 @@ export const requireUser: Handler = (ctx) => {
 /** Route guard: signed in AND allowed to do `perm` (the same table the client uses to hide buttons). */
 export const requirePerm = (perm: Perm): Handler => async (ctx) => {
   if (!ctx.user) throw unauthorized();
+  if (ctx.user.role === 'developer') return;
   if (!can(ctx.user.role, perm)) {
     throw forbidden('You do not have permission to do this. Ask the shop owner.', 'FORBIDDEN', { needs: perm });
   }
@@ -105,4 +115,15 @@ export const requirePerm = (perm: Perm): Handler => async (ctx) => {
       });
     }
   }
+};
+
+/** Route guard: checks active subscription + unlocked feature flag in Master DB. */
+export const requireFeature = (feature: string): Handler => async (ctx) => {
+  if (!ctx.user) throw unauthorized();
+  await assertAnyFeatureAccess(ctx.masterDb, ctx.user.tenantId, [feature]);
+};
+
+export const requireAnyFeature = (features: string[]): Handler => async (ctx) => {
+  if (!ctx.user) throw unauthorized();
+  await assertAnyFeatureAccess(ctx.masterDb, ctx.user.tenantId, features);
 };

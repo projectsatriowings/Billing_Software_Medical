@@ -119,10 +119,23 @@ export async function api<T = any>(path: string, options: RequestInit = {}): Pro
     headers['x-developer-token'] = devToken;
   }
 
-  const res = await fetch(path, {
-    ...options,
-    headers,
-  });
+  const controller = !options.signal ? new AbortController() : null;
+  const timeoutId = controller ? window.setTimeout(() => controller.abort(), 30_000) : null;
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...options,
+      headers,
+      signal: options.signal ?? controller?.signal,
+    });
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Request timed out. Please check your connection and try again.');
+    }
+    throw err;
+  } finally {
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
+  }
 
   if (res.status === 401) {
     clearToken();
@@ -141,9 +154,40 @@ export async function api<T = any>(path: string, options: RequestInit = {}): Pro
   }
 
   if (!res.ok) {
-    throw new Error(data?.error?.message || data?.message || `HTTP Error ${res.status}`);
+    const err: any = new Error(data?.error?.message || data?.message || `HTTP Error ${res.status}`);
+    err.code = data?.error?.code || data?.code;
+    err.status = res.status;
+    err.data = data;
+    const details = data?.error?.details || data?.details || {};
+    if (
+      res.status === 403 &&
+      (err.code === 'PLAN_LIMIT_EXCEEDED' || err.code === 'FEATURE_LOCKED' || details?.upgradeRequired)
+    ) {
+      triggerPlanUpgradePrompt({
+        message: err.message,
+        code: err.code,
+        ...details,
+      });
+    }
+    throw err;
   }
   return data as T;
+}
+
+export interface PlanUpgradePromptDetail {
+  message: string;
+  code?: string;
+  limitKey?: string;
+  current?: number;
+  limit?: number;
+  planCode?: string;
+  requiredFeatures?: string[];
+  [key: string]: any;
+}
+
+export function triggerPlanUpgradePrompt(detail: PlanUpgradePromptDetail): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('plan_upgrade_required', { detail }));
 }
 
 export interface DownloadBlobResult {
@@ -169,10 +213,23 @@ export async function apiBlob(
     headers['x-branch-id'] = selectedBranch;
   }
 
-  const res = await fetch(path, {
-    ...options,
-    headers,
-  });
+  const controller = !options.signal ? new AbortController() : null;
+  const timeoutId = controller ? window.setTimeout(() => controller.abort(), 30_000) : null;
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...options,
+      headers,
+      signal: options.signal ?? controller?.signal,
+    });
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Request timed out. Please check your connection and try again.');
+    }
+    throw err;
+  } finally {
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
+  }
 
   if (res.status === 401) {
     clearToken();
@@ -3431,7 +3488,7 @@ export interface IntelligentInvoiceSummary {
 export interface InvoiceProcessingCapabilities {
   localPreprocessing: boolean;
   localOcrEngine: string;
-  cloudOcrProvider: 'google-document-ai' | 'none';
+  cloudOcrProvider: 'google-cloud-vision' | 'google-document-ai' | 'none';
   cloudOcrConfigured: boolean;
   aiProvider: 'gemini-vision' | 'none';
   aiConfigured: boolean;
@@ -3736,3 +3793,343 @@ export const updateJobWork = (id: string, data: Partial<JobWork>) =>
     body: JSON.stringify(data),
   });
 
+
+// ==========================================
+// SAAS SUBSCRIPTION, TENANT DB & OCR API
+// ==========================================
+
+export type {
+  PlanCode,
+  BillingCycle,
+  SubscriptionStatus,
+  PaymentStatus,
+  PlanFeatureDef,
+  PlanLimits,
+  SubscriptionPlan,
+  SubscriptionHistoryEntry,
+  CustomerSubscriptionView,
+  AddonRequestStatus,
+  FeatureAddonRequest,
+} from '../../shared/plans.ts';
+
+export const fetchPublicSubscriptionPlans = () =>
+  api<{
+    success: boolean;
+    plans: import('../../shared/plans.ts').SubscriptionPlan[];
+  }>('/api/auth/plans');
+
+export const fetchSubscriptionPlans = () =>
+  api<{
+    success: boolean;
+    plans: import('../../shared/plans.ts').SubscriptionPlan[];
+    featureCatalog: import('../../shared/plans.ts').PlanFeatureDef[];
+    addonPrices?: Record<string, number>;
+  }>('/api/subscription/plans');
+
+export const fetchMySubscription = () =>
+  api<{
+    success: boolean;
+    subscription: import('../../shared/plans.ts').CustomerSubscriptionView;
+    featureCatalog: import('../../shared/plans.ts').PlanFeatureDef[];
+    addonPrices?: Record<string, number>;
+  }>('/api/subscription/me');
+
+export const requestMyFeatureAddon = (data: {
+  featureKey: string;
+  billingCycle?: 'monthly' | 'yearly';
+  paymentRef?: string;
+  notes?: string;
+}) =>
+  api<{
+    success: boolean;
+    subscription: import('../../shared/plans.ts').CustomerSubscriptionView;
+    request: import('../../shared/plans.ts').FeatureAddonRequest;
+  }>('/api/subscription/me/addons', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+export const requestMySubscriptionChange = (data: {
+  planId?: string;
+  planCode?: string;
+  proStoreOption?: number;
+  billingCycle?: 'monthly' | 'yearly';
+  paymentRef?: string;
+  notes?: string;
+}) =>
+  api<{ success: boolean; subscription: import('../../shared/plans.ts').CustomerSubscriptionView }>(
+    '/api/subscription/me/renew',
+    { method: 'POST', body: JSON.stringify(data) },
+  );
+
+export const fetchAdminSubscriptions = (params?: {
+  search?: string;
+  plan?: string;
+  status?: string;
+  paymentStatus?: string;
+}) => {
+  const q = new URLSearchParams();
+  if (params?.search) q.set('search', params.search);
+  if (params?.plan && params.plan !== 'ALL') q.set('plan', params.plan);
+  if (params?.status && params.status !== 'all') q.set('status', params.status);
+  if (params?.paymentStatus && params.paymentStatus !== 'all') q.set('paymentStatus', params.paymentStatus);
+  const qs = q.toString();
+  return api<{
+    success: boolean;
+    subscriptions: import('../../shared/plans.ts').CustomerSubscriptionView[];
+    plans: import('../../shared/plans.ts').SubscriptionPlan[];
+    featureCatalog: import('../../shared/plans.ts').PlanFeatureDef[];
+    addonPrices?: Record<string, number>;
+  }>(`/api/admin/subscriptions${qs ? `?${qs}` : ''}`);
+};
+
+export const fetchAdminSubscription = (tenantId: string) =>
+  api<{
+    success: boolean;
+    subscription: import('../../shared/plans.ts').CustomerSubscriptionView;
+    featureCatalog: import('../../shared/plans.ts').PlanFeatureDef[];
+    addonPrices?: Record<string, number>;
+  }>(`/api/admin/subscriptions/${tenantId}`);
+
+export const manageAdminSubscription = (
+  tenantId: string,
+  data: {
+    mode?: 'activate' | 'trial' | 'payment' | 'suspend';
+    planId?: string;
+    planCode?: string;
+    proStoreOption?: number | null;
+    billingCycle?: 'monthly' | 'yearly' | 'custom';
+    startDate?: string;
+    expiryDate?: string;
+    trialDays?: number;
+    paymentStatus?: 'paid' | 'pending' | 'failed' | 'trial' | 'waived' | 'refunded';
+    status?: string;
+    amountMinor?: number;
+    paymentRef?: string;
+    notes?: string;
+  },
+) =>
+  api<{ success: boolean; subscription: import('../../shared/plans.ts').CustomerSubscriptionView }>(
+    `/api/admin/subscriptions/${tenantId}`,
+    { method: 'PUT', body: JSON.stringify(data) },
+  );
+
+export const updateAdminSubscriptionModules = (
+  tenantId: string,
+  data: {
+    moduleOverrides?: Record<string, boolean>;
+    limitOverrides?: Partial<import('../../shared/plans.ts').PlanLimits>;
+    addonPriceOverrides?: Record<string, number>;
+    resetToPlanDefaults?: boolean;
+  },
+) =>
+  api<{ success: boolean; subscription: import('../../shared/plans.ts').CustomerSubscriptionView }>(
+    `/api/admin/subscriptions/${tenantId}/modules`,
+    { method: 'PUT', body: JSON.stringify(data) },
+  );
+
+export const reviewAdminAddonRequest = (
+  tenantId: string,
+  requestId: string,
+  data: { action: 'approve' | 'reject'; notes?: string },
+) =>
+  api<{ success: boolean; subscription: import('../../shared/plans.ts').CustomerSubscriptionView }>(
+    `/api/admin/subscriptions/${tenantId}/addons/${requestId}`,
+    { method: 'POST', body: JSON.stringify(data) },
+  );
+
+export const updateAdminAddonPricing = (data: {
+  prices?: Record<string, number>;
+  pricesRupees?: Record<string, number>;
+}) =>
+  api<{ success: boolean; addonPrices: Record<string, number> }>('/api/admin/addon-pricing', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+
+export const fetchAdminPlans = () =>
+  api<{
+    success: boolean;
+    plans: import('../../shared/plans.ts').SubscriptionPlan[];
+    featureCatalog: import('../../shared/plans.ts').PlanFeatureDef[];
+    addonPrices?: Record<string, number>;
+  }>('/api/admin/plans');
+
+export const createAdminPlan = (data: Partial<import('../../shared/plans.ts').SubscriptionPlan>) =>
+  api<{ success: boolean; plan: import('../../shared/plans.ts').SubscriptionPlan }>('/api/admin/plans', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+export const updateAdminPlan = (
+  id: string,
+  data: Partial<import('../../shared/plans.ts').SubscriptionPlan>,
+) =>
+  api<{ success: boolean; plan: import('../../shared/plans.ts').SubscriptionPlan }>(`/api/admin/plans/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+
+export const fetchAdminSubscriptionHistory = (params?: {
+  search?: string;
+  action?: string;
+  paymentStatus?: string;
+}) => {
+  const q = new URLSearchParams();
+  if (params?.search) q.set('search', params.search);
+  if (params?.action && params.action !== 'all') q.set('action', params.action);
+  if (params?.paymentStatus && params.paymentStatus !== 'all') q.set('paymentStatus', params.paymentStatus);
+  const qs = q.toString();
+  return api<{
+    success: boolean;
+    history: import('../../shared/plans.ts').SubscriptionHistoryEntry[];
+  }>(`/api/admin/subscription-history${qs ? `?${qs}` : ''}`);
+};
+
+export interface AdminTenantRecord {
+  id: string;
+  shopName?: string;
+  shop_name?: string;
+  ownerName?: string;
+  owner_name?: string;
+  email?: string;
+  mobileNumber?: string;
+  mobile_number?: string;
+  databaseName?: string | null;
+  database_name?: string | null;
+  databaseHost?: string | null;
+  database_host?: string | null;
+  subscriptionPlan?: string;
+  subscription_plan?: string;
+  subscriptionStatus?: string;
+  subscription_status?: string;
+  paymentStatus?: string;
+  payment_status?: string;
+  provisioningStatus?: string;
+  provisioning_status?: string;
+  provisioningError?: string | null;
+  provisioning_error?: string | null;
+  provisionedAt?: string | null;
+  provisioned_at?: string | null;
+  createdAt?: string;
+  created_at?: string;
+}
+
+export const fetchAdminTenants = () =>
+  api<{
+    success: boolean;
+    tenants: AdminTenantRecord[];
+    activePools: Array<{
+      tenantId: string;
+      databaseName: string | null;
+      databaseHost: string | null;
+      lastUsedAt: string;
+    }>;
+    neonConfigured: boolean;
+    provisionMode: string;
+  }>('/api/admin/tenants');
+
+export const provisionAdminTenant = (tenantId: string, forceRetry = false) =>
+  api<{ success: boolean; provisioning: any; subscription: any }>(`/api/admin/tenants/${tenantId}/provision`, {
+    method: 'POST',
+    body: JSON.stringify({ forceRetry }),
+  });
+
+export const migrateAdminTenant = (tenantId: string) =>
+  api<{ success: boolean; tenantId: string; databaseName: string; appliedMigrations: number[] }>(
+    `/api/admin/tenants/${tenantId}/migrate`,
+    { method: 'POST', body: JSON.stringify({}) },
+  );
+
+export const backupAdminTenant = (tenantId: string) =>
+  api<{ success: boolean; backup: any }>(`/api/admin/tenants/${tenantId}/backup`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+
+export const fetchAdminTenantBackups = (tenantId: string) =>
+  api<{ success: boolean; backups: any[] }>(`/api/admin/tenants/${tenantId}/backups`);
+
+export const fetchAdminTenantLogs = (tenantId: string) =>
+  api<{ success: boolean; logs: any[] }>(`/api/admin/tenants/${tenantId}/logs`);
+
+export const deleteAdminTenantDatabase = (tenantId: string, deleteTenantRecord = false) =>
+  api<{ success: boolean; tenantId: string; deletedDatabase: string | null }>(
+    `/api/admin/tenants/${tenantId}/database`,
+    { method: 'DELETE', body: JSON.stringify({ deleteTenantRecord }) },
+  );
+
+export const fetchAdminTenantRoleModules = (tenantId: string) =>
+  api<{ success: boolean; tenantId: string; access: import('../../shared/modules.ts').RoleModuleAccessConfig }>(
+    `/api/admin/subscriptions/${tenantId}/role-modules`,
+  );
+
+export const saveAdminTenantRoleModules = (
+  tenantId: string,
+  changes: ModuleAccessChangeItem[],
+) =>
+  api<{ success: boolean; message: string; access: import('../../shared/modules.ts').RoleModuleAccessConfig; updatedCount: number }>(
+    '/api/module-access',
+    {
+      method: 'PUT',
+      body: JSON.stringify({ tenantId, changes }),
+    },
+  );
+
+export interface PurchaseInvoiceOcrLineItem {
+  id: string;
+  description: string;
+  matchedItemId: string | null;
+  matchedItemName: string | null;
+  sku: string;
+  hsn: string;
+  unit: string;
+  qty: number;
+  unitCostRupees: number;
+  discountRupees: number;
+  gstRatePct: number;
+  batchNo: string;
+  expiry: string;
+  lineTotalRupees: number;
+  confidence: 'high' | 'medium' | 'low';
+  uncertainFields: string[];
+}
+
+export interface PurchaseInvoiceOcrResult {
+  provider: string;
+  mimeType: string;
+  pages: number;
+  confidence: number | null;
+  deduplicated?: boolean;
+  rawText: string;
+  supplier: {
+    matchedSupplierId: string | null;
+    matchedSupplierName: string | null;
+    extractedName: string;
+    extractedGstin: string;
+    extractedPhone: string;
+  };
+  invoice: {
+    invoiceNumber: string;
+    invoiceDate: string;
+    subtotalRupees: number | null;
+    discountRupees: number | null;
+    otherChargesRupees: number | null;
+    cgstRupees: number | null;
+    sgstRupees: number | null;
+    igstRupees: number | null;
+    totalRupees: number | null;
+  };
+  items: PurchaseInvoiceOcrLineItem[];
+  warnings: string[];
+}
+
+export const scanPurchaseInvoiceOcr = (payload: {
+  fileName: string;
+  fileData: string;
+  mimeType?: string;
+}) =>
+  api<{ ok: boolean; ocr: PurchaseInvoiceOcrResult }>('/api/purchases/ocr-extract', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });

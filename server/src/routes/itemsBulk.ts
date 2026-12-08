@@ -5,6 +5,7 @@ import { newId } from '../security.ts';
 import { audit } from '../audit.ts';
 import { generateUniqueShortSku, generateUniqueInternalBarcode, parseImportNumeric } from '../../../shared/bulkImport.ts';
 import { syncItemStockStatus } from '../services/stockStatus.ts';
+import { assertPlanLimit } from '../services/subscriptionService.ts';
 
 // ── Supported GST rates (basis points) ──────────────────────────────────────
 const VALID_GST_RATES_BP = new Set([0, 250, 500, 1200, 1800, 2800]);
@@ -299,6 +300,12 @@ export function registerItemsBulk(r: Router) {
     if (!Array.isArray(b.rows)) throw bad('rows must be an array', 'VALIDATION', { field: 'rows' });
     if (b.rows.length === 0) throw bad('rows array is empty', 'VALIDATION', { field: 'rows' });
     if (b.rows.length > 500) throw bad('Cannot import more than 500 products at a time', 'VALIDATION', { field: 'rows' });
+
+    const existingItemCountRow = await ctx.db.one<{ cnt: number }>(
+      'SELECT count(*)::int AS cnt FROM items WHERE tenant_id = ?',
+      [tenantId],
+    );
+    await assertPlanLimit(ctx.masterDb, tenantId, 'maxProducts', Number(existingItemCountRow?.cnt ?? 0), b.rows.length);
 
     // ── Supplier validation (Optional) ────────
     const supplierId = toStr(b.supplierId || b.partyId);

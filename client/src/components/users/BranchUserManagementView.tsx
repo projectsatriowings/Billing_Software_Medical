@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Crown } from 'lucide-react';
 import './userManagement.css';
+import { isUnlimitedPlanLimit, type CustomerSubscriptionView } from '../../../../shared/plans.ts';
 import { DeleteConfirmModal, type DeleteEntityType } from './DeleteConfirmModal.tsx';
 import { MailStatusBadge } from './MailStatusBadge.tsx';
-import { resendBranchUserCredentials } from '../../api.ts';
+import { resendBranchUserCredentials, triggerPlanUpgradePrompt } from '../../api.ts';
 import {
   fetchBranchUsersSummary,
   fetchBranchCountersNextCode,
@@ -202,9 +204,10 @@ interface ToastMessage {
 
 interface BranchUserManagementViewProps {
   user?: User | null;
+  subscription?: CustomerSubscriptionView | null;
 }
 
-export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> = ({ user }) => {
+export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> = ({ user, subscription }) => {
   // Tabs: 'counters' | 'cashiers'
   const [activeTab, setActiveTab] = useState<'counters' | 'cashiers'>('counters');
 
@@ -393,6 +396,7 @@ export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> =
   // SHARED DRAWER STATE (Add / Edit Counter & Add / Edit Cashier)
   // --------------------------------------------------------------------------
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const drawerMouseDownOnOverlayRef = useRef(false);
   const [drawerMode, setDrawerMode] = useState<'add_counter' | 'edit_counter' | 'add_cashier' | 'edit_cashier'>('add_counter');
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -912,24 +916,89 @@ export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> =
               <p>Create and manage the counters and cashiers of your branch.</p>
             </div>
             <div className="um-header-actions">
-              <button
-                type="button"
-                className="um-btn-base um-btn-secondary"
-                onClick={openAddCounterDrawer}
-                aria-label="Add counter"
-              >
-                <Icons.Monitor />
-                <span>Add counter</span>
-              </button>
-              <button
-                type="button"
-                className="um-btn-base um-btn-primary"
-                onClick={openAddCashierDrawer}
-                aria-label="Add cashier"
-              >
-                <Icons.UserPlus />
-                <span>Add cashier</span>
-              </button>
+              {(() => {
+                const planCode = subscription?.planCode || 'STANDARD';
+                const planDisplayName = subscription?.planName || planCode;
+                const maxCountersLimit = Number(subscription?.effectiveLimits?.maxCounters ?? 0);
+                const maxCashiersLimit = Number(subscription?.effectiveLimits?.maxCashiers ?? 0);
+                const nonMgrCount = counters.filter((c) => !String(c.code || '').toUpperCase().endsWith('-MGR')).length;
+                const countersUsed = counters.length > 0 ? nonMgrCount : summary.counters.total;
+                const cashiersUsed = cashiers.length > 0 ? cashiers.length : summary.cashiers.total;
+                const isCounterLimitReached =
+                  !loading &&
+                  maxCountersLimit > 0 &&
+                  !isUnlimitedPlanLimit('maxCounters', maxCountersLimit) &&
+                  countersUsed >= maxCountersLimit;
+                const isCashierLimitReached =
+                  !loading &&
+                  maxCashiersLimit > 0 &&
+                  !isUnlimitedPlanLimit('maxCashiers', maxCashiersLimit) &&
+                  cashiersUsed >= maxCashiersLimit;
+                return (
+                  <>
+                    {isCounterLimitReached ? (
+                      <button
+                        type="button"
+                        className="um-btn-base um-btn-upgrade-secondary"
+                        onClick={() =>
+                          triggerPlanUpgradePrompt({
+                            code: 'PLAN_LIMIT_EXCEEDED',
+                            limitKey: 'maxCounters',
+                            current: countersUsed,
+                            limit: maxCountersLimit,
+                            planCode,
+                            message: `Counter limit reached (${countersUsed}/${maxCountersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more counters.`,
+                          })
+                        }
+                        aria-label="Add counter (Upgrade Plan)"
+                      >
+                        <Crown size={16} strokeWidth={2.2} style={{ color: '#d97706', flexShrink: 0 }} />
+                        <span>Add counter (Upgrade Plan)</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="um-btn-base um-btn-secondary"
+                        onClick={openAddCounterDrawer}
+                        aria-label="Add counter"
+                      >
+                        <Icons.Monitor />
+                        <span>Add counter</span>
+                      </button>
+                    )}
+                    {isCashierLimitReached ? (
+                      <button
+                        type="button"
+                        className="um-btn-base um-btn-upgrade-primary"
+                        onClick={() =>
+                          triggerPlanUpgradePrompt({
+                            code: 'PLAN_LIMIT_EXCEEDED',
+                            limitKey: 'maxCashiers',
+                            current: cashiersUsed,
+                            limit: maxCashiersLimit,
+                            planCode,
+                            message: `Cashier limit reached (${cashiersUsed}/${maxCashiersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more cashiers.`,
+                          })
+                        }
+                        aria-label="Add cashier (Upgrade Plan)"
+                      >
+                        <Crown size={16} strokeWidth={2.2} style={{ color: '#fbbf24', flexShrink: 0 }} />
+                        <span>Add cashier (Upgrade Plan)</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="um-btn-base um-btn-primary"
+                        onClick={openAddCashierDrawer}
+                        aria-label="Add cashier"
+                      >
+                        <Icons.UserPlus />
+                        <span>Add cashier</span>
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </header>
         </div>
@@ -1387,8 +1456,13 @@ export const BranchUserManagementView: React.FC<BranchUserManagementViewProps> =
           <div
             className="um-drawer-overlay"
             role="presentation"
+            onMouseDown={(e) => {
+              drawerMouseDownOnOverlayRef.current = e.target === e.currentTarget;
+            }}
             onClick={(e) => {
-              if (e.target === e.currentTarget) handleCloseDrawer();
+              const startedOnOverlay = drawerMouseDownOnOverlayRef.current;
+              drawerMouseDownOnOverlayRef.current = false;
+              if (startedOnOverlay && e.target === e.currentTarget) handleCloseDrawer();
             }}
           >
             <div className="um-drawer" role="dialog" aria-modal="true" aria-labelledby="branch-drawer-title">

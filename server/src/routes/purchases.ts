@@ -1,12 +1,14 @@
-import { requirePerm } from '../auth.ts';
+import { requireFeature, requirePerm } from '../auth.ts';
 import { resolveBranchScope } from '../branchScope.ts';
-import { bad, conflict, notFound, forbidden, HtmlResponse, V, type Router } from '../http.ts';
+import { bad, conflict, notFound, forbidden, HtmlResponse, rateLimit, V, type Router } from '../http.ts';
 import { newId } from '../security.ts';
 import { audit } from '../audit.ts';
 import { calcPurchase, planSupplierPayment } from '../../../shared/purchases.ts';
 import { renderPurchaseDoc, type PrintablePurchase } from '../../../shared/bill.ts';
 import { fmtMoney } from '../../../shared/money.ts';
 import { syncItemStockStatus } from '../services/stockStatus.ts';
+import { decodeBase64Upload, extractTextWithGoogleVision } from '../services/googleVisionOcrService.ts';
+import { parsePurchaseInvoiceOcr } from '../services/purchaseInvoiceOcrParser.ts';
 
 function formatPurchase(r: any, lines: any[] = [], payments: any[] = []) {
   const totalMinor = Number(r.totalMinor ?? r.total_minor ?? 0);
@@ -1137,5 +1139,72 @@ export function registerPurchases(r: Router) {
     }, { autoPrint });
 
     return new HtmlResponse(html);
+  });
+
+  // Google Cloud Vision OCR Purchase Invoice Extraction
+  r.post('/api/purchases/ocr-extract', requirePerm('purchases'), requireFeature('photo_to_excel'), async (ctx) => {
+    const tenantId = ctx.user!.tenantId;
+    rateLimit(`pur-ocr:${tenantId}:${ctx.ip}`, 30, 10 * 60_000);
+
+    const b = ctx.body || {};
+    const fileName = V.str(b.fileName, 'File name', { required: true, max: 255 });
+    if (typeof b.fileData !== 'string' || !b.fileData.trim()) {
+      throw bad('File data is required.', 'VALIDATION', { field: 'fileData' });
+    }
+    const mimeType = typeof b.mimeType === 'string' ? b.mimeType : undefined;
+
+    const { buffer, mimeType: resolvedMime } = decodeBase64Upload(b.fileData, fileName, mimeType);
+    const ocrResult = await extractTextWithGoogleVision(buffer, fileName, resolvedMime);
+
+    const suppliers = await ctx.db.query<{
+      id: string;
+      name: string;
+      gstin: string | null;
+      phone: string | null;
+    }>(
+      `SELECT id, name, gstin, phone
+       FROM parties
+       WHERE tenant_id = ? AND type = 'supplier' AND active = true`,
+      [tenantId],
+    );
+
+    const catalogItems = await ctx.db.query<{
+      id: string;
+      name: string;
+      sku: string | null;
+      barcode: string | null;
+      hsn: string | null;
+      unit: string | null;
+      costMinor: number | null;
+      priceMinor: number | null;
+      taxRateBp: number | null;
+      trackBatch: boolean | null;
+    }>(
+      `SELECT id, name, sku, barcode, hsn, unit,
+              cost_minor AS "costMinor", price_minor AS "priceMinor",
+              tax_rate_bp AS "taxRateBp", track_batch AS "trackBatch"
+       FROM items
+       WHERE tenant_id = ? AND active = true`,
+      [tenantId],
+    );
+
+    const parsed = parsePurchaseInvoiceOcr(ocrResult, suppliers, catalogItems);
+
+    await audit(ctx.db, ctx, {
+      tenantId,
+      userId: ctx.user!.id,
+      action: 'purchase.ocr_extract',
+      entity: 'purchase',
+      entityId: fileName,
+      detail: {
+        provider: parsed.provider,
+        pages: parsed.pages,
+        matchedSupplierId: parsed.supplier.matchedSupplierId,
+        itemCount: parsed.items.length,
+        deduplicated: Boolean(parsed.deduplicated),
+      },
+    });
+
+    return { ok: true, ocr: parsed };
   });
 }

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Crown } from 'lucide-react';
+import { isUnlimitedPlanLimit, type CustomerSubscriptionView } from '../../../../shared/plans.ts';
 import {
   api,
+  triggerPlanUpgradePrompt,
   type User,
   type Shop,
   type DashboardReport,
@@ -16,6 +19,7 @@ interface SuperAdminDashboardProps {
   user: User;
   shop: Shop | null;
   report?: DashboardReport | null;
+  subscription?: CustomerSubscriptionView | null;
   onNavigate?: (tab: 'pos' | 'shifts' | 'items' | 'inventory' | 'product-movement' | 'purchases' | 'invoices' | 'customers' | 'suppliers' | 'reports' | 'settings') => void;
   onRefreshReport?: () => void;
 }
@@ -28,6 +32,7 @@ export function SuperAdminDashboard({
   user,
   shop,
   report: propReport,
+  subscription,
   onNavigate,
   onRefreshReport,
 }: SuperAdminDashboardProps) {
@@ -616,26 +621,71 @@ export function SuperAdminDashboard({
                   Consolidated sales, payment collections, and branch performance across all authorized branches.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowAddBranchModal(true)}
-                style={{
-                  background: '#49364A',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '10px',
-                  padding: '0.6rem 1.25rem',
-                  fontSize: '0.85rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  boxShadow: '0 4px 12px rgba(73, 54, 74, 0.3)',
-                }}
-              >
-                <span>➕</span> Add Branch
-              </button>
+              {(() => {
+                const planCode = subscription?.planCode || 'STANDARD';
+                const planDisplayName = subscription?.planName || planCode;
+                const maxBranchesLimit = Number(subscription?.effectiveLimits?.maxBranches ?? 0);
+                const multiBranchEnabled = subscription ? Boolean(subscription.effectiveFeatures?.multi_branch) : true;
+                const isBranchLimitReached =
+                  (!multiBranchEnabled && branches.length >= 1) ||
+                  (maxBranchesLimit > 0 &&
+                    !isUnlimitedPlanLimit('maxBranches', maxBranchesLimit) &&
+                    branches.length >= maxBranchesLimit);
+                return isBranchLimitReached ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerPlanUpgradePrompt({
+                        code: 'PLAN_LIMIT_EXCEEDED',
+                        limitKey: 'maxBranches',
+                        current: branches.length,
+                        limit: maxBranchesLimit || 1,
+                        planCode,
+                        message: !multiBranchEnabled
+                          ? `Multi-Branch Access is disabled on your ${planDisplayName} plan (Single Store Only). Please upgrade your plan to add branches.`
+                          : `Branch limit reached (${branches.length}/${maxBranchesLimit} on ${planDisplayName}). Please upgrade your plan to add more branches.`,
+                      })
+                    }
+                    style={{
+                      background: '#FBFBFD',
+                      color: '#3D394C',
+                      border: '1.5px dashed #D5D0E4',
+                      borderRadius: '10px',
+                      padding: '0.6rem 1.25rem',
+                      fontSize: '0.85rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                    }}
+                  >
+                    <Crown size={15} strokeWidth={2.2} style={{ color: '#d97706' }} />
+                    <span>Create branch (Upgrade Plan)</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddBranchModal(true)}
+                    style={{
+                      background: '#49364A',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: '10px',
+                      padding: '0.6rem 1.25rem',
+                      fontSize: '0.85rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      boxShadow: '0 4px 12px rgba(73, 54, 74, 0.3)',
+                    }}
+                  >
+                    <span>➕</span> Add Branch
+                  </button>
+                );
+              })()}
             </div>
 
             {report?.branchComparison && report.branchComparison.length > 0 ? (
@@ -847,26 +897,71 @@ export function SuperAdminDashboard({
               <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>Branch Configuration & Counters</h2>
               <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#64748b' }}>Add, activate, or reassign Store Managers to branches without deleting historical data.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddBranchModal(true)}
-              style={{
-                background: '#49364A',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '0.55rem 1.15rem',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                boxShadow: '0 4px 12px rgba(109, 74, 255, 0.3)',
-              }}
-            >
-              <span>➕</span> Add New Branch
-            </button>
+            {(() => {
+              const planCode = subscription?.planCode || 'STANDARD';
+              const planDisplayName = subscription?.planName || planCode;
+              const maxBranchesLimit = Number(subscription?.effectiveLimits?.maxBranches ?? 0);
+              const multiBranchEnabled = subscription ? Boolean(subscription.effectiveFeatures?.multi_branch) : true;
+              const isBranchLimitReached =
+                (!multiBranchEnabled && branches.length >= 1) ||
+                (maxBranchesLimit > 0 &&
+                  !isUnlimitedPlanLimit('maxBranches', maxBranchesLimit) &&
+                  branches.length >= maxBranchesLimit);
+              return isBranchLimitReached ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    triggerPlanUpgradePrompt({
+                      code: 'PLAN_LIMIT_EXCEEDED',
+                      limitKey: 'maxBranches',
+                      current: branches.length,
+                      limit: maxBranchesLimit || 1,
+                      planCode,
+                      message: !multiBranchEnabled
+                        ? `Multi-Branch Access is disabled on your ${planDisplayName} plan (Single Store Only). Please upgrade your plan to add branches.`
+                        : `Branch limit reached (${branches.length}/${maxBranchesLimit} on ${planDisplayName}). Please upgrade your plan to add more branches.`,
+                    })
+                  }
+                  style={{
+                    background: '#FBFBFD',
+                    color: '#3D394C',
+                    border: '1.5px dashed #D5D0E4',
+                    borderRadius: '8px',
+                    padding: '0.55rem 1.15rem',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                >
+                  <Crown size={15} strokeWidth={2.2} style={{ color: '#d97706' }} />
+                  <span>Create branch (Upgrade Plan)</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowAddBranchModal(true)}
+                  style={{
+                    background: '#49364A',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    padding: '0.55rem 1.15rem',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    boxShadow: '0 4px 12px rgba(109, 74, 255, 0.3)',
+                  }}
+                >
+                  <span>➕</span> Add New Branch
+                </button>
+              );
+            })()}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
