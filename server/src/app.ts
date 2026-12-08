@@ -23,7 +23,6 @@ import { registerBranches } from './routes/branches.ts';
 import { registerScannerBridge } from './routes/scannerBridge.ts';
 import { registerSalesAnalysis } from './routes/salesAnalysis.ts';
 import { registerDashboard } from './routes/dashboard.ts';
-import { registerExpenses } from './routes/expenses.ts';
 import { registerGst } from './routes/gst.ts';
 import { registerHsn } from './routes/hsn.ts';
 import { registerCfdBridge } from './routes/cfdBridge.ts';
@@ -39,16 +38,13 @@ import { registerDriveProxy } from './routes/driveProxy.ts';
 import { registerSms } from './routes/sms.ts';
 import { registerExchanges } from './routes/exchanges.ts';
 import { registerDayClosing } from './routes/dayClosing.ts';
-import { registerReturnReports } from './routes/returnReports.ts';
 import { registerSupplierInvoices } from './routes/supplierInvoices.ts';
 import { registerSupplierOrders } from './routes/supplierOrders.ts';
 import { registerInvoiceConverter } from './modules/invoice-converter/invoice.routes.ts';
-import { registerWholesaleCustomers } from './routes/wholesaleCustomers.ts';
 import { registerModuleManagement } from './routes/moduleManagement.ts';
 import { registerDeveloper } from './routes/developer.ts';
 import { registerVariants } from './routes/variants.ts';
 import { registerTailoring } from './routes/tailoring.ts';
-import { registerDamagedStock } from './routes/damagedStock.ts';
 import { registerTemporarySales } from './routes/temporarySales.ts';
 
 /** Every module adds one `registerXxx(r)` line here. Nothing else in the server needs to change. */
@@ -74,7 +70,6 @@ export function buildRouter(tokens: { secret: string; ttlSeconds: number }): Rou
   registerShifts(r);
   registerBranches(r);
   registerScannerBridge(r);
-  registerExpenses(r);
   registerGst(r);
   registerHsn(r);
   registerCfdBridge(r);
@@ -92,13 +87,10 @@ export function buildRouter(tokens: { secret: string; ttlSeconds: number }): Rou
   registerSms(r);
   registerExchanges(r);
   registerDayClosing(r);
-  registerReturnReports(r);
   registerSupplierInvoices(r);
   registerSupplierOrders(r);
-  registerWholesaleCustomers(r);
   registerVariants(r);
   registerTailoring(r);
-  registerDamagedStock(r);
   registerTemporarySales(r);
   registerDeveloper(r, tokens);
   registerModuleManagement(r, tokens);

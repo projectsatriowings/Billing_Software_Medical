@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import type { Party, Shop, Invoice } from '../../api.ts';
+import { api, type Party, type Shop, type Invoice } from '../../api.ts';
 import { normalizePhone } from '../../../../shared/whatsapp.ts';
 import { LoyaltySchemeModal } from '../loyalty/LoyaltySchemeModal.tsx';
 import './CustomerDirectory.css';
@@ -14,6 +14,7 @@ export interface CustomerDirectoryProps {
   onCollectPayment?: (customer: Party) => void;
   onOpenLedger?: (customer: Party) => void;
   onToggleActive: (customer: Party) => void;
+  onDeleteCustomer?: (customer: Party) => Promise<void> | void;
   onSelectForBilling?: (customer: Party) => void;
   onUpdateLoyaltySettings?: (settings: {
     loyaltyEnabled: boolean;
@@ -62,6 +63,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
   onAddCustomer,
   onEditCustomer,
   onToggleActive,
+  onDeleteCustomer,
   onUpdateLoyaltySettings,
   onRefresh,
 }) => {
@@ -82,6 +84,42 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [selectedCustomer, setSelectedCustomer] = useState<Party | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Customer Delete Confirmation Dialog State
+  const [customerToDelete, setCustomerToDelete] = useState<Party | null>(null);
+  const [isDeletingCustomer, setIsDeletingCustomer] = useState<boolean>(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteSuccessMsg, setDeleteSuccessMsg] = useState<string | null>(null);
+
+  const handleDeleteCustomerClick = (customer: Party) => {
+    setDeleteError(null);
+    setDeleteSuccessMsg(null);
+    setCustomerToDelete(customer);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!customerToDelete) return;
+    setIsDeletingCustomer(true);
+    setDeleteError(null);
+    try {
+      if (onDeleteCustomer) {
+        await onDeleteCustomer(customerToDelete);
+      } else {
+        await api(`/api/parties/${customerToDelete.id}`, { method: 'DELETE' });
+        if (onRefresh) onRefresh();
+      }
+      setDeleteSuccessMsg(`Customer "${customerToDelete.name}" was successfully deleted from database.`);
+      if (onRefresh) onRefresh();
+      setTimeout(() => {
+        setCustomerToDelete(null);
+        setDeleteSuccessMsg(null);
+      }, 1000);
+    } catch (err: any) {
+      setDeleteError(err.message || 'Failed to delete customer');
+    } finally {
+      setIsDeletingCustomer(false);
+    }
+  };
 
   // Filter customers to strictly retail customer parties (excluding wholesale customers)
   const customersList = useMemo(() => {
@@ -482,13 +520,14 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                   </span>
                   <button
                     type="button"
-                    className={`btn-action-toggle mini ${c.active !== false ? 'deactivate' : 'activate'}`}
+                    className="btn-action-toggle mini deactivate"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onToggleActive(c);
+                      handleDeleteCustomerClick(c);
                     }}
+                    title="Delete customer"
                   >
-                    {c.active !== false ? 'Deactivate' : 'Activate'}
+                    Delete
                   </button>
                 </div>
               </div>
@@ -597,7 +636,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                       </div>
                     </td>
 
-                    {/* Clean Actions: Edit & Deactivate */}
+                    {/* Clean Actions: Edit & Delete */}
                     <td>
                       <div className="customer-actions-row" onClick={(e) => e.stopPropagation()}>
                         <button
@@ -614,11 +653,11 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
 
                         <button
                           type="button"
-                          className={`btn-action-toggle ${c.active !== false ? 'deactivate' : 'activate'}`}
-                          onClick={() => onToggleActive(c)}
-                          title={c.active !== false ? 'Deactivate customer' : 'Activate customer'}
+                          className="btn-action-toggle deactivate"
+                          onClick={() => handleDeleteCustomerClick(c)}
+                          title="Delete customer"
                         >
-                          {c.active !== false ? 'Deactivate' : 'Activate'}
+                          Delete
                         </button>
                       </div>
                     </td>
@@ -810,6 +849,196 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                   <span>Edit Customer Details</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CUSTOMER DELETE CONFIRMATION MODAL */}
+      {customerToDelete && (
+        <div
+          className="modal-overlay"
+          style={{ zIndex: 1000010 }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isDeletingCustomer) {
+              setCustomerToDelete(null);
+              setDeleteError(null);
+            }
+          }}
+        >
+          <div
+            className="modal-content"
+            style={{
+              maxWidth: '480px',
+              width: '95%',
+              background: '#ffffff',
+              borderRadius: '16px',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              overflow: 'hidden',
+              padding: 0,
+              zIndex: 1000011,
+            }}
+          >
+            <div
+              style={{
+                padding: '1.25rem 1.5rem',
+                borderBottom: '1px solid #fee2e2',
+                background: '#fff5f5',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+              }}
+            >
+              <div
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  background: '#fecaca',
+                  color: '#dc2626',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+              </div>
+              <div style={{ flex: 1 }}>
+                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#991b1b' }}>
+                  Delete Customer
+                </h3>
+                <p style={{ margin: '2px 0 0 0', fontSize: '0.82rem', color: '#b91c1c' }}>
+                  Confirm permanent removal of customer
+                </p>
+              </div>
+              {!isDeletingCustomer && (
+                <button
+                  type="button"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    fontSize: '1.25rem',
+                    cursor: 'pointer',
+                    color: '#9ca3af',
+                  }}
+                  onClick={() => {
+                    setCustomerToDelete(null);
+                    setDeleteError(null);
+                  }}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <div style={{ padding: '1.5rem' }}>
+              <div
+                style={{
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '10px',
+                  padding: '1rem',
+                  marginBottom: '1rem',
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a' }}>
+                  {customerToDelete.name}
+                </div>
+                {customerToDelete.phone && (
+                  <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '4px' }}>
+                    📞 {customerToDelete.phone}
+                  </div>
+                )}
+              </div>
+
+              <p style={{ fontSize: '0.875rem', color: '#475569', lineHeight: 1.5, margin: 0 }}>
+                Are you sure you want to permanently delete this customer? This action will remove the customer record from the database.
+              </p>
+
+              {deleteError && (
+                <div
+                  style={{
+                    marginTop: '1rem',
+                    padding: '0.75rem 1rem',
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    borderRadius: '8px',
+                    color: '#b91c1c',
+                    fontSize: '0.85rem',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  <strong>Cannot Delete:</strong> {deleteError}
+                </div>
+              )}
+
+              {deleteSuccessMsg && (
+                <div
+                  style={{
+                    marginTop: '1rem',
+                    padding: '0.75rem 1rem',
+                    background: '#ecfdf5',
+                    border: '1px solid #a7f3d0',
+                    borderRadius: '8px',
+                    color: '#047857',
+                    fontSize: '0.85rem',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  ✓ {deleteSuccessMsg}
+                </div>
+              )}
+            </div>
+
+            <div
+              style={{
+                padding: '1rem 1.5rem',
+                borderTop: '1px solid #f1f5f9',
+                background: '#fafafa',
+                display: 'flex',
+                justifyContent: 'flex-end',
+                gap: '0.75rem',
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={isDeletingCustomer}
+                onClick={() => {
+                  setCustomerToDelete(null);
+                  setDeleteError(null);
+                }}
+                style={{ padding: '0.5rem 1.15rem' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingCustomer || Boolean(deleteSuccessMsg)}
+                onClick={handleConfirmDelete}
+                style={{
+                  padding: '0.5rem 1.25rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  color: '#ffffff',
+                  background: isDeletingCustomer ? '#f87171' : '#dc2626',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: isDeletingCustomer ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)',
+                }}
+              >
+                {isDeletingCustomer ? 'Deleting...' : 'Permanently Delete'}
+              </button>
             </div>
           </div>
         </div>

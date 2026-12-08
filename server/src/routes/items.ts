@@ -90,10 +90,10 @@ function formatItem(r: any) {
       ? (r.barcodeType ?? r.barcode_type ?? null)
       : singleVariantBarcode
         ? (() => {
-            const reg = allBarcodesList.find((b) => b && b.barcode === singleVariantBarcode);
-            const t = reg?.barcodeType ?? reg?.barcode_type;
-            return t || (/^2\d{12}$/.test(singleVariantBarcode) ? 'INTERNAL' : 'MANUFACTURER');
-          })()
+          const reg = allBarcodesList.find((b) => b && b.barcode === singleVariantBarcode);
+          const t = reg?.barcodeType ?? reg?.barcode_type;
+          return t || (/^2\d{12}$/.test(singleVariantBarcode) ? 'INTERNAL' : 'MANUFACTURER');
+        })()
         : (r.barcodeType ?? r.barcode_type ?? null);
 
   return {
@@ -205,6 +205,7 @@ export function registerItems(r: Router) {
     const categoryId = (ctx.query.categoryId ?? '').trim();
     const subcategoryId = (ctx.query.subcategoryId ?? '').trim();
     const productType = (ctx.query.productType ?? '').trim().toLowerCase();
+    const supplierId = (ctx.query.supplierId ?? '').trim();
 
     let sql: string;
     const params: unknown[] = [];
@@ -434,6 +435,22 @@ export function registerItems(r: Router) {
     if (productType) {
       sql += ' AND lower(i.product_type) = ?';
       params.push(productType);
+    }
+
+    if (supplierId) {
+      sql += ` AND (
+        i.preferred_supplier_id = ?
+        OR EXISTS (
+          SELECT 1
+          FROM purchase_lines pl
+          JOIN purchases p ON p.id = pl.purchase_id AND p.tenant_id = pl.tenant_id
+          WHERE pl.tenant_id = i.tenant_id
+            AND pl.item_id = i.id
+            AND p.supplier_id = ?
+            AND COALESCE(p.status, 'posted') <> 'voided'
+        )
+      )`;
+      params.push(supplierId, supplierId);
     }
 
     if (favoriteParam !== undefined && favoriteParam !== '') {

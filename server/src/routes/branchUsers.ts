@@ -6,6 +6,7 @@ import { parseEmail } from '../shopFields.ts';
 import { j, type DB } from '../db/index.ts';
 import { enqueueUserEmail, getOwnerEmailForTenant, enqueueDeletionAlertEmail } from '../services/mailer.ts';
 import { invalidateTodayDashboardCache } from './dashboard.ts';
+import { deleteCashierRecord } from './userManagement.ts';
 
 /**
  * Resolves the logged-in Store Manager's branch strictly from their session/record.
@@ -1073,29 +1074,7 @@ export function registerBranchUsers(r: Router) {
     );
     if (!csh) throw notFound('Cashier');
 
-    await ctx.db.tx(async (q) => {
-      // 1. Audit BEFORE deleting
-      await audit(q, ctx, {
-        action: 'DELETE',
-        entity: 'user',
-        entityId: csh.id,
-        detail: { name: csh.name, email: csh.email, role: 'cashier', branchId: branch.id },
-      });
-
-      // 2. Snapshot cashier name into bills, payments, and shifts
-      await q.exec('UPDATE invoices SET cashier_name_snapshot = COALESCE(cashier_name_snapshot, ?) WHERE created_by = ?', [csh.name, csh.id]);
-      await q.exec('UPDATE payments SET cashier_name_snapshot = COALESCE(cashier_name_snapshot, ?) WHERE created_by = ? OR user_id = ?', [csh.name, csh.id, csh.id]);
-      await q.exec('UPDATE shifts SET cashier_name_snapshot = COALESCE(cashier_name_snapshot, ?) WHERE user_id = ?', [csh.name, csh.id]);
-
-      // 3. Clear non-cascading references
-      await q.exec('UPDATE invoices SET whatsapp_last_sent_by = NULL WHERE whatsapp_last_sent_by = ?', [csh.id]);
-      await q.exec('UPDATE shifts SET closed_by = NULL WHERE closed_by = ?', [csh.id]);
-      await q.exec('UPDATE shifts SET reviewed_by = NULL WHERE reviewed_by = ?', [csh.id]);
-      await q.exec('DELETE FROM email_logs WHERE user_id = ?', [csh.id]);
-
-      // 4. Delete cashier
-      await q.exec('DELETE FROM users WHERE id = ? AND tenant_id = ? AND branch_id = ?', [csh.id, tenantId, branch.id]);
-    });
+    await deleteCashierRecord(ctx, csh, branch.id);
 
     // Send alert email to store owner
     try {

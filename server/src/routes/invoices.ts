@@ -529,7 +529,7 @@ export function registerInvoices(r: Router) {
 
     const invoiceId = newId('inv');
     const shareToken = newId('tok');
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     const invoiceBdate = isLateSale ? lateSaleBusinessDate! : todayStr;
 
     let assignedNumber = '';

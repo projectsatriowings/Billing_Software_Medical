@@ -177,13 +177,6 @@ export const ResponsiveNavbar: React.FC<ResponsiveNavbarProps> = ({
           badge: null,
         },
         {
-          id: 'wholesale',
-          label: 'Wholesale',
-          fullLabel: 'Wholesale Billing',
-          icon: <Warehouse size={21} strokeWidth={2.2} />,
-          badge: null,
-        },
-        {
           id: 'items',
           label: 'Products',
           fullLabel: 'Product Catalog',
@@ -247,7 +240,6 @@ export const ResponsiveNavbar: React.FC<ResponsiveNavbarProps> = ({
     const items: TabletNavItem[] = [
       { id: 'dashboard', label: 'Dashboard', fullLabel: isSuperAdmin ? 'HQ Dashboard' : 'Store Dashboard', icon: (active: boolean) => <LayoutDashboard size={22} strokeWidth={active ? 2.6 : 2.0} />, visible: isModuleVisible('dashboard') },
       { id: 'pos', label: 'POS', fullLabel: 'POS Counter', icon: (active: boolean) => <ShoppingCart size={22} strokeWidth={active ? 2.6 : 2.0} />, visible: isModuleVisible('pos') },
-      { id: 'wholesale', label: 'Wholesale', fullLabel: 'Wholesale Billing', icon: (active: boolean) => <Warehouse size={22} strokeWidth={active ? 2.6 : 2.0} />, visible: isSuperAdmin && isModuleVisible('wholesale') },
       { id: 'items', label: 'Products', fullLabel: 'Product Catalog', icon: (active: boolean) => <Package size={22} strokeWidth={active ? 2.6 : 2.0} />, visible: isModuleVisible('items'), badge: itemsCount > 0 ? itemsCount : null },
       { id: 'sales-analysis', label: 'Sales', fullLabel: 'Sales Analytics', icon: (active: boolean) => <BarChart2 size={22} strokeWidth={active ? 2.6 : 2.0} />, visible: isModuleVisible('sales-analysis') },
       { id: 'customers', label: 'Customers', fullLabel: 'Customer Directory', icon: (active: boolean) => <Users size={22} strokeWidth={active ? 2.6 : 2.0} />, visible: isModuleVisible('customers') },
@@ -608,16 +600,6 @@ export const ResponsiveNavbar: React.FC<ResponsiveNavbarProps> = ({
                         <span>Payments</span>
                       </button>
                     )}
-                    {!isCashier && isModuleVisible('accounts.expenses') && (
-                      <button
-                        type="button"
-                        className={`sheet-item-card ${activeTab === 'expenses' ? 'active' : ''}`}
-                        onClick={() => handleSelectTab('expenses')}
-                      >
-                        <DollarSign size={18} />
-                        <span>Expenses</span>
-                      </button>
-                    )}
                     <button
                       type="button"
                       className={`sheet-item-card ${activeTab === 'day-closing' ? 'active' : ''}`}
@@ -626,16 +608,6 @@ export const ResponsiveNavbar: React.FC<ResponsiveNavbarProps> = ({
                       <Lock size={18} />
                       <span>Day Closing</span>
                     </button>
-                    {!isCashier && isModuleVisible('accounts.return_reports') && (
-                      <button
-                        type="button"
-                        className={`sheet-item-card ${activeTab === 'return-reports' ? 'active' : ''}`}
-                        onClick={() => handleSelectTab('return-reports')}
-                      >
-                        <TrendingUp size={18} />
-                        <span>Returns Report</span>
-                      </button>
-                    )}
                   </div>
                 </div>
               ) : null}

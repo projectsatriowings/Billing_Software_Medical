@@ -2834,4 +2834,11 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX IF NOT EXISTS supplier_order_lines_order ON supplier_order_lines (order_id)`,
     ],
   },
+  {
+    version: 98,
+    statements: [
+      `ALTER TABLE payment_allocations ALTER COLUMN customer_id DROP NOT NULL`,
+      `ALTER TABLE store_credits ALTER COLUMN party_id DROP NOT NULL`,
+    ],
+  },
 ];

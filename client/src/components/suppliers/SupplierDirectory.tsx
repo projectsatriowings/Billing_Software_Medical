@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { api, type Party, type Shop, type Purchase } from '../../api.ts';
+import { api, adjustStock, type Party, type Shop, type Purchase, type Item } from '../../api.ts';
 import './SupplierDirectory.css';
 
 export interface SupplierDirectoryProps {
   parties: Party[];
   purchases?: Purchase[];
+  items?: Item[];
   shop: Shop | null;
   canPayPurchases?: boolean;
   canManagePurchases?: boolean;
@@ -18,6 +19,7 @@ export interface SupplierDirectoryProps {
   onToggleActive: (supplier: Party) => void;
   onDeleteSupplier?: (supplier: Party) => void;
   onRefresh?: () => void;
+  showToast?: (msg: string, type?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function formatRupees(paise: number = 0): string {
@@ -86,6 +88,7 @@ function getDueDateStatus(dueDateStr?: string | null): { isOverdue: boolean; day
 export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
   parties,
   purchases = [],
+  items: itemsProp = [],
   shop,
   canPayPurchases = true,
   canManagePurchases = true,
@@ -98,6 +101,7 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
   onToggleActive,
   onDeleteSupplier,
   onRefresh,
+  showToast,
 }) => {
   // State
   const [searchTerm, setSearchTerm] = useState('');
@@ -111,6 +115,188 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
   const [isDeletingSupplier, setIsDeletingSupplier] = useState<boolean>(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteSuccessMsg, setDeleteSuccessMsg] = useState<string | null>(null);
+
+  // Return Damaged Product to Supplier Modal State
+  const [returnSupplier, setReturnSupplier] = useState<Party | null>(null);
+  const [returnItemsList, setReturnItemsList] = useState<Item[]>([]);
+  const [returnSupplierPurchases, setReturnSupplierPurchases] = useState<Purchase[]>([]);
+  const [returnPurchaseItemIds, setReturnPurchaseItemIds] = useState<Set<string> | null>(null);
+  const [isLoadingReturnData, setIsLoadingReturnData] = useState<boolean>(false);
+  const [returnItemSearch, setReturnItemSearch] = useState<string>('');
+  const [returnItemId, setReturnItemId] = useState<string>('');
+  const [returnQty, setReturnQty] = useState<string>('1');
+  const [returnType, setReturnType] = useState<'REPLACEMENT' | 'CREDIT_NOTE' | 'REFUND'>('REPLACEMENT');
+  const [returnReason, setReturnReason] = useState<string>('Damaged on delivery');
+  const [returnPurchaseId, setReturnPurchaseId] = useState<string>('');
+  const [returnPurchaseSearch, setReturnPurchaseSearch] = useState<string>('');
+  const [showPurchaseDropdown, setShowPurchaseDropdown] = useState<boolean>(false);
+  const [returnNotes, setReturnNotes] = useState<string>('');
+  const [isSubmittingReturn, setIsSubmittingReturn] = useState<boolean>(false);
+  const [returnError, setReturnError] = useState<string | null>(null);
+  const [returnSuccessMsg, setReturnSuccessMsg] = useState<string | null>(null);
+  const [actionTooltip, setActionTooltip] = useState<{
+    label: string;
+    left: number;
+    top: number;
+    arrowOffset: number;
+    placeBelow: boolean;
+  } | null>(null);
+
+  const showActionTooltip = (e: React.SyntheticEvent<HTMLButtonElement>, label: string) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const rawCenterX = rect.left + rect.width / 2;
+    const clampedX = Math.min(Math.max(rawCenterX, 82), window.innerWidth - 82);
+    const placeBelow = rect.top < 46;
+    setActionTooltip({
+      label,
+      left: clampedX,
+      top: placeBelow ? rect.bottom + 8 : rect.top - 8,
+      arrowOffset: rawCenterX - clampedX,
+      placeBelow,
+    });
+  };
+
+  const getActionTooltipProps = (label: string) => ({
+    'aria-label': label,
+    onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => showActionTooltip(e, label),
+    onMouseLeave: () => setActionTooltip(null),
+    onFocus: (e: React.FocusEvent<HTMLButtonElement>) => showActionTooltip(e, label),
+    onBlur: () => setActionTooltip(null),
+  });
+
+  const handleOpenReturnModal = async (supplier: Party) => {
+    closeMenu();
+    setReturnSupplier(supplier);
+    setReturnItemsList([]);
+    setReturnSupplierPurchases(
+      purchases.filter((p) => p.supplierId === supplier.id && p.status !== 'voided')
+    );
+    setReturnPurchaseItemIds(null);
+    setIsLoadingReturnData(true);
+    setReturnItemSearch('');
+    setReturnItemId('');
+    setReturnQty('1');
+    setReturnType('REPLACEMENT');
+    setReturnReason('Damaged on delivery');
+    setReturnPurchaseId('');
+    setReturnPurchaseSearch('');
+    setShowPurchaseDropdown(false);
+    setReturnNotes('');
+    setReturnError(null);
+    setReturnSuccessMsg(null);
+
+    let supplierItems: Item[] = itemsProp.filter((it) => it.preferredSupplierId === supplier.id);
+    try {
+      const [itemsRes, purchasesRes] = await Promise.all([
+        api<{ items: Item[] }>(`/api/items?supplierId=${encodeURIComponent(supplier.id)}&limit=500`),
+        api<{ purchases: Purchase[] }>(`/api/purchases?supplierId=${encodeURIComponent(supplier.id)}&limit=200`),
+      ]);
+      if (Array.isArray(itemsRes?.items)) {
+        supplierItems = itemsRes.items;
+      }
+      if (Array.isArray(purchasesRes?.purchases)) {
+        setReturnSupplierPurchases(
+          purchasesRes.purchases.filter((p) => p.supplierId === supplier.id && p.status !== 'voided')
+        );
+      }
+    } catch {
+      // Fall back to strictly supplier-linked itemsProp if network fetch fails
+    } finally {
+      setIsLoadingReturnData(false);
+    }
+
+    const activeInStock = supplierItems
+      .filter((it) => it.active !== false && (it.trackStock === false || (it.currentStockMilli ?? 0) > 0))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    setReturnItemsList(activeInStock);
+    setReturnItemId(activeInStock[0]?.id || '');
+  };
+
+  const handleSelectReturnPurchaseBill = async (purchaseId: string) => {
+    setReturnPurchaseId(purchaseId);
+    if (!purchaseId) {
+      setReturnPurchaseItemIds(null);
+      setReturnItemId((prev) => (returnItemsList.some((it) => it.id === prev) ? prev : returnItemsList[0]?.id || ''));
+      return;
+    }
+
+    try {
+      const res = await api<{ purchase: Purchase }>(`/api/purchases/${encodeURIComponent(purchaseId)}`);
+      const billItemIds = new Set(
+        (res?.purchase?.lines || []).map((l) => l.itemId).filter((id): id is string => Boolean(id))
+      );
+      setReturnPurchaseItemIds(billItemIds);
+      const firstMatch = returnItemsList.find((it) => billItemIds.has(it.id));
+      setReturnItemId(firstMatch?.id || '');
+    } catch {
+      setReturnPurchaseItemIds(null);
+    }
+  };
+
+  const handleSubmitSupplierReturn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!returnSupplier) return;
+    const selectedItem = returnItemsList.find((it) => it.id === returnItemId);
+    if (!selectedItem) {
+      setReturnError('Please select a product to return.');
+      return;
+    }
+
+    const qtyNum = parseFloat(returnQty);
+    if (isNaN(qtyNum) || qtyNum <= 0) {
+      setReturnError('Please enter a valid return quantity greater than 0.');
+      return;
+    }
+
+    const availUnits = (selectedItem.currentStockMilli ?? 0) / 1000;
+    if (selectedItem.trackStock !== false && qtyNum > availUnits) {
+      setReturnError(
+        `Insufficient stock for "${selectedItem.name}". Available: ${availUnits} ${selectedItem.unit || 'pcs'}.`
+      );
+      return;
+    }
+
+    const reasonText = returnReason.trim() || 'Damaged on delivery';
+    setIsSubmittingReturn(true);
+    setReturnError(null);
+
+    try {
+      const selectedBill = returnPurchaseId
+        ? returnSupplierPurchases.find((p) => p.id === returnPurchaseId)
+        : undefined;
+      const billLabel = selectedBill
+        ? selectedBill.purchaseNumber || selectedBill.billNo || selectedBill.id
+        : undefined;
+      const noteParts = [
+        `Supplier Return (${returnType}) to ${returnSupplier.name}`,
+        billLabel ? `Bill: ${billLabel}` : null,
+        `Reason: ${reasonText}`,
+        returnNotes.trim() ? `Notes: ${returnNotes.trim()}` : null,
+      ].filter(Boolean);
+
+      await adjustStock({
+        itemId: selectedItem.id,
+        adjustmentType: 'quantity',
+        changeQtyMilli: -Math.round(qtyNum * 1000),
+        reason: 'damaged',
+        notes: noteParts.join(' | ').slice(0, 500),
+      });
+
+      const msg = `Returned ${qtyNum} ${selectedItem.unit || 'pcs'} of "${selectedItem.name}" to ${returnSupplier.name}. Product & inventory stock reduced.`;
+      setReturnSuccessMsg(msg);
+      if (showToast) showToast(msg, 'success');
+      if (onRefresh) onRefresh();
+
+      setTimeout(() => {
+        setReturnSupplier(null);
+        setReturnSuccessMsg(null);
+      }, 900);
+    } catch (err: any) {
+      setReturnError(err.message || 'Failed to record damaged product return.');
+    } finally {
+      setIsSubmittingReturn(false);
+    }
+  };
 
   const handleDeleteSupplier = (supplier: Party) => {
     closeMenu();
@@ -561,13 +747,24 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                     <button
                       type="button"
                       className="btn-action-edit mini"
-                      onClick={() => onEditSupplier(s)}
-                      title="Edit supplier details"
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        padding: 0,
+                        justifyContent: 'center',
+                        color: '#2563eb',
+                        background: '#eff6ff',
+                        border: '1px solid #bfdbfe',
+                      }}
+                      onClick={() => {
+                        setActionTooltip(null);
+                        onEditSupplier(s);
+                      }}
+                      {...getActionTooltipProps('Edit supplier')}
                     >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z" />
                       </svg>
-                      <span>Edit</span>
                     </button>
                   </div>
                 </div>
@@ -612,11 +809,63 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                   <div className="supplier-m-footer-actions">
                     <button
                       type="button"
+                      className="btn-action-edit mini"
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        padding: 0,
+                        color: '#2563eb',
+                        background: '#eff6ff',
+                        border: '1px solid #bfdbfe',
+                        borderRadius: '7px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                      onClick={() => {
+                        setActionTooltip(null);
+                        onEditSupplier(s);
+                      }}
+                      {...getActionTooltipProps('Edit supplier')}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-action-return mini"
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        padding: 0,
+                        color: '#b45309',
+                        background: '#fffbeb',
+                        border: '1px solid #fde68a',
+                        borderRadius: '7px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                      onClick={() => {
+                        setActionTooltip(null);
+                        handleOpenReturnModal(s);
+                      }}
+                      {...getActionTooltipProps('Return damaged product')}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
                       className="btn-action-delete mini"
                       style={{
-                        padding: '0.35rem 0.65rem',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
+                        width: '30px',
+                        height: '30px',
+                        padding: 0,
                         color: '#dc2626',
                         background: '#fef2f2',
                         border: '1px solid #fecaca',
@@ -624,18 +873,17 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: '4px',
+                        justifyContent: 'center',
                       }}
-                      onClick={() => handleDeleteSupplier(s)}
-                      title="Permanently delete supplier from database"
+                      onClick={() => {
+                        setActionTooltip(null);
+                        handleDeleteSupplier(s);
+                      }}
+                      {...getActionTooltipProps('Delete supplier')}
                     >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                        <polyline points="3 6 5 6 21 6"></polyline>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                        <line x1="10" y1="11" x2="10" y2="17"></line>
-                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
                       </svg>
-                      <span>Delete</span>
                     </button>
                   </div>
 
@@ -781,16 +1029,70 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                       </div>
                     </td>
 
-                    {/* Modern Action Controls - Only Delete Button */}
+                    {/* Action Controls - Edit, Return & Delete Icon Buttons */}
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <div className="supplier-actions-row" style={{ justifyContent: 'flex-end' }} onClick={(e) => e.stopPropagation()}>
+                      <div className="supplier-actions-row" style={{ justifyContent: 'flex-end', gap: '0.45rem' }} onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          className="btn-action-edit"
+                          style={{
+                            width: '34px',
+                            height: '34px',
+                            padding: 0,
+                            color: '#2563eb',
+                            background: '#eff6ff',
+                            border: '1px solid #bfdbfe',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            transition: 'all 0.15s ease',
+                          }}
+                          onClick={() => {
+                            setActionTooltip(null);
+                            onEditSupplier(s);
+                          }}
+                          {...getActionTooltipProps('Edit supplier')}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-action-return"
+                          style={{
+                            width: '34px',
+                            height: '34px',
+                            padding: 0,
+                            color: '#b45309',
+                            background: '#fffbeb',
+                            border: '1px solid #fde68a',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            transition: 'all 0.15s ease',
+                          }}
+                          onClick={() => {
+                            setActionTooltip(null);
+                            handleOpenReturnModal(s);
+                          }}
+                          {...getActionTooltipProps('Return damaged product')}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z" />
+                          </svg>
+                        </button>
                         <button
                           type="button"
                           className="btn-action-delete"
                           style={{
-                            padding: '0.4rem 0.85rem',
-                            fontSize: '0.78rem',
-                            fontWeight: 600,
+                            width: '34px',
+                            height: '34px',
+                            padding: 0,
                             color: '#dc2626',
                             background: '#fef2f2',
                             border: '1px solid #fecaca',
@@ -798,19 +1100,18 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                             cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '5px',
+                            justifyContent: 'center',
                             transition: 'all 0.15s ease',
                           }}
-                          onClick={() => handleDeleteSupplier(s)}
-                          title="Permanently delete supplier from database"
+                          onClick={() => {
+                            setActionTooltip(null);
+                            handleDeleteSupplier(s);
+                          }}
+                          {...getActionTooltipProps('Delete supplier')}
                         >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                            <polyline points="3 6 5 6 21 6"></polyline>
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                            <line x1="10" y1="11" x2="10" y2="17"></line>
-                            <line x1="14" y1="11" x2="14" y2="17"></line>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
                           </svg>
-                          <span>Delete</span>
                         </button>
                       </div>
                     </td>
@@ -1439,6 +1740,404 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Return Damaged Product to Supplier Modal */}
+      {returnSupplier && createPortal(
+        <div
+          className="modal-overlay"
+          style={{
+            zIndex: 1000010,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+          }}
+          onClick={() => !isSubmittingReturn && setReturnSupplier(null)}
+        >
+          <div
+            className="modal-content"
+            style={{
+              maxWidth: '520px',
+              width: '100%',
+              background: '#ffffff',
+              borderRadius: '14px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.15)',
+              overflow: 'hidden',
+              padding: 0,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                padding: '1rem 1.25rem',
+                borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                background: '#fffbeb',
+              }}
+            >
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#92400e' }}>
+                  Return Damaged Product to Supplier
+                </h3>
+                <div style={{ fontSize: '0.78rem', color: '#b45309', marginTop: '2px' }}>
+                  Vendor: <strong>{returnSupplier.name}</strong> • Reduces Product &amp; Inventory stock
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isSubmittingReturn}
+                onClick={() => setReturnSupplier(null)}
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #fde68a',
+                  borderRadius: '8px',
+                  width: '30px',
+                  height: '30px',
+                  cursor: 'pointer',
+                  color: '#92400e',
+                  fontWeight: 700,
+                }}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitSupplierReturn} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              {returnError && (
+                <div style={{ padding: '0.65rem 0.85rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '0.82rem', fontWeight: 600 }}>
+                  {returnError}
+                </div>
+              )}
+              {returnSuccessMsg && (
+                <div style={{ padding: '0.65rem 0.85rem', borderRadius: '8px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: '0.82rem', fontWeight: 600 }}>
+                  {returnSuccessMsg}
+                </div>
+              )}
+
+              {returnSupplierPurchases.length > 0 && (
+                <div style={{ position: 'relative' }}>
+                  <label className="form-label" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
+                    {returnSupplier.name} Purchase Bill (Optional)
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder={`Search ${returnSupplier.name} purchase bill no or date...`}
+                      value={returnPurchaseSearch}
+                      onFocus={() => setShowPurchaseDropdown(true)}
+                      onBlur={() => setTimeout(() => setShowPurchaseDropdown(false), 150)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setReturnPurchaseSearch(val);
+                        setShowPurchaseDropdown(true);
+                        const trimmed = val.trim().toLowerCase();
+                        if (!trimmed) {
+                          if (returnPurchaseId) handleSelectReturnPurchaseBill('');
+                          return;
+                        }
+                        const exact = returnSupplierPurchases.find((p) => {
+                          const label = (p.purchaseNumber || p.billNo || p.id).toLowerCase();
+                          const fullLabel = `${p.purchaseNumber || p.billNo || p.id} (${p.purchaseDate ? String(p.purchaseDate).slice(0, 10) : ''})`.toLowerCase();
+                          return label === trimmed || fullLabel === trimmed;
+                        });
+                        if (exact && exact.id !== returnPurchaseId) {
+                          handleSelectReturnPurchaseBill(exact.id);
+                        } else if (!exact && returnPurchaseId) {
+                          handleSelectReturnPurchaseBill('');
+                        }
+                      }}
+                    />
+                    {(returnPurchaseSearch || returnPurchaseId) && (
+                      <button
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setReturnPurchaseSearch('');
+                          setShowPurchaseDropdown(false);
+                          handleSelectReturnPurchaseBill('');
+                        }}
+                        style={{
+                          position: 'absolute',
+                          right: '0.6rem',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          background: 'transparent',
+                          border: 'none',
+                          color: '#64748b',
+                          cursor: 'pointer',
+                          fontSize: '0.85rem',
+                          fontWeight: 700,
+                          padding: '0.15rem 0.35rem',
+                        }}
+                        title="Clear purchase bill filter"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                  {showPurchaseDropdown && (() => {
+                    const pq = returnPurchaseSearch.trim().toLowerCase();
+                    const matchingBills = returnSupplierPurchases.filter((p) => {
+                      if (!pq) return true;
+                      const billCode = (p.purchaseNumber || p.billNo || p.id).toLowerCase();
+                      const billDate = p.purchaseDate ? String(p.purchaseDate).slice(0, 10).toLowerCase() : '';
+                      return billCode.includes(pq) || billDate.includes(pq);
+                    });
+                    return (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '100%',
+                          left: 0,
+                          right: 0,
+                          zIndex: 30,
+                          marginTop: '0.2rem',
+                          maxHeight: '180px',
+                          overflowY: 'auto',
+                          background: '#ffffff',
+                          border: '1px solid #cbd5e1',
+                          borderRadius: '10px',
+                          boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                        }}
+                      >
+                        {matchingBills.length === 0 ? (
+                          <div style={{ padding: '0.55rem 0.75rem', fontSize: '0.82rem', color: '#64748b' }}>
+                            No matching purchase bills for {returnSupplier.name}
+                          </div>
+                        ) : (
+                          matchingBills.map((p) => {
+                            const label = `${p.purchaseNumber || p.billNo || p.id}${p.purchaseDate ? ` (${String(p.purchaseDate).slice(0, 10)})` : ''}`;
+                            const isSelected = p.id === returnPurchaseId;
+                            return (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  setReturnPurchaseSearch(label);
+                                  setShowPurchaseDropdown(false);
+                                  handleSelectReturnPurchaseBill(p.id);
+                                }}
+                                style={{
+                                  display: 'block',
+                                  width: '100%',
+                                  textAlign: 'left',
+                                  padding: '0.5rem 0.75rem',
+                                  border: 'none',
+                                  background: isSelected ? '#eff6ff' : '#ffffff',
+                                  color: isSelected ? '#1d4ed8' : '#0f172a',
+                                  fontWeight: isSelected ? 700 : 500,
+                                  fontSize: '0.84rem',
+                                  cursor: 'pointer',
+                                  borderBottom: '1px solid #f1f5f9',
+                                }}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              <div>
+                <label className="form-label" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
+                  Search Product
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder={`Filter ${returnSupplier.name} products by name, SKU, or barcode...`}
+                  value={returnItemSearch}
+                  onChange={(e) => setReturnItemSearch(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="form-label" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
+                  Damaged Product *
+                </label>
+                {(() => {
+                  const q = returnItemSearch.trim().toLowerCase();
+                  const filtered = returnItemsList.filter((it) => {
+                    if (returnPurchaseItemIds && !returnPurchaseItemIds.has(it.id)) {
+                      return false;
+                    }
+                    return (
+                      !q ||
+                      it.name.toLowerCase().includes(q) ||
+                      (it.sku && it.sku.toLowerCase().includes(q)) ||
+                      (it.barcode && it.barcode.toLowerCase().includes(q))
+                    );
+                  });
+                  return (
+                    <select
+                      className="form-input"
+                      required
+                      disabled={isLoadingReturnData}
+                      value={returnItemId}
+                      onChange={(e) => setReturnItemId(e.target.value)}
+                    >
+                      <option value="">
+                        {isLoadingReturnData
+                          ? 'Loading supplier products...'
+                          : filtered.length === 0
+                            ? `No in-stock products found for ${returnSupplier.name}`
+                            : '-- Select Product --'}
+                      </option>
+                      {filtered.map((it) => {
+                        const stockQty = (it.currentStockMilli ?? 0) / 1000;
+                        return (
+                          <option key={it.id} value={it.id}>
+                            {it.name} {it.sku ? `(${it.sku})` : ''} — Stock: {stockQty} {it.unit || 'pcs'}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  );
+                })()}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label className="form-label" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
+                    Return Qty *
+                  </label>
+                  <input
+                    type="number"
+                    className="form-input"
+                    min="0.001"
+                    step="any"
+                    required
+                    value={returnQty}
+                    onChange={(e) => setReturnQty(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="form-label" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
+                    Settlement Type
+                  </label>
+                  <select
+                    className="form-input"
+                    value={returnType}
+                    onChange={(e) => setReturnType(e.target.value as 'REPLACEMENT' | 'CREDIT_NOTE' | 'REFUND')}
+                  >
+                    <option value="REPLACEMENT">Replacement</option>
+                    <option value="CREDIT_NOTE">Credit Note</option>
+                    <option value="REFUND">Refund</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="form-label" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
+                  Damage / Return Reason *
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  required
+                  value={returnReason}
+                  onChange={(e) => setReturnReason(e.target.value)}
+                  placeholder="e.g. Damaged on delivery, broken seal, defective piece"
+                />
+              </div>
+
+              <div>
+                <label className="form-label" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem' }}>
+                  Notes (Optional)
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={returnNotes}
+                  onChange={(e) => setReturnNotes(e.target.value)}
+                  placeholder="Optional batch, invoice, or damage notes"
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.85rem', marginTop: '0.25rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={isSubmittingReturn}
+                  onClick={() => setReturnSupplier(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingReturn || Boolean(returnSuccessMsg) || !returnItemId}
+                  style={{
+                    padding: '0.5rem 1.15rem',
+                    fontSize: '0.86rem',
+                    fontWeight: 700,
+                    color: '#ffffff',
+                    background: isSubmittingReturn ? '#fbbf24' : '#d97706',
+                    border: 'none',
+                    borderRadius: '8px',
+                    cursor: isSubmittingReturn ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {isSubmittingReturn ? 'Returning...' : 'Confirm Return & Reduce Stock'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Styled Tooltip for Action Icon Buttons */}
+      {actionTooltip && createPortal(
+        <div
+          role="tooltip"
+          style={{
+            position: 'fixed',
+            left: `${actionTooltip.left}px`,
+            top: `${actionTooltip.top}px`,
+            transform: actionTooltip.placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
+            zIndex: 99999,
+            pointerEvents: 'none',
+            background: '#0f172a',
+            color: '#f8fafc',
+            fontSize: '0.74rem',
+            fontWeight: 600,
+            letterSpacing: '0.01em',
+            padding: '0.38rem 0.68rem',
+            borderRadius: '7px',
+            boxShadow: '0 8px 20px rgba(15, 23, 42, 0.24)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            whiteSpace: 'nowrap',
+            lineHeight: 1.2,
+          }}
+        >
+          {actionTooltip.label}
+          <span
+            style={{
+              position: 'absolute',
+              left: `calc(50% + ${actionTooltip.arrowOffset}px)`,
+              transform: 'translateX(-50%) rotate(45deg)',
+              width: '8px',
+              height: '8px',
+              background: '#0f172a',
+              ...(actionTooltip.placeBelow
+                ? { top: '-4px', borderTop: '1px solid rgba(255,255,255,0.08)', borderLeft: '1px solid rgba(255,255,255,0.08)' }
+                : { bottom: '-4px', borderBottom: '1px solid rgba(255,255,255,0.08)', borderRight: '1px solid rgba(255,255,255,0.08)' }),
+            }}
+          />
+        </div>,
+        document.body
       )}
     </div>
   );

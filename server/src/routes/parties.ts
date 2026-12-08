@@ -545,53 +545,55 @@ export function registerParties(r: Router) {
     const party = await ctx.db.one(`SELECT * FROM parties WHERE id = ? AND tenant_id = ?${branchFilter}`, [ctx.params.id, tenantId, ...branchParams]);
     if (!party) throw notFound('Supplier or Customer');
 
-    // 1. Check if associated with purchase bills
-    const purchaseCountRes = await ctx.db.one<{ count: string | number }>(
-      'SELECT COUNT(*)::int AS count FROM purchases WHERE supplier_id = ? AND tenant_id = ?',
-      [party.id, tenantId]
-    );
-    const purchaseCount = Number(purchaseCountRes?.count || 0);
-
-    // 2. Check if associated with supplier returns
-    const returnCountRes = await ctx.db.one<{ count: string | number }>(
-      'SELECT COUNT(*)::int AS count FROM supplier_returns WHERE supplier_id = ? AND tenant_id = ?',
-      [party.id, tenantId]
-    );
-    const returnCount = Number(returnCountRes?.count || 0);
-
-    // 3. Check if associated with supplier replacements
-    const repCountRes = await ctx.db.one<{ count: string | number }>(
-      'SELECT COUNT(*)::int AS count FROM supplier_replacements WHERE supplier_id = ? AND tenant_id = ?',
-      [party.id, tenantId]
-    );
-    const repCount = Number(repCountRes?.count || 0);
-
-    // 4. Check if associated with supplier payment allocations
-    const allocCountRes = await ctx.db.one<{ count: string | number }>(
-      'SELECT COUNT(*)::int AS count FROM supplier_payment_allocations WHERE supplier_id = ? AND tenant_id = ?',
-      [party.id, tenantId]
-    );
-    const allocCount = Number(allocCountRes?.count || 0);
-
-    // 5. Check if associated with invoices
-    const invoiceCountRes = await ctx.db.one<{ count: string | number }>(
-      'SELECT COUNT(*)::int AS count FROM invoices WHERE party_id = ? AND tenant_id = ?',
-      [party.id, tenantId]
-    );
-    const invoiceCount = Number(invoiceCountRes?.count || 0);
-
-    if (purchaseCount > 0 || returnCount > 0 || repCount > 0 || allocCount > 0 || invoiceCount > 0) {
-      const reasons: string[] = [];
-      if (purchaseCount > 0) reasons.push(`${purchaseCount} purchase bill(s)`);
-      if (returnCount > 0) reasons.push(`${returnCount} supplier return(s)`);
-      if (repCount > 0) reasons.push(`${repCount} replacement record(s)`);
-      if (allocCount > 0) reasons.push(`${allocCount} payment record(s)`);
-      if (invoiceCount > 0) reasons.push(`${invoiceCount} invoice record(s)`);
-
-      throw bad(
-        `Cannot delete "${party.name}" because they are linked to ${reasons.join(', ')}. Historical purchase records and accounting ledgers cannot be broken. To prevent future transactions with this party, please deactivate them instead.`,
-        'PARTY_HAS_TRANSACTIONS'
+    if (party.type !== 'customer') {
+      // 1. Check if associated with purchase bills
+      const purchaseCountRes = await ctx.db.one<{ count: string | number }>(
+        'SELECT COUNT(*)::int AS count FROM purchases WHERE supplier_id = ? AND tenant_id = ?',
+        [party.id, tenantId]
       );
+      const purchaseCount = Number(purchaseCountRes?.count || 0);
+
+      // 2. Check if associated with supplier returns
+      const returnCountRes = await ctx.db.one<{ count: string | number }>(
+        'SELECT COUNT(*)::int AS count FROM supplier_returns WHERE supplier_id = ? AND tenant_id = ?',
+        [party.id, tenantId]
+      );
+      const returnCount = Number(returnCountRes?.count || 0);
+
+      // 3. Check if associated with supplier replacements
+      const repCountRes = await ctx.db.one<{ count: string | number }>(
+        'SELECT COUNT(*)::int AS count FROM supplier_replacements WHERE supplier_id = ? AND tenant_id = ?',
+        [party.id, tenantId]
+      );
+      const repCount = Number(repCountRes?.count || 0);
+
+      // 4. Check if associated with supplier payment allocations
+      const allocCountRes = await ctx.db.one<{ count: string | number }>(
+        'SELECT COUNT(*)::int AS count FROM supplier_payment_allocations WHERE supplier_id = ? AND tenant_id = ?',
+        [party.id, tenantId]
+      );
+      const allocCount = Number(allocCountRes?.count || 0);
+
+      // 5. Check if associated with invoices
+      const invoiceCountRes = await ctx.db.one<{ count: string | number }>(
+        'SELECT COUNT(*)::int AS count FROM invoices WHERE party_id = ? AND tenant_id = ?',
+        [party.id, tenantId]
+      );
+      const invoiceCount = Number(invoiceCountRes?.count || 0);
+
+      if (purchaseCount > 0 || returnCount > 0 || repCount > 0 || allocCount > 0 || invoiceCount > 0) {
+        const reasons: string[] = [];
+        if (purchaseCount > 0) reasons.push(`${purchaseCount} purchase bill(s)`);
+        if (returnCount > 0) reasons.push(`${returnCount} supplier return(s)`);
+        if (repCount > 0) reasons.push(`${repCount} replacement record(s)`);
+        if (allocCount > 0) reasons.push(`${allocCount} payment record(s)`);
+        if (invoiceCount > 0) reasons.push(`${invoiceCount} invoice record(s)`);
+
+        throw bad(
+          `Cannot delete "${party.name}" because they are linked to ${reasons.join(', ')}. Historical purchase records and accounting ledgers cannot be broken. To prevent future transactions with this party, please deactivate them instead.`,
+          'PARTY_HAS_TRANSACTIONS'
+        );
+      }
     }
 
     await ctx.db.tx(async (q) => {
@@ -601,7 +603,13 @@ export function registerParties(r: Router) {
       await q.exec('UPDATE supplier_invoice_mappings SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
       await q.exec('UPDATE supplier_invoice_jobs SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
       await q.exec('UPDATE supplier_invoice_corrections SET supplier_id = NULL WHERE supplier_id = ? AND tenant_id = ?', [party.id, tenantId]);
-      await q.exec('UPDATE payments SET party_id = NULL WHERE party_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE invoices SET party_id = NULL WHERE party_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE payments SET party_id = NULL, customer_id = NULL WHERE (party_id = ? OR customer_id = ?) AND tenant_id = ?', [party.id, party.id, tenantId]);
+      await q.exec('UPDATE payment_allocations SET customer_id = NULL WHERE customer_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE credit_allocations SET customer_id = NULL WHERE customer_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE promotion_usage SET party_id = NULL WHERE party_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE store_credits SET party_id = NULL WHERE party_id = ? AND tenant_id = ?', [party.id, tenantId]);
+      await q.exec('UPDATE refund_transactions SET party_id = NULL WHERE party_id = ? AND tenant_id = ?', [party.id, tenantId]);
       await q.exec('DELETE FROM parties WHERE id = ? AND tenant_id = ?', [party.id, tenantId]);
       await audit(q, ctx, { action: 'party.delete', entity: 'party', entityId: party.id, detail: { name: party.name, type: party.type } });
     });
