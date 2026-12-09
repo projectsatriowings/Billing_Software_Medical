@@ -829,24 +829,31 @@ body {
   font-weight: 600;
 }
 
-/* Plan-locked sidebar items: visible in sidebar, dimmed text/icon + gold lock badge on right */
+/* Plan-locked sidebar items: visible in sidebar, dimmed dark text/icon + gold lock badge on right */
 .sidebar-nav-item.plan-locked,
 .sidebar-action-row-btn.plan-locked {
-  color: rgba(255, 255, 255, 0.36);
+  color: rgba(48, 42, 49, 0.62);
 }
 
 .sidebar-nav-item.plan-locked .nav-icon,
 .sidebar-action-row-btn.plan-locked .action-row-icon {
-  color: rgba(255, 255, 255, 0.34);
+  color: rgba(73, 54, 74, 0.62);
 }
 
-.sidebar-nav-item.plan-locked .nav-text {
-  color: rgba(255, 255, 255, 0.42);
+.sidebar-nav-item.plan-locked .nav-text,
+.sidebar-action-row-btn.plan-locked .nav-text {
+  color: rgba(48, 42, 49, 0.65);
 }
 
-.sidebar-nav-item.plan-locked:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.55);
+.sidebar-nav-item.plan-locked:hover,
+.sidebar-action-row-btn.plan-locked:hover {
+  background: rgba(73, 54, 74, 0.06);
+  color: #302A31;
+}
+
+.sidebar-nav-item.plan-locked:hover .nav-text,
+.sidebar-action-row-btn.plan-locked:hover .nav-text {
+  color: #302A31;
 }
 
 .plan-lock-badge {
@@ -871,15 +878,23 @@ body {
 
 .sidebar-plan-pill {
   margin-left: auto;
-  background: #ffffff;
-  color: #5b21b6;
-  font-size: 0.7rem;
-  font-weight: 800;
-  padding: 2px 9px;
+  background: #EAE5EA;
+  color: #49364A;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 7px;
   border-radius: 999px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 82px;
   line-height: 1.35;
   flex-shrink: 0;
+}
+
+.sidebar-action-row-btn.active .sidebar-plan-pill {
+  background: #FFFFFF;
+  color: #49364A;
 }
 
 /* Right-side slot: count badges and chevrons in a fixed-width slot (min-width 24px) lining up in one column */
@@ -3784,17 +3799,19 @@ body {
 .sidebar-action-row-btn {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
   background: transparent;
   color: #EAE5EA;
   border: none;
   padding: 0.55rem 0.75rem;
-  border-radius: 8px;
+  border-radius: 12px;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
   width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
   text-align: left;
 }
 
@@ -48440,6 +48457,25 @@ body:not(#mint-theme) .sidebar-nav-item.active .nav-count-badge {
 
 body:not(#mint-theme) .sidebar-nav-item.active .nav-icon .wholesale-nav-icon {
   filter: brightness(0) invert(1);
+}
+
+body:not(#mint-theme) .sidebar-nav-item.plan-locked,
+body:not(#mint-theme) .sidebar-nav-item.plan-locked .nav-text,
+body:not(#mint-theme) .sidebar-action-row-btn.plan-locked,
+body:not(#mint-theme) .sidebar-action-row-btn.plan-locked .nav-text {
+  color: rgba(48, 42, 49, 0.65) !important;
+}
+
+body:not(#mint-theme) .sidebar-nav-item.plan-locked .nav-icon,
+body:not(#mint-theme) .sidebar-action-row-btn.plan-locked .action-row-icon {
+  color: rgba(73, 54, 74, 0.65) !important;
+}
+
+body:not(#mint-theme) .sidebar-nav-item.plan-locked:hover,
+body:not(#mint-theme) .sidebar-nav-item.plan-locked:hover .nav-text,
+body:not(#mint-theme) .sidebar-action-row-btn.plan-locked:hover,
+body:not(#mint-theme) .sidebar-action-row-btn.plan-locked:hover .nav-text {
+  color: #302A31 !important;
 }
 
 body:not(#mint-theme) .sidebar-action-row-btn:not(.signout):not(.active) {

@@ -10938,7 +10938,7 @@ export function App() {
                   <span className="action-row-icon">
                     <Crown size={16} strokeWidth={2.2} />
                   </span>
-                  <span style={{ flex: 1, textAlign: 'left', lineHeight: 1.25 }}>Subscriptions &amp; Plans</span>
+                  <span style={{ flex: 1, minWidth: 0, textAlign: 'left', lineHeight: 1.25, fontSize: '0.82rem' }}>Subscriptions &amp; Plans</span>
                   <span className="sidebar-plan-pill">
                     {clientSubscription?.planName ||
                       (clientSubscription?.planCode
@@ -15067,7 +15067,18 @@ export function App() {
             )}
 
             {/* TAB 2: PRODUCTS */}
-            {user?.role !== 'cashier' && displayTab === 'items' && (() => {
+            {user?.role !== 'cashier' && displayTab === 'items' && (
+              <ViewStocks
+                key={`stocks-${selectedBranchScope}`}
+                items={items}
+                suppliers={parties.filter((p) => p.type === 'supplier')}
+                showToast={showToast}
+                onAddItem={openAddItemModal}
+                onEditItem={openEditItemModal}
+                onReloadItems={loadItems}
+              />
+            )}
+            {false && user?.role !== 'cashier' && displayTab === 'items' && (() => {
               const filteredMasterItems = items.filter((item) => {
                 const q = itemSearchMaster.trim().toLowerCase();
                 const matchesQ = !q ||
