@@ -2,7 +2,9 @@ import * as XLSX from 'xlsx';
 import { parseCsv } from '../../../shared/categories.ts';
 
 // Node (tests) loads the CommonJS build, where this is only on the default export.
-const SSF: typeof XLSX.SSF = XLSX.SSF ?? (XLSX as any).default.SSF;
+// Use bracket lookup on an alias so esbuild doesn't warn on static `.default` access against xlsx.mjs.
+const xlsxNs = XLSX as Record<string, any>;
+const SSF: typeof XLSX.SSF = XLSX.SSF ?? xlsxNs['default']?.SSF;
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_LINES = 5000;
 const MAX_COLUMNS = 100;
