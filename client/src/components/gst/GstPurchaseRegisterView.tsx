@@ -127,9 +127,9 @@ export const GstPurchaseRegisterView: React.FC<GstPurchaseRegisterViewProps> = (
             <div className="mt-1 text-xs text-slate-400">Before Tax</div>
           </div>
 
-          <div className="rounded-xl border border-[#D9C8D0] bg-[#FAF6F8] p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-xs font-medium" style={{ color: '#653B4B' }}>Total Inward GST</div>
-            <div className="mt-1 text-2xl font-bold" style={{ color: '#653B4B' }}>
+          <div className="rounded-xl border border-[#E8E3E8] bg-[#FAF9FA] p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="text-xs font-medium" style={{ color: '#49364A' }}>Total Inward GST</div>
+            <div className="mt-1 text-2xl font-bold" style={{ color: '#49364A' }}>
               ₹{(data.summary.totalGstMinor / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </div>
             <div className="mt-1 text-xs text-slate-500">CGST + SGST + IGST</div>
@@ -153,7 +153,7 @@ export const GstPurchaseRegisterView: React.FC<GstPurchaseRegisterViewProps> = (
             placeholder="Search supplier, GSTIN, invoice number..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-[#D9C8D0] bg-slate-50 px-3 py-1.5 text-sm focus:border-[#653B4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="w-full rounded-lg border border-[#E8E3E8] bg-slate-50 px-3 py-1.5 text-sm focus:border-[#49364A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />
         </div>
 

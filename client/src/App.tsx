@@ -39,6 +39,7 @@ import {
   type HsnItem,
   getPaymentSettings,
   updatePaymentSettings,
+  updateProductSettings,
   createPaymentAttempt,
   getPaymentAttemptStatus,
   verifyPaymentAttempt,
@@ -89,15 +90,21 @@ import { InventoryDashboard } from './components/inventory/InventoryDashboard';
 import { ProductMovementAnalysisView } from './components/inventory/ProductMovementAnalysisView';
 import { StockTransferView } from './components/inventory/StockTransferView';
 import { ModuleManagementView } from './components/settings/ModuleManagementView';
+import { DeveloperSubscriptionPortal, type DeveloperPortalSection } from './components/settings/DeveloperSubscriptionPortal';
+import { PlanAccessControlView } from './components/settings/PlanAccessControlView';
+import { SubscriptionManagementView } from './components/settings/SubscriptionManagementView';
+import { TrialCountdownModal, TrialExpiredScreen, formatTrialCountdown } from './components/settings/TrialCountdownModal';
+import { PurchaseInvoiceOcrModal, type OcrPurchaseApplyPayload } from './components/inventory/PurchaseInvoiceOcrModal';
 import { DeveloperModeModal } from './components/common/DeveloperModeModal';
 import { DeveloperModeIndicator } from './components/common/DeveloperModeIndicator';
-import { KeyRound } from 'lucide-react';
+import { ArrowLeftRight, Barcode, ClipboardCheck, Crown, Database, History, IndianRupee, KeyRound, PackageCheck, Sliders, SlidersHorizontal, Sparkles, Upload, UserPlus } from 'lucide-react';
 import {
   DEFAULT_ROLE_MODULE_ACCESS,
   isModuleEnabledForRole,
   type RoleModuleAccessConfig,
 } from '../../shared/modules.ts';
-import { fetchModuleAccess, getDeveloperToken, clearDeveloperToken } from './api.ts';
+import { fetchModuleAccess, fetchMySubscription, getDeveloperToken, clearDeveloperToken } from './api.ts';
+import type { CustomerSubscriptionView } from '../../shared/plans.ts';
 import { clearCachedViews } from './utils/viewCache';
 import type { Branch } from '../../shared/types.ts';
 import { TerminalManagementTab } from './components/terminal/TerminalManagementTab';
@@ -167,6 +174,9 @@ import { SupplierInvoiceConverterModal } from './components/supplierInvoice/Supp
 import {
   LayoutDashboard,
   ShoppingCart,
+  Warehouse,
+  BookOpen,
+  TrendingUp,
   Clock,
   Package,
   Tag,
@@ -184,9 +194,18 @@ import {
   Menu,
   Monitor,
 } from 'lucide-react';
+import { WholesaleBillingView } from './components/wholesale/WholesaleBillingView.tsx';
+import { WholesaleInvoicesView } from './components/wholesale/WholesaleInvoicesView.tsx';
+import { WholesaleSalesAnalysisView } from './components/wholesale/WholesaleSalesAnalysisView.tsx';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { PrintBarcodeModal } from './components/PrintBarcodeModal';
 import { BulkBarcodeModal } from './components/BulkBarcodeModal';
+import { ProductSettingsView } from './components/inventory/ProductSettingsView';
+import { PhysicalStockCountView } from './components/inventory/PhysicalStockCountView';
+import { BulkUploadStockView } from './components/inventory/BulkUploadStockView';
+import { ViewStocks } from './components/inventory/ViewStocks';
+import { looseQtyMilli, looseUnitsInStock } from '../../shared/productSettings';
+import { formatExpiry } from '../../shared/stockImport';
 import { ScanManufacturerBarcodeModal } from './components/ScanManufacturerBarcodeModal.tsx';
 import { type BarcodeTargetItem } from '../../shared/barcodeScannerUtils.ts';
 import { ToggleSwitch } from './components/ToggleSwitch';
@@ -233,26 +252,26 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 
 /**
  * Synchronize Android status bar and navigation bar colors dynamically by role:
- * - Super Admin (owner / admin / SUPER_ADMIN): #FAF8FA with dark status/nav bar icons
- * - Store Manager (manager / store_manager): #EFE7EB with dark status/nav bar icons
- * - Cashier / Unauthenticated / Login page: #0F2D2E with light status/nav bar icons
+ * - Super Admin (owner / admin / SUPER_ADMIN): #F8F7F8 with dark status/nav bar icons
+ * - Store Manager (manager / store_manager): #F4F0F4 with dark status/nav bar icons
+ * - Cashier / Unauthenticated / Login page: #382A39 with light status/nav bar icons
  */
 export const applyRoleSystemBars = (role?: string | null, isLoginPage?: boolean) => {
   const r = String(role || '').toLowerCase();
   const isSuperAdmin = !isLoginPage && (r === 'owner' || r === 'admin' || r === 'super_admin');
   const isStoreManager = !isLoginPage && (r === 'manager' || r === 'store_manager');
 
-  let hexColor = '#0F2D2E';
+  let hexColor = '#382A39';
   let isLightBackground = false;
 
   if (isSuperAdmin) {
-    hexColor = '#FAF8FA';
+    hexColor = '#F8F7F8';
     isLightBackground = true;
   } else if (isStoreManager) {
-    hexColor = '#EFE7EB';
+    hexColor = '#F4F0F4';
     isLightBackground = true;
   } else {
-    hexColor = '#0F2D2E';
+    hexColor = '#382A39';
     isLightBackground = false;
   }
 
@@ -331,6 +350,9 @@ export const HIDE_BUSINESS_BAR_TABS = new Set([
   'items',
   'categories',
   'inventory',
+  'stock-audit',
+  'product-settings',
+  'bulk-upload-stock',
   'stock-transfer',
   'product-movement',
   'promotions',
@@ -380,7 +402,10 @@ export const TAB_PAGE_TITLES: Record<string, string> = {
   'settings': 'Business Configuration & Settings',
   'shifts': 'Cashier Shifts & Day-End Closing',
   'inventory': 'Inventory Hub',
-  'items': 'Product Catalogue',
+  'stock-audit': 'Physical Stock Audit',
+  'product-settings': 'Product Settings',
+  'bulk-upload-stock': 'Bulk Upload Stock',
+  'items': 'View Stocks',
   'categories': 'Category Management',
   'promotions': 'Discounts & Offers',
   'customers': 'Customer Management',
@@ -501,7 +526,7 @@ const printBarcodeLabels = (
           .label-card {
             width: 62mm;
             min-height: 40mm;
-            border: 1px dashed #94a3b8;
+            border: 1px dashed #A29AA3;
             border-radius: 4px;
             padding: 3mm 4mm;
             text-align: center;
@@ -519,7 +544,7 @@ const printBarcodeLabels = (
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            color: #475569;
+            color: #746D75;
             margin-bottom: 2px;
           }
           .product-name {
@@ -537,7 +562,7 @@ const printBarcodeLabels = (
             font-family: monospace;
             font-size: 8.5px;
             font-weight: 600;
-            color: #334155;
+            color: #302A31;
             margin-bottom: 2px;
           }
           .barcode-wrap {
@@ -570,7 +595,7 @@ const printBarcodeLabels = (
               padding: 0;
             }
             .label-card {
-              border-color: #cbd5e1;
+              border-color: #DDD6DE;
             }
           }
         </style>
@@ -713,7 +738,21 @@ export interface PosCartItem {
   returnReason?: string;
   isTemporary?: boolean;
   supplierInvoiceNumber?: string;
+  /** Loose billing: units sold out of a pack of `loosePack`. `qty` stays in packs. */
+  looseUnits?: number;
+  loosePack?: number;
 }
+
+/** Name printed on the bill: variant details and, for loose sales, how much of the pack was sold. */
+const cartLineName = (c: PosCartItem): string => {
+  const base = c.variant ? `${c.item.name} (${c.variant.size}${c.variant.colour ? ` / ${c.variant.colour}` : ''})` : c.item.name;
+  if (!c.looseUnits) return base;
+  const loose = ` (Loose ${c.looseUnits}/${c.loosePack})`;
+  return base.slice(0, 120 - loose.length) + loose;
+};
+
+/** Units shown to the cashier: loose units count one by one. */
+const cartUnitCount = (lines: PosCartItem[]): number => lines.reduce((sum, c) => sum + (c.looseUnits ?? c.qty), 0);
 
 export function App() {
   const [user, setUser] = useState<User | null>(() => {
@@ -745,10 +784,16 @@ export function App() {
   const [activeTabRaw, setActiveTabRaw] = useState<
     | 'dashboard'
     | 'pos'
+    | 'wholesale'
+    | 'wholesale-invoices'
+    | 'wholesale-analysis'
     | 'shifts'
     | 'items'
     | 'categories'
     | 'inventory'
+    | 'stock-audit'
+    | 'product-settings'
+    | 'bulk-upload-stock'
     | 'stock-transfer'
     | 'product-movement'
     | 'sales-analysis'
@@ -782,13 +827,16 @@ export function App() {
         const u = JSON.parse(stored);
         role = u?.role || '';
       }
+      if (role === 'developer') {
+        return 'settings';
+      }
       if (role === 'cashier') {
         if (savedTab && CASHIER_ALLOWED_TABS.has(savedTab as any)) {
           return savedTab as any;
         }
         return 'pos';
       }
-      if (savedTab && savedTab !== 'textile-reports' && savedTab !== 'wholesale' && savedTab !== 'return-reports' && savedTab !== 'expenses') {
+      if (savedTab && savedTab !== 'textile-reports' && savedTab !== 'return-reports' && savedTab !== 'expenses') {
         return savedTab as any;
       }
     } catch { }
@@ -801,7 +849,9 @@ export function App() {
       setActiveTabRaw((prev: any) => {
         const next = typeof tabOrFn === 'function' ? tabOrFn(prev) : tabOrFn;
         let resolved = next;
-        if (user?.role === 'cashier' && !CASHIER_ALLOWED_TABS.has(next)) {
+        if (user?.role === 'developer') {
+          resolved = 'settings';
+        } else if (user?.role === 'cashier' && !CASHIER_ALLOWED_TABS.has(next)) {
           resolved = 'pos';
         }
         try {
@@ -943,7 +993,10 @@ export function App() {
     try {
       const token = getToken();
       const hash = (typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '');
-      if (hash === 'register') return 'register';
+      const search = (typeof window !== 'undefined' ? window.location.search : '');
+      const isElectronApp = typeof window !== 'undefined' && Boolean((window as any).electronAPI?.isElectron);
+      if (hash === 'register' || (!token && search.includes('desktopFirstRun=1'))) return 'register';
+      if (!token && isElectronApp && !localStorage.getItem('a2z_desktop_first_run_seen')) return 'register';
       if (hash === 'reset-password') return 'reset-password';
       if (hash === 'landing') return 'landing';
       if (token) return 'dashboard';
@@ -1119,12 +1172,20 @@ export function App() {
   // Inventory Hub dropdown & submenu state
   const isInventoryTabActive = [
     'inventory',
-    'stock-transfer',
     'product-movement',
   ].includes(activeTab);
 
   const [isInventoryOpen, setIsInventoryOpen] = useState<boolean>(() => isInventoryTabActive);
   const [inventoryInitialTab, setInventoryInitialTab] = useState<'overview' | 'ledger' | 'counts'>('overview');
+
+  // Products page: stock by batch, or the catalogue table with its tools
+
+  // Stock Options submenu
+  const isStockOptionsTabActive = ['stock-audit', 'product-settings', 'stock-transfer', 'bulk-upload-stock'].includes(activeTab);
+  const [isStockOptionsOpen, setIsStockOptionsOpen] = useState<boolean>(isStockOptionsTabActive);
+  useEffect(() => {
+    if (isStockOptionsTabActive) setIsStockOptionsOpen(true);
+  }, [isStockOptionsTabActive]);
 
   // Auto-expand Inventory Hub when entering an inventory submodule from outside
   const prevInventoryTabActiveRef = useRef(isInventoryTabActive);
@@ -1151,6 +1212,22 @@ export function App() {
   const handleInventoryClick = () => {
     setIsInventoryOpen((prev) => !prev);
   };
+
+  // Wholesale dropdown & submenu state
+  const isWholesaleTabActive = [
+    'wholesale',
+    'wholesale-invoices',
+    'wholesale-analysis',
+  ].includes(activeTab);
+
+  const [isWholesaleOpen, setIsWholesaleOpen] = useState<boolean>(() => isWholesaleTabActive);
+  const prevWholesaleTabActiveRef = useRef(isWholesaleTabActive);
+  useEffect(() => {
+    if (isWholesaleTabActive && !prevWholesaleTabActiveRef.current) {
+      setIsWholesaleOpen(true);
+    }
+    prevWholesaleTabActiveRef.current = isWholesaleTabActive;
+  }, [isWholesaleTabActive]);
 
   // Auth inputs
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -1375,6 +1452,7 @@ export function App() {
   const [paymentCardRef, setPaymentCardRef] = useState<string>('');
   const [branches, setBranches] = useState<Branch[]>([]);
   const branchChangeReqSeqRef = useRef<number>(0);
+  const isDeveloperUser = Boolean(user && user.role === 'developer');
   const isSuperAdminUser = Boolean(
     user && (user.role === 'owner' || user.role === 'admin' || String(user.role).toUpperCase() === 'SUPER_ADMIN')
   );
@@ -1382,7 +1460,19 @@ export function App() {
   const [moduleAccessConfig, setModuleAccessConfig] = useState<RoleModuleAccessConfig>(() => ({
     ...DEFAULT_ROLE_MODULE_ACCESS,
   }));
-  const [activeSettingsTab, setActiveSettingsTab] = useState<string>('General');
+  const [clientSubscription, setClientSubscription] = useState<CustomerSubscriptionView | null>(null);
+  const [trialPopupDismissed, setTrialPopupDismissed] = useState<boolean>(false);
+  const [planUpgradePrompt, setPlanUpgradePrompt] = useState<{
+    message: string;
+    code?: string;
+    limitKey?: string;
+    current?: number;
+    limit?: number;
+    planCode?: string;
+  } | null>(null);
+  const [activeSettingsTab, setActiveSettingsTab] = useState<string>(() =>
+    user?.role === 'developer' ? 'Developer Dashboard' : 'General'
+  );
 
   // Developer Mode state (disabled by default, session-validated via backend)
   const [isDeveloperMode, setIsDeveloperMode] = useState<boolean>(() => {
@@ -1395,8 +1485,8 @@ export function App() {
     const onUnlocked = () => setIsDeveloperMode(true);
     const onLocked = () => {
       setIsDeveloperMode(false);
-      if (activeSettingsTab === 'Module Management' || activeSettingsTab === 'Payment Integrations') {
-        setActiveSettingsTab('General');
+      if (activeSettingsTab === 'Module Management') {
+        setActiveSettingsTab(isDeveloperUser ? 'Developer Dashboard' : 'General');
       }
     };
     window.addEventListener('developer_mode_unlocked', onUnlocked);
@@ -1405,7 +1495,7 @@ export function App() {
       window.removeEventListener('developer_mode_unlocked', onUnlocked);
       window.removeEventListener('developer_mode_locked', onLocked);
     };
-  }, [activeSettingsTab]);
+  }, [activeSettingsTab, isDeveloperUser]);
 
   // Global Developer Mode shortcut: Ctrl + Shift + D (or Ctrl + Alt + D / Cmd on Mac)
   useEffect(() => {
@@ -1431,12 +1521,33 @@ export function App() {
     };
   }, []);
 
-  // Strict guard: If Developer Mode is OFF, ensure Module Management or Payment Integrations tabs are never active
+  // Strict guard: isolate Developer Portal tabs from client store settings tabs
   useEffect(() => {
-    if (!isDeveloperMode && (activeSettingsTab === 'Module Management' || activeSettingsTab === 'Payment Integrations')) {
+    if (isDeveloperUser) {
+      if (
+        activeSettingsTab === 'General' ||
+        activeSettingsTab === 'Payment Integrations' ||
+        activeSettingsTab === 'My Subscription'
+      ) {
+        setActiveSettingsTab('Developer Dashboard');
+      }
+      return;
+    }
+    const devOnlyTabs = new Set([
+      'Developer Dashboard',
+      'New Customers',
+      'Trial Customers',
+      'Active Customers',
+      'Plan Management',
+      'Plan Access Control',
+      'Default Feature Pricing',
+      'Subscription History',
+      'Tenant Databases',
+    ]);
+    if (devOnlyTabs.has(activeSettingsTab) || (!isDeveloperMode && activeSettingsTab === 'Module Management')) {
       setActiveSettingsTab('General');
     }
-  }, [isDeveloperMode, activeSettingsTab]);
+  }, [isDeveloperUser, isDeveloperMode, activeSettingsTab]);
 
   const currentUserRoleKey = useMemo<'owner' | 'manager' | 'cashier'>(() => {
     const r = String(user?.role || '').toLowerCase();
@@ -1452,9 +1563,30 @@ export function App() {
     [moduleAccessConfig, currentUserRoleKey]
   );
 
+  const isPlanFeatureUnlocked = useCallback(
+    (featureKey?: string) => {
+      if (isDeveloperUser || !clientSubscription || !featureKey) return true;
+      if (
+        clientSubscription.status === 'suspended' ||
+        clientSubscription.status === 'cancelled' ||
+        clientSubscription.isExpired
+      ) {
+        return false;
+      }
+      return Boolean(clientSubscription.effectiveFeatures?.[featureKey]);
+    },
+    [isDeveloperUser, clientSubscription]
+  );
+
+  const renderPlanLockSlot = () => (
+    <span className="nav-right-slot plan-lock-badge" title="Locked on current plan — click to upgrade">
+      <Crown size={15} strokeWidth={2.2} />
+    </span>
+  );
+
   useEffect(() => {
     let active = true;
-    if (user) {
+    if (user && user.role !== 'developer') {
       fetchModuleAccess()
         .then((res) => {
           if (active && res?.access) {
@@ -1472,6 +1604,47 @@ export function App() {
       active = false;
     };
   }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user || user.role === 'developer') {
+      setClientSubscription(null);
+      return;
+    }
+    const syncSub = () => {
+      fetchMySubscription()
+        .then((res) => {
+          if (active && res?.subscription) {
+            setClientSubscription(res.subscription);
+          }
+        })
+        .catch(() => {});
+    };
+    syncSub();
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') syncSub();
+    };
+    window.addEventListener('focus', syncSub);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    const interval = window.setInterval(syncSub, 15_000);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', syncSub);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+      window.clearInterval(interval);
+    };
+  }, [user]);
+
+  useEffect(() => {
+    const onUpgradeRequired = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.message) {
+        setPlanUpgradePrompt(detail);
+      }
+    };
+    window.addEventListener('plan_upgrade_required', onUpgradeRequired);
+    return () => window.removeEventListener('plan_upgrade_required', onUpgradeRequired);
+  }, []);
 
   useEffect(() => {
     if (moduleAccessConfig?.owner?.store_manager !== undefined) {
@@ -1516,7 +1689,7 @@ export function App() {
     let isMounted = true;
     const checkTopOverdue = async () => {
       try {
-        if (!getToken() || !user) return;
+        if (!getToken() || !user || user.role === 'developer') return;
         const branch = selectedBranchScope || 'MAIN';
         const res = await fetchDayClosingCompliance({ branchId: branch });
         if (isMounted) {
@@ -2451,6 +2624,8 @@ export function App() {
   const [itemFormStock, setItemFormStock] = useState('0');
   const [itemFormReorder, setItemFormReorder] = useState('0');
   const [itemFormSupplierId, setItemFormSupplierId] = useState('');
+  const [itemFormLooseSale, setItemFormLooseSale] = useState(false);
+  const [itemFormUnitsPerPack, setItemFormUnitsPerPack] = useState('');
   const [itemFormImageUrl, setItemFormImageUrl] = useState('');
   const [isUploadingItemImage, setIsUploadingItemImage] = useState(false);
 
@@ -2652,6 +2827,7 @@ export function App() {
   const [purchaseSearch, setPurchaseSearch] = useState('');
   const [purchaseStatusFilter, setPurchaseStatusFilter] = useState<'ALL' | 'unpaid' | 'partial' | 'paid' | 'voided'>('ALL');
   const [showPurchaseModal, setShowPurchaseModal] = useState(false);
+  const [showPurchaseOcrModal, setShowPurchaseOcrModal] = useState(false);
   const [selectedPurchaseDetails, setSelectedPurchaseDetails] = useState<Purchase | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [isSubmittingPurchase, setIsSubmittingPurchase] = useState(false);
@@ -2950,6 +3126,26 @@ export function App() {
     };
   }, [isDeveloperMode, activeSettingsTab, showToast]);
 
+  const handleLockedFeatureClick = useCallback(
+    (featureLabel: string) => {
+      const planLabel =
+        clientSubscription?.planName ||
+        (clientSubscription?.planCode ? `${clientSubscription.planCode}` : 'current');
+      if (isSuperAdminUser) {
+        showToast(`${featureLabel} is locked on your ${planLabel} plan. Buy this module add-on or upgrade to unlock.`, 'info');
+        setActiveTab('settings');
+        setActiveSettingsTab('My Subscription');
+        setIsMobileSidebarOpen(false);
+      } else {
+        showToast(
+          `${featureLabel} is locked on your store's ${planLabel} plan. Ask your Super Admin to buy this add-on or upgrade.`,
+          'error'
+        );
+      }
+    },
+    [clientSubscription, isSuperAdminUser, showToast]
+  );
+
   const TAB_TO_MODULE_MAP = useMemo<Record<string, string>>(() => ({
     dashboard: 'dashboard',
     pos: 'pos',
@@ -2958,6 +3154,9 @@ export function App() {
     items: 'items',
     categories: 'categories',
     inventory: 'inventory.adjustment',
+    'stock-audit': 'inventory.adjustment',
+    'product-settings': 'items',
+    'bulk-upload-stock': 'items',
     'stock-transfer': 'inventory.transfers',
     'product-movement': 'inventory.reports',
     'sales-analysis': 'sales-analysis',
@@ -2985,11 +3184,48 @@ export function App() {
     settings: 'settings',
   }), [user?.role]);
 
-  // Route guard: Redirect if user attempts to visit disabled module (Cashier has independent navigation)
+  const TAB_TO_FEATURE_MAP = useMemo<Record<string, string>>(() => ({
+    dashboard: 'dashboard',
+    pos: 'pos_billing',
+    wholesale: 'wholesale_billing',
+    'wholesale-invoices': 'wholesale_billing',
+    'wholesale-analysis': 'wholesale_billing',
+    items: 'items_categories',
+    categories: 'items_categories',
+    inventory: 'inventory_hub',
+    'stock-transfer': 'multi_branch',
+    'product-movement': 'stock_movement_insights',
+    'sales-analysis': 'advanced_analytics',
+    promotions: 'promotions',
+    customers: 'customers',
+    suppliers: 'supplier_management',
+    accounts: 'accounts_finance',
+    invoices: 'accounts_finance',
+    purchases: 'purchase_management',
+    payments: 'accounts_finance',
+    payables: 'accounts_finance',
+    receivables: 'accounts_finance',
+    'day-closing': 'accounts_finance',
+    gst: 'gst_filing',
+    'gst-overview': 'gst_filing',
+    'gst-gstr1': 'gst_filing',
+    'gst-sales-register': 'gst_filing',
+    'gst-itc-reconciliation': 'gst_filing',
+    'gst-purchase-register': 'gst_filing',
+    'gst-gstr3b': 'gst_filing',
+    'gst-import-export': 'gst_filing',
+    'gst-filing-history': 'gst_filing',
+    'user-management': 'user_branch_management',
+  }), []);
+
+  // Route guard: Redirect if user attempts to visit disabled module or plan-locked module
   useEffect(() => {
-    if (!user || user.role === 'cashier') return;
+    if (!user || user.role === 'cashier' || isDeveloperUser) return;
     const requiredModule = TAB_TO_MODULE_MAP[activeTab];
-    if (requiredModule && !isModuleVisible(requiredModule)) {
+    const requiredFeature = TAB_TO_FEATURE_MAP[activeTab];
+    const roleBlocked = Boolean(requiredModule && !isModuleVisible(requiredModule));
+    const planBlocked = Boolean(requiredFeature && !isPlanFeatureUnlocked(requiredFeature));
+    if (roleBlocked || planBlocked) {
       const candidateTabs = [
         'pos',
         'dashboard',
@@ -3007,13 +3243,22 @@ export function App() {
       const firstAllowed =
         candidateTabs.find((t) => {
           const m = TAB_TO_MODULE_MAP[t];
-          return m ? isModuleVisible(m) : true;
-        }) || 'pos';
+          const f = TAB_TO_FEATURE_MAP[t];
+          return (!m || isModuleVisible(m)) && (!f || isPlanFeatureUnlocked(f));
+        }) || 'settings';
 
-      showToast("You don't have access to this module", 'error');
+      showToast(
+        planBlocked
+          ? `This feature is locked on your ${clientSubscription?.planName || 'current'} plan.`
+          : "You don't have access to this module",
+        planBlocked ? 'info' : 'error'
+      );
+      if (planBlocked && firstAllowed === 'settings' && isSuperAdminUser) {
+        setActiveSettingsTab('My Subscription');
+      }
       setActiveTab(firstAllowed as any);
     }
-  }, [activeTab, isModuleVisible, user, TAB_TO_MODULE_MAP, showToast]);
+  }, [activeTab, isModuleVisible, isPlanFeatureUnlocked, user, isDeveloperUser, isSuperAdminUser, clientSubscription, TAB_TO_MODULE_MAP, TAB_TO_FEATURE_MAP, showToast]);
 
   // Fetch available demo businesses (sandbox preview only)
   const loadDemoBusinesses = async () => {
@@ -3103,7 +3348,14 @@ export function App() {
       const currentHash = window.location.hash.replace('#', '');
       if (!token) {
         setLoading(false);
-        if (currentHash === 'register') {
+        const isElectronApp = typeof window !== 'undefined' && Boolean((window as any).electronAPI?.isElectron);
+        const searchStr = typeof window !== 'undefined' ? window.location.search : '';
+        const isDesktopFirstRun =
+          currentHash === 'register' ||
+          searchStr.includes('desktopFirstRun=1') ||
+          (isElectronApp && !localStorage.getItem('a2z_desktop_first_run_seen'));
+        if (isDesktopFirstRun) {
+          try { localStorage.setItem('a2z_desktop_first_run_seen', '1'); } catch { }
           setView('register');
         } else if (currentHash === 'landing') {
           setView('landing');
@@ -3360,6 +3612,8 @@ export function App() {
             merged[existingIdx] = {
               ...merged[existingIdx],
               qty: merged[existingIdx].qty + c.qty,
+              looseUnits: undefined,
+              loosePack: undefined,
             };
           } else {
             indexMap.set(c.item.id, merged.length);
@@ -3484,9 +3738,14 @@ export function App() {
 
   const loadItems = async () => {
     try {
-      const res = await api<{ items: Item[] }>('/api/items?includeInactive=1');
+      // The server sends at most 500 products at a time: keep asking until all are here, or the rest cannot be billed.
+      const raw: Item[] = [];
+      for (;;) {
+        const res = await api<{ items: Item[] }>(`/api/items?includeInactive=1&limit=500&offset=${raw.length}`);
+        raw.push(...(res.items || []));
+        if ((res.items || []).length < 500) break;
+      }
       // Group products, keeping multi-branch products distinct so each branch's stock and identity are visible
-      const raw = res.items || [];
       // Duplicate records of the same product (same SKU/barcode) can exist in one branch, e.g. when a
       // transfer was received under the source branch's item id. Show them as one card, but keep the
       // identity (id) of the record that actually holds the most stock in this branch, because the bill
@@ -3556,7 +3815,23 @@ export function App() {
   const loadBranches = async () => {
     try {
       const res = await api<{ branches: Branch[] }>('/api/branches');
-      setBranches(res.branches || []);
+      const loadedBranches = res.branches || [];
+      setBranches(loadedBranches);
+      const curScope = getActiveBranchScope();
+      if (isSuperAdminUser && curScope && curScope.toLowerCase() !== 'all') {
+        const exists = loadedBranches.some(
+          (b) => b.id === curScope || (b.code && b.code.toUpperCase() === curScope.toUpperCase())
+        );
+        if (!exists) {
+          setActiveBranchScope('all');
+          setSelectedBranchScope('all');
+          loadItems();
+          loadCategories();
+          loadParties();
+          loadInvoices();
+          loadReports('all');
+        }
+      }
     } catch {
       // non-fatal
     }
@@ -3611,21 +3886,34 @@ export function App() {
     }
   };
 
-  const openNewPurchaseModal = (preselectedSupplierId?: string, initialLines?: any[]) => {
+  const openNewPurchaseModal = (
+    preselectedSupplierId?: string,
+    initialLines?: any[],
+    initialMeta?: {
+      invoiceNumber?: string;
+      invoiceDate?: string;
+      otherChargesRupees?: number;
+      note?: string;
+      attachmentName?: string;
+      attachmentData?: string;
+    }
+  ) => {
     const suppliers = parties.filter((p) => p.type === 'supplier');
     setPurSupplierId(preselectedSupplierId || suppliers[0]?.id || '');
-    setPurSupplierInvoiceNumber('');
-    setPurSupplierInvoiceDate(new Date().toISOString().slice(0, 10));
+    setPurSupplierInvoiceNumber(initialMeta?.invoiceNumber || '');
+    setPurSupplierInvoiceDate(initialMeta?.invoiceDate || new Date().toISOString().slice(0, 10));
     setPurPurchaseDate(new Date().toISOString().slice(0, 10));
     setPurPaymentMethod('bank');
     setPurPaymentRef('');
     setPurPaidAmount('0');
     setPurOtherChargesLabel('Transport / Freight');
-    setPurOtherChargesRupees('0');
+    setPurOtherChargesRupees(
+      initialMeta?.otherChargesRupees !== undefined ? String(initialMeta.otherChargesRupees) : '0'
+    );
     setPurOtherChargesGstBp(0);
-    setPurNote('');
-    setPurAttachmentName('');
-    setPurAttachmentData('');
+    setPurNote(initialMeta?.note || '');
+    setPurAttachmentName(initialMeta?.attachmentName || '');
+    setPurAttachmentData(initialMeta?.attachmentData || '');
     if (initialLines && initialLines.length > 0) {
       setPurLines(initialLines);
     } else if (items.length > 0) {
@@ -4503,7 +4791,46 @@ export function App() {
     if (!isTracked) return Infinity;
     const milli = Number(catalogItem.currentStockMilli ?? 0);
     if (milli <= 0) return 0;
-    return Math.floor(milli / 1000);
+    // A product sold loose can also sell what is left of an opened pack.
+    return catalogItem.looseSale ? milli / 1000 : Math.floor(milli / 1000);
+  };
+
+  const getLineStockMilli = (c: PosCartItem): number =>
+    c.variant?.stockMilli != null ? Number(c.variant.stockMilli) : Math.round(getAvailableStockUnits(c.item.id, c.item) * 1000);
+
+  /** Returns the line as `units` loose units out of a pack, capped to the stock. Null when no loose unit is left. */
+  const toLooseLine = (c: PosCartItem, units: number, pack = c.loosePack || c.item.unitsPerPack || 1): PosCartItem | null => {
+    const stockMilli = getLineStockMilli(c);
+    const max = looseUnitsInStock(stockMilli, pack);
+    const capped = Math.min(units, max);
+    if (units > max) {
+      playAlertTone();
+      showToast(`Insufficient stock. Only ${max} loose unit${max === 1 ? '' : 's'} available.`, 'warning');
+    }
+    if (capped <= 0) return null;
+    return { ...c, looseUnits: capped, loosePack: pack, qty: looseQtyMilli(capped, pack, stockMilli) / 1000 };
+  };
+
+  /** Sets the loose units of a bill line (0 removes it), or the pack size when the product has none. */
+  const setCartLoose = (cartIdx: number, units: number, pack?: number) => {
+    const target = cart[cartIdx];
+    if (!target) return;
+    const line = units > 0 ? toLooseLine(target, units, pack) : null;
+    if (!line && units > 0) return;
+    setCart((prev) => (line ? prev.map((c, idx) => (idx === cartIdx ? line : c)) : prev.filter((_, idx) => idx !== cartIdx)));
+  };
+
+  const toggleCartLoose = (cartIdx: number) => {
+    const target = cart[cartIdx];
+    if (!target) return;
+    if (!target.looseUnits) {
+      setCartLoose(cartIdx, 1);
+    } else if (getLineStockMilli(target) < 1000) {
+      playAlertTone();
+      showToast('No full pack is left in stock. This product can only be sold loose.', 'warning');
+    } else {
+      setCart((prev) => prev.map((c, idx) => (idx === cartIdx ? { ...c, qty: 1, looseUnits: undefined, loosePack: undefined } : c)));
+    }
   };
 
   // Cart operations with stock validation
@@ -4522,7 +4849,21 @@ export function App() {
     }
 
     const existing = cart.find((c) => c.item.id === item.id);
+    if (existing?.looseUnits && !existing.isReturn) {
+      // The product is already being sold loose on this bill: add loose units to that line.
+      const line = toLooseLine(existing, existing.looseUnits + qtyToAdd);
+      if (!line || line.looseUnits === existing.looseUnits) return false;
+      setCart((prev) => prev.map((c) => (c === existing ? line : c)));
+      return true;
+    }
     const currentQty = existing ? existing.qty : 0;
+    if (!existing && item.looseSale && ((item.unitsPerPack ?? 1) > 1 || avail < 1)) {
+      // Loose-enabled multi-unit products (strips/packs) default to selling loose units; users can still toggle "Sell Pack".
+      const line = toLooseLine({ item, qty: 1 }, qtyToAdd);
+      if (!line) return false;
+      setCart((prev) => [...prev, line]);
+      return true;
+    }
     if (currentQty + qtyToAdd > avail) {
       playAlertTone();
       showToast(`Insufficient stock. Only ${avail} unit${avail === 1 ? '' : 's'} available.`, 'warning');
@@ -4540,6 +4881,11 @@ export function App() {
   };
 
   const updateCartQty = (itemId: string, delta: number) => {
+    const looseIdx = cart.findIndex((c) => c.item.id === itemId && c.looseUnits && !c.isReturn);
+    if (looseIdx >= 0) {
+      setCartLoose(looseIdx, cart[looseIdx].looseUnits! + delta);
+      return;
+    }
     if (delta < 0) {
       manuallyDecreasedItemsRef.current.add(itemId);
     } else {
@@ -4567,6 +4913,10 @@ export function App() {
   };
 
   const updateCartQtyByIndex = (cartIdx: number, delta: number) => {
+    if (cart[cartIdx]?.looseUnits) {
+      setCartLoose(cartIdx, cart[cartIdx].looseUnits! + delta);
+      return;
+    }
     setCart((prev) => {
       const target = prev[cartIdx];
       if (!target) return prev;
@@ -4589,6 +4939,10 @@ export function App() {
   };
 
   const handleDirectCartQtyChange = (cartIdx: number, val: number) => {
+    if (cart[cartIdx]?.looseUnits) {
+      setCartLoose(cartIdx, val);
+      return;
+    }
     setCart((prev) => {
       const target = prev[cartIdx];
       if (!target) return prev;
@@ -4633,6 +4987,11 @@ export function App() {
     const parent = itemOverride || variantPickerItem;
     const qtyToAdd = typeof qty === 'number' && qty > 0 ? qty : 1;
     if (!parent) return;
+    const looseIdx = cart.findIndex((c) => c.item.id === parent.id && c.variant?.id === variant.id && c.looseUnits);
+    if (looseIdx >= 0) {
+      setCartLoose(looseIdx, cart[looseIdx].looseUnits! + qtyToAdd);
+      return;
+    }
     setCart((prev) => {
       const foundIdx = prev.findIndex((c) => c.item.id === parent.id && c.variant?.id === variant.id);
       if (foundIdx >= 0) {
@@ -5297,7 +5656,7 @@ export function App() {
   const cartOfferDiscountMinor = useMemo(() => {
     return normalCartItems.reduce((acc, c) => {
       if (c.item.offerPercentage && c.item.offerPercentage > 0) {
-        return acc + Math.round((c.item.priceMinor * c.item.offerPercentage) / 100) * c.qty;
+        return acc + Math.round(Math.round((c.item.priceMinor * c.item.offerPercentage) / 100) * c.qty);
       }
       return acc;
     }, 0);
@@ -5468,7 +5827,7 @@ export function App() {
     if (!acc[cat]) {
       acc[cat] = { name: cat, count: 0, totalMinor: 0 };
     }
-    acc[cat].count += c.qty;
+    acc[cat].count += c.looseUnits ?? c.qty;
     acc[cat].totalMinor += c.item.priceMinor * c.qty;
     return acc;
   }, {});
@@ -5535,7 +5894,7 @@ export function App() {
         const lineSavings = Math.max(0, (mrp - storePrice) * c.qty);
         return {
           id: c.item.id,
-          name: c.item.name,
+          name: cartLineName(c),
           sku: c.item.sku,
           qty: c.qty,
           unit: c.item.unit || 'pcs',
@@ -5548,7 +5907,7 @@ export function App() {
       }),
       categoryBreakdown: cartCategoryBreakdown,
       itemCount: cart.length,
-      totalUnits: cart.reduce((sum, c) => sum + c.qty, 0),
+      totalUnits: cartUnitCount(cart),
       totalMrpMinor: cartTotalMrpMinor,
       taxableSubtotalMinor: cartTaxableMinor,
       cgstMinor: cartCgstMinor,
@@ -6587,10 +6946,10 @@ export function App() {
             variantId: c.variant?.id || undefined,
             lineType: c.lineType || 'item',
             decimalQty: c.qty,
-            name: c.variant ? `${c.item.name} (${c.variant.size}${c.variant.colour ? ` / ${c.variant.colour}` : ''})` : c.item.name,
+            name: cartLineName(c),
             qtyMilli: Math.round(c.qty * 1000),
             priceMinor: Math.round(c.item.priceMinor),
-            discountMinor: (promoEvalResult?.lineDiscounts[idx] || 0) + lineOfferDiscount,
+            discountMinor: Math.round((promoEvalResult?.lineDiscounts[idx] || 0) + lineOfferDiscount),
             taxRateBp: Math.round(c.item.taxRateBp || 0),
             inclusive: false,
             unit: c.item.unit,
@@ -6703,11 +7062,11 @@ export function App() {
           isTemporary: isTemp,
           supplierInvoiceNumber: c.supplierInvoiceNumber || undefined,
           decimalQty: c.qty,
-          name: c.variant ? `${c.item.name} (${c.variant.size}${c.variant.colour ? ` / ${c.variant.colour}` : ''})` : c.item.name,
+          name: cartLineName(c),
           qtyMilli: Math.round(c.qty * 1000),
           priceMinor: Math.round(c.item.priceMinor),
           mrpMinor: c.item.mrpMinor != null ? Math.round(c.item.mrpMinor) : undefined,
-          discountMinor: (promoEvalResult?.lineDiscounts[idx] || 0) + lineOfferDiscount,
+          discountMinor: Math.round((promoEvalResult?.lineDiscounts[idx] || 0) + lineOfferDiscount),
           taxRateBp: Math.round(c.item.taxRateBp || 0),
           inclusive: false,
           unit: c.item.unit,
@@ -6828,7 +7187,7 @@ export function App() {
           }
         }
       }
-      const itemsInBillCount = cart.reduce((acc, c) => acc + c.qty, 0);
+      const itemsInBillCount = cartUnitCount(cart);
       setCart([]);
       setCustomFinalRupees('');
       setCashReceived('');
@@ -7831,6 +8190,8 @@ export function App() {
     setItemFormStock('50');
     setItemFormReorder('10');
     setItemFormSupplierId('');
+    setItemFormLooseSale(false);
+    setItemFormUnitsPerPack('');
     setItemFormImageUrl('');
     setHsnSuggestions([]);
     setHsnSearchResults([]);
@@ -7876,6 +8237,8 @@ export function App() {
     setItemFormStock(String(item.currentStockMilli / 1000));
     setItemFormReorder(String(((item.reorderMilli ?? item.reorderLevelMilli) || 0) / 1000));
     setItemFormSupplierId(item.preferredSupplierId || '');
+    setItemFormLooseSale(Boolean(item.looseSale));
+    setItemFormUnitsPerPack(item.unitsPerPack != null ? String(item.unitsPerPack) : '');
     setItemFormImageUrl(item.imageUrl || (item as any).image || item.custom?.image || '');
     setHsnSuggestions([]);
     setHsnSearchResults([]);
@@ -8035,6 +8398,18 @@ export function App() {
         });
         savedItemId = createRes?.item?.id || null;
         showToast(`Item "${itemFormName}" added to inventory!`);
+      }
+
+      if (savedItemId) {
+        const parsedPack = itemFormUnitsPerPack.trim() ? parseInt(itemFormUnitsPerPack.trim(), 10) : null;
+        try {
+          await updateProductSettings(savedItemId, {
+            looseSale: itemFormLooseSale,
+            ...(parsedPack && parsedPack >= 1 ? { unitsPerPack: parsedPack } : {}),
+          });
+        } catch (psErr) {
+          console.error('Failed to save loose sale settings:', psErr);
+        }
       }
 
       if (savedItemId && itemFormItemType === 'variant' && itemFormVariants.length > 0) {
@@ -9208,7 +9583,7 @@ export function App() {
   if (loading) {
     return (
       <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ color: '#94a3b8', fontSize: '1.1rem' }}>Loading Adaptive Billing...</p>
+        <p style={{ color: '#A29AA3', fontSize: '1.1rem' }}>Loading Adaptive Billing...</p>
       </div>
     );
   }
@@ -9237,15 +9612,22 @@ export function App() {
         onSuccess={(data) => {
           setUser(data.user);
           setShop(data.shop);
+          setClientSubscription((data as any).subscription || null);
+          setTrialPopupDismissed(false);
           persistAuthUserShop(data.user, data.shop);
           try {
             sessionStorage.setItem('app_entered', 'true');
             localStorage.setItem('app_entered', 'true');
           } catch { }
-          loadDemoBusinesses();
-          if (data.user.role === 'cashier') {
-            setActiveTab('pos');
-            setShowCounterModal(true);
+          if (data.user.role === 'developer') {
+            setActiveTab('settings');
+            setActiveSettingsTab('Developer Dashboard');
+          } else {
+            loadDemoBusinesses();
+            if (data.user.role === 'cashier') {
+              setActiveTab('pos');
+              setShowCounterModal(true);
+            }
           }
           navigateTo('dashboard');
           showToast(`Welcome back, ${data.user.name}!`);
@@ -9313,6 +9695,8 @@ export function App() {
         onSuccess={(data) => {
           setUser(data.user);
           setShop(data.shop);
+          setClientSubscription((data as any).subscription || null);
+          setTrialPopupDismissed(false);
           persistAuthUserShop(data.user, data.shop);
           try {
             sessionStorage.setItem('app_entered', 'true');
@@ -9379,15 +9763,22 @@ export function App() {
         onSuccess={(data) => {
           setUser(data.user);
           setShop(data.shop);
+          setClientSubscription((data as any).subscription || null);
+          setTrialPopupDismissed(false);
           persistAuthUserShop(data.user, data.shop);
           try {
             sessionStorage.setItem('app_entered', 'true');
             localStorage.setItem('app_entered', 'true');
           } catch { }
-          loadDemoBusinesses();
-          if (data.user.role === 'cashier') {
-            setActiveTab('pos');
-            setShowCounterModal(true);
+          if (data.user.role === 'developer') {
+            setActiveTab('settings');
+            setActiveSettingsTab('Developer Dashboard');
+          } else {
+            loadDemoBusinesses();
+            if (data.user.role === 'cashier') {
+              setActiveTab('pos');
+              setShowCounterModal(true);
+            }
           }
           navigateTo('dashboard');
           showToast(`Welcome back, ${data.user.name}!`);
@@ -9510,7 +9901,7 @@ export function App() {
                   <span>Locked</span>
                 </span>
               ) : (
-                <span className="top-pos-code-tag" style={{ color: '#0d9488', background: '#ccfbf1', borderColor: '#99f6e4' }}>
+                <span className="top-pos-code-tag" style={{ color: '#49364A', background: '#EAE5EA', borderColor: '#DDD6DE' }}>
                   {badgeTag}
                 </span>
               )}
@@ -9520,6 +9911,21 @@ export function App() {
       </Tooltip>
     );
   };
+
+  // If client trial has ended, block workspace and display Trial Ends screen
+  if (
+    !isDeveloperUser &&
+    clientSubscription &&
+    (clientSubscription.isTrialExpired || (clientSubscription.status === 'expired' && clientSubscription.paymentStatus === 'trial'))
+  ) {
+    return <TrialExpiredScreen subscription={clientSubscription} onLogout={handleLogout} />;
+  }
+
+  const trialMsLeft =
+    !isDeveloperUser && clientSubscription && clientSubscription.status === 'trial' && !clientSubscription.isExpired
+      ? Math.max(0, new Date(clientSubscription.expiryDate).getTime() - Date.now())
+      : 0;
+  const showTrialCountdownWindow = trialMsLeft > 0 && trialMsLeft <= 48 * 3_600_000;
 
   return (
     <BranchProvider
@@ -9607,17 +10013,22 @@ export function App() {
               <div
                 className="sidebar-brand"
                 onClick={() => {
-                  navigateTo('dashboard');
+                  if (isDeveloperUser) {
+                    setActiveTab('settings');
+                    setActiveSettingsTab('Developer Dashboard');
+                  } else {
+                    navigateTo('dashboard');
+                  }
                   setIsMobileSidebarOpen(false);
                 }}
                 style={{ cursor: 'pointer' }}
-                title={`${shop?.name || 'Adaptive Billing'} · Cloud POS & GST`}
+                title={isDeveloperUser ? 'Developer Portal · A2Z Billing SaaS' : `${shop?.name || 'Adaptive Billing'} · Cloud POS & GST`}
               >
                 <div
                   className="sidebar-brand-icon"
-                  style={shop?.logoUrl ? { background: '#ffffff', padding: '3px' } : undefined}
+                  style={!isDeveloperUser && shop?.logoUrl ? { background: '#ffffff', padding: '3px' } : undefined}
                 >
-                  {shop?.logoUrl ? (
+                  {!isDeveloperUser && shop?.logoUrl ? (
                     <img
                       src={shop.logoUrl}
                       alt={shop.name || 'Store Logo'}
@@ -9628,6 +10039,8 @@ export function App() {
                         borderRadius: '7px',
                       }}
                     />
+                  ) : isDeveloperUser ? (
+                    <Crown size={20} strokeWidth={2.2} />
                   ) : (
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                       <path d="M12 2L2 22h20L12 2z" />
@@ -9636,11 +10049,16 @@ export function App() {
                   )}
                 </div>
                 <div className="sidebar-brand-text">
-                  <span className="sidebar-brand-title" title={shop?.name || 'Adaptive Billing'}>
-                    {shop?.name || 'Adaptive Billing'}
+                  <span
+                    className="sidebar-brand-title"
+                    title={isDeveloperUser ? 'Developer Portal' : (shop?.name || 'Adaptive Billing')}
+                  >
+                    {isDeveloperUser ? 'Developer Portal' : (shop?.name || 'Adaptive Billing')}
                   </span>
                   <span className="sidebar-brand-subtitle">
-                    {shop?.businessType ? getBusinessLabel(shop.businessType) : 'Cloud POS & GST'}
+                    {isDeveloperUser
+                      ? 'A2Z Billing SaaS'
+                      : (shop?.businessType ? getBusinessLabel(shop.businessType) : 'Cloud POS & GST')}
                   </span>
                 </div>
               </div>
@@ -9685,35 +10103,159 @@ export function App() {
 
             {/* Navigation Links - Strictly Tailored per Role */}
             <nav className="sidebar-nav">
+              {isDeveloperUser ? (
+                <>
+                  <div
+                    style={{
+                      fontSize: '0.66rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      color: 'rgba(255, 255, 255, 0.5)',
+                      padding: '0.35rem 0.75rem 0.25rem',
+                    }}
+                  >
+                    CONFIGURATION
+                  </div>
+                  {[
+                    { tab: 'Developer Dashboard', icon: <LayoutDashboard size={19} strokeWidth={2.2} /> },
+                    { tab: 'New Customers', icon: <UserPlus size={19} strokeWidth={2.2} /> },
+                    { tab: 'Trial Customers', icon: <Clock size={19} strokeWidth={2.2} /> },
+                    { tab: 'Active Customers', icon: <Users size={19} strokeWidth={2.2} /> },
+                    { tab: 'Plan Management', icon: <Crown size={19} strokeWidth={2.2} /> },
+                    { tab: 'Plan Access Control', icon: <Sliders size={19} strokeWidth={2.2} /> },
+                    { tab: 'Default Feature Pricing', icon: <IndianRupee size={19} strokeWidth={2.2} /> },
+                    { tab: 'Subscription History', icon: <History size={19} strokeWidth={2.2} /> },
+                    { tab: 'Tenant Databases', icon: <Database size={19} strokeWidth={2.2} /> },
+                    { tab: 'Module Management', icon: <Layers size={19} strokeWidth={2.2} /> },
+                  ].map((item) => (
+                    <button
+                      key={item.tab}
+                      type="button"
+                      className={`sidebar-nav-item ${activeSettingsTab === item.tab ? 'active' : ''}`}
+                      onClick={() => {
+                        setActiveTab('settings');
+                        setActiveSettingsTab(item.tab);
+                        setIsMobileSidebarOpen(false);
+                      }}
+                    >
+                      <span className="nav-icon">{item.icon}</span>
+                      <span className="nav-text">{item.tab}</span>
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <>
               {/* 1. Dashboard Tab - Strictly hidden for Cashier */}
-              {user.role !== 'cashier' && isModuleVisible('dashboard') && (
-                <button
-                  type="button"
-                  className={`sidebar-nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('dashboard')}
-                >
-                  <span className="nav-icon">
-                    <LayoutDashboard size={20} strokeWidth={2.2} />
-                  </span>
-                  <span className="nav-text">
-                    {user.role === 'owner' ? 'Dashboard' : 'Branch Dashboard'}
-                  </span>
-                </button>
-              )}
+              {user.role !== 'cashier' && isModuleVisible('dashboard') && (() => {
+                const locked = !isPlanFeatureUnlocked('dashboard');
+                return (
+                  <button
+                    type="button"
+                    className={`sidebar-nav-item ${!locked && activeTab === 'dashboard' ? 'active' : ''} ${locked ? 'plan-locked' : ''}`}
+                    onClick={() => (locked ? handleLockedFeatureClick('Dashboard') : setActiveTab('dashboard'))}
+                  >
+                    <span className="nav-icon">
+                      <LayoutDashboard size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="nav-text">
+                      {user.role === 'owner' ? 'Dashboard' : 'Branch Dashboard'}
+                    </span>
+                    {locked && renderPlanLockSlot()}
+                  </button>
+                );
+              })()}
 
               {/* 2. POS Counter - Available to Cashier, Store Manager, and Super Admin */}
-              {(user.role === 'cashier' || isModuleVisible('pos')) && (
-                <button
-                  type="button"
-                  className={`sidebar-nav-item ${activeTab === 'pos' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('pos')}
-                >
-                  <span className="nav-icon">
-                    <ShoppingCart size={20} strokeWidth={2.2} />
-                  </span>
-                  <span className="nav-text">POS Counter</span>
-                </button>
-              )}
+              {(user.role === 'cashier' || isModuleVisible('pos')) && (() => {
+                const locked = !isPlanFeatureUnlocked('pos_billing');
+                return (
+                  <button
+                    type="button"
+                    className={`sidebar-nav-item ${!locked && activeTab === 'pos' ? 'active' : ''} ${locked ? 'plan-locked' : ''}`}
+                    onClick={() => (locked ? handleLockedFeatureClick('POS Counter') : setActiveTab('pos'))}
+                  >
+                    <span className="nav-icon">
+                      <ShoppingCart size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="nav-text">POS Counter</span>
+                    {locked && renderPlanLockSlot()}
+                  </button>
+                );
+              })()}
+
+              {/* 2b. Wholesale Expandable Section - Plan gated (`wholesale_billing`) */}
+              {user.role !== 'cashier' && (() => {
+                const locked = !isPlanFeatureUnlocked('wholesale_billing');
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className={`sidebar-nav-item ${!locked && isWholesaleTabActive ? 'has-active-child' : ''} ${!locked && isWholesaleOpen && !isWholesaleTabActive ? 'open-highlight' : ''} ${locked ? 'plan-locked' : ''}`}
+                      onClick={() => {
+                        if (locked) {
+                          handleLockedFeatureClick('Wholesale Billing');
+                          return;
+                        }
+                        if (isSidebarCollapsed) {
+                          setIsSidebarCollapsed(false);
+                        }
+                        setIsWholesaleOpen((prev) => !prev);
+                      }}
+                      aria-expanded={!locked && isWholesaleOpen}
+                    >
+                      <span className="nav-icon">
+                        <Warehouse size={20} strokeWidth={2.2} />
+                      </span>
+                      <span className="nav-text">Wholesale</span>
+                      {locked ? renderPlanLockSlot() : (
+                        <span className="nav-right-slot">
+                          <span className={`sidebar-chevron ${isWholesaleOpen ? 'open' : ''}`} aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="6 9 12 15 18 9" />
+                            </svg>
+                          </span>
+                        </span>
+                      )}
+                    </button>
+
+                    {!locked && !isSidebarCollapsed && isWholesaleOpen && (
+                      <div className="sidebar-sub-items">
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${activeTab === 'wholesale' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('wholesale')}
+                        >
+                          <span className="nav-icon">
+                            <ShoppingCart size={16} strokeWidth={2.2} />
+                          </span>
+                          <span className="nav-text">Wholesale Billing</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${activeTab === 'wholesale-invoices' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('wholesale-invoices')}
+                        >
+                          <span className="nav-icon">
+                            <BookOpen size={16} strokeWidth={2.2} />
+                          </span>
+                          <span className="nav-text">Invoices &amp; Khata Ledger</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${activeTab === 'wholesale-analysis' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('wholesale-analysis')}
+                        >
+                          <span className="nav-icon">
+                            <TrendingUp size={16} strokeWidth={2.2} />
+                          </span>
+                          <span className="nav-text">Sales Analysis</span>
+                        </button>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
 
               {/* 3. Cashier Shifts: ONLY for Cashier */}
               {user?.role === 'cashier' && (
@@ -9738,60 +10280,170 @@ export function App() {
                 </button>
               )}
 
-              {user.role !== 'cashier' && isModuleVisible('items') && (
-                <button
-                  type="button"
-                  className={`sidebar-nav-item ${activeTab === 'items' ? 'active' : ''} ${items.length > 0 ? 'has-badge' : ''}`}
-                  onClick={() => setActiveTab('items')}
-                >
-                  <span className="nav-icon">
-                    <Package size={20} strokeWidth={2.2} />
-                  </span>
-                  <span className="nav-text">Products</span>
-                  <span className="nav-right-slot">
-                    <span className="nav-count-badge">{items.length}</span>
-                  </span>
-                </button>
-              )}
+              {user.role !== 'cashier' && isModuleVisible('items') && (() => {
+                const locked = !isPlanFeatureUnlocked('items_categories');
+                return (
+                  <button
+                    type="button"
+                    className={`sidebar-nav-item ${!locked && activeTab === 'items' ? 'active' : ''} ${!locked && items.length > 0 ? 'has-badge' : ''} ${locked ? 'plan-locked' : ''}`}
+                    onClick={() => (locked ? handleLockedFeatureClick('Products') : setActiveTab('items'))}
+                  >
+                    <span className="nav-icon">
+                      <Package size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="nav-text">Products</span>
+                    {locked ? renderPlanLockSlot() : (
+                      <span className="nav-right-slot">
+                        <span className="nav-count-badge">{items.length}</span>
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
 
               {/* 4b. Categories: Dedicated Module */}
-              {user.role !== 'cashier' && isModuleVisible('categories') && (
-                <button
-                  type="button"
-                  className={`sidebar-nav-item ${activeTab === 'categories' ? 'active' : ''} ${categoriesList.length > 0 ? 'has-badge' : ''}`}
-                  onClick={() => setActiveTab('categories')}
-                >
-                  <span className="nav-icon">
-                    <Tag size={20} strokeWidth={2.2} />
-                  </span>
-                  <span className="nav-text">Categories</span>
-                  <span className="nav-right-slot">
-                    <span className="nav-count-badge">{categoriesList.length}</span>
-                  </span>
-                </button>
-              )}
+              {user.role !== 'cashier' && isModuleVisible('categories') && (() => {
+                const locked = !isPlanFeatureUnlocked('items_categories');
+                return (
+                  <button
+                    type="button"
+                    className={`sidebar-nav-item ${!locked && activeTab === 'categories' ? 'active' : ''} ${!locked && categoriesList.length > 0 ? 'has-badge' : ''} ${locked ? 'plan-locked' : ''}`}
+                    onClick={() => (locked ? handleLockedFeatureClick('Categories') : setActiveTab('categories'))}
+                  >
+                    <span className="nav-icon">
+                      <Tag size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="nav-text">Categories</span>
+                    {locked ? renderPlanLockSlot() : (
+                      <span className="nav-right-slot">
+                        <span className="nav-count-badge">{categoriesList.length}</span>
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
 
               {/* 5. Inventory Hub with Submenu: Only for Store Manager and Super Admin */}
-              {user.role !== 'cashier' && isModuleVisible('inventory') && (
+              {user.role !== 'cashier' && isModuleVisible('inventory') && (() => {
+                const hubLocked = !isPlanFeatureUnlocked('inventory_hub');
+                const stockTransferLocked = !isPlanFeatureUnlocked('multi_branch');
+                const stockReportLocked = !isPlanFeatureUnlocked('stock_movement_insights');
+                const hasLockedChild = stockTransferLocked || stockReportLocked;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className={`sidebar-nav-item ${!hubLocked && isInventoryTabActive ? 'has-active-child' : ''} ${!hubLocked && isInventoryOpen && !isInventoryTabActive ? 'open-highlight' : ''} ${hubLocked ? 'plan-locked' : ''}`}
+                      onClick={() => {
+                        if (hubLocked) {
+                          handleLockedFeatureClick('Inventory Hub');
+                          return;
+                        }
+                        if (isSidebarCollapsed) {
+                          setIsSidebarCollapsed(false);
+                        }
+                        handleInventoryClick();
+                      }}
+                      aria-expanded={!hubLocked && isInventoryOpen}
+                    >
+                      <span className="nav-icon">
+                        <Layers size={20} strokeWidth={2.2} />
+                      </span>
+                      <span className="nav-text">Inventory Hub</span>
+                      {hubLocked ? renderPlanLockSlot() : (
+                        <span className="nav-right-slot">
+                          {hasLockedChild && (
+                            <span className="plan-lock-badge" title="Some sub-modules are locked on your current plan">
+                              <Crown size={13} strokeWidth={2.2} />
+                            </span>
+                          )}
+                          <span className={`sidebar-chevron ${isInventoryOpen ? 'open' : ''}`} aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="6 9 12 15 18 9" />
+                            </svg>
+                          </span>
+                        </span>
+                      )}
+                    </button>
+
+                    {!hubLocked && !isSidebarCollapsed && isInventoryOpen && (
+                      <div className="sidebar-sub-items">
+                        {isModuleVisible('inventory.adjustment') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${activeTab === 'inventory' ? 'active' : ''}`}
+                            onClick={() => {
+                              setActiveTab('inventory');
+                            }}
+                          >
+                            <span className="nav-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <line x1="4" y1="21" x2="4" y2="14" />
+                                <line x1="4" y1="10" x2="4" y2="3" />
+                                <line x1="12" y1="21" x2="12" y2="12" />
+                                <line x1="12" y1="8" x2="12" y2="3" />
+                                <line x1="20" y1="21" x2="20" y2="16" />
+                                <line x1="20" y1="12" x2="20" y2="3" />
+                                <line x1="1" y1="14" x2="7" y2="14" />
+                                <line x1="9" y1="8" x2="15" y2="8" />
+                                <line x1="17" y1="16" x2="23" y2="16" />
+                              </svg>
+                            </span>
+                            <span className="nav-text">Stock Adjustment</span>
+                          </button>
+                        )}
+                        {isModuleVisible('inventory.transfers') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${!stockTransferLocked && activeTab === 'stock-transfer' ? 'active' : ''} ${stockTransferLocked ? 'plan-locked' : ''}`}
+                            onClick={() => (stockTransferLocked ? handleLockedFeatureClick('Stock Transfer') : setActiveTab('stock-transfer'))}
+                          >
+                            <span className="nav-icon">
+                              <Truck size={16} strokeWidth={2.2} />
+                            </span>
+                            <span className="nav-text">Stock Transfer</span>
+                            {stockTransferLocked && renderPlanLockSlot()}
+                          </button>
+                        )}
+                        {isModuleVisible('inventory.reports') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${!stockReportLocked && activeTab === 'product-movement' ? 'active' : ''} ${stockReportLocked ? 'plan-locked' : ''}`}
+                            onClick={() => (stockReportLocked ? handleLockedFeatureClick('Stock Report') : setActiveTab('product-movement'))}
+                          >
+                            <span className="nav-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                                <polyline points="17 6 23 6 23 12" />
+                              </svg>
+                            </span>
+                            <span className="nav-text">Stock Report</span>
+                            {stockReportLocked && renderPlanLockSlot()}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+
+              {/* Stock Options: For Store Manager and Super Admin */}
+              {user.role !== 'cashier' && (isModuleVisible('items') || isModuleVisible('inventory')) && (
                 <>
                   <button
                     type="button"
-                    className={`sidebar-nav-item ${isInventoryTabActive ? 'has-active-child' : ''} ${isInventoryOpen && !isInventoryTabActive ? 'open-highlight' : ''}`}
+                    className={`sidebar-nav-item ${isStockOptionsTabActive ? 'has-active-child' : ''} ${isStockOptionsOpen && !isStockOptionsTabActive ? 'open-highlight' : ''}`}
                     onClick={() => {
-                      if (isSidebarCollapsed) {
-                        setIsSidebarCollapsed(false);
-                      }
-                      handleInventoryClick();
+                      if (isSidebarCollapsed) setIsSidebarCollapsed(false);
+                      setIsStockOptionsOpen((prev) => !prev);
                     }}
-                    aria-expanded={isInventoryOpen}
+                    aria-expanded={isStockOptionsOpen}
+                    title="Stock Options"
                   >
-                    <span className="nav-icon">
-                      <Layers size={20} strokeWidth={2.2} />
-                    </span>
-                    <span className="nav-text">Inventory Hub</span>
+                    <span className="nav-icon"><PackageCheck size={20} strokeWidth={2.2} /></span>
+                    <span className="nav-text">Stock Options</span>
                     <span className="nav-right-slot">
-
-                      <span className={`sidebar-chevron ${isInventoryOpen ? 'open' : ''}`} aria-hidden="true">
+                      <span className={`sidebar-chevron ${isStockOptionsOpen ? 'open' : ''}`} aria-hidden="true">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="6 9 12 15 18 9" />
                         </svg>
@@ -9799,47 +10451,61 @@ export function App() {
                     </span>
                   </button>
 
-                  {!isSidebarCollapsed && isInventoryOpen && (
+                  {!isSidebarCollapsed && isStockOptionsOpen && (
                     <div className="sidebar-sub-items">
                       {isModuleVisible('inventory.adjustment') && (
                         <button
                           type="button"
-                          className={`sidebar-nav-item ${activeTab === 'inventory' ? 'active' : ''}`}
-                          onClick={() => {
-                            setActiveTab('inventory');
-                          }}
+                          className={`sidebar-nav-item ${activeTab === 'stock-audit' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('stock-audit')}
+                          title="Physical Stock Audit"
                         >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <line x1="4" y1="21" x2="4" y2="14" />
-                              <line x1="4" y1="10" x2="4" y2="3" />
-                              <line x1="12" y1="21" x2="12" y2="12" />
-                              <line x1="12" y1="8" x2="12" y2="3" />
-                              <line x1="20" y1="21" x2="20" y2="16" />
-                              <line x1="20" y1="12" x2="20" y2="3" />
-                              <line x1="1" y1="14" x2="7" y2="14" />
-                              <line x1="9" y1="8" x2="15" y2="8" />
-                              <line x1="17" y1="16" x2="23" y2="16" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">Stock Adjustment</span>
+                          <span className="nav-icon"><ClipboardCheck size={16} strokeWidth={2.2} /></span>
+                          <span className="nav-text">Physical Stock Audit</span>
                         </button>
                       )}
-                      {isModuleVisible('inventory.reports') && (
+                      {isModuleVisible('items') && (
                         <button
                           type="button"
-                          className={`sidebar-nav-item ${activeTab === 'product-movement' ? 'active' : ''}`}
-                          onClick={() => {
-                            setActiveTab('product-movement');
-                          }}
+                          className={`sidebar-nav-item ${activeTab === 'product-settings' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('product-settings')}
+                          title="Product Settings"
                         >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-                              <polyline points="17 6 23 6 23 12" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">Stock Report</span>
+                          <span className="nav-icon"><SlidersHorizontal size={16} strokeWidth={2.2} /></span>
+                          <span className="nav-text">Product Settings</span>
+                        </button>
+                      )}
+                      {isModuleVisible('inventory.transfers') && (
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${activeTab === 'stock-transfer' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('stock-transfer')}
+                          title="Stock Transfer"
+                        >
+                          <span className="nav-icon"><ArrowLeftRight size={16} strokeWidth={2.2} /></span>
+                          <span className="nav-text">Stock Transfer</span>
+                        </button>
+                      )}
+                      {isModuleVisible('items') && (
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${showBulkBarcodeModal ? 'active' : ''}`}
+                          onClick={() => setShowBulkBarcodeModal(true)}
+                          title="Print Barcode Labels"
+                        >
+                          <span className="nav-icon"><Barcode size={16} strokeWidth={2.2} /></span>
+                          <span className="nav-text">Print Barcode Labels</span>
+                        </button>
+                      )}
+                      {isModuleVisible('items') && (
+                        <button
+                          type="button"
+                          className={`sidebar-nav-item ${activeTab === 'bulk-upload-stock' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('bulk-upload-stock')}
+                          title="Bulk Upload Stock"
+                        >
+                          <span className="nav-icon"><Upload size={16} strokeWidth={2.2} /></span>
+                          <span className="nav-text">Bulk Upload Stock</span>
                         </button>
                       )}
                     </div>
@@ -9848,32 +10514,40 @@ export function App() {
               )}
 
               {/* Sales Analysis: For Store Manager and Super Admin */}
-              {user.role !== 'cashier' && isModuleVisible('sales-analysis') && (
-                <button
-                  type="button"
-                  className={`sidebar-nav-item ${activeTab === 'sales-analysis' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('sales-analysis')}
-                >
-                  <span className="nav-icon">
-                    <BarChart2 size={20} strokeWidth={2.2} />
-                  </span>
-                  <span className="nav-text">Sales Analysis</span>
-                </button>
-              )}
+              {user.role !== 'cashier' && isModuleVisible('sales-analysis') && (() => {
+                const locked = !isPlanFeatureUnlocked('advanced_analytics');
+                return (
+                  <button
+                    type="button"
+                    className={`sidebar-nav-item ${!locked && activeTab === 'sales-analysis' ? 'active' : ''} ${locked ? 'plan-locked' : ''}`}
+                    onClick={() => (locked ? handleLockedFeatureClick('Sales Analysis') : setActiveTab('sales-analysis'))}
+                  >
+                    <span className="nav-icon">
+                      <BarChart2 size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="nav-text">Sales Analysis</span>
+                    {locked && renderPlanLockSlot()}
+                  </button>
+                );
+              })()}
 
               {/* Discounts & Promotions: For Store Manager and Super Admin */}
-              {user.role !== 'cashier' && isModuleVisible('promotions') && (
-                <button
-                  type="button"
-                  className={`sidebar-nav-item ${activeTab === 'promotions' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('promotions')}
-                >
-                  <span className="nav-icon">
-                    <Percent size={20} strokeWidth={2.2} />
-                  </span>
-                  <span className="nav-text">Discounts &amp; Offers</span>
-                </button>
-              )}
+              {user.role !== 'cashier' && isModuleVisible('promotions') && (() => {
+                const locked = !isPlanFeatureUnlocked('promotions');
+                return (
+                  <button
+                    type="button"
+                    className={`sidebar-nav-item ${!locked && activeTab === 'promotions' ? 'active' : ''} ${locked ? 'plan-locked' : ''}`}
+                    onClick={() => (locked ? handleLockedFeatureClick('Discounts & Offers') : setActiveTab('promotions'))}
+                  >
+                    <span className="nav-icon">
+                      <Percent size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="nav-text">Discounts &amp; Offers</span>
+                    {locked && renderPlanLockSlot()}
+                  </button>
+                );
+              })()}
 
               {/* Cashier Recent Bills & Day Closing */}
               {user?.role === 'cashier' && (
@@ -9903,247 +10577,287 @@ export function App() {
               )}
 
               {/* 7. Customers: Only for Store Manager and Super Admin */}
-              {user.role !== 'cashier' && isModuleVisible('customers') && (
-                <button
-                  type="button"
-                  className={`sidebar-nav-item ${activeTab === 'customers' ? 'active' : ''} ${parties.filter((p) => (p.type === 'customer' || !p.type) && p.customerType !== 'wholesale').length > 0 ? 'has-badge' : ''}`}
-                  onClick={() => setActiveTab('customers')}
-                >
-                  <span className="nav-icon">
-                    <Users size={20} strokeWidth={2.2} />
-                  </span>
-                  <span className="nav-text">Customers</span>
-                  <span className="nav-right-slot">
-                    <span className="nav-count-badge">{parties.filter((p) => (p.type === 'customer' || !p.type) && p.customerType !== 'wholesale').length}</span>
-                  </span>
-                </button>
-              )}
+              {user.role !== 'cashier' && isModuleVisible('customers') && (() => {
+                const locked = !isPlanFeatureUnlocked('customers');
+                return (
+                  <button
+                    type="button"
+                    className={`sidebar-nav-item ${!locked && activeTab === 'customers' ? 'active' : ''} ${!locked && parties.filter((p) => (p.type === 'customer' || !p.type) && p.customerType !== 'wholesale').length > 0 ? 'has-badge' : ''} ${locked ? 'plan-locked' : ''}`}
+                    onClick={() => (locked ? handleLockedFeatureClick('Customers') : setActiveTab('customers'))}
+                  >
+                    <span className="nav-icon">
+                      <Users size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="nav-text">Customers</span>
+                    {locked ? renderPlanLockSlot() : (
+                      <span className="nav-right-slot">
+                        <span className="nav-count-badge">{parties.filter((p) => (p.type === 'customer' || !p.type) && p.customerType !== 'wholesale').length}</span>
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
 
               {/* 8. Suppliers: Only for Store Manager and Super Admin */}
-              {user.role !== 'cashier' && isModuleVisible('suppliers') && (
-                <button
-                  type="button"
-                  className={`sidebar-nav-item ${activeTab === 'suppliers' ? 'active' : ''} ${parties.filter((p) => p.type === 'supplier').length > 0 ? 'has-badge' : ''}`}
-                  onClick={() => setActiveTab('suppliers')}
-                >
-                  <span className="nav-icon">
-                    <Truck size={20} strokeWidth={2.2} />
-                  </span>
-                  <span className="nav-text">Suppliers</span>
-                  <span className="nav-right-slot">
-                    <span className="nav-count-badge">{parties.filter((p) => p.type === 'supplier').length}</span>
-                  </span>
-                </button>
-              )}
+              {user.role !== 'cashier' && isModuleVisible('suppliers') && (() => {
+                const locked = !isPlanFeatureUnlocked('supplier_management');
+                return (
+                  <button
+                    type="button"
+                    className={`sidebar-nav-item ${!locked && activeTab === 'suppliers' ? 'active' : ''} ${!locked && parties.filter((p) => p.type === 'supplier').length > 0 ? 'has-badge' : ''} ${locked ? 'plan-locked' : ''}`}
+                    onClick={() => (locked ? handleLockedFeatureClick('Suppliers') : setActiveTab('suppliers'))}
+                  >
+                    <span className="nav-icon">
+                      <Truck size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="nav-text">Suppliers</span>
+                    {locked ? renderPlanLockSlot() : (
+                      <span className="nav-right-slot">
+                        <span className="nav-count-badge">{parties.filter((p) => p.type === 'supplier').length}</span>
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
 
               {/* ACCOUNTS & FINANCE - Matching upper section nav items */}
-              {user.role !== 'cashier' && isModuleVisible('accounts') && (
-                <>
-                  <button
-                    type="button"
-                    className={`sidebar-nav-item ${isAccountsTabActive ? 'has-active-child' : ''} ${isAccountsOpen && !isAccountsTabActive ? 'open-highlight' : ''}`}
-                    onClick={() => {
-                      if (isSidebarCollapsed) {
-                        setIsSidebarCollapsed(false);
-                      }
-                      setIsAccountsOpen((prev) => !prev);
-                    }}
-                    aria-expanded={isAccountsOpen}
-                  >
-                    <span className="nav-icon">
-                      <Briefcase size={20} strokeWidth={2.2} />
-                    </span>
-                    <span className="nav-text">Accounts</span>
-                    <span className="nav-right-slot">
-                      <span className={`sidebar-chevron ${isAccountsOpen ? 'open' : ''}`} aria-hidden="true">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="6 9 12 15 18 9" />
+              {user.role !== 'cashier' && isModuleVisible('accounts') && (() => {
+                const accountsLocked = !isPlanFeatureUnlocked('accounts_finance');
+                const purchasesLocked = !isPlanFeatureUnlocked('purchase_management');
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className={`sidebar-nav-item ${!accountsLocked && isAccountsTabActive ? 'has-active-child' : ''} ${!accountsLocked && isAccountsOpen && !isAccountsTabActive ? 'open-highlight' : ''} ${accountsLocked ? 'plan-locked' : ''}`}
+                      onClick={() => {
+                        if (accountsLocked) {
+                          handleLockedFeatureClick('Accounts & Finance');
+                          return;
+                        }
+                        if (isSidebarCollapsed) {
+                          setIsSidebarCollapsed(false);
+                        }
+                        setIsAccountsOpen((prev) => !prev);
+                      }}
+                      aria-expanded={!accountsLocked && isAccountsOpen}
+                    >
+                      <span className="nav-icon">
+                        <Briefcase size={20} strokeWidth={2.2} />
+                      </span>
+                      <span className="nav-text">Accounts</span>
+                      {accountsLocked ? renderPlanLockSlot() : (
+                        <span className="nav-right-slot">
+                          {purchasesLocked && (
+                            <span className="plan-lock-badge" title="Some sub-modules are locked on your current plan">
+                              <Crown size={13} strokeWidth={2.2} />
+                            </span>
+                          )}
+                          <span className={`sidebar-chevron ${isAccountsOpen ? 'open' : ''}`} aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="6 9 12 15 18 9" />
+                            </svg>
+                          </span>
+                        </span>
+                      )}
+                    </button>
+
+                    {!accountsLocked && !isSidebarCollapsed && isAccountsOpen && (
+                      <div className="sidebar-sub-items">
+                        {isModuleVisible('accounts.invoices') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${activeTab === 'invoices' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('invoices')}
+                          >
+                            <span className="nav-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                                <line x1="8" y1="8" x2="16" y2="8" />
+                                <line x1="8" y1="12" x2="16" y2="12" />
+                                <line x1="8" y1="16" x2="12" y2="16" />
+                              </svg>
+                            </span>
+                            <span className="nav-text">Sales &amp; Invoices</span>
+                          </button>
+                        )}
+
+                        {can(user?.role as any, 'purchases') && isModuleVisible('accounts.purchases') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${!purchasesLocked && activeTab === 'purchases' ? 'active' : ''} ${purchasesLocked ? 'plan-locked' : ''}`}
+                            onClick={() => {
+                              if (purchasesLocked) {
+                                handleLockedFeatureClick('Purchases');
+                                return;
+                              }
+                              setActiveTab('purchases');
+                              loadPurchases();
+                            }}
+                          >
+                            <span className="nav-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                              </svg>
+                            </span>
+                            <span className="nav-text">Purchases</span>
+                            {purchasesLocked ? renderPlanLockSlot() : <span className="nav-count-badge">{purchases.length}</span>}
+                          </button>
+                        )}
+
+                        {isModuleVisible('accounts.payments') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${activeTab === 'payments' || activeTab === 'payables' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('payments')}
+                          >
+                            <span className="nav-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
+                                <line x1="1" y1="10" x2="23" y2="10" />
+                              </svg>
+                            </span>
+                            <span className="nav-text">Payments &amp; Payables</span>
+                          </button>
+                        )}
+
+                        {isModuleVisible('accounts.day_closing') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${activeTab === 'day-closing' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('day-closing')}
+                          >
+                            <span className="nav-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                            </span>
+                            <span className="nav-text">Day Closing</span>
+                          </button>
+                        )}
+
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+
+              {/* GST FILING - Shown when GST is enabled OR shown locked by current plan */}
+              {user.role !== 'cashier' && isModuleVisible('gst') && (Boolean(shop?.gstEnabled) || !isPlanFeatureUnlocked('gst_filing')) && (() => {
+                const gstLocked = !isPlanFeatureUnlocked('gst_filing');
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className={`sidebar-nav-item ${!gstLocked && isGstTabActive ? 'has-active-child' : ''} ${!gstLocked && isGstOpen && !isGstTabActive ? 'open-highlight' : ''} ${gstLocked ? 'plan-locked' : ''}`}
+                      onClick={() => {
+                        if (gstLocked) {
+                          handleLockedFeatureClick('GST Filing');
+                          return;
+                        }
+                        if (isSidebarCollapsed) {
+                          setIsSidebarCollapsed(false);
+                        }
+                        setIsGstOpen((prev) => !prev);
+                      }}
+                      aria-expanded={!gstLocked && isGstOpen}
+                    >
+                      <span className="nav-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z" />
                         </svg>
                       </span>
-                    </span>
-                  </button>
-
-                  {!isSidebarCollapsed && isAccountsOpen && (
-                    <div className="sidebar-sub-items">
-                      {isModuleVisible('accounts.invoices') && (
-                        <button
-                          type="button"
-                          className={`sidebar-nav-item ${activeTab === 'invoices' ? 'active' : ''}`}
-                          onClick={() => setActiveTab('invoices')}
-                        >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-                              <line x1="8" y1="8" x2="16" y2="8" />
-                              <line x1="8" y1="12" x2="16" y2="12" />
-                              <line x1="8" y1="16" x2="12" y2="16" />
+                      <span className="nav-text">GST Filing</span>
+                      {gstLocked ? renderPlanLockSlot() : (
+                        <span className="nav-right-slot">
+                          <span className={`sidebar-chevron ${isGstOpen ? 'open' : ''}`} aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="6 9 12 15 18 9" />
                             </svg>
                           </span>
-                          <span className="nav-text">Sales &amp; Invoices</span>
-                        </button>
+                        </span>
                       )}
+                    </button>
 
-                      {can(user?.role as any, 'purchases') && isModuleVisible('accounts.purchases') && (
-                        <button
-                          type="button"
-                          className={`sidebar-nav-item ${activeTab === 'purchases' ? 'active' : ''}`}
-                          onClick={() => {
-                            setActiveTab('purchases');
-                            loadPurchases();
-                          }}
-                        >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                              <polyline points="7 10 12 15 17 10" />
-                              <line x1="12" y1="15" x2="12" y2="3" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">Purchases</span>
-                          <span className="nav-count-badge">{purchases.length}</span>
-                        </button>
-                      )}
+                    {!gstLocked && !isSidebarCollapsed && isGstOpen && (
+                      <div className="sidebar-sub-items">
+                        {isModuleVisible('gst.overview') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${activeTab === 'gst-overview' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('gst-overview')}
+                          >
+                            <span className="nav-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="m14 10-4 4" />
+                                <path d="M12 2v2M12 20v2M20 12h2M2 12h2" />
+                              </svg>
+                            </span>
+                            <span className="nav-text">GST Overview</span>
+                          </button>
+                        )}
 
-                      {isModuleVisible('accounts.payments') && (
-                        <button
-                          type="button"
-                          className={`sidebar-nav-item ${activeTab === 'payments' || activeTab === 'payables' ? 'active' : ''}`}
-                          onClick={() => setActiveTab('payments')}
-                        >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
-                              <line x1="1" y1="10" x2="23" y2="10" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">Payments &amp; Payables</span>
-                        </button>
-                      )}
+                        {isModuleVisible('gst.gstr1') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${activeTab === 'gst-gstr1' || activeTab === 'gst-sales-register' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('gst-gstr1')}
+                          >
+                            <span className="nav-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="16" y1="13" x2="8" y2="13" />
+                                <line x1="16" y1="17" x2="8" y2="17" />
+                              </svg>
+                            </span>
+                            <span className="nav-text">GSTR-1 (Sales Register)</span>
+                          </button>
+                        )}
 
-                      {isModuleVisible('accounts.day_closing') && (
-                        <button
-                          type="button"
-                          className={`sidebar-nav-item ${activeTab === 'day-closing' ? 'active' : ''}`}
-                          onClick={() => setActiveTab('day-closing')}
-                        >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">Day Closing</span>
-                        </button>
-                      )}
+                        {isModuleVisible('gst.itc') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${activeTab === 'gst-itc-reconciliation' || activeTab === 'gst-purchase-register' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('gst-itc-reconciliation')}
+                          >
+                            <span className="nav-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+                                <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+                                <path d="M7 21h10" />
+                                <path d="M12 3v18" />
+                                <path d="M3 7h18" />
+                              </svg>
+                            </span>
+                            <span className="nav-text">ITC Register &amp; 2B Reconciliation</span>
+                          </button>
+                        )}
 
-                    </div>
-                  )}
-                </>
-              )}
-
-              {/* GST FILING - Only visible when GST is enabled for the shop profile */}
-              {user.role !== 'cashier' && Boolean(shop?.gstEnabled) && isModuleVisible('gst') && (
-                <>
-                  <button
-                    type="button"
-                    className={`sidebar-nav-item ${isGstTabActive ? 'has-active-child' : ''} ${isGstOpen && !isGstTabActive ? 'open-highlight' : ''}`}
-                    onClick={() => {
-                      if (isSidebarCollapsed) {
-                        setIsSidebarCollapsed(false);
-                      }
-                      setIsGstOpen((prev) => !prev);
-                    }}
-                    aria-expanded={isGstOpen}
-                  >
-                    <span className="nav-icon">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z" />
-                      </svg>
-                    </span>
-                    <span className="nav-text">GST Filing</span>
-                    <span className="nav-right-slot">
-                      <span className={`sidebar-chevron ${isGstOpen ? 'open' : ''}`} aria-hidden="true">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="6 9 12 15 18 9" />
-                        </svg>
-                      </span>
-                    </span>
-                  </button>
-
-                  {!isSidebarCollapsed && isGstOpen && (
-                    <div className="sidebar-sub-items">
-                      {isModuleVisible('gst.overview') && (
-                        <button
-                          type="button"
-                          className={`sidebar-nav-item ${activeTab === 'gst-overview' ? 'active' : ''}`}
-                          onClick={() => setActiveTab('gst-overview')}
-                        >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <circle cx="12" cy="12" r="10" />
-                              <path d="m14 10-4 4" />
-                              <path d="M12 2v2M12 20v2M20 12h2M2 12h2" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">GST Overview</span>
-                        </button>
-                      )}
-
-                      {isModuleVisible('gst.gstr1') && (
-                        <button
-                          type="button"
-                          className={`sidebar-nav-item ${activeTab === 'gst-gstr1' || activeTab === 'gst-sales-register' ? 'active' : ''}`}
-                          onClick={() => setActiveTab('gst-gstr1')}
-                        >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                              <polyline points="14 2 14 8 20 8" />
-                              <line x1="16" y1="13" x2="8" y2="13" />
-                              <line x1="16" y1="17" x2="8" y2="17" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">GSTR-1 (Sales Register)</span>
-                        </button>
-                      )}
-
-                      {isModuleVisible('gst.itc') && (
-                        <button
-                          type="button"
-                          className={`sidebar-nav-item ${activeTab === 'gst-itc-reconciliation' || activeTab === 'gst-purchase-register' ? 'active' : ''}`}
-                          onClick={() => setActiveTab('gst-itc-reconciliation')}
-                        >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-                              <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-                              <path d="M7 21h10" />
-                              <path d="M12 3v18" />
-                              <path d="M3 7h18" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">ITC Register &amp; 2B Reconciliation</span>
-                        </button>
-                      )}
-
-                      {isModuleVisible('gst.gstr3b') && (
-                        <button
-                          type="button"
-                          className={`sidebar-nav-item ${activeTab === 'gst-gstr3b' ? 'active' : ''}`}
-                          onClick={() => setActiveTab('gst-gstr3b')}
-                        >
-                          <span className="nav-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                              <polyline points="14 2 14 8 20 8" />
-                              <path d="m9 15 2 2 4-4" />
-                            </svg>
-                          </span>
-                          <span className="nav-text">GSTR-3B Preparation</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
+                        {isModuleVisible('gst.gstr3b') && (
+                          <button
+                            type="button"
+                            className={`sidebar-nav-item ${activeTab === 'gst-gstr3b' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('gst-gstr3b')}
+                          >
+                            <span className="nav-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <path d="m9 15 2 2 4-4" />
+                              </svg>
+                            </span>
+                            <span className="nav-text">GSTR-3B Preparation</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
                 </>
               )}
 
@@ -10160,7 +10874,15 @@ export function App() {
                 <span className="sidebar-user-name">{user?.name || user?.email || 'User'}</span>
                 <span className="sidebar-user-role">
                   <span className="user-status-dot"></span>
-                  {user?.role === 'owner' ? 'Super Admin' : user?.role === 'manager' ? 'Store Manager' : user?.role === 'cashier' ? 'Cashier' : (user?.role || 'Staff')}
+                  {user?.role === 'developer'
+                    ? 'Platform Developer'
+                    : user?.role === 'owner'
+                      ? 'Super Admin'
+                      : user?.role === 'manager'
+                        ? 'Store Manager'
+                        : user?.role === 'cashier'
+                          ? 'Cashier'
+                          : (user?.role || 'Staff')}
                 </span>
               </div>
             </div>
@@ -10168,13 +10890,18 @@ export function App() {
             <div className="sidebar-footer-buttons-list">
               {(() => {
                 const rUpper = String(user?.role || '').toUpperCase();
-                const canAccessUm = rUpper === 'OWNER' || rUpper === 'SUPER_ADMIN' || rUpper === 'MANAGER' || rUpper === 'STORE_MANAGER';
+                const canAccessUm = !isDeveloperUser && (rUpper === 'OWNER' || rUpper === 'SUPER_ADMIN' || rUpper === 'MANAGER' || rUpper === 'STORE_MANAGER');
                 if (!canAccessUm || !isModuleVisible('user-management')) return null;
+                const locked = !isPlanFeatureUnlocked('user_branch_management');
                 return (
                   <button
                     type="button"
-                    className={`sidebar-action-row-btn ${activeTab === 'user-management' ? 'active' : ''}`}
+                    className={`sidebar-action-row-btn ${!locked && activeTab === 'user-management' ? 'active' : ''} ${locked ? 'plan-locked' : ''}`}
                     onClick={() => {
+                      if (locked) {
+                        handleLockedFeatureClick('User Management');
+                        return;
+                      }
                       setActiveTab('user-management');
                       try {
                         const url = new URL(window.location.href);
@@ -10188,13 +10915,42 @@ export function App() {
                       <UserCog size={18} strokeWidth={2.2} />
                     </span>
                     <span>User Management</span>
+                    {locked && renderPlanLockSlot()}
                   </button>
                 );
               })()}
-              {user.role !== 'cashier' && isModuleVisible('settings') && (
+              {!isDeveloperUser && user.role !== 'cashier' && (
                 <button
                   type="button"
-                  className={`sidebar-action-row-btn ${activeTab === 'settings' ? 'active' : ''}`}
+                  className={`sidebar-action-row-btn ${activeTab === 'settings' && activeSettingsTab === 'My Subscription' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('settings');
+                    setActiveSettingsTab('My Subscription');
+                    setIsMobileSidebarOpen(false);
+                    try {
+                      if (window.location.pathname === '/user-management') {
+                        window.history.pushState({}, '', '/');
+                      }
+                    } catch { }
+                  }}
+                  title="Subscriptions & Plans"
+                >
+                  <span className="action-row-icon">
+                    <Crown size={16} strokeWidth={2.2} />
+                  </span>
+                  <span style={{ flex: 1, textAlign: 'left', lineHeight: 1.25 }}>Subscriptions &amp; Plans</span>
+                  <span className="sidebar-plan-pill">
+                    {clientSubscription?.planName ||
+                      (clientSubscription?.planCode
+                        ? clientSubscription.planCode.charAt(0).toUpperCase() + clientSubscription.planCode.slice(1).toLowerCase()
+                        : 'Standard')}
+                  </span>
+                </button>
+              )}
+              {!isDeveloperUser && user.role !== 'cashier' && isModuleVisible('settings') && (
+                <button
+                  type="button"
+                  className={`sidebar-action-row-btn ${activeTab === 'settings' && activeSettingsTab !== 'My Subscription' ? 'active' : ''}`}
                   onClick={() => {
                     setActiveTab('settings');
                     setActiveSettingsTab(isDeveloperMode ? 'Module Management' : 'General');
@@ -10232,6 +10988,8 @@ export function App() {
           setActiveTab={setActiveTab}
           shop={shop}
           isModuleVisible={isModuleVisible}
+          isPlanFeatureUnlocked={isPlanFeatureUnlocked}
+          onLockedFeatureClick={handleLockedFeatureClick}
           activeShiftNumber={activeShiftNumber}
           unreadShiftNotifCount={unreadShiftNotifCount}
           itemsCount={items.length}
@@ -10250,7 +11008,8 @@ export function App() {
 
         {/* Main Body */}
         <main className={`main-content ${(isSuperAdminUser || user?.role === 'manager' || user?.role === 'store_manager' || String(user?.role || '').toLowerCase() === 'storemanager' || String(user?.role || '').toLowerCase() === 'manager') ? 'no-bottom-nav' : ''}`}>
-          {/* Top Global Bar Matching Image 2 */}
+          {/* Top Global Bar Matching Image 2 (hidden in isolated Developer Portal workspace) */}
+          {!isDeveloperUser && (
           <div className={`top-global-bar ${hideBusinessBar ? 'no-divider' : ''} ${displayTab === 'dashboard' ? 'dashboard-top-bar' : ''}`}>
             {/* Mobile Header Menu Hamburger Toggle Button (visible on screens <= 900px, hidden for Cashier) */}
             {user?.role !== 'cashier' && (
@@ -10322,18 +11081,27 @@ export function App() {
                 </div>
                 <h1
                   className="top-stock-transfer-title"
-                  style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                  style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#302A31', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
                 >
                   Stock Transfer
                 </h1>
               </div>
+            ) : displayTab === 'items' ? (
+              <h1 className="top-header-title">View Stocks</h1>
+            ) : displayTab === 'product-settings' || displayTab === 'bulk-upload-stock' ? (
+              <h1 className="top-header-title">Stock Options</h1>
             ) : displayTab === 'settings' || activeTab === 'settings' ? (
               <div className="top-settings-header-left">
-                <h1 className="top-settings-title" title="Business Configuration & Settings">
-                  Business Configuration &amp; Settings
+                <h1
+                  className="top-settings-title"
+                  title={isDeveloperUser ? 'Developer SaaS Control Plane' : 'Business Configuration & Settings'}
+                >
+                  {isDeveloperUser ? activeSettingsTab || 'Developer Portal' : 'Business Configuration & Settings'}
                 </h1>
                 <span className="top-settings-subtitle">
-                  Store profile, GST settings, and tailored trade packs
+                  {isDeveloperUser
+                    ? 'A2Z Billing SaaS — Subscriptions, plan matrices, and isolated Neon databases'
+                    : 'Store profile, GST settings, payment integrations & subscription'}
                 </span>
               </div>
             ) : currentHeaderTitle ? (
@@ -10390,17 +11158,19 @@ export function App() {
 
 
               {/* Developer Mode Header Indicator */}
-              <DeveloperModeIndicator
-                isDeveloperMode={isDeveloperMode}
-                onLock={() => {
-                  setIsDeveloperMode(false);
-                  if (activeSettingsTab === 'Module Management' || activeSettingsTab === 'Payment Integrations') {
-                    setActiveSettingsTab('General');
-                  }
-                }}
-                showToast={(msg, type) => showToast(msg, type)}
-              />
-              {user?.role !== 'cashier' && (
+              {!isDeveloperUser && (
+                <DeveloperModeIndicator
+                  isDeveloperMode={isDeveloperMode}
+                  onLock={() => {
+                    setIsDeveloperMode(false);
+                    if (activeSettingsTab === 'Module Management') {
+                      setActiveSettingsTab('General');
+                    }
+                  }}
+                  showToast={(msg, type) => showToast(msg, type)}
+                />
+              )}
+              {!isDeveloperUser && user?.role !== 'cashier' && (
                 <div className="top-notif-wrapper" ref={notifPopoverRef}>
                   <button
                     type="button"
@@ -10642,10 +11412,10 @@ export function App() {
                                 );
                               })
                             ) : (
-                              <div className="bento-notif-card" style={{ borderLeft: '4px solid #CBD5E1', background: '#F8FAFC' }}>
+                              <div className="bento-notif-card" style={{ borderLeft: '4px solid #DDD6DE', background: '#FAF9FA' }}>
                                 <div className="bento-notif-card-head">
-                                  <div className="bento-notif-card-icon" style={{ background: '#F1F5F9' }}>
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <div className="bento-notif-card-icon" style={{ background: '#F4F0F4' }}>
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#746D75" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                                       <circle cx="12" cy="12" r="10"></circle>
                                       <line x1="12" y1="8" x2="12" y2="12"></line>
                                       <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -10653,7 +11423,7 @@ export function App() {
                                   </div>
                                   <div className="bento-notif-card-title-group">
                                     <span className="bento-notif-card-title">No Shift Activity Yet</span>
-                                    <span className="bento-notif-status-pill" style={{ background: '#F1F5F9', color: '#64748B' }}>Ready</span>
+                                    <span className="bento-notif-status-pill" style={{ background: '#F4F0F4', color: '#746D75' }}>Ready</span>
                                   </div>
                                 </div>
                                 <p className="bento-notif-card-desc">
@@ -10894,10 +11664,10 @@ export function App() {
                                 );
                               })
                             ) : (
-                              <div className="bento-notif-card" style={{ borderLeft: '4px solid #CBD5E1', background: '#F8FAFC' }}>
+                              <div className="bento-notif-card" style={{ borderLeft: '4px solid #DDD6DE', background: '#FAF9FA' }}>
                                 <div className="bento-notif-card-head">
-                                  <div className="bento-notif-card-icon" style={{ background: '#F1F5F9' }}>
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <div className="bento-notif-card-icon" style={{ background: '#F4F0F4' }}>
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#746D75" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                                       <circle cx="12" cy="12" r="10"></circle>
                                       <line x1="12" y1="8" x2="12" y2="12"></line>
                                       <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -10905,7 +11675,7 @@ export function App() {
                                   </div>
                                   <div className="bento-notif-card-title-group">
                                     <span className="bento-notif-card-title">No Shift Activity Today</span>
-                                    <span className="bento-notif-status-pill" style={{ background: '#F1F5F9', color: '#64748B' }}>Idle</span>
+                                    <span className="bento-notif-status-pill" style={{ background: '#F4F0F4', color: '#746D75' }}>Idle</span>
                                   </div>
                                 </div>
                                 <p className="bento-notif-card-desc">
@@ -10974,7 +11744,7 @@ export function App() {
                             <div className="bento-notif-card">
                               <div className="bento-notif-card-head">
                                 <div className="bento-notif-card-icon pos">
-                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#49364A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                                     <circle cx="9" cy="21" r="1"></circle>
                                     <circle cx="20" cy="21" r="1"></circle>
                                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
@@ -11014,7 +11784,7 @@ export function App() {
                           }}
                           style={{
                             width: '100%',
-                            background: 'var(--primary, #0F766E)',
+                            background: 'var(--primary, #49364A)',
                             color: '#ffffff',
                             border: 'none',
                             borderRadius: '8px',
@@ -11026,7 +11796,7 @@ export function App() {
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '6px',
-                            boxShadow: '0 2px 6px rgba(15, 118, 110, 0.25)',
+                            boxShadow: '0 2px 6px rgba(73, 54, 74, 0.25)',
                             transition: 'all 0.15s ease',
                           }}
                         >
@@ -11072,25 +11842,69 @@ export function App() {
                 <div className="top-user-details">
                   <span className="top-user-name">{(user?.name || 'User').replace(/\s*\([^)]*\)/g, '').trim()}</span>
                   <span className="top-user-role">
-                    {user?.role === 'owner' || String(user?.role).toUpperCase() === 'SUPER_ADMIN'
-                      ? 'Super Admin · Owner'
-                      : user?.role === 'manager'
-                        ? 'Store Manager'
-                        : user?.role === 'cashier'
-                          ? 'Cashier'
-                          : user?.role
-                            ? String(user.role).charAt(0).toUpperCase() + String(user.role).slice(1)
-                            : 'Staff'}
+                    {user?.role === 'developer'
+                      ? 'Platform Developer'
+                      : user?.role === 'owner' || String(user?.role).toUpperCase() === 'SUPER_ADMIN'
+                        ? 'Super Admin · Owner'
+                        : user?.role === 'manager'
+                          ? 'Store Manager'
+                          : user?.role === 'cashier'
+                            ? 'Cashier'
+                            : user?.role
+                              ? String(user.role).charAt(0).toUpperCase() + String(user.role).slice(1)
+                              : 'Staff'}
                   </span>
                 </div>
               </div>
             </div>
           </div>
+          )}
 
           {/* View Transition Stage (SPA Bento Transition) */}
           <div key={displayTab} className={`app-view-stage ${hideBusinessBar ? 'stage-business-bar-hidden' : ''}`}>
+            {showTrialCountdownWindow && trialPopupDismissed && (
+              <div
+                style={{
+                  background: '#fffbeb',
+                  borderBottom: '1px solid #fde68a',
+                  padding: '0.55rem 1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  fontSize: '0.82rem',
+                  color: '#92400e',
+                  fontWeight: 700,
+                }}
+              >
+                <span>
+                  Trial ends in {formatTrialCountdown(trialMsLeft)}. Upgrade before your trial expires to avoid interruption.
+                </span>
+                {isSuperAdminUser && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('settings');
+                      setActiveSettingsTab('My Subscription');
+                    }}
+                    style={{
+                      padding: '0.3rem 0.75rem',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#b45309',
+                      color: '#ffffff',
+                      fontWeight: 700,
+                      fontSize: '0.76rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Upgrade Plan
+                  </button>
+                )}
+              </div>
+            )}
             {/* Tab Headers */}
-            {!hideBusinessBar && displayTab !== 'pos' && displayTab !== 'shifts' && displayTab !== 'sales-analysis' && displayTab !== 'dashboard' && displayTab !== 'stock-transfer' && displayTab !== 'user-management' && activeTab !== 'user-management' && displayTab !== 'settings' && activeTab !== 'settings' && (
+            {!isDeveloperUser && !hideBusinessBar && displayTab !== 'pos' && displayTab !== 'shifts' && displayTab !== 'sales-analysis' && displayTab !== 'dashboard' && displayTab !== 'stock-transfer' && displayTab !== 'wholesale' && displayTab !== 'wholesale-invoices' && displayTab !== 'wholesale-analysis' && displayTab !== 'user-management' && activeTab !== 'user-management' && displayTab !== 'settings' && activeTab !== 'settings' && (
               <header className="content-top-header">
                 <div className="content-header-left">
                   <h1 className="content-page-title">
@@ -11292,7 +12106,7 @@ export function App() {
                           <div>
                             <h2 className="terminal-heading">Billing Terminal</h2>
                             <span className="terminal-subheading">
-                              {cart.length} item{cart.length === 1 ? '' : 's'} • {cart.reduce((a, b) => a + b.qty, 0)} units
+                              {cart.length} item{cart.length === 1 ? '' : 's'} • {cartUnitCount(cart)} units
                             </span>
                           </div>
                         </div>
@@ -11379,7 +12193,7 @@ export function App() {
                           margin: '0.75rem 1rem 0 1rem',
                           padding: '0.65rem 0.85rem',
                           background: '#eef2ff',
-                          border: '1px solid #c7d2fe',
+                          border: '1px solid #DDD6DE',
                           borderRadius: '10px',
                           display: 'flex',
                           alignItems: 'center',
@@ -11387,14 +12201,14 @@ export function App() {
                           fontSize: '0.8rem',
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <span style={{ background: '#4f46e5', color: '#fff', padding: '2px 6px', borderRadius: '4px', fontWeight: 700, fontSize: '0.72rem' }}>
+                            <span style={{ background: '#49364A', color: '#fff', padding: '2px 6px', borderRadius: '4px', fontWeight: 700, fontSize: '0.72rem' }}>
                               EXCHANGE
                             </span>
                             <div>
                               <div style={{ fontWeight: 700, color: '#312e81' }}>
                                 Linked Original Invoice: {activeExchangeOrigBill}
                               </div>
-                              <div style={{ color: '#4338ca', fontSize: '0.75rem' }}>
+                              <div style={{ color: '#382A39', fontSize: '0.75rem' }}>
                                 {activeExchangeLines.length} item(s) returning · Available Return Credit: <strong>₹{(totalExchangeCreditMinor / 100).toFixed(2)}</strong>
                               </div>
                             </div>
@@ -11485,7 +12299,7 @@ export function App() {
                         {cart.length === 0 ? (
                           <div className="bento-empty-cart">
                             <div className="bento-empty-icon-wrap">
-                              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#49364A' : '#6366f1'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#302A31' : '#49364A'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                                 <circle cx="9" cy="21" r="1"></circle>
                                 <circle cx="20" cy="21" r="1"></circle>
                                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
@@ -11585,6 +12399,70 @@ export function App() {
                                         {item.name}
                                       </div>
                                       <div className="bento-cart-item-meta" style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', marginTop: '3px' }}>
+                                        {item.looseSale && !isReturn && !cartItem.isTemporary && (
+                                          <span className="pos-loose" onClick={(e) => e.stopPropagation()} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                            <span
+                                              style={{
+                                                display: 'inline-flex',
+                                                borderRadius: '6px',
+                                                overflow: 'hidden',
+                                                border: '1px solid #DDD6DE',
+                                              }}
+                                            >
+                                              <button
+                                                type="button"
+                                                onClick={() => { if (!cartItem.looseUnits) toggleCartLoose(cartIdx); }}
+                                                title="Sell individual loose units / tablets"
+                                                style={{
+                                                  background: cartItem.looseUnits ? '#49364A' : '#FAF9FA',
+                                                  color: cartItem.looseUnits ? '#FFFFFF' : '#6B5D6C',
+                                                  border: 'none',
+                                                  padding: '2px 8px',
+                                                  fontSize: '0.7rem',
+                                                  fontWeight: 700,
+                                                  cursor: cartItem.looseUnits ? 'default' : 'pointer',
+                                                }}
+                                              >
+                                                Loose
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => { if (cartItem.looseUnits) toggleCartLoose(cartIdx); }}
+                                                title="Sell full packs / strips"
+                                                style={{
+                                                  background: !cartItem.looseUnits ? '#49364A' : '#FAF9FA',
+                                                  color: !cartItem.looseUnits ? '#FFFFFF' : '#6B5D6C',
+                                                  border: 'none',
+                                                  borderLeft: '1px solid #DDD6DE',
+                                                  padding: '2px 8px',
+                                                  fontSize: '0.7rem',
+                                                  fontWeight: 700,
+                                                  cursor: !cartItem.looseUnits ? 'default' : 'pointer',
+                                                }}
+                                              >
+                                                Pack
+                                              </button>
+                                            </span>
+                                            {cartItem.looseUnits != null && (item.unitsPerPack ? (
+                                              <span>Loose {cartItem.looseUnits} of {cartItem.loosePack} per pack</span>
+                                            ) : (
+                                              <>
+                                                <span>Units per pack</span>
+                                                <input
+                                                  type="number"
+                                                  min={1}
+                                                  max={1000}
+                                                  aria-label={`Units per pack of ${item.name}`}
+                                                  defaultValue={cartItem.loosePack}
+                                                  onChange={(e) => {
+                                                    const pack = parseInt(e.target.value, 10);
+                                                    if (pack >= 1 && pack <= 1000) setCartLoose(cartIdx, cartItem.looseUnits!, pack);
+                                                  }}
+                                                />
+                                              </>
+                                            ))}
+                                          </span>
+                                        )}
                                         {cartItem.isTemporary ? (
                                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                             <span
@@ -11634,7 +12512,7 @@ export function App() {
                                             >
                                               RETURN / EXCHANGE
                                             </span>
-                                            <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                                            <span style={{ fontSize: '0.72rem', color: '#746D75', fontWeight: 600 }}>
                                               Ref: Bill #{origInvoiceNumber || ''}
                                             </span>
                                           </div>
@@ -11643,6 +12521,46 @@ export function App() {
                                             <span className="bento-cart-cat-badge">
                                               {item.category || 'General'}
                                             </span>
+                                            {item.stockLocation && (
+                                              <span
+                                                style={{
+                                                  background: '#F4F0F4',
+                                                  color: '#49364A',
+                                                  border: '1px solid #DDD6DE',
+                                                  padding: '1px 6px',
+                                                  borderRadius: '4px',
+                                                  fontSize: '0.68rem',
+                                                  fontWeight: 700,
+                                                }}
+                                              >
+                                                Rack: {item.stockLocation}
+                                              </span>
+                                            )}
+                                            {item.expiry && (() => {
+                                              const nowYm = new Date().toISOString().slice(0, 7);
+                                              const soonDate = new Date();
+                                              soonDate.setMonth(soonDate.getMonth() + 3);
+                                              const soonYm = soonDate.toISOString().slice(0, 7);
+                                              const expStr = String(item.expiry).slice(0, 7);
+                                              const isExpired = expStr < nowYm;
+                                              const isExpiringSoon = !isExpired && expStr <= soonYm;
+                                              return (
+                                                <span
+                                                  title={item.batchNo ? `Batch: ${item.batchNo}` : undefined}
+                                                  style={{
+                                                    background: isExpired ? '#FEE2E2' : isExpiringSoon ? '#FEF3C7' : '#FAF9FA',
+                                                    color: isExpired ? '#B91C1C' : isExpiringSoon ? '#92400E' : '#746D75',
+                                                    border: `1px solid ${isExpired ? '#FECACA' : isExpiringSoon ? '#FDE68A' : '#E8E3E8'}`,
+                                                    padding: '1px 6px',
+                                                    borderRadius: '4px',
+                                                    fontSize: '0.68rem',
+                                                    fontWeight: isExpired || isExpiringSoon ? 700 : 600,
+                                                  }}
+                                                >
+                                                  {isExpired ? `EXPIRED (${formatExpiry(item.expiry)})` : isExpiringSoon ? `Expiring: ${formatExpiry(item.expiry)}` : `Exp: ${formatExpiry(item.expiry)}`}
+                                                </span>
+                                              );
+                                            })()}
                                             {/* Textile Variant Size & Colour Badges + Exchange */}
                                             {cartItem.variant && (
                                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -11662,9 +12580,9 @@ export function App() {
                                                 {cartItem.variant.colour && (
                                                   <span
                                                     style={{
-                                                      background: '#f8fafc',
-                                                      color: '#475569',
-                                                      border: '1px solid #cbd5e1',
+                                                      background: '#FAF9FA',
+                                                      color: '#746D75',
+                                                      border: '1px solid #DDD6DE',
                                                       padding: '1px 5px',
                                                       borderRadius: '4px',
                                                       fontSize: '0.68rem',
@@ -11683,9 +12601,9 @@ export function App() {
                                                     setIsVariantPickerOpen(true);
                                                   }}
                                                   style={{
-                                                    background: '#e0e7ff',
-                                                    border: '1px solid #c7d2fe',
-                                                    color: '#4338ca',
+                                                    background: '#EAE5EA',
+                                                    border: '1px solid #DDD6DE',
+                                                    color: '#382A39',
                                                     padding: '1px 6px',
                                                     borderRadius: '4px',
                                                     fontSize: '0.68rem',
@@ -11702,9 +12620,9 @@ export function App() {
                                               <span
                                                 className="bento-cart-tax-badge"
                                                 style={{
-                                                  background: '#f0fdfa',
-                                                  color: '#0f766e',
-                                                  border: '1px solid #99f6e4',
+                                                  background: '#F4F0F4',
+                                                  color: '#49364A',
+                                                  border: '1px solid #DDD6DE',
                                                   borderRadius: '4px',
                                                   padding: '1px 5px',
                                                   fontSize: '0.68rem',
@@ -11786,7 +12704,7 @@ export function App() {
                                                 fontSize: '0.8rem',
                                                 fontWeight: 700,
                                                 textAlign: 'center',
-                                                border: '1px solid #cbd5e1',
+                                                border: '1px solid #DDD6DE',
                                                 borderRadius: '5px',
                                               }}
                                             />
@@ -11797,18 +12715,18 @@ export function App() {
                                                 fontSize: '0.68rem',
                                                 padding: '2px 5px',
                                                 borderRadius: '4px',
-                                                background: '#f1f5f9',
-                                                border: '1px solid #cbd5e1',
+                                                background: '#F4F0F4',
+                                                border: '1px solid #DDD6DE',
                                                 cursor: 'pointer',
                                                 fontWeight: 700,
-                                                color: '#334155',
+                                                color: '#302A31',
                                               }}
                                               title={`Current: ${cartItem.lengthUnit === 'yd' ? 'Yards' : 'Metres'} (1 yd = 0.9144 m). Click to convert.`}
                                             >
                                               {cartItem.lengthUnit === 'yd' ? 'yd' : 'm'}
                                             </button>
                                           </div>
-                                          <span style={{ fontSize: '0.65rem', color: '#64748b' }}>
+                                          <span style={{ fontSize: '0.65rem', color: '#746D75' }}>
                                             {cartItem.lengthUnit === 'yd'
                                               ? `≈ ${(qty * 0.9144).toFixed(2)} m`
                                               : `≈ ${(qty / 0.9144).toFixed(2)} yd`}
@@ -11826,7 +12744,7 @@ export function App() {
                                           </button>
                                           <CartQtyInput
                                             id={`pos-cart-qty-input-${cartIdx}`}
-                                            qty={qty}
+                                            qty={cartItem.looseUnits ?? qty}
                                             onCommitQty={(newQty) => handleDirectCartQtyChange(cartIdx, newQty)}
                                             onStep={(delta) => updateCartQtyByIndex(cartIdx, delta)}
                                             onFocusRow={() => setSelectedCartIndex(cartIdx)}
@@ -11846,7 +12764,7 @@ export function App() {
 
                                     {/* Col 3: MRP */}
                                     <div className="bento-row-mrp-col">
-                                      <span className="bento-mrp-val mono" style={isReturn ? { color: '#94a3b8' } : undefined}>
+                                      <span className="bento-mrp-val mono" style={isReturn ? { color: '#A29AA3' } : undefined}>
                                         {isReturn ? '-' : formatRupees(mrp)}
                                       </span>
                                     </div>
@@ -11857,7 +12775,7 @@ export function App() {
                                         {isReturn ? `-${formatRupees(Math.abs(storePrice))}` : formatRupees(storePrice)}
                                       </span>
                                       {!isReturn && taxRateBp > 0 && (
-                                        <span style={{ fontSize: '0.67rem', color: '#0f766e', fontWeight: 600 }} title={`Final unit price including ${taxRateBp / 100}% GST`}>
+                                        <span style={{ fontSize: '0.67rem', color: '#49364A', fontWeight: 600 }} title={`Final unit price including ${taxRateBp / 100}% GST`}>
                                           +GST: {formatRupees(unitFinalPrice)}
                                         </span>
                                       )}
@@ -11878,7 +12796,7 @@ export function App() {
                                         if (totalLineDiscount > 0) {
                                           return (
                                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                                              <span style={{ textDecoration: 'line-through', color: '#94a3b8' }} className="bento-total-orig-val mono">
+                                              <span style={{ textDecoration: 'line-through', color: '#A29AA3' }} className="bento-total-orig-val mono">
                                                 {formatRupees(lineTotal)}
                                               </span>
                                               <span className="bento-total-val mono text-success" style={{ fontWeight: 800 }}>
@@ -11900,7 +12818,7 @@ export function App() {
                                       <button
                                         type="button"
                                         className="bento-row-remove-btn"
-                                        onClick={() => updateCartQtyByIndex(cartIdx, -qty)}
+                                        onClick={() => updateCartQtyByIndex(cartIdx, -(cartItem.looseUnits ?? qty))}
                                         title={isReturn ? 'Remove return item' : 'Remove item'}
                                       >
                                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
@@ -11925,8 +12843,8 @@ export function App() {
                             <span className="summary-label">Items / Total Units</span>
                             <span className="summary-val mono">
                               {isExchangeActive
-                                ? `${normalCartItems.length} new (${normalCartItems.reduce((a, b) => a + b.qty, 0)} units) + ${returnCartItems.length} return`
-                                : `${cart.length} items (${cart.reduce((a, b) => a + b.qty, 0)} units)`}
+                                ? `${normalCartItems.length} new (${cartUnitCount(normalCartItems)} units) + ${returnCartItems.length} return`
+                                : `${cart.length} items (${cartUnitCount(cart)} units)`}
                             </span>
                           </div>
 
@@ -12130,7 +13048,7 @@ export function App() {
                                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                                   <circle cx="12" cy="7" r="4"></circle>
                                 </svg>
-                                <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a' }}>
+                                <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#302A31' }}>
                                   Customer Details
                                 </span>
                                 <span
@@ -12177,13 +13095,13 @@ export function App() {
                                     }}
                                     style={{
                                       background: '#ffffff',
-                                      border: '1px solid #cbd5e1',
+                                      border: '1px solid #DDD6DE',
                                       borderRadius: '6px',
                                       fontSize: '0.72rem',
                                       fontWeight: 700,
                                       padding: '2px 7px',
                                       cursor: 'pointer',
-                                      color: '#64748b',
+                                      color: '#746D75',
                                       whiteSpace: 'nowrap',
                                       display: 'inline-flex',
                                       alignItems: 'center',
@@ -12204,13 +13122,13 @@ export function App() {
                                   onClick={() => setShowCustomerPickerModal(true)}
                                   style={{
                                     background: user?.role === 'cashier' ? 'var(--primary-soft)' : '#ffffff',
-                                    border: user?.role === 'cashier' ? '1px solid var(--ring)' : '1px solid #cbd5e1',
+                                    border: user?.role === 'cashier' ? '1px solid var(--ring)' : '1px solid #DDD6DE',
                                     borderRadius: '6px',
                                     fontSize: '0.72rem',
                                     fontWeight: 700,
                                     padding: '2px 8px',
                                     cursor: 'pointer',
-                                    color: user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#49364A' : '#4338ca',
+                                    color: user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#302A31' : '#382A39',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '4px',
@@ -12237,15 +13155,15 @@ export function App() {
                                       display: 'flex',
                                       alignItems: 'center',
                                       padding: '0 0.55rem',
-                                      background: user?.role === 'cashier' ? 'var(--primary-soft)' : '#f8fafc',
-                                      borderTop: user?.role === 'cashier' ? (isPhoneValid ? '1.5px solid var(--primary)' : '1.5px solid var(--border)') : (isPhoneValid ? '1.5px solid #16a34a' : '1.5px solid #cbd5e1'),
-                                      borderBottom: user?.role === 'cashier' ? (isPhoneValid ? '1.5px solid var(--primary)' : '1.5px solid var(--border)') : (isPhoneValid ? '1.5px solid #16a34a' : '1.5px solid #cbd5e1'),
-                                      borderLeft: user?.role === 'cashier' ? (isPhoneValid ? '1.5px solid var(--primary)' : '1.5px solid var(--border)') : (isPhoneValid ? '1.5px solid #16a34a' : '1.5px solid #cbd5e1'),
+                                      background: user?.role === 'cashier' ? 'var(--primary-soft)' : '#FAF9FA',
+                                      borderTop: user?.role === 'cashier' ? (isPhoneValid ? '1.5px solid var(--primary)' : '1.5px solid var(--border)') : (isPhoneValid ? '1.5px solid #16a34a' : '1.5px solid #DDD6DE'),
+                                      borderBottom: user?.role === 'cashier' ? (isPhoneValid ? '1.5px solid var(--primary)' : '1.5px solid var(--border)') : (isPhoneValid ? '1.5px solid #16a34a' : '1.5px solid #DDD6DE'),
+                                      borderLeft: user?.role === 'cashier' ? (isPhoneValid ? '1.5px solid var(--primary)' : '1.5px solid var(--border)') : (isPhoneValid ? '1.5px solid #16a34a' : '1.5px solid #DDD6DE'),
                                       borderRight: 'none',
                                       borderRadius: '8px 0 0 8px',
                                       fontSize: '0.75rem',
                                       fontWeight: 800,
-                                      color: user?.role === 'cashier' ? 'var(--sidebar)' : '#475569',
+                                      color: user?.role === 'cashier' ? 'var(--sidebar)' : '#746D75',
                                       userSelect: 'none',
                                     }}
                                   >
@@ -12332,11 +13250,11 @@ export function App() {
                                       padding: '0.45rem 0.65rem',
                                       fontSize: '0.84rem',
                                       borderRadius: '0 8px 8px 0',
-                                      border: user?.role === 'cashier' ? (isPhoneValid ? '1.5px solid var(--primary)' : '1.5px solid var(--border)') : (isPhoneValid ? '1.5px solid #16a34a' : '1.5px solid #cbd5e1'),
+                                      border: user?.role === 'cashier' ? (isPhoneValid ? '1.5px solid var(--primary)' : '1.5px solid var(--border)') : (isPhoneValid ? '1.5px solid #16a34a' : '1.5px solid #DDD6DE'),
                                       background: user?.role === 'cashier' ? 'var(--surface)' : '#ffffff',
                                       fontWeight: 700,
                                       letterSpacing: '0.5px',
-                                      color: user?.role === 'cashier' ? 'var(--sidebar)' : '#0f172a',
+                                      color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31',
                                       outline: 'none',
                                     }}
                                   />
@@ -12352,7 +13270,7 @@ export function App() {
                                       top: '100%',
                                       zIndex: 60,
                                       background: user?.role === 'cashier' ? 'var(--surface)' : '#ffffff',
-                                      border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1.5px solid #cbd5e1',
+                                      border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1.5px solid #DDD6DE',
                                       borderRadius: '8px',
                                       boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
                                       marginTop: '4px',
@@ -12360,7 +13278,7 @@ export function App() {
                                       overflowY: 'auto',
                                     }}
                                   >
-                                    <div style={{ padding: '4px 8px', background: user?.role === 'cashier' ? '#f8fafc' : '#f8fafc', fontSize: '0.68rem', fontWeight: 750, color: '#64748b', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #f1f5f9' }}>
+                                    <div style={{ padding: '4px 8px', background: user?.role === 'cashier' ? '#FAF9FA' : '#FAF9FA', fontSize: '0.68rem', fontWeight: 750, color: '#746D75', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #F4F0F4' }}>
                                       Matching Customers (Click to select):
                                     </div>
                                     {phoneSuggestions.slice(0, 5).map((item, idx) => (
@@ -12376,7 +13294,7 @@ export function App() {
                                         style={{
                                           padding: '6px 10px',
                                           cursor: 'pointer',
-                                          borderBottom: idx < Math.min(phoneSuggestions.length, 5) - 1 ? (user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #f8fafc') : 'none',
+                                          borderBottom: idx < Math.min(phoneSuggestions.length, 5) - 1 ? (user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #FAF9FA') : 'none',
                                           display: 'flex',
                                           alignItems: 'center',
                                           justifyContent: 'space-between',
@@ -12386,8 +13304,8 @@ export function App() {
                                         onMouseLeave={(e) => (e.currentTarget.style.background = user?.role === 'cashier' ? 'var(--surface)' : '#ffffff')}
                                       >
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                          <span style={{ fontWeight: 750, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b' }}>{item.name}</span>
-                                          <span style={{ color: '#64748b', fontSize: '0.74rem' }}>({item.phone})</span>
+                                          <span style={{ fontWeight: 750, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31' }}>{item.name}</span>
+                                          <span style={{ color: '#746D75', fontSize: '0.74rem' }}>({item.phone})</span>
                                         </div>
                                       </div>
                                     ))}
@@ -12417,10 +13335,10 @@ export function App() {
                                     padding: '0.45rem 0.65rem 0.45rem 1.75rem',
                                     fontSize: '0.84rem',
                                     borderRadius: '8px',
-                                    border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1.5px solid #cbd5e1',
+                                    border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1.5px solid #DDD6DE',
                                     background: user?.role === 'cashier' ? 'var(--surface)' : '#ffffff',
                                     fontWeight: 650,
-                                    color: user?.role === 'cashier' ? 'var(--sidebar)' : '#0f172a',
+                                    color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31',
                                     outline: 'none',
                                   }}
                                 />
@@ -12429,7 +13347,7 @@ export function App() {
                                   height="13"
                                   viewBox="0 0 24 24"
                                   fill="none"
-                                  stroke="#94a3b8"
+                                  stroke="#A29AA3"
                                   strokeWidth="2.3"
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
@@ -12448,7 +13366,7 @@ export function App() {
                                 {selectedParty.phone && <span className="mono">{selectedParty.phone}</span>}
                               </div>
                             ) : (
-                              <div style={{ marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.71rem', color: '#64748b' }}>
+                              <div style={{ marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.71rem', color: '#746D75' }}>
                               </div>
                             )}
                           </div>
@@ -12707,33 +13625,50 @@ export function App() {
                               </span>
                             </div>
                             <div className="upi-tender-status" style={{ flexShrink: 0 }}>
-                              <button
-                                type="button"
-                                className={`upi-dual-screen-chip ${isCfdConnected ? 'live' : 'open'}`}
-                                onClick={() => {
-                                  const cfdUrl = `${window.location.origin}/customer-display`;
-                                  window.open(cfdUrl, 'CustomerFacingDisplay', 'width=1280,height=800,menubar=no,toolbar=no,location=no');
-                                  showToast('🖥️ Customer Display opened! Drag to your 2nd monitor.');
-                                }}
-                                title="Click to launch customer display on 2nd monitor"
-                                style={{ padding: '0.2rem 0.55rem', fontSize: '0.7rem' }}
-                              >
-                                <span className={`pulse-dot ${isCfdConnected ? 'active' : ''}`}></span>
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                                    <line x1="8" y1="21" x2="16" y2="21"></line>
-                                    <line x1="12" y1="17" x2="12" y2="21"></line>
-                                  </svg>
-                                  <span>{isCfdConnected ? '2nd Screen Live' : 'Launch 2nd Screen'}</span>
-                                </span>
-                              </button>
+                              {(() => {
+                                const cfdLocked = !isPlanFeatureUnlocked('customer_screen');
+                                return (
+                                  <button
+                                    type="button"
+                                    className={`upi-dual-screen-chip ${!cfdLocked && isCfdConnected ? 'live' : 'open'}`}
+                                    onClick={() => {
+                                      if (cfdLocked) {
+                                        handleLockedFeatureClick('Customer Screen');
+                                        return;
+                                      }
+                                      const cfdUrl = `${window.location.origin}/customer-display`;
+                                      window.open(cfdUrl, 'CustomerFacingDisplay', 'width=1280,height=800,menubar=no,toolbar=no,location=no');
+                                      showToast('🖥️ Customer Display opened! Drag to your 2nd monitor.');
+                                    }}
+                                    title={cfdLocked ? 'Customer Screen is locked on your current plan' : 'Click to launch customer display on 2nd monitor'}
+                                    style={{
+                                      padding: '0.2rem 0.55rem',
+                                      fontSize: '0.7rem',
+                                      ...(cfdLocked ? { opacity: 0.65, borderColor: '#fde68a', color: '#92400e', background: '#fffbeb' } : {}),
+                                    }}
+                                  >
+                                    {!cfdLocked && <span className={`pulse-dot ${isCfdConnected ? 'active' : ''}`}></span>}
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                      {cfdLocked ? (
+                                        <Crown size={11} style={{ color: '#d97706' }} />
+                                      ) : (
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                          <line x1="8" y1="21" x2="16" y2="21"></line>
+                                          <line x1="12" y1="17" x2="12" y2="21"></line>
+                                        </svg>
+                                      )}
+                                      <span>{cfdLocked ? '2nd Screen' : isCfdConnected ? '2nd Screen Live' : 'Launch 2nd Screen'}</span>
+                                    </span>
+                                  </button>
+                                );
+                              })()}
                             </div>
                           </div>
 
                           {posPaymentConfig?.upiEnabled === false ? (
-                            <div style={{ padding: '1.25rem', textAlign: 'center', color: '#64748b' }}>
-                              <p style={{ fontWeight: 600, color: '#0f172a', marginBottom: '0.25rem' }}>UPI Payments Disabled</p>
+                            <div style={{ padding: '1.25rem', textAlign: 'center', color: '#746D75' }}>
+                              <p style={{ fontWeight: 600, color: '#302A31', marginBottom: '0.25rem' }}>UPI Payments Disabled</p>
                               <p style={{ fontSize: '0.85rem' }}>UPI payments are disabled in Store Settings &gt; Payments.</p>
                             </div>
                           ) : posPaymentConfig?.qrType === 'dynamic' && (posPaymentConfig?.rzpEnabled || posPaymentConfig?.paytmEnabled || posPaymentConfig?.phonepeEnabled) ? (
@@ -12741,7 +13676,7 @@ export function App() {
                             <div className="upi-tender-body" style={{ minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
                               {!activeQrAttempt ? (
                                 <div style={{ width: '100%', padding: '0.75rem', textAlign: 'center', minWidth: 0, boxSizing: 'border-box' }}>
-                                  <p style={{ fontSize: '0.82rem', color: '#64748b', marginBottom: '0.65rem' }}>
+                                  <p style={{ fontSize: '0.82rem', color: '#746D75', marginBottom: '0.65rem' }}>
                                     Generate single-use amount-locked Dynamic QR code for <strong>₹{(finalPayableMinor / 100).toFixed(2)}</strong> via {posPaymentConfig.provider === 'paytm' ? 'Paytm' : posPaymentConfig.provider === 'phonepe' ? 'PhonePe' : 'Razorpay'}.
                                   </p>
                                   <button
@@ -12749,14 +13684,14 @@ export function App() {
                                     className="btn"
                                     style={{
                                       padding: '8px 14px',
-                                      background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                      background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                       color: '#ffffff',
                                       border: 'none',
                                       borderRadius: '8px',
                                       fontWeight: 700,
                                       fontSize: '0.82rem',
                                       cursor: 'pointer',
-                                      boxShadow: '0 4px 12px rgba(109, 74, 255, 0.28)',
+                                      boxShadow: '0 4px 12px rgba(234, 229, 234, 0.28)',
                                     }}
                                     disabled={isGeneratingQr}
                                     onClick={handleGenerateDynamicQr}
@@ -12790,21 +13725,21 @@ export function App() {
                                         }}
                                       />
                                     )}
-                                    <span className="upi-qr-brand-label" style={{ fontSize: '0.62rem', fontWeight: 700, color: '#64748b', marginTop: '3px' }}>
+                                    <span className="upi-qr-brand-label" style={{ fontSize: '0.62rem', fontWeight: 700, color: '#746D75', marginTop: '3px' }}>
                                       GPay • PhonePe • Paytm
                                     </span>
                                   </div>
 
                                   <div className="upi-tender-info" style={{ flex: 1, minWidth: 0, boxSizing: 'border-box' }}>
-                                    <div className="upi-amount-row" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', paddingBottom: '0.35rem', borderBottom: '1px dashed #cbd5e1' }}>
-                                      <span className="upi-label" style={{ fontSize: '0.74rem', color: '#475569', fontWeight: 600 }}>Payable Amount:</span>
+                                    <div className="upi-amount-row" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', paddingBottom: '0.35rem', borderBottom: '1px dashed #DDD6DE' }}>
+                                      <span className="upi-label" style={{ fontSize: '0.74rem', color: '#746D75', fontWeight: 600 }}>Payable Amount:</span>
                                       <strong className="upi-val" style={{ fontSize: '1.15rem', fontWeight: 900, color: '#1d4ed8', fontFamily: 'monospace' }}>
                                         ₹{(activeQrAttempt.amountMinor / 100).toFixed(2)}
                                       </strong>
                                     </div>
 
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '2px 0', flexWrap: 'wrap' }}>
-                                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Status:</span>
+                                      <span style={{ fontSize: '0.75rem', color: '#746D75' }}>Status:</span>
                                       {activeQrAttempt.status === 'paid' && (
                                         <span style={{ background: '#dcfce7', color: '#166534', padding: '2px 8px', borderRadius: '12px', fontSize: '0.72rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -12845,7 +13780,7 @@ export function App() {
                                     </div>
 
                                     {activeQrAttempt.expiresAt && (
-                                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                      <div style={{ fontSize: '0.72rem', color: '#746D75' }}>
                                         Expires: {new Date(activeQrAttempt.expiresAt).toLocaleTimeString()}
                                       </div>
                                     )}
@@ -12888,7 +13823,7 @@ export function App() {
                                             padding: '4px 10px',
                                             fontSize: '0.75rem',
                                             fontWeight: 600,
-                                            background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                            background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                             color: '#fff',
                                             border: 'none',
                                             borderRadius: '6px',
@@ -12926,7 +13861,7 @@ export function App() {
                                 gap: '8px',
                               }}>
                                 <div style={{ minWidth: 0, flex: 1 }}>
-                                  <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600, display: 'block', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                                  <span style={{ fontSize: '0.7rem', color: '#746D75', fontWeight: 600, display: 'block', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
                                     Payable Amount
                                   </span>
                                   <strong style={{ fontSize: '1.2rem', color: '#1d4ed8', fontWeight: 800, fontFamily: 'monospace', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -12934,7 +13869,7 @@ export function App() {
                                   </strong>
                                 </div>
                                 <div style={{ textAlign: 'right', minWidth: 0, flexShrink: 1 }}>
-                                  <span style={{ fontSize: '0.7rem', color: '#64748b', display: 'block' }}>Shop UPI VPA</span>
+                                  <span style={{ fontSize: '0.7rem', color: '#746D75', display: 'block' }}>Shop UPI VPA</span>
                                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', maxWidth: '100%' }}>
                                     <span
                                       className="upi-vpa-code"
@@ -12948,8 +13883,8 @@ export function App() {
                                         fontSize: '0.74rem',
                                         padding: '1px 5px',
                                         borderRadius: '4px',
-                                        background: '#f1f5f9',
-                                        color: '#0f172a',
+                                        background: '#F4F0F4',
+                                        color: '#302A31',
                                         fontWeight: 600,
                                       }}
                                     >
@@ -12985,7 +13920,7 @@ export function App() {
 
                               {/* MIDDLE ROW: Compact QR Code + Instructions */}
                               <div className="upi-tender-body" style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
-                                <div className="upi-qr-display-wrap" style={{ flexShrink: 0, padding: '0.45rem', borderRadius: '10px', background: '#ffffff', border: '1px solid #cbd5e1' }}>
+                                <div className="upi-qr-display-wrap" style={{ flexShrink: 0, padding: '0.45rem', borderRadius: '10px', background: '#ffffff', border: '1px solid #DDD6DE' }}>
                                   <div
                                     className="upi-qr-code"
                                     dangerouslySetInnerHTML={{
@@ -12995,7 +13930,7 @@ export function App() {
                                       ),
                                     }}
                                   />
-                                  <span className="upi-qr-brand-label" style={{ fontSize: '0.62rem', fontWeight: 700, color: '#64748b', marginTop: '3px' }}>
+                                  <span className="upi-qr-brand-label" style={{ fontSize: '0.62rem', fontWeight: 700, color: '#746D75', marginTop: '3px' }}>
                                     GPay • PhonePe • Paytm
                                   </span>
                                 </div>
@@ -13042,7 +13977,7 @@ export function App() {
                                 minWidth: 0,
                                 boxSizing: 'border-box',
                               }}>
-                                <span style={{ fontSize: '0.73rem', color: '#64748b', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                                <span style={{ fontSize: '0.73rem', color: '#746D75', fontWeight: 600, whiteSpace: 'nowrap' }}>
                                   UTR / Ref:
                                 </span>
                                 <input
@@ -13056,10 +13991,10 @@ export function App() {
                                     width: '100%',
                                     padding: '5px 8px',
                                     fontSize: '0.78rem',
-                                    border: '1px solid #cbd5e1',
+                                    border: '1px solid #DDD6DE',
                                     borderRadius: '6px',
                                     background: '#ffffff',
-                                    color: '#0f172a',
+                                    color: '#302A31',
                                     boxSizing: 'border-box',
                                   }}
                                 />
@@ -13070,7 +14005,7 @@ export function App() {
                                     style={{
                                       border: 'none',
                                       background: 'transparent',
-                                      color: '#94a3b8',
+                                      color: '#A29AA3',
                                       cursor: 'pointer',
                                       padding: '2px 4px',
                                       fontSize: '0.75rem',
@@ -13090,11 +14025,11 @@ export function App() {
                       {selectedPayMode === 'bank' && cart.length > 0 && (
                         <div className="bento-bank-tender-card" style={{
                           background: '#ffffff',
-                          border: '1.5px solid #e0e7ff',
+                          border: '1.5px solid #EAE5EA',
                           borderRadius: '14px',
                           padding: '1.25rem',
                           marginTop: '0.85rem',
-                          boxShadow: '0 4px 16px rgba(109, 74, 255, 0.06)'
+                          boxShadow: '0 4px 16px rgba(234, 229, 234, 0.06)'
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid #eef2ff' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -13137,7 +14072,7 @@ export function App() {
                           {/* Bank Details Container */}
                           <div style={{
                             background: '#faf9ff',
-                            border: '1px solid #e0e7ff',
+                            border: '1px solid #EAE5EA',
                             borderRadius: '10px',
                             padding: '1rem',
                             marginBottom: '0.85rem'
@@ -13158,12 +14093,12 @@ export function App() {
                                   padding: '4px 10px',
                                   fontSize: '0.74rem',
                                   fontWeight: 700,
-                                  background: '#6d4aff',
+                                  background: '#49364A',
                                   color: '#ffffff',
                                   border: 'none',
                                   borderRadius: '6px',
                                   cursor: 'pointer',
-                                  boxShadow: '0 2px 6px rgba(109, 74, 255, 0.25)'
+                                  boxShadow: '0 2px 6px rgba(234, 229, 234, 0.25)'
                                 }}
                               >
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -13229,12 +14164,12 @@ export function App() {
                           </div>
 
                           <div style={{
-                            background: '#f8fafc',
-                            border: '1px solid #e2e8f0',
+                            background: '#FAF9FA',
+                            border: '1px solid #E8E3E8',
                             borderRadius: '8px',
                             padding: '8px 12px',
                             fontSize: '0.76rem',
-                            color: '#475569',
+                            color: '#746D75',
                             lineHeight: 1.35
                           }}>
                             ℹ️ Customer transfers amount via Net Banking / IMPS / NEFT and provides UTR. Cashier verifies bank deposit before completing sale.
@@ -13262,7 +14197,7 @@ export function App() {
                               justifyContent: 'space-between',
                               marginBottom: '0.85rem',
                               paddingBottom: '0.65rem',
-                              borderBottom: '1px solid #f1f5f9',
+                              borderBottom: '1px solid #F4F0F4',
                             }}
                           >
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -13284,10 +14219,10 @@ export function App() {
                                 </svg>
                               </span>
                               <div>
-                                <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
+                                <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#302A31' }}>
                                   Card Swipe / EDC Machine
                                 </div>
-                                <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                                <div style={{ fontSize: '0.74rem', color: '#746D75' }}>
                                   External EDC Terminal (Pine Labs, Paytm, MSwipe, Bank POS)
                                 </div>
                               </div>
@@ -13315,8 +14250,8 @@ export function App() {
 
                           <div
                             style={{
-                              background: '#f8fafc',
-                              border: '1px solid #e2e8f0',
+                              background: '#FAF9FA',
+                              border: '1px solid #E8E3E8',
                               borderRadius: '9px',
                               padding: '0.8rem 1rem',
                               display: 'flex',
@@ -13327,21 +14262,21 @@ export function App() {
                             }}
                           >
                             <div>
-                              <div style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                              <div style={{ fontSize: '0.76rem', color: '#746D75', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                                 Settle on Card Machine
                               </div>
-                              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', fontFamily: 'monospace' }}>
+                              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#302A31', fontFamily: 'monospace' }}>
                                 {formatRupees(finalPayableMinor)}
                               </div>
                             </div>
-                            <div style={{ fontSize: '0.75rem', color: '#475569', textAlign: 'right', maxWidth: '210px', lineHeight: 1.35 }}>
+                            <div style={{ fontSize: '0.75rem', color: '#746D75', textAlign: 'right', maxWidth: '210px', lineHeight: 1.35 }}>
                               Swipe or tap customer card on EDC machine, then click <strong>Card Paid & Generate Bill</strong> below.
                             </div>
                           </div>
 
                           {/* Optional Slip / Reference field */}
                           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                            <span style={{ fontSize: '0.75rem', color: '#64748b', whiteSpace: 'nowrap' }}>
+                            <span style={{ fontSize: '0.75rem', color: '#746D75', whiteSpace: 'nowrap' }}>
                               Slip / RRN (Optional):
                             </span>
                             <input
@@ -13353,10 +14288,10 @@ export function App() {
                                 flex: 1,
                                 padding: '5px 10px',
                                 fontSize: '0.8rem',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid #DDD6DE',
                                 borderRadius: '6px',
                                 background: '#ffffff',
-                                color: '#1e293b',
+                                color: '#302A31',
                               }}
                             />
                             {paymentCardRef && (
@@ -13366,7 +14301,7 @@ export function App() {
                                 style={{
                                   border: 'none',
                                   background: 'transparent',
-                                  color: '#94a3b8',
+                                  color: '#A29AA3',
                                   cursor: 'pointer',
                                   padding: '2px 4px',
                                   display: 'flex',
@@ -13563,9 +14498,9 @@ export function App() {
                         <div className="bento-grand-total">
                           {isExchangeActive ? (
                             <div>
-                              <div style={{ fontSize: '0.75rem', color: '#4f46e5', fontWeight: 600, display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '2px' }}>
+                              <div style={{ fontSize: '0.75rem', color: '#49364A', fontWeight: 600, display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '2px' }}>
                                 <span>New Items: {formatRupees(newItemsPayableMinor)}</span>
-                                <span style={{ color: '#94a3b8' }}>•</span>
+                                <span style={{ color: '#A29AA3' }}>•</span>
                                 <span style={{ color: '#059669' }}>Return Credit: -{formatRupees(totalExchangeCreditMinor)}</span>
                               </div>
                               <span className="grand-total-label">
@@ -13578,7 +14513,7 @@ export function App() {
                               <span
                                 className="grand-total-val mono"
                                 style={{
-                                  color: exchangeCustomerPayableMinor > 0 ? '#4338ca' : exchangeCustomerRefundMinor > 0 ? '#dc2626' : '#0284c7',
+                                  color: exchangeCustomerPayableMinor > 0 ? '#382A39' : exchangeCustomerRefundMinor > 0 ? '#dc2626' : '#0284c7',
                                 }}
                               >
                                 {formatRupees(exchangeCustomerPayableMinor > 0 ? exchangeCustomerPayableMinor : exchangeCustomerRefundMinor)}
@@ -13653,22 +14588,22 @@ export function App() {
                       style={{ maxWidth: '480px', borderRadius: '14px', padding: '1.25rem', background: user?.role === 'cashier' ? 'var(--surface)' : '#ffffff', border: user?.role === 'cashier' ? '1px solid var(--border)' : undefined, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)' }}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #e2e8f0', paddingBottom: '0.75rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #E8E3E8', paddingBottom: '0.75rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                          <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: user?.role === 'cashier' ? 'var(--primary-soft)' : '#ede9fe', color: user?.role === 'cashier' ? 'var(--primary)' : '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: user?.role === 'cashier' ? 'var(--primary-soft)' : '#ede9fe', color: user?.role === 'cashier' ? 'var(--primary)' : '#49364A', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
                             </svg>
                           </div>
                           <div>
-                            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#0f172a' }}>Customer Mobile Number (Mandatory)</h3>
-                            <span style={{ fontSize: '0.75rem', color: user?.role === 'cashier' ? 'var(--text-muted)' : '#64748b' }}>Enter 10-digit mobile number to generate invoice (Press Esc to close)</span>
+                            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31' }}>Customer Mobile Number (Mandatory)</h3>
+                            <span style={{ fontSize: '0.75rem', color: user?.role === 'cashier' ? 'var(--text-muted)' : '#746D75' }}>Enter 10-digit mobile number to generate invoice (Press Esc to close)</span>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => setShowCustomerPickerModal(false)}
-                          style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                          style={{ background: 'none', border: 'none', color: '#A29AA3', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                           title="Close"
                         >
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -13729,7 +14664,7 @@ export function App() {
                           height="16"
                           viewBox="0 0 24 24"
                           fill="none"
-                          stroke="#94a3b8"
+                          stroke="#A29AA3"
                           strokeWidth="2.2"
                           style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }}
                         >
@@ -13810,15 +14745,15 @@ export function App() {
                               justifyContent: 'space-between',
                               padding: '0.6rem 0.85rem',
                               borderRadius: '8px',
-                              border: user?.role === 'cashier' ? (selectedPartyId === p.id ? '1.5px solid var(--primary)' : '1px solid var(--border)') : (selectedPartyId === p.id ? '1.5px solid #6366f1' : '1px solid #e2e8f0'),
-                              background: user?.role === 'cashier' ? (selectedPartyId === p.id ? 'var(--primary-soft)' : 'var(--surface)') : (selectedPartyId === p.id ? '#f5f3ff' : '#f8fafc'),
+                              border: user?.role === 'cashier' ? (selectedPartyId === p.id ? '1.5px solid var(--primary)' : '1px solid var(--border)') : (selectedPartyId === p.id ? '1.5px solid #49364A' : '1px solid #E8E3E8'),
+                              background: user?.role === 'cashier' ? (selectedPartyId === p.id ? 'var(--primary-soft)' : 'var(--surface)') : (selectedPartyId === p.id ? '#f5f3ff' : '#FAF9FA'),
                               cursor: 'pointer',
                               transition: 'all 0.15s ease',
                             }}
                           >
                             <div>
-                              <div style={{ fontWeight: 650, fontSize: '0.88rem', color: '#0f172a' }}>{p.name}</div>
-                              <div style={{ fontSize: '0.76rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
+                              <div style={{ fontWeight: 650, fontSize: '0.88rem', color: '#302A31' }}>{p.name}</div>
+                              <div style={{ fontSize: '0.76rem', color: '#746D75', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                                   <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
                                   <line x1="12" y1="18" x2="12.01" y2="18"></line>
@@ -13846,13 +14781,13 @@ export function App() {
                         ))}
 
                         {filteredParties.length === 0 && (
-                          <div style={{ textAlign: 'center', padding: '1.25rem 0', color: '#64748b', fontSize: '0.84rem' }}>
+                          <div style={{ textAlign: 'center', padding: '1.25rem 0', color: '#746D75', fontSize: '0.84rem' }}>
                             {customerSearch.trim() ? `No customer found matching "${customerSearch}"` : 'Type 10-digit mobile number above'}
                           </div>
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #e2e8f0', paddingTop: '0.85rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #E8E3E8', paddingTop: '0.85rem' }}>
                         <div style={{ fontSize: '0.76rem', color: '#dc2626', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
                           <span>* 10-digit customer mobile number is mandatory for all bills</span>
                         </div>
@@ -13888,7 +14823,7 @@ export function App() {
                           </span>
                           <div>
                             <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>Quick Product Catalog</h3>
-                            <span style={{ fontSize: '0.74rem', color: user?.role === 'cashier' ? 'var(--text-muted)' : '#64748b' }}>
+                            <span style={{ fontSize: '0.74rem', color: user?.role === 'cashier' ? 'var(--text-muted)' : '#746D75' }}>
                               {filteredItems.length} items • Click + Add to bill (No barcode needed)
                             </span>
                           </div>
@@ -13910,7 +14845,7 @@ export function App() {
 
                       {/* Drawer Search Bar */}
                       <div className="bento-drawer-search-bar">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.4">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#746D75" strokeWidth="2.4">
                           <circle cx="11" cy="11" r="8"></circle>
                           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                         </svg>
@@ -13931,7 +14866,7 @@ export function App() {
                               setSearchQuery('');
                               catalogSearchInputRef.current?.focus();
                             }}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', display: 'flex', alignItems: 'center', padding: '0 4px' }}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#A29AA3', display: 'flex', alignItems: 'center', padding: '0 4px' }}
                             title="Clear search"
                           >
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -13947,17 +14882,17 @@ export function App() {
                         {filteredItems.length === 0 ? (
                           <div className="bento-empty-catalog" style={{ gridColumn: '1 / -1', padding: '3rem 1rem', textAlign: 'center' }}>
                             <span className="empty-catalog-icon">
-                              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#A29AA3" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                                 <circle cx="11" cy="11" r="8"></circle>
                                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                               </svg>
                             </span>
-                            <h4 style={{ margin: '0.75rem 0 0.25rem', color: '#1e293b', fontSize: '1rem' }}>No products found</h4>
-                            <p style={{ margin: 0, color: '#64748b', fontSize: '0.82rem' }}>Try searching with another keyword or barcode</p>
+                            <h4 style={{ margin: '0.75rem 0 0.25rem', color: '#302A31', fontSize: '1rem' }}>No products found</h4>
+                            <p style={{ margin: 0, color: '#746D75', fontSize: '0.82rem' }}>Try searching with another keyword or barcode</p>
                             <button
                               type="button"
                               className="btn btn-secondary"
-                              style={{ marginTop: '1rem', padding: '0.4rem 0.85rem', fontSize: '0.8rem', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#0f172a', borderRadius: '8px', fontWeight: 600 }}
+                              style={{ marginTop: '1rem', padding: '0.4rem 0.85rem', fontSize: '0.8rem', background: '#F4F0F4', border: '1px solid #DDD6DE', color: '#302A31', borderRadius: '8px', fontWeight: 600 }}
                               onClick={() => {
                                 setSearchQuery('');
                                 setSelectedCategory('ALL');
@@ -13973,6 +14908,7 @@ export function App() {
                             const savings = Math.max(0, mrp - storePrice);
                             const discountPercent = mrp > storePrice && mrp > 0 ? Math.round((savings / mrp) * 100) : 0;
                             const inCartCount = cart.filter((c) => c.item.id === item.id).reduce((s, c) => s + c.qty, 0);
+                            const inCartUnits = cartUnitCount(cart.filter((c) => c.item.id === item.id));
                             const availStock = getAvailableStockUnits(item.id, item);
                             const isOutOfStock = availStock <= 0;
                             const isMaxStockReached = availStock !== Infinity && inCartCount >= availStock;
@@ -14003,7 +14939,7 @@ export function App() {
 
                                 {/* Product Title & Price (Image thumbnail removed) */}
                                 <div style={{ minWidth: 0, margin: '0.35rem 0', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                  <div className="bento-tile-title" title={item.name} style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#1e293b' }}>
+                                  <div className="bento-tile-title" title={item.name} style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#302A31' }}>
                                     {displayName}
                                   </div>
                                   <div className="pricing-store-row" style={{ marginTop: '3px' }}>
@@ -14040,7 +14976,7 @@ export function App() {
                                       >
                                         -
                                       </button>
-                                      <span className="tile-stepper-qty mono">{inCartCount}</span>
+                                      <span className="tile-stepper-qty mono">{inCartUnits}</span>
                                       <button
                                         type="button"
                                         className={`tile-stepper-btn plus ${isMaxStockReached ? 'disabled' : ''}`}
@@ -14073,15 +15009,15 @@ export function App() {
                         <div>
                           {cart.length > 0 ? (
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
-                              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b' }}>
-                                Cart: {cart.length} {cart.length === 1 ? 'item' : 'items'} ({cart.reduce((s, c) => s + c.qty, 0)} units)
+                              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31' }}>
+                                Cart: {cart.length} {cart.length === 1 ? 'item' : 'items'} ({cartUnitCount(cart)} units)
                               </span>
                               <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#16a34a' }}>
                                 Bill Total: {formatRupees(finalPayableMinor)}
                               </span>
                             </div>
                           ) : (
-                            <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                            <span style={{ fontSize: '0.8rem', color: '#746D75' }}>
                               Click <strong>+ Add</strong> on any product to add to bill
                             </span>
                           )}
@@ -14110,6 +15046,7 @@ export function App() {
                   <StoreManagerDashboard
                     user={user}
                     shop={shop}
+                    subscription={clientSubscription}
                     onNavigate={(tab) => {
                       if (tab === 'inventory' || tab === 'product-movement' || tab === 'stock-transfer') {
                         setShowInventoryDropdown(true);
@@ -14152,6 +15089,10 @@ export function App() {
               const paginatedMasterItems = filteredMasterItems.slice(startIdx, endIdx);
 
               const handlePrintSingleLabel = (item: Item) => {
+                if (!isPlanFeatureUnlocked('barcode_management')) {
+                  handleLockedFeatureClick('Barcode Management');
+                  return;
+                }
                 setPrintBarcodeItem(item);
                 setShowPrintBarcodeModal(true);
               };
@@ -14284,49 +15225,67 @@ export function App() {
                           </svg>
                           <span>Import Products</span>
                         </button>
-                        <button
-                          id="scan-manufacturer-barcodes-catalog-btn"
-                          className="btn btn-secondary product-catalog-action-btn scan-barcodes-btn"
-                          onClick={() => {
-                            setScanMfrInitialItemId(null);
-                            setShowScanMfrModal(true);
-                          }}
-                          title="Scan and assign manufacturer barcodes using Camera, USB Scanner, or Phone"
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                            <circle cx="12" cy="13" r="4" />
-                          </svg>
-                          <span>Scan Barcodes</span>
-                        </button>
-                        <button
-                          id="bulk-print-custom-labels-btn"
-                          className="btn btn-secondary product-catalog-action-btn"
-                          onClick={() => setShowBulkBarcodeModal(true)}
-                          title="Select multiple products and set custom label quantities for each"
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                            <polyline points="6 9 6 2 18 2 18 9" />
-                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                            <rect x="6" y="14" width="12" height="8" />
-                          </svg>
-                          <span>Bulk Print Labels</span>
-                        </button>
-                        <button
-                          id="convert-supplier-invoice-btn"
-                          className="btn btn-secondary product-catalog-action-btn convert-invoice-btn"
-                          onClick={() => setShowSupplierInvoiceConverter(true)}
-                          title="Import products directly from a Supplier Invoice (PDF, JPG, PNG)"
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <polyline points="14 2 14 8 20 8" />
-                            <line x1="8" y1="13" x2="16" y2="13" />
-                            <line x1="8" y1="17" x2="16" y2="17" />
-                            <polyline points="10 9 9 9 8 9" />
-                          </svg>
-                          <span>Import from Supplier Invoice</span>
-                        </button>
+                        {(() => {
+                          const barcodeLocked = !isPlanFeatureUnlocked('barcode_management');
+                          const ocrLocked = !isPlanFeatureUnlocked('photo_to_excel');
+                          return (
+                            <>
+                              <button
+                                id="scan-manufacturer-barcodes-catalog-btn"
+                                className="btn btn-secondary product-catalog-action-btn scan-barcodes-btn"
+                                onClick={() => {
+                                  if (barcodeLocked) {
+                                    handleLockedFeatureClick('Barcode Management');
+                                    return;
+                                  }
+                                  setScanMfrInitialItemId(null);
+                                  setShowScanMfrModal(true);
+                                }}
+                                title={barcodeLocked ? 'Locked on current plan' : 'Scan and assign manufacturer barcodes using Camera, USB Scanner, or Phone'}
+                                style={barcodeLocked ? { opacity: 0.65, color: '#64748b' } : undefined}
+                              >
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                                  <circle cx="12" cy="13" r="4" />
+                                </svg>
+                                <span>Scan Barcodes</span>
+                                {barcodeLocked && <Crown size={13} style={{ color: '#d97706', marginLeft: '2px' }} />}
+                              </button>
+                              <button
+                                id="bulk-print-custom-labels-btn"
+                                className="btn btn-secondary product-catalog-action-btn"
+                                onClick={() => (barcodeLocked ? handleLockedFeatureClick('Barcode Management') : setShowBulkBarcodeModal(true))}
+                                title={barcodeLocked ? 'Locked on current plan' : 'Select multiple products and set custom label quantities for each'}
+                                style={barcodeLocked ? { opacity: 0.65, color: '#64748b' } : undefined}
+                              >
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                                  <polyline points="6 9 6 2 18 2 18 9" />
+                                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                                  <rect x="6" y="14" width="12" height="8" />
+                                </svg>
+                                <span>Bulk Print Labels</span>
+                                {barcodeLocked && <Crown size={13} style={{ color: '#d97706', marginLeft: '2px' }} />}
+                              </button>
+                              <button
+                                id="convert-supplier-invoice-btn"
+                                className="btn btn-secondary product-catalog-action-btn convert-invoice-btn"
+                                onClick={() => (ocrLocked ? handleLockedFeatureClick('Photo to Excel (Invoice OCR)') : setShowSupplierInvoiceConverter(true))}
+                                title={ocrLocked ? 'Locked on current plan' : 'Import products directly from a Supplier Invoice (PDF, JPG, PNG)'}
+                                style={ocrLocked ? { opacity: 0.65, color: '#64748b' } : undefined}
+                              >
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                  <polyline points="14 2 14 8 20 8" />
+                                  <line x1="8" y1="13" x2="16" y2="13" />
+                                  <line x1="8" y1="17" x2="16" y2="17" />
+                                  <polyline points="10 9 9 9 8 9" />
+                                </svg>
+                                <span>Import from Supplier Invoice</span>
+                                {ocrLocked && <Crown size={13} style={{ color: '#d97706', marginLeft: '2px' }} />}
+                              </button>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -15373,7 +16332,7 @@ export function App() {
                               type="text"
                               className="cat-form-input"
                               required
-                              placeholder="e.g. Shirts, Sarees, Kurtis, Trousers..."
+                              placeholder="e.g. Tablets, Syrups, Injections, Ointments..."
                               value={newCatName}
                               onChange={(e) => setNewCatName(e.target.value)}
                             />
@@ -15723,9 +16682,9 @@ export function App() {
 
                           {filteredCategories.length === 0 && (
                             <tr>
-                              <td colSpan={6} style={{ textAlign: 'center', padding: '3rem 1.5rem', color: '#94a3b8' }}>
+                              <td colSpan={6} style={{ textAlign: 'center', padding: '3rem 1.5rem', color: '#A29AA3' }}>
                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.65rem' }}>
-                                  <SearchIcon size={28} style={{ color: '#cbd5e1' }} />
+                                  <SearchIcon size={28} style={{ color: '#DDD6DE' }} />
                                   <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-main)' }}>
                                     No categories found matching your search / filter
                                   </span>
@@ -15790,6 +16749,52 @@ export function App() {
               />
             )}
 
+            {/* TAB: PHYSICAL STOCK AUDIT */}
+            {user?.role !== 'cashier' && displayTab === 'stock-audit' && (
+              <div className="tab-content-wrapper" key={`stock-audit-${selectedBranchScope}`}>
+                <PhysicalStockCountView
+                  categories={categories}
+                  categoriesList={categoriesList}
+                  userRole={user?.role as any}
+                  onInventoryUpdated={loadItems}
+                  showToast={showToast}
+                />
+              </div>
+            )}
+
+            {/* TAB: PRODUCT SETTINGS */}
+            {user?.role !== 'cashier' && displayTab === 'product-settings' && (
+              <div className="tab-content-wrapper" key={`product-settings-${selectedBranchScope}`}>
+                <ProductSettingsView
+                  categoriesList={categoriesList}
+                  suppliers={parties.filter((p) => p.type === 'supplier')}
+                  shopName={shop?.name}
+                  showToast={showToast}
+                  onReloadItems={loadItems}
+                  onAssignBarcode={handleAssignCatalogBarcode}
+                />
+              </div>
+            )}
+
+            {/* TAB: BULK UPLOAD STOCK */}
+            {user?.role !== 'cashier' && displayTab === 'bulk-upload-stock' && (
+              <div className="tab-content-wrapper" key={`bulk-upload-${selectedBranchScope}`}>
+                <BulkUploadStockView
+                  categories={categoriesList}
+                  suppliers={parties.filter((p) => p.type === 'supplier')}
+                  showToast={showToast}
+                  onImported={(count) => {
+                    showToast(`${count} products added to stock`, 'success');
+                    loadItems();
+                    loadCategories();
+                    loadParties();
+                    loadPurchases();
+                    setActiveTab('items');
+                  }}
+                />
+              </div>
+            )}
+
             {/* TAB: STOCK TRANSFER (BRANCH TO BRANCH) */}
             {user?.role !== 'cashier' && displayTab === 'stock-transfer' && user && (
               <div className="tab-content-wrapper" key={`stock-transfer-${selectedBranchScope}`}>
@@ -15822,6 +16827,27 @@ export function App() {
             )}
 
             {/* TAB 3: BILLS & INVOICES (BENTO DESIGN) */}
+            {/* TAB: WHOLESALE MODULE (UNLOCKED VIA PLAN OR CUSTOM ACCESS) */}
+            {user?.role !== 'cashier' && displayTab === 'wholesale' && (
+              <WholesaleBillingView
+                key={`wholesale-billing-${selectedBranchScope}`}
+                selectedBranchScope={selectedBranchScope}
+                onNavigateToInvoices={() => setActiveTab('wholesale-invoices')}
+              />
+            )}
+            {user?.role !== 'cashier' && displayTab === 'wholesale-invoices' && (
+              <WholesaleInvoicesView
+                key={`wholesale-invoices-${selectedBranchScope}`}
+                selectedBranchScope={selectedBranchScope}
+              />
+            )}
+            {user?.role !== 'cashier' && displayTab === 'wholesale-analysis' && (
+              <WholesaleSalesAnalysisView
+                key={`wholesale-analysis-${selectedBranchScope}`}
+                selectedBranchScope={selectedBranchScope}
+              />
+            )}
+
             {displayTab === 'invoices' && (
               <RecentBillsBentoView
                 key={`invoices-${selectedBranchScope}`}
@@ -15901,21 +16927,21 @@ export function App() {
               (() => {
                 const roleUpper = String(user?.role || '').toUpperCase();
                 if (roleUpper === 'OWNER' || roleUpper === 'SUPER_ADMIN') {
-                  return <UserManagementView key={`users-${selectedBranchScope}`} isStoreManagerEnabled={isModuleVisible('store_manager')} />;
+                  return <UserManagementView key={`users-${selectedBranchScope}`} isStoreManagerEnabled={isModuleVisible('store_manager')} subscription={clientSubscription} />;
                 }
                 if (roleUpper === 'MANAGER' || roleUpper === 'STORE_MANAGER') {
                   if (!isModuleVisible('store_manager')) {
                     return (
-                      <div style={{ padding: '60px 24px', textAlign: 'center', color: '#5F5B76' }}>
+                      <div style={{ padding: '60px 24px', textAlign: 'center', color: '#746D75' }}>
                         <p style={{ fontSize: '16px', fontWeight: 600 }}>Store Manager module is currently disabled.</p>
                         <p style={{ fontSize: '13px', color: '#8C88A2', marginTop: '8px' }}>Please contact your Super Admin to enable the Store Manager role in Developer settings.</p>
                       </div>
                     );
                   }
-                  return <BranchUserManagementView key={`users-${selectedBranchScope}`} user={user} />;
+                  return <BranchUserManagementView key={`users-${selectedBranchScope}`} user={user} subscription={clientSubscription} />;
                 }
                 return (
-                  <div style={{ padding: '60px 24px', textAlign: 'center', color: '#5F5B76' }}>
+                  <div style={{ padding: '60px 24px', textAlign: 'center', color: '#746D75' }}>
                     <p style={{ fontSize: '16px', fontWeight: 600 }}>You don't have access to User Management</p>
                   </div>
                 );
@@ -16025,10 +17051,10 @@ export function App() {
               return (
                 <div>
                   {/* Main Purchases Table Card */}
-                  <div className="card" style={{ border: '1.5px solid #D9C8D0', marginTop: '20px', borderRadius: '18px', background: '#ffffff', boxShadow: '0 4px 18px -2px rgba(101, 59, 75, 0.05)' }}>
+                  <div className="card" style={{ border: '1.5px solid #E8E3E8', marginTop: '20px', borderRadius: '18px', background: '#ffffff', boxShadow: '0 4px 18px -2px rgba(73, 54, 74, 0.05)' }}>
                     <div className="card-title" style={{ flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
                       <div>
-                        <div style={{ fontSize: '0.8rem', color: '#64555E', fontWeight: 500, margin: 0 }}>
+                        <div style={{ fontSize: '0.8rem', color: '#49364A', fontWeight: 500, margin: 0 }}>
                           Record supplier invoices, inward goods stock into ledger, and track input GST credit
                         </div>
                       </div>
@@ -16037,7 +17063,7 @@ export function App() {
                         <input
                           type="text"
                           className="form-input"
-                          style={{ width: '230px', padding: '0.45rem 0.75rem', fontSize: '0.85rem', border: '1.5px solid #D9C8D0', borderRadius: '10px', background: '#FAF6F8', color: '#2D1822' }}
+                          style={{ width: '230px', padding: '0.45rem 0.75rem', fontSize: '0.85rem', border: '1.5px solid #E8E3E8', borderRadius: '10px', background: '#FAF9FA', color: '#302A31' }}
                           placeholder="Search bill #, supplier, invoice #..."
                           value={purchaseSearch}
                           onChange={(e) => {
@@ -16046,9 +17072,35 @@ export function App() {
                           }}
                         />
 
+                        {(() => {
+                          const ocrLocked = !isPlanFeatureUnlocked('photo_to_excel');
+                          return (
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{
+                                background: ocrLocked ? '#f8fafc' : '#f5f3ff',
+                                border: ocrLocked ? '1.5px solid #e2e8f0' : '1.5px solid #c4b5fd',
+                                color: ocrLocked ? '#64748b' : '#5b21b6',
+                                borderRadius: '10px',
+                                fontWeight: 700,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.4rem',
+                                opacity: ocrLocked ? 0.72 : 1,
+                              }}
+                              title={ocrLocked ? 'Locked on current plan' : 'Scan purchase invoice using Google Cloud Vision OCR'}
+                              onClick={() => (ocrLocked ? handleLockedFeatureClick('Photo to Excel (Invoice OCR)') : setShowPurchaseOcrModal(true))}
+                            >
+                              <Sparkles size={15} /> Scan Invoice (OCR)
+                              {ocrLocked && <Crown size={13} style={{ color: '#d97706' }} />}
+                            </button>
+                          );
+                        })()}
+
                         <button
                           className="btn btn-primary"
-                          style={{ background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)', borderColor: '#653B4B', color: '#ffffff', borderRadius: '10px', fontWeight: 700 }}
+                          style={{ background: 'linear-gradient(135deg, #49364A 0%, #49364A 100%)', borderColor: '#49364A', color: '#ffffff', borderRadius: '10px', fontWeight: 700 }}
                           onClick={() => openNewPurchaseModal()}
                         >
                           + Inward Goods / New Bill
@@ -16058,15 +17110,15 @@ export function App() {
 
                     <div style={{ overflowX: 'auto', width: '100%' }}>
                       <table className="data-table">
-                        <thead style={{ background: '#FAF6F8' }}>
+                        <thead style={{ background: '#FAF9FA' }}>
                           <tr>
-                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Purchase # & Date</th>
-                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier Invoice # & Date</th>
-                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Supplier / Vendor</th>
-                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Taxable Amount</th>
-                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>GST (ITC)</th>
-                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Total Amount</th>
-                            <th style={{ color: '#653B4B', fontWeight: 700, borderBottom: '1.5px solid #D9C8D0' }}>Actions</th>
+                            <th style={{ color: '#49364A', fontWeight: 700, borderBottom: '1.5px solid #E8E3E8' }}>Purchase # & Date</th>
+                            <th style={{ color: '#49364A', fontWeight: 700, borderBottom: '1.5px solid #E8E3E8' }}>Supplier Invoice # & Date</th>
+                            <th style={{ color: '#49364A', fontWeight: 700, borderBottom: '1.5px solid #E8E3E8' }}>Supplier / Vendor</th>
+                            <th style={{ color: '#49364A', fontWeight: 700, borderBottom: '1.5px solid #E8E3E8' }}>Taxable Amount</th>
+                            <th style={{ color: '#49364A', fontWeight: 700, borderBottom: '1.5px solid #E8E3E8' }}>GST (ITC)</th>
+                            <th style={{ color: '#49364A', fontWeight: 700, borderBottom: '1.5px solid #E8E3E8' }}>Total Amount</th>
+                            <th style={{ color: '#49364A', fontWeight: 700, borderBottom: '1.5px solid #E8E3E8' }}>Actions</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -16079,41 +17131,41 @@ export function App() {
                             return (
                               <tr key={p.id} style={{ opacity: isVoided ? 0.65 : 1 }}>
                                 <td>
-                                  <div style={{ fontWeight: 700, color: isVoided ? '#94a3b8' : '#653B4B' }}>
+                                  <div style={{ fontWeight: 700, color: isVoided ? '#A29AA3' : '#49364A' }}>
                                     {p.purchaseNumber || (p.billNo ? `#${p.billNo}` : `Ref: ${p.id.slice(-6)}`)}
                                   </div>
-                                  <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                  <div style={{ fontSize: '0.75rem', color: '#A29AA3' }}>
                                     {p.purchaseDate || p.bdate || (p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : '—')}
                                   </div>
                                 </td>
                                 <td>
                                   <div style={{ fontWeight: 600 }}>{p.supplierInvoiceNumber || p.billNo || '—'}</div>
-                                  <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                  <div style={{ fontSize: '0.75rem', color: '#A29AA3' }}>
                                     {p.supplierInvoiceDate || p.bdate || '—'}
                                   </div>
                                 </td>
                                 <td>
                                   <div style={{ fontWeight: 600 }}>{p.supplierName || 'Direct Inward'}</div>
                                   {p.supplierGstin ? (
-                                    <div className="mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                    <div className="mono" style={{ fontSize: '0.75rem', color: '#746D75' }}>
                                       GSTIN: {p.supplierGstin}
                                     </div>
                                   ) : (
-                                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                                    <div style={{ fontSize: '0.7rem', color: '#A29AA3' }}>
                                       {p.supplierId ? 'Unregistered Supplier' : 'Direct Stock Inward (No Supplier)'}
                                     </div>
                                   )}
                                   {p.supplierPhone && (
-                                    <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                    <div className="mono" style={{ fontSize: '0.75rem', color: '#A29AA3' }}>
                                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><PhoneIcon size={12} /> {p.supplierPhone}</span>
                                     </div>
                                   )}
                                 </td>
-                                <td className="mono" style={{ color: '#2D1822' }}>{formatRupees(p.taxableMinor)}</td>
-                                <td className="mono" style={{ color: '#653B4B', fontWeight: 600 }}>
+                                <td className="mono" style={{ color: '#302A31' }}>{formatRupees(p.taxableMinor)}</td>
+                                <td className="mono" style={{ color: '#49364A', fontWeight: 600 }}>
                                   {formatRupees(p.itcMinor ?? (p.cgstMinor + p.sgstMinor + p.igstMinor))}
                                 </td>
-                                <td className="mono" style={{ fontWeight: 800, color: '#2D1822' }}>
+                                <td className="mono" style={{ fontWeight: 800, color: '#302A31' }}>
                                   {formatRupees(p.totalMinor)}
                                 </td>
                                 <td>
@@ -16121,7 +17173,7 @@ export function App() {
                                     <button
                                       type="button"
                                       className="btn btn-secondary"
-                                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', borderColor: '#D9C8D0', color: '#653B4B', background: '#FAF6F8' }}
+                                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', borderColor: '#E8E3E8', color: '#49364A', background: '#FAF9FA' }}
                                       onClick={() => handleViewPurchaseDetails(p.id)}
                                     >
                                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><EyeIcon size={13} /> View</span>
@@ -16133,34 +17185,34 @@ export function App() {
                           })}
                           {filteredPurchases.length === 0 && (
                             <tr>
-                              <td colSpan={7} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#94a3b8' }}>
+                              <td colSpan={7} style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: '#A29AA3' }}>
                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
                                   <div
                                     style={{
                                       width: '54px',
                                       height: '54px',
                                       borderRadius: '14px',
-                                      background: '#F5ECF0',
-                                      color: '#653B4B',
-                                      border: '1px solid #D9C8D0',
+                                      background: '#F4F0F4',
+                                      color: '#49364A',
+                                      border: '1px solid #E8E3E8',
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
-                                      boxShadow: '0 2px 8px rgba(101, 59, 75, 0.08)',
+                                      boxShadow: '0 2px 8px rgba(73, 54, 74, 0.08)',
                                     }}
                                   >
                                     <InboxIcon size={28} />
                                   </div>
-                                  <div style={{ fontWeight: 700, fontSize: '1rem', color: '#2D1822' }}>
+                                  <div style={{ fontWeight: 700, fontSize: '1rem', color: '#302A31' }}>
                                     No purchase bills found matching your filter
                                   </div>
-                                  <div style={{ fontSize: '0.825rem', color: '#64555E', maxWidth: '380px', lineHeight: 1.5 }}>
+                                  <div style={{ fontSize: '0.825rem', color: '#49364A', maxWidth: '380px', lineHeight: 1.5 }}>
                                     Record supplier invoices to inward products into your stock ledger and track input GST credit.
                                   </div>
                                   <button
                                     type="button"
                                     className="btn btn-primary"
-                                    style={{ marginTop: '0.4rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.55rem 1.25rem', fontWeight: 700, background: 'linear-gradient(135deg, #7A475B 0%, #653B4B 100%)', borderColor: '#653B4B', color: '#ffffff', borderRadius: '10px' }}
+                                    style={{ marginTop: '0.4rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.55rem 1.25rem', fontWeight: 700, background: 'linear-gradient(135deg, #49364A 0%, #49364A 100%)', borderColor: '#49364A', color: '#ffffff', borderRadius: '10px' }}
                                     onClick={() => openNewPurchaseModal()}
                                   >
                                     <PlusIcon size={16} />
@@ -16188,7 +17240,7 @@ export function App() {
                         limitLabel="Limit:"
                         itemLabel="purchases"
                         style={{
-                          borderTop: '1.5px solid #F0E6EC',
+                          borderTop: '1.5px solid #E6F0EF',
                           padding: '0.85rem 1.25rem',
                           background: '#ffffff',
                           borderBottomLeftRadius: '18px',
@@ -16258,10 +17310,10 @@ export function App() {
                         <Building2Icon size={20} />
                       </div>
                       <div>
-                        <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#1e293b' }}>
+                        <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#302A31' }}>
                           Financial Reports — Store Performance Overview
                         </div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '1px' }}>
+                        <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '1px' }}>
                           Showing comprehensive store financial and operational performance metrics
                         </div>
                       </div>
@@ -16280,8 +17332,8 @@ export function App() {
                         </div>
                         <div className="kpi-label">Today's Revenue</div>
                         {report.overall.totalMinor > 0 && (
-                          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-                            Cumulative Sales: <strong style={{ color: '#1e293b' }}>{formatRupees(report.overall.totalMinor)}</strong>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>
+                            Cumulative Sales: <strong style={{ color: '#302A31' }}>{formatRupees(report.overall.totalMinor)}</strong>
                           </div>
                         )}
                       </div>
@@ -16295,8 +17347,8 @@ export function App() {
                         <div className="kpi-val mono">{report.today.billCount}</div>
                         <div className="kpi-label">Bills Generated Today</div>
                         {report.overall.billCount > 0 && (
-                          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-                            Total Bills: <strong style={{ color: '#1e293b' }}>{report.overall.billCount}</strong>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>
+                            Total Bills: <strong style={{ color: '#302A31' }}>{report.overall.billCount}</strong>
                           </div>
                         )}
                       </div>
@@ -16310,8 +17362,8 @@ export function App() {
                         <div className="kpi-val mono">{formatRupees(report.today.gstMinor)}</div>
                         <div className="kpi-label">GST Collected Today</div>
                         {report.gstPosition?.outputGstMinor !== undefined && (
-                          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-                            Output GST: <strong style={{ color: '#1e293b' }}>{formatRupees(report.gstPosition.outputGstMinor)}</strong>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>
+                            Output GST: <strong style={{ color: '#302A31' }}>{formatRupees(report.gstPosition.outputGstMinor)}</strong>
                           </div>
                         )}
                       </div>
@@ -16327,7 +17379,7 @@ export function App() {
                         </div>
                         <div className="kpi-label">Today's Customer Collections</div>
                         {report.outstandingDuesMinor !== undefined && (
-                          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>
                             Khata Dues: <strong style={{ color: '#b45309' }}>{formatRupees(report.outstandingDuesMinor)}</strong>
                           </div>
                         )}
@@ -16342,8 +17394,8 @@ export function App() {
                         <div className="kpi-val mono">{report.overall.itemCount}</div>
                         <div className="kpi-label">Active SKUs in Catalog</div>
                         {report.overall.customerCount > 0 && (
-                          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-                            Customers: <strong style={{ color: '#1e293b' }}>{report.overall.customerCount}</strong>
+                          <div style={{ fontSize: '0.72rem', color: '#746D75', marginTop: '2px' }}>
+                            Customers: <strong style={{ color: '#302A31' }}>{report.overall.customerCount}</strong>
                           </div>
                         )}
                       </div>
@@ -16370,7 +17422,7 @@ export function App() {
                               <tr key={idx}>
                                 <td style={{ fontWeight: 600 }}>{item.name}</td>
                                 <td className="mono">{item.qtyMilli / 1000} units</td>
-                                <td className="mono" style={{ color: '#6d4aff', fontWeight: 700 }}>
+                                <td className="mono" style={{ color: '#49364A', fontWeight: 700 }}>
                                   {formatRupees(item.totalMinor)}
                                 </td>
                               </tr>
@@ -16378,7 +17430,7 @@ export function App() {
                           </tbody>
                         </table>
                       ) : (
-                        <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94a3b8' }}>
+                        <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#A29AA3' }}>
                           <PackageIcon size={32} style={{ margin: '0 auto 0.5rem', opacity: 0.5 }} />
                           <div style={{ fontSize: '0.85rem' }}>No sales recorded yet</div>
                         </div>
@@ -16409,7 +17461,7 @@ export function App() {
                           </tbody>
                         </table>
                       ) : (
-                        <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94a3b8' }}>
+                        <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#A29AA3' }}>
                           <WalletIcon size={32} style={{ margin: '0 auto 0.5rem', opacity: 0.5 }} />
                           <div style={{ fontSize: '0.85rem' }}>No payments collected yet</div>
                         </div>
@@ -16422,7 +17474,7 @@ export function App() {
                     <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <div>
                         <span>Customer Outstanding Dues & Ageing Report</span>
-                        <div style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 400, marginTop: '2px' }}>
+                        <div style={{ fontSize: '0.8rem', color: '#A29AA3', fontWeight: 400, marginTop: '2px' }}>
                           Total outstanding dues: <b style={{ color: '#b45309' }}>{formatRupees(duesSummary?.totalDuesMinor || 0)}</b> across credit customers | Total advance held: <b style={{ color: '#10b981' }}>{formatRupees(duesSummary?.totalAdvanceMinor || 0)}</b>
                         </div>
                       </div>
@@ -16475,7 +17527,7 @@ export function App() {
                         ))}
                         {(!duesSummary?.topDebtors || duesSummary.topDebtors.length === 0) && (
                           <tr>
-                            <td colSpan={6} style={{ textAlign: 'center', padding: '1.5rem', color: '#94a3b8' }}>
+                            <td colSpan={6} style={{ textAlign: 'center', padding: '1.5rem', color: '#A29AA3' }}>
                               No pending customer dues. All customer accounts are clear!
                             </td>
                           </tr>
@@ -16489,8 +17541,44 @@ export function App() {
 
             {/* TAB 6: SETTINGS & BUSINESS CONFIGURATION PACKS */}
             {user?.role !== 'cashier' && displayTab === 'settings' && (
+              isDeveloperUser ? (
+                <div className="settings-page-wrapper">
+                  {activeSettingsTab === 'Plan Access Control' ? (
+                    <PlanAccessControlView key="pac-client" initialMode="client" showToast={showToast} />
+                  ) : activeSettingsTab === 'Default Feature Pricing' ? (
+                    <PlanAccessControlView key="pac-pricing" initialMode="pricing" showToast={showToast} />
+                  ) : activeSettingsTab === 'Module Management' ? (
+                    <ModuleManagementView
+                      isDeveloperUser={true}
+                      onModuleAccessUpdated={(newCfg) => setModuleAccessConfig(newCfg)}
+                      onNavigateTab={(tab) => setActiveTab(tab as any)}
+                      onSelectSettingsTab={(tab) => setActiveSettingsTab(tab)}
+                      showToast={(msg, type) => showToast(msg, type)}
+                    />
+                  ) : (
+                    <DeveloperSubscriptionPortal
+                      section={
+                        activeSettingsTab === 'New Customers'
+                          ? 'new_customers'
+                          : activeSettingsTab === 'Trial Customers'
+                            ? 'trial_customers'
+                            : activeSettingsTab === 'Active Customers'
+                              ? 'active_customers'
+                              : activeSettingsTab === 'Plan Management'
+                                ? 'plans'
+                                : activeSettingsTab === 'Subscription History'
+                                  ? 'history'
+                                  : activeSettingsTab === 'Tenant Databases'
+                                    ? 'databases'
+                                    : 'dashboard'
+                      }
+                      showToast={showToast}
+                    />
+                  )}
+                </div>
+              ) : (
               <div className="settings-page-wrapper">
-                {/* Single Horizontal Tab Navigation Bar: ONLY TWO TABS (General & Module Management) */}
+                {/* Horizontal Tab Navigation Bar for Business Settings */}
                 <div
                   className="mm-settings-tabs settings-nav-tabs-bar"
                   style={{
@@ -16498,7 +17586,7 @@ export function App() {
                     background: '#FFFFFF',
                     padding: '0 1.25rem',
                     borderRadius: '12px',
-                    border: '1px solid #ECE7EC',
+                    border: '1px solid #F4F0F4',
                     boxShadow: '0 2px 8px rgba(0, 0, 0, 0.02)',
                     display: 'flex',
                     alignItems: 'center',
@@ -16512,16 +17600,22 @@ export function App() {
                   >
                     General
                   </button>
-                  {isSuperAdminUser && isDeveloperMode && (
+                  {isSuperAdminUser && (
                     <button
                       type="button"
                       className={`mm-tab-item ${activeSettingsTab === 'Payment Integrations' ? 'active' : ''}`}
                       onClick={() => setActiveSettingsTab('Payment Integrations')}
                     >
-                      <span className="dev-mode-tab-badge">
-                        <KeyRound size={12} strokeWidth={2.4} />
-                      </span>
                       Payment Integrations
+                    </button>
+                  )}
+                  {!isDeveloperUser && user?.role !== 'cashier' && (
+                    <button
+                      type="button"
+                      className={`mm-tab-item ${activeSettingsTab === 'My Subscription' ? 'active' : ''}`}
+                      onClick={() => setActiveSettingsTab('My Subscription')}
+                    >
+                      My Subscription
                     </button>
                   )}
                   {isSuperAdminUser && isDeveloperMode && (
@@ -16539,7 +17633,12 @@ export function App() {
                 </div>
 
                 {/* Content below the tabs */}
-                {isDeveloperMode && isSuperAdminUser && activeSettingsTab === 'Module Management' ? (
+                {activeSettingsTab === 'My Subscription' && !isDeveloperUser && user?.role !== 'cashier' ? (
+                  <SubscriptionManagementView
+                    showToast={showToast}
+                    onSubscriptionUpdated={(sub) => setClientSubscription(sub)}
+                  />
+                ) : isDeveloperMode && isSuperAdminUser && activeSettingsTab === 'Module Management' ? (
                   <ModuleManagementView
                     onModuleAccessUpdated={(newCfg) => setModuleAccessConfig(newCfg)}
                     onNavigateTab={(tab) => setActiveTab(tab as any)}
@@ -16558,7 +17657,7 @@ export function App() {
                               height: '32px',
                               borderRadius: '8px',
                               background: 'var(--primary-light, #ede9fe)',
-                              color: 'var(--primary, #6366f1)',
+                              color: 'var(--primary, #49364A)',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -16585,8 +17684,8 @@ export function App() {
                             style={{
                               background: '#ffffff',
                               borderRadius: '14px',
-                              border: '1px solid #e2e8f0',
-                              boxShadow: '0 3px 12px rgba(15, 23, 42, 0.04)',
+                              border: '1px solid #E8E3E8',
+                              boxShadow: '0 3px 12px rgba(48, 42, 49, 0.04)',
                               padding: '1.25rem 1.5rem',
                               marginBottom: '1.5rem',
                             }}
@@ -16601,7 +17700,7 @@ export function App() {
                                 gap: '0.75rem',
                                 marginBottom: '1rem',
                                 paddingBottom: '0.75rem',
-                                borderBottom: '1px solid #f1f5f9',
+                                borderBottom: '1px solid #F4F0F4',
                               }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -16611,7 +17710,7 @@ export function App() {
                                     height: '28px',
                                     borderRadius: '7px',
                                     background: '#ede9fe',
-                                    color: '#6d4aff',
+                                    color: '#49364A',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -16620,10 +17719,10 @@ export function App() {
                                   <StoreIcon size={16} />
                                 </span>
                                 <div>
-                                  <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#0f172a' }}>
+                                  <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#302A31' }}>
                                     Store Brand Logo &amp; Website Favicon Studio
                                   </div>
-                                  <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                                  <div style={{ fontSize: '0.76rem', color: '#746D75' }}>
                                     Your logo automatically syncs across the browser tab favicon, dashboard, sidebar, and printed labels.
                                   </div>
                                 </div>
@@ -16636,11 +17735,11 @@ export function App() {
                                   gap: '0.45rem',
                                   padding: '0.3rem 0.75rem',
                                   borderRadius: '9999px',
-                                  background: settingsLogoUrl ? '#ecfdf5' : '#f8fafc',
-                                  border: `1px solid ${settingsLogoUrl ? '#a7f3d0' : '#e2e8f0'}`,
+                                  background: settingsLogoUrl ? '#ecfdf5' : '#FAF9FA',
+                                  border: `1px solid ${settingsLogoUrl ? '#a7f3d0' : '#E8E3E8'}`,
                                   fontSize: '0.75rem',
                                   fontWeight: 700,
-                                  color: settingsLogoUrl ? '#065f46' : '#64748b',
+                                  color: settingsLogoUrl ? '#065f46' : '#746D75',
                                 }}
                               >
                                 <span
@@ -16648,7 +17747,7 @@ export function App() {
                                     width: '8px',
                                     height: '8px',
                                     borderRadius: '50%',
-                                    backgroundColor: settingsLogoUrl ? '#10b981' : '#94a3b8',
+                                    backgroundColor: settingsLogoUrl ? '#10b981' : '#A29AA3',
                                     boxShadow: settingsLogoUrl ? '0 0 0 2px rgba(16, 185, 129, 0.25)' : 'none',
                                   }}
                                 />
@@ -16679,8 +17778,8 @@ export function App() {
                                   if (file) handleLogoFileUpload(file);
                                 }}
                                 style={{
-                                  background: isDraggingLogo ? '#eff6ff' : '#f8fafc',
-                                  border: `2px dashed ${isDraggingLogo ? '#3b82f6' : '#cbd5e1'}`,
+                                  background: isDraggingLogo ? '#eff6ff' : '#FAF9FA',
+                                  border: `2px dashed ${isDraggingLogo ? '#3b82f6' : '#DDD6DE'}`,
                                   borderRadius: '12px',
                                   padding: '1.1rem',
                                   display: 'flex',
@@ -16698,8 +17797,8 @@ export function App() {
                                     height: '84px',
                                     borderRadius: '14px',
                                     background: '#ffffff',
-                                    border: '1px solid #e2e8f0',
-                                    boxShadow: '0 4px 14px rgba(15, 23, 42, 0.08)',
+                                    border: '1px solid #E8E3E8',
+                                    boxShadow: '0 4px 14px rgba(48, 42, 49, 0.08)',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -16715,14 +17814,14 @@ export function App() {
                                       style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
                                     />
                                   ) : (
-                                    <StoreIcon size={38} style={{ color: '#94a3b8' }} />
+                                    <StoreIcon size={38} style={{ color: '#A29AA3' }} />
                                   )}
                                 </div>
 
-                                <div style={{ fontWeight: 700, fontSize: '0.86rem', color: '#1e293b', marginBottom: '0.2rem' }}>
+                                <div style={{ fontWeight: 700, fontSize: '0.86rem', color: '#302A31', marginBottom: '0.2rem' }}>
                                   {settingsLogoUrl ? 'Brand Logo Uploaded' : 'Drag & Drop Logo Image Here'}
                                 </div>
-                                <div style={{ fontSize: '0.74rem', color: '#64748b', marginBottom: '0.8rem', maxWidth: '240px' }}>
+                                <div style={{ fontSize: '0.74rem', color: '#746D75', marginBottom: '0.8rem', maxWidth: '240px' }}>
                                   Auto-optimizes PNG, JPG, WebP, SVG for instant web rendering &amp; thermal prints.
                                 </div>
 
@@ -16795,27 +17894,27 @@ export function App() {
                               {/* Column 2: Live Multi-Surface Preview */}
                               <div
                                 style={{
-                                  background: '#f8fafc',
+                                  background: '#FAF9FA',
                                   borderRadius: '12px',
-                                  border: '1px solid #e2e8f0',
+                                  border: '1px solid #E8E3E8',
                                   padding: '1rem',
                                   display: 'flex',
                                   flexDirection: 'column',
                                 }}
                               >
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#302A31', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                                     Live Multi-Surface Preview
                                   </span>
                                   {/* Preview switcher tabs */}
-                                  <div style={{ display: 'inline-flex', background: '#e2e8f0', borderRadius: '7px', padding: '2px' }}>
+                                  <div style={{ display: 'inline-flex', background: '#E8E3E8', borderRadius: '7px', padding: '2px' }}>
                                     <button
                                       type="button"
                                       onClick={() => setLogoPreviewTab('favicon')}
                                       style={{
                                         border: 'none',
                                         background: logoPreviewTab === 'favicon' ? '#ffffff' : 'transparent',
-                                        color: logoPreviewTab === 'favicon' ? '#0f172a' : '#64748b',
+                                        color: logoPreviewTab === 'favicon' ? '#302A31' : '#746D75',
                                         fontSize: '0.72rem',
                                         fontWeight: 700,
                                         padding: '0.25rem 0.55rem',
@@ -16832,7 +17931,7 @@ export function App() {
                                       style={{
                                         border: 'none',
                                         background: logoPreviewTab === 'app' ? '#ffffff' : 'transparent',
-                                        color: logoPreviewTab === 'app' ? '#0f172a' : '#64748b',
+                                        color: logoPreviewTab === 'app' ? '#302A31' : '#746D75',
                                         fontSize: '0.72rem',
                                         fontWeight: 700,
                                         padding: '0.25rem 0.55rem',
@@ -16849,7 +17948,7 @@ export function App() {
                                       style={{
                                         border: 'none',
                                         background: logoPreviewTab === 'label' ? '#ffffff' : 'transparent',
-                                        color: logoPreviewTab === 'label' ? '#0f172a' : '#64748b',
+                                        color: logoPreviewTab === 'label' ? '#302A31' : '#746D75',
                                         fontSize: '0.72rem',
                                         fontWeight: 700,
                                         padding: '0.25rem 0.55rem',
@@ -16878,11 +17977,11 @@ export function App() {
                                     <div
                                       style={{
                                         width: '100%',
-                                        background: '#e2e8f0',
+                                        background: '#E8E3E8',
                                         borderRadius: '8px',
                                         overflow: 'hidden',
                                         boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                                        border: '1px solid #cbd5e1',
+                                        border: '1px solid #DDD6DE',
                                       }}
                                     >
                                       {/* Browser Chrome Window Header */}
@@ -16902,7 +18001,7 @@ export function App() {
                                             maxWidth: '240px',
                                             fontSize: '0.75rem',
                                             fontWeight: 600,
-                                            color: '#0f172a',
+                                            color: '#302A31',
                                             boxShadow: '0 -1px 3px rgba(0,0,0,0.04)',
                                           }}
                                         >
@@ -16911,7 +18010,7 @@ export function App() {
                                               width: '16px',
                                               height: '16px',
                                               borderRadius: '3px',
-                                              background: '#f1f5f9',
+                                              background: '#F4F0F4',
                                               display: 'flex',
                                               alignItems: 'center',
                                               justifyContent: 'center',
@@ -16928,13 +18027,13 @@ export function App() {
                                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                             {settingsName || 'Your Store'} | Cloud POS
                                           </span>
-                                          <span style={{ color: '#94a3b8', fontSize: '0.7rem', marginLeft: 'auto' }}>✕</span>
+                                          <span style={{ color: '#A29AA3', fontSize: '0.7rem', marginLeft: 'auto' }}>✕</span>
                                         </div>
                                       </div>
                                       {/* Mock URL address bar */}
-                                      <div style={{ background: '#ffffff', padding: '6px 12px', borderTop: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                      <div style={{ background: '#ffffff', padding: '6px 12px', borderTop: '1px solid #DDD6DE', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700 }}>🔒</span>
-                                        <span style={{ fontSize: '0.72rem', color: '#64748b', fontFamily: 'monospace' }}>
+                                        <span style={{ fontSize: '0.72rem', color: '#746D75', fontFamily: 'monospace' }}>
                                           https://{((settingsName || 'store').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'mybrand'}.billing.app
                                         </span>
                                       </div>
@@ -16972,14 +18071,14 @@ export function App() {
                                         {settingsLogoUrl ? (
                                           <img src={settingsLogoUrl} alt="Logo" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
                                         ) : (
-                                          <StoreIcon size={20} style={{ color: '#6d4aff' }} />
+                                          <StoreIcon size={20} style={{ color: '#49364A' }} />
                                         )}
                                       </div>
                                       <div style={{ overflow: 'hidden', flex: 1 }}>
                                         <div style={{ color: '#ffffff', fontWeight: 800, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                           {settingsName || 'Adaptive Billing'}
                                         </div>
-                                        <div style={{ color: '#c7d2fe', fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                        <div style={{ color: '#DDD6DE', fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                                           {getBusinessLabel(settingsType)} · POS &amp; GST
                                         </div>
                                       </div>
@@ -16991,7 +18090,7 @@ export function App() {
                                     <div
                                       style={{
                                         background: '#ffffff',
-                                        border: '1px solid #cbd5e1',
+                                        border: '1px solid #DDD6DE',
                                         borderRadius: '6px',
                                         padding: '8px 12px',
                                         width: '190px',
@@ -17004,16 +18103,16 @@ export function App() {
                                           <img src={settingsLogoUrl} alt="Logo" style={{ maxHeight: '18px', maxWidth: '60px', objectFit: 'contain' }} />
                                         </div>
                                       )}
-                                      <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
+                                      <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase' }}>
                                         {settingsName || 'STORE NAME'}
                                       </div>
-                                      <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
+                                      <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#302A31', lineHeight: 1.1 }}>
                                         Sample Product
                                       </div>
-                                      <div style={{ fontSize: '0.55rem', fontFamily: 'monospace', color: '#64748b', letterSpacing: '1px', margin: '2px 0' }}>
+                                      <div style={{ fontSize: '0.55rem', fontFamily: 'monospace', color: '#746D75', letterSpacing: '1px', margin: '2px 0' }}>
                                         ||| | |||| ||| || |
                                       </div>
-                                      <div style={{ fontSize: '0.75rem', fontWeight: 900, color: '#0f172a' }}>
+                                      <div style={{ fontSize: '0.75rem', fontWeight: 900, color: '#302A31' }}>
                                         ₹199.00
                                       </div>
                                     </div>
@@ -17035,11 +18134,11 @@ export function App() {
                                   onChange={(e) => setSettingsName(e.target.value)}
                                 />
                               </div>
-                              <div className="form-group" style={{ gridColumn: 'span 2', background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0', margin: '0.5rem 0' }}>
+                              <div className="form-group" style={{ gridColumn: 'span 2', background: '#FAF9FA', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8', margin: '0.5rem 0' }}>
                                 <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', margin: 0 }}>
                                   <div>
-                                    <div style={{ fontWeight: 600, fontSize: '0.95rem', color: '#1e293b' }}>GST Enabled? (Yes / No)</div>
-                                    <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>
+                                    <div style={{ fontWeight: 600, fontSize: '0.95rem', color: '#302A31' }}>GST Enabled? (Yes / No)</div>
+                                    <div style={{ fontSize: '0.8rem', color: '#746D75', marginTop: '2px' }}>
                                       {settingsGstEnabled
                                         ? 'GST billing is enabled (5% slab up to ₹2,500, 18% above; tailoring 5% SAC 9988). GSTR filing menus active.'
                                         : 'GST billing is disabled for this shop (no GST charged, GST breakup hidden on bills, GSTR menus hidden).'}
@@ -17047,7 +18146,7 @@ export function App() {
                                   </div>
                                   <select
                                     className="form-input"
-                                    style={{ width: '130px', fontWeight: 700, padding: '0.45rem 0.65rem', background: '#ffffff', color: settingsGstEnabled ? '#059669' : '#64748b' }}
+                                    style={{ width: '130px', fontWeight: 700, padding: '0.45rem 0.65rem', background: '#ffffff', color: settingsGstEnabled ? '#059669' : '#746D75' }}
                                     value={settingsGstEnabled ? 'yes' : 'no'}
                                     onChange={(e) => setSettingsGstEnabled(e.target.value === 'yes')}
                                   >
@@ -17141,12 +18240,12 @@ export function App() {
                       </div>
                     )}
 
-                    {/* Developer Notice for Payments & Integrations (Only shown in General tab when Developer Mode is active) */}
-                    {activeSettingsTab === 'General' && isSuperAdminUser && isDeveloperMode && (
+                    {/* Quick link to Client Payment Integrations */}
+                    {activeSettingsTab === 'General' && isSuperAdminUser && (
                       <div
                         style={{
-                          background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.06), rgba(217, 119, 6, 0.02))',
-                          border: '1px solid rgba(245, 158, 11, 0.25)',
+                          background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(79, 70, 229, 0.02))',
+                          border: '1px solid rgba(99, 102, 241, 0.2)',
                           borderRadius: '12px',
                           padding: '1rem 1.25rem',
                           marginBottom: '2rem',
@@ -17163,22 +18262,22 @@ export function App() {
                               width: '34px',
                               height: '34px',
                               borderRadius: '8px',
-                              background: '#fef3c7',
-                              color: '#b45309',
+                              background: '#ede9fe',
+                              color: '#5b21b6',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
                               flexShrink: 0,
                             }}
                           >
-                            <KeyRound size={16} strokeWidth={2.4} />
+                            <CreditCardIcon size={16} />
                           </div>
                           <div>
                             <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#1e293b' }}>
-                              Payment Gateways & Tenders (Developer Mode Protected)
+                              Payment Gateways &amp; Tenders
                             </div>
                             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>
-                              Payment tender methods, Razorpay, Paytm, PhonePe, UPI QR, and terminal configurations are protected in Developer Mode and hidden from client view.
+                              Configure Razorpay, Paytm, PhonePe, UPI QR, bank details, and card terminals for this store.
                             </div>
                           </div>
                         </div>
@@ -17186,7 +18285,7 @@ export function App() {
                           type="button"
                           className="btn"
                           style={{
-                            background: '#49364A',
+                            background: '#302A31',
                             color: '#ffffff',
                             padding: '0.5rem 1.1rem',
                             borderRadius: '8px',
@@ -17206,14 +18305,14 @@ export function App() {
                       </div>
                     )}
 
-                    {/* Section: Payments & Integrations (Shop Specific) - PROTECTED: ONLY visible when Developer Mode is active & Payment Integrations tab is selected */}
-                    {isDeveloperMode && isSuperAdminUser && activeSettingsTab === 'Payment Integrations' && (
+                    {/* Section: Payments & Integrations (Shop Specific) - Client Business Settings */}
+                    {isSuperAdminUser && activeSettingsTab === 'Payment Integrations' && (
                       <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid var(--border)', boxShadow: '0 4px 16px rgba(49, 46, 129, 0.05)', padding: '1.75rem', marginBottom: '2rem' }}>
                         {/* Header with Title and Modern Status Badge */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
                           <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                              <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'var(--primary-light)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(109, 74, 255, 0.15)' }}>
+                              <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'var(--primary-light)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(234, 229, 234, 0.15)' }}>
                                 <CreditCardIcon size={20} />
                               </div>
                               <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', margin: 0, letterSpacing: '-0.01em' }}>
@@ -17232,9 +18331,9 @@ export function App() {
                               fontWeight: 700,
                               padding: '4px 12px',
                               borderRadius: '999px',
-                              background: posPaymentConfig?.status === 'connected' ? '#ecfdf5' : posPaymentConfig?.status === 'error' ? '#fef2f2' : '#f8fafc',
-                              color: posPaymentConfig?.status === 'connected' ? '#047857' : posPaymentConfig?.status === 'error' ? '#b91c1c' : '#64748b',
-                              border: `1px solid ${posPaymentConfig?.status === 'connected' ? '#a7f3d0' : posPaymentConfig?.status === 'error' ? '#fecaca' : '#cbd5e1'}`,
+                              background: posPaymentConfig?.status === 'connected' ? '#ecfdf5' : posPaymentConfig?.status === 'error' ? '#fef2f2' : '#FAF9FA',
+                              color: posPaymentConfig?.status === 'connected' ? '#047857' : posPaymentConfig?.status === 'error' ? '#b91c1c' : '#746D75',
+                              border: `1px solid ${posPaymentConfig?.status === 'connected' ? '#a7f3d0' : posPaymentConfig?.status === 'error' ? '#fecaca' : '#DDD6DE'}`,
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '5px'
@@ -17303,7 +18402,7 @@ export function App() {
                                   alignItems: 'center',
                                   gap: '0.45rem',
                                   whiteSpace: 'nowrap',
-                                  boxShadow: isActive ? '0 4px 12px rgba(109, 74, 255, 0.28)' : '0 1px 3px rgba(0,0,0,0.02)',
+                                  boxShadow: isActive ? '0 4px 12px rgba(234, 229, 234, 0.28)' : '0 1px 3px rgba(0,0,0,0.02)',
                                   transition: 'all 0.18s ease',
                                 }}
                               >
@@ -17337,8 +18436,8 @@ export function App() {
                                 {[
                                   { id: 'cash', label: 'Cash', desc: 'Physical currency & change drawer tracking', icon: <BanknoteIcon size={20} />, color: '#16a34a', bg: '#f0fdf4' },
                                   { id: 'upi', label: 'UPI / QR', desc: 'Scan & Pay via Google Pay, PhonePe, Paytm, BHIM', icon: <QrCodeIcon size={20} />, color: '#2563eb', bg: '#eff6ff' },
-                                  { id: 'card', label: 'Debit / Credit Card', desc: 'Swipe / Tap terminal card processing', icon: <CreditCardIcon size={20} />, color: '#6366f1', bg: '#f5f3ff' },
-                                  { id: 'bank', label: 'Bank Transfer', desc: 'Direct NEFT, RTGS, IMPS & Net Banking to shop account', icon: <LandmarkIcon size={20} />, color: '#0d9488', bg: '#f0fdfa' },
+                                  { id: 'card', label: 'Debit / Credit Card', desc: 'Swipe / Tap terminal card processing', icon: <CreditCardIcon size={20} />, color: '#49364A', bg: '#f5f3ff' },
+                                  { id: 'bank', label: 'Bank Transfer', desc: 'Direct NEFT, RTGS, IMPS & Net Banking to shop account', icon: <LandmarkIcon size={20} />, color: '#49364A', bg: '#F4F0F4' },
                                   { id: 'credit', label: 'Customer Credit / Udhaar', desc: 'Account ledger credit billing & customer dues', icon: <BookUserIcon size={20} />, color: '#9333ea', bg: '#faf5ff' },
                                 ].map((item) => {
                                   const isChecked = item.id === 'bank' ? payBankEnabled : payMethodsEnabled.includes(item.id);
@@ -17353,7 +18452,7 @@ export function App() {
                                         background: isChecked ? '#faf9ff' : '#ffffff',
                                         borderRadius: '12px',
                                         border: isChecked ? '1.5px solid var(--primary)' : '1px solid var(--border)',
-                                        boxShadow: isChecked ? '0 2px 8px rgba(109, 74, 255, 0.08)' : '0 1px 3px rgba(0,0,0,0.02)',
+                                        boxShadow: isChecked ? '0 2px 8px rgba(234, 229, 234, 0.08)' : '0 1px 3px rgba(0,0,0,0.02)',
                                         transition: 'all 0.2s ease',
                                       }}
                                     >
@@ -17362,13 +18461,13 @@ export function App() {
                                           width: '42px',
                                           height: '42px',
                                           borderRadius: '10px',
-                                          background: isChecked ? item.bg : '#f8fafc',
-                                          color: isChecked ? item.color : '#64748b',
+                                          background: isChecked ? item.bg : '#FAF9FA',
+                                          color: isChecked ? item.color : '#746D75',
                                           display: 'flex',
                                           alignItems: 'center',
                                           justifyContent: 'center',
                                           flexShrink: 0,
-                                          border: `1px solid ${isChecked ? item.color + '33' : '#e2e8f0'}`,
+                                          border: `1px solid ${isChecked ? item.color + '33' : '#E8E3E8'}`,
                                         }}>
                                           {item.icon}
                                         </div>
@@ -17391,7 +18490,7 @@ export function App() {
                                 })}
                               </div>
 
-                              <div style={{ marginTop: '1.15rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', padding: '0.75rem 1rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                              <div style={{ marginTop: '1.15rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', padding: '0.75rem 1rem', background: '#FAF9FA', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
                                 <span style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                                   <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
                                   Auto-saves on toggle & persists across refresh
@@ -17408,7 +18507,7 @@ export function App() {
                                     border: 'none',
                                     borderRadius: '8px',
                                     cursor: isSavingMethods ? 'not-allowed' : 'pointer',
-                                    boxShadow: '0 2px 6px rgba(109, 74, 255, 0.25)',
+                                    boxShadow: '0 2px 6px rgba(234, 229, 234, 0.25)',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '6px',
@@ -17437,7 +18536,7 @@ export function App() {
                               boxShadow: '0 4px 14px rgba(49, 46, 129, 0.04)',
                               padding: '1.4rem'
                             }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #F4F0F4' }}>
                                 <div>
                                   <h4 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
                                     Razorpay Configuration
@@ -17456,7 +18555,7 @@ export function App() {
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                   <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>Mode:</span>
-                                  <div style={{ display: 'inline-flex', background: '#f1f5f9', borderRadius: '8px', padding: '3px', gap: '3px' }}>
+                                  <div style={{ display: 'inline-flex', background: '#F4F0F4', borderRadius: '8px', padding: '3px', gap: '3px' }}>
                                     <button
                                       type="button"
                                       disabled={user?.role === 'cashier'}
@@ -17469,7 +18568,7 @@ export function App() {
                                         border: 'none',
                                         cursor: 'pointer',
                                         background: payRzpMode === 'test' ? '#ffffff' : 'transparent',
-                                        color: payRzpMode === 'test' ? '#2563eb' : '#64748b',
+                                        color: payRzpMode === 'test' ? '#2563eb' : '#746D75',
                                         boxShadow: payRzpMode === 'test' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                                         transition: 'all 0.15s ease',
                                       }}
@@ -17488,7 +18587,7 @@ export function App() {
                                         border: 'none',
                                         cursor: 'pointer',
                                         background: payRzpMode === 'live' ? '#10b981' : 'transparent',
-                                        color: payRzpMode === 'live' ? '#ffffff' : '#64748b',
+                                        color: payRzpMode === 'live' ? '#ffffff' : '#746D75',
                                         boxShadow: payRzpMode === 'live' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                                         transition: 'all 0.15s ease',
                                       }}
@@ -17510,7 +18609,7 @@ export function App() {
                                       padding: '0.55rem 0.75rem',
                                       fontSize: '0.86rem',
                                       borderRadius: '8px',
-                                      border: '1.5px solid #cbd5e1',
+                                      border: '1.5px solid #DDD6DE',
                                       background: '#ffffff',
                                       color: 'var(--text-main)',
                                     }}
@@ -17541,7 +18640,7 @@ export function App() {
                                       padding: '0.55rem 0.75rem',
                                       fontSize: '0.86rem',
                                       borderRadius: '8px',
-                                      border: '1.5px solid #cbd5e1',
+                                      border: '1.5px solid #DDD6DE',
                                       background: '#ffffff',
                                       color: 'var(--text-main)',
                                     }}
@@ -17560,11 +18659,11 @@ export function App() {
                                     padding: '0.7rem',
                                     fontSize: '0.9rem',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                     color: '#ffffff',
                                     border: 'none',
                                     borderRadius: '8px',
-                                    boxShadow: '0 4px 14px rgba(109, 74, 255, 0.3)',
+                                    boxShadow: '0 4px 14px rgba(234, 229, 234, 0.3)',
                                     cursor: 'pointer',
                                     marginTop: '0.5rem',
                                   }}
@@ -17588,7 +18687,7 @@ export function App() {
                             padding: '1.6rem',
                             maxWidth: '680px'
                           }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #F4F0F4' }}>
                               <div>
                                 <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 3px 0' }}>
                                   Razorpay Configuration
@@ -17610,7 +18709,7 @@ export function App() {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                 <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)', width: '60px' }}>Mode:</span>
-                                <div style={{ display: 'inline-flex', background: '#f1f5f9', borderRadius: '8px', padding: '3px', gap: '3px' }}>
+                                <div style={{ display: 'inline-flex', background: '#F4F0F4', borderRadius: '8px', padding: '3px', gap: '3px' }}>
                                   <button
                                     type="button"
                                     disabled={user?.role === 'cashier'}
@@ -17623,7 +18722,7 @@ export function App() {
                                       border: 'none',
                                       cursor: 'pointer',
                                       background: payRzpMode === 'test' ? '#ffffff' : 'transparent',
-                                      color: payRzpMode === 'test' ? '#2563eb' : '#64748b',
+                                      color: payRzpMode === 'test' ? '#2563eb' : '#746D75',
                                       boxShadow: payRzpMode === 'test' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                                       transition: 'all 0.15s ease',
                                     }}
@@ -17642,7 +18741,7 @@ export function App() {
                                       border: 'none',
                                       cursor: 'pointer',
                                       background: payRzpMode === 'live' ? '#10b981' : 'transparent',
-                                      color: payRzpMode === 'live' ? '#ffffff' : '#64748b',
+                                      color: payRzpMode === 'live' ? '#ffffff' : '#746D75',
                                       boxShadow: payRzpMode === 'live' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                                       transition: 'all 0.15s ease',
                                     }}
@@ -17664,7 +18763,7 @@ export function App() {
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.86rem',
                                     borderRadius: '8px',
-                                    border: '1.5px solid #cbd5e1',
+                                    border: '1.5px solid #DDD6DE',
                                     background: '#ffffff',
                                     color: 'var(--text-main)',
                                   }}
@@ -17695,7 +18794,7 @@ export function App() {
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.86rem',
                                     borderRadius: '8px',
-                                    border: '1.5px solid #cbd5e1',
+                                    border: '1.5px solid #DDD6DE',
                                     background: '#ffffff',
                                     color: 'var(--text-main)',
                                   }}
@@ -17718,7 +18817,7 @@ export function App() {
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.86rem',
                                     borderRadius: '8px',
-                                    border: '1.5px solid #cbd5e1',
+                                    border: '1.5px solid #DDD6DE',
                                     background: '#ffffff',
                                     color: 'var(--text-main)',
                                   }}
@@ -17728,7 +18827,7 @@ export function App() {
                                   disabled={user?.role === 'cashier'}
                                 />
                                 <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '5px', background: '#f8f7ff', border: '1px solid #ede9fe', padding: '6px 10px', borderRadius: '6px' }}>
-                                  Webhook URL: <code style={{ color: '#4338ca', fontWeight: 600 }}>{`${window.location.origin}/api/webhooks/razorpay/${shop?.id || 'tenantId'}`}</code>
+                                  Webhook URL: <code style={{ color: '#382A39', fontWeight: 600 }}>{`${window.location.origin}/api/webhooks/razorpay/${shop?.id || 'tenantId'}`}</code>
                                 </div>
                               </div>
 
@@ -17746,7 +18845,7 @@ export function App() {
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.86rem',
                                     borderRadius: '8px',
-                                    border: '1.5px solid #cbd5e1',
+                                    border: '1.5px solid #DDD6DE',
                                     background: '#ffffff',
                                     color: 'var(--text-main)',
                                   }}
@@ -17764,11 +18863,11 @@ export function App() {
                                     padding: '0.7rem 1.6rem',
                                     fontSize: '0.9rem',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                     color: '#ffffff',
                                     border: 'none',
                                     borderRadius: '8px',
-                                    boxShadow: '0 4px 14px rgba(109, 74, 255, 0.3)',
+                                    boxShadow: '0 4px 14px rgba(234, 229, 234, 0.3)',
                                     cursor: 'pointer'
                                   }}
                                   disabled={isSavingRzp || user?.role === 'cashier'}
@@ -17794,7 +18893,7 @@ export function App() {
                             padding: '1.6rem',
                             maxWidth: '680px'
                           }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #F4F0F4' }}>
                               <div>
                                 <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 3px 0' }}>
                                   Paytm Payment Gateway
@@ -17816,7 +18915,7 @@ export function App() {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                 <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)', width: '60px' }}>Mode:</span>
-                                <div style={{ display: 'inline-flex', background: '#f1f5f9', borderRadius: '8px', padding: '3px', gap: '3px' }}>
+                                <div style={{ display: 'inline-flex', background: '#F4F0F4', borderRadius: '8px', padding: '3px', gap: '3px' }}>
                                   <button
                                     type="button"
                                     disabled={user?.role === 'cashier'}
@@ -17832,7 +18931,7 @@ export function App() {
                                       border: 'none',
                                       cursor: 'pointer',
                                       background: payPaytmMode === 'test' ? '#ffffff' : 'transparent',
-                                      color: payPaytmMode === 'test' ? '#2563eb' : '#64748b',
+                                      color: payPaytmMode === 'test' ? '#2563eb' : '#746D75',
                                       boxShadow: payPaytmMode === 'test' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                                       transition: 'all 0.15s ease',
                                     }}
@@ -17854,7 +18953,7 @@ export function App() {
                                       border: 'none',
                                       cursor: 'pointer',
                                       background: payPaytmMode === 'live' ? '#10b981' : 'transparent',
-                                      color: payPaytmMode === 'live' ? '#ffffff' : '#64748b',
+                                      color: payPaytmMode === 'live' ? '#ffffff' : '#746D75',
                                       boxShadow: payPaytmMode === 'live' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                                       transition: 'all 0.15s ease',
                                     }}
@@ -17876,7 +18975,7 @@ export function App() {
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.86rem',
                                     borderRadius: '8px',
-                                    border: '1.5px solid #cbd5e1',
+                                    border: '1.5px solid #DDD6DE',
                                     background: '#ffffff',
                                     color: 'var(--text-main)',
                                   }}
@@ -17907,7 +19006,7 @@ export function App() {
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.86rem',
                                     borderRadius: '8px',
-                                    border: '1.5px solid #cbd5e1',
+                                    border: '1.5px solid #DDD6DE',
                                     background: '#ffffff',
                                     color: 'var(--text-main)',
                                   }}
@@ -17930,7 +19029,7 @@ export function App() {
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.86rem',
                                     borderRadius: '8px',
-                                    border: '1.5px solid #cbd5e1',
+                                    border: '1.5px solid #DDD6DE',
                                     background: '#ffffff',
                                     color: 'var(--text-main)',
                                   }}
@@ -17958,11 +19057,11 @@ export function App() {
                                     padding: '0.7rem 1.6rem',
                                     fontSize: '0.9rem',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                     color: '#ffffff',
                                     border: 'none',
                                     borderRadius: '8px',
-                                    boxShadow: '0 4px 14px rgba(109, 74, 255, 0.3)',
+                                    boxShadow: '0 4px 14px rgba(234, 229, 234, 0.3)',
                                     cursor: 'pointer'
                                   }}
                                   disabled={isSavingPaytm || user?.role === 'cashier'}
@@ -17988,7 +19087,7 @@ export function App() {
                             padding: '1.6rem',
                             maxWidth: '680px'
                           }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #F4F0F4' }}>
                               <div>
                                 <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 3px 0' }}>
                                   PhonePe Payment Gateway
@@ -18010,7 +19109,7 @@ export function App() {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                 <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)', width: '60px' }}>Mode:</span>
-                                <div style={{ display: 'inline-flex', background: '#f1f5f9', borderRadius: '8px', padding: '3px', gap: '3px' }}>
+                                <div style={{ display: 'inline-flex', background: '#F4F0F4', borderRadius: '8px', padding: '3px', gap: '3px' }}>
                                   <button
                                     type="button"
                                     disabled={user?.role === 'cashier'}
@@ -18023,7 +19122,7 @@ export function App() {
                                       border: 'none',
                                       cursor: 'pointer',
                                       background: payPhonePeMode === 'test' ? '#ffffff' : 'transparent',
-                                      color: payPhonePeMode === 'test' ? '#2563eb' : '#64748b',
+                                      color: payPhonePeMode === 'test' ? '#2563eb' : '#746D75',
                                       boxShadow: payPhonePeMode === 'test' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                                       transition: 'all 0.15s ease',
                                     }}
@@ -18042,7 +19141,7 @@ export function App() {
                                       border: 'none',
                                       cursor: 'pointer',
                                       background: payPhonePeMode === 'live' ? '#10b981' : 'transparent',
-                                      color: payPhonePeMode === 'live' ? '#ffffff' : '#64748b',
+                                      color: payPhonePeMode === 'live' ? '#ffffff' : '#746D75',
                                       boxShadow: payPhonePeMode === 'live' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                                       transition: 'all 0.15s ease',
                                     }}
@@ -18064,7 +19163,7 @@ export function App() {
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.86rem',
                                     borderRadius: '8px',
-                                    border: '1.5px solid #cbd5e1',
+                                    border: '1.5px solid #DDD6DE',
                                     background: '#ffffff',
                                     color: 'var(--text-main)',
                                   }}
@@ -18095,7 +19194,7 @@ export function App() {
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.86rem',
                                     borderRadius: '8px',
-                                    border: '1.5px solid #cbd5e1',
+                                    border: '1.5px solid #DDD6DE',
                                     background: '#ffffff',
                                     color: 'var(--text-main)',
                                   }}
@@ -18118,7 +19217,7 @@ export function App() {
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.86rem',
                                     borderRadius: '8px',
-                                    border: '1.5px solid #cbd5e1',
+                                    border: '1.5px solid #DDD6DE',
                                     background: '#ffffff',
                                     color: 'var(--text-main)',
                                   }}
@@ -18146,11 +19245,11 @@ export function App() {
                                     padding: '0.7rem 1.6rem',
                                     fontSize: '0.9rem',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                     color: '#ffffff',
                                     border: 'none',
                                     borderRadius: '8px',
-                                    boxShadow: '0 4px 14px rgba(109, 74, 255, 0.3)',
+                                    boxShadow: '0 4px 14px rgba(234, 229, 234, 0.3)',
                                     cursor: 'pointer'
                                   }}
                                   disabled={isSavingPhonePe || user?.role === 'cashier'}
@@ -18181,7 +19280,7 @@ export function App() {
                               boxShadow: '0 4px 16px rgba(49, 46, 129, 0.04)',
                               padding: '1.6rem',
                             }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #F4F0F4' }}>
                                 <div>
                                   <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-main)' }}>Enable UPI Payments</span>
                                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Toggle UPI QR tender in POS checkout</div>
@@ -18269,12 +19368,12 @@ export function App() {
                                               display: 'flex',
                                               alignItems: 'center',
                                               justifyContent: 'space-between',
-                                              boxShadow: isSel ? '0 2px 6px rgba(109, 74, 255, 0.15)' : 'none',
+                                              boxShadow: isSel ? '0 2px 6px rgba(234, 229, 234, 0.15)' : 'none',
                                               transition: 'all 0.15s ease',
                                             }}
                                           >
                                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>{prov.icon}<span>{prov.label}</span></span>
-                                            <span style={{ fontSize: '0.7rem', color: prov.active ? '#059669' : '#94a3b8', fontWeight: 600 }}>
+                                            <span style={{ fontSize: '0.7rem', color: prov.active ? '#059669' : '#A29AA3', fontWeight: 600 }}>
                                               {prov.active ? '●' : '○'}
                                             </span>
                                           </button>
@@ -18296,7 +19395,7 @@ export function App() {
                                       padding: '0.55rem 0.75rem',
                                       fontSize: '0.86rem',
                                       borderRadius: '8px',
-                                      border: '1.5px solid #cbd5e1',
+                                      border: '1.5px solid #DDD6DE',
                                       background: '#ffffff',
                                       color: 'var(--text-main)',
                                     }}
@@ -18319,7 +19418,7 @@ export function App() {
                                       padding: '0.55rem 0.75rem',
                                       fontSize: '0.86rem',
                                       borderRadius: '8px',
-                                      border: '1.5px solid #cbd5e1',
+                                      border: '1.5px solid #DDD6DE',
                                       background: '#ffffff',
                                       color: 'var(--text-main)',
                                     }}
@@ -18343,11 +19442,11 @@ export function App() {
                                     padding: '0.65rem 1.4rem',
                                     fontSize: '0.88rem',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                                     color: '#ffffff',
                                     border: 'none',
                                     borderRadius: '8px',
-                                    boxShadow: '0 4px 14px rgba(109, 74, 255, 0.3)',
+                                    boxShadow: '0 4px 14px rgba(234, 229, 234, 0.3)',
                                     cursor: 'pointer'
                                   }}
                                   disabled={isSavingQr || user?.role === 'cashier'}
@@ -18378,7 +19477,7 @@ export function App() {
                                   padding: '12px',
                                   background: '#ffffff',
                                   borderRadius: '12px',
-                                  border: '1px solid #e2e8f0',
+                                  border: '1px solid #E8E3E8',
                                   boxShadow: '0 2px 10px rgba(0,0,0,0.04)',
                                 }}
                                 dangerouslySetInnerHTML={{
@@ -18414,7 +19513,7 @@ export function App() {
                               boxShadow: '0 4px 16px rgba(49, 46, 129, 0.04)',
                               padding: '1.6rem',
                             }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #F4F0F4' }}>
                                 <div>
                                   <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 3px 0' }}>
                                     Bank Account Details
@@ -18523,7 +19622,7 @@ export function App() {
                                       fontSize: '0.88rem',
                                       border: 'none',
                                       borderRadius: '8px',
-                                      boxShadow: '0 4px 14px rgba(109, 74, 255, 0.3)',
+                                      boxShadow: '0 4px 14px rgba(234, 229, 234, 0.3)',
                                       cursor: 'pointer'
                                     }}
                                     disabled={isSavingBank || user?.role === 'cashier'}
@@ -18537,9 +19636,9 @@ export function App() {
 
                             {/* Right Column: Bank Details Live Preview Card */}
                             <div style={{
-                              background: '#f8fafc',
+                              background: '#FAF9FA',
                               borderRadius: '14px',
-                              border: '1.5px solid #e2e8f0',
+                              border: '1.5px solid #E8E3E8',
                               padding: '1.5rem',
                               position: 'sticky',
                               top: '1rem',
@@ -18561,26 +19660,26 @@ export function App() {
                               <div style={{
                                 background: '#ffffff',
                                 borderRadius: '10px',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid #DDD6DE',
                                 padding: '1rem',
                                 display: 'flex',
                                 flexDirection: 'column',
                                 gap: '0.65rem',
                                 fontSize: '0.82rem',
                               }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #e2e8f0', paddingBottom: '0.35rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #E8E3E8', paddingBottom: '0.35rem' }}>
                                   <span style={{ color: 'var(--text-muted)' }}>Beneficiary:</span>
                                   <strong style={{ color: 'var(--text-main)' }}>{payBankAccountName || shop?.name || '—'}</strong>
                                 </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #e2e8f0', paddingBottom: '0.35rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #E8E3E8', paddingBottom: '0.35rem' }}>
                                   <span style={{ color: 'var(--text-muted)' }}>Account No:</span>
                                   <strong className="mono" style={{ color: 'var(--text-main)', letterSpacing: '0.5px' }}>{payBankAccountNo || '—'}</strong>
                                 </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #e2e8f0', paddingBottom: '0.35rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #E8E3E8', paddingBottom: '0.35rem' }}>
                                   <span style={{ color: 'var(--text-muted)' }}>IFSC:</span>
                                   <strong className="mono" style={{ color: 'var(--text-main)' }}>{payBankIfsc || '—'}</strong>
                                 </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #e2e8f0', paddingBottom: '0.35rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #E8E3E8', paddingBottom: '0.35rem' }}>
                                   <span style={{ color: 'var(--text-muted)' }}>Bank Name:</span>
                                   <strong style={{ color: 'var(--text-main)' }}>{payBankName || '—'}</strong>
                                 </div>
@@ -18614,7 +19713,7 @@ export function App() {
                             <WhatsAppIcon size={20} />
                           </span>
                           <span style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-main)' }}>WhatsApp Bill Sharing</span>
-                          <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+                          <span style={{ fontSize: '0.8rem', color: '#A29AA3' }}>
                             Configure click-to-chat WhatsApp receipts for POS checkout and invoice resends
                           </span>
                         </div>
@@ -18622,7 +19721,7 @@ export function App() {
                         <form onSubmit={handleSaveSettings}>
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
                             {/* Enable WhatsApp sharing */}
-                            <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                            <div style={{ background: '#FAF9FA', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
                               <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', cursor: user?.role === 'owner' ? 'pointer' : 'default' }}>
                                 <input
                                   type="checkbox"
@@ -18633,7 +19732,7 @@ export function App() {
                                 />
                                 <div>
                                   <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>Enable WhatsApp Sharing</div>
-                                  <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>
+                                  <div style={{ fontSize: '0.8rem', color: '#746D75', marginTop: '2px' }}>
                                     Show WhatsApp share button and options upon completing checkout
                                   </div>
                                 </div>
@@ -18641,7 +19740,7 @@ export function App() {
                             </div>
 
                             {/* Language selection */}
-                            <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                            <div style={{ background: '#FAF9FA', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
                               <label style={{ fontWeight: 600, fontSize: '0.95rem', display: 'block', marginBottom: '6px' }}>
                                 Default Message Language
                               </label>
@@ -18656,13 +19755,13 @@ export function App() {
                                 <option value="hi">Hindi (हिन्दी)</option>
                                 <option value="ta">Tamil (தமிழ்)</option>
                               </select>
-                              <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '4px' }}>
+                              <div style={{ fontSize: '0.8rem', color: '#746D75', marginTop: '4px' }}>
                                 Auto-composes customer message in this language
                               </div>
                             </div>
 
                             {/* Include digital bill link */}
-                            <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                            <div style={{ background: '#FAF9FA', padding: '1rem', borderRadius: '10px', border: '1px solid #E8E3E8' }}>
                               <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', cursor: user?.role === 'owner' ? 'pointer' : 'default' }}>
                                 <input
                                   type="checkbox"
@@ -18673,7 +19772,7 @@ export function App() {
                                 />
                                 <div>
                                   <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>Include Digital Bill Link</div>
-                                  <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>
+                                  <div style={{ fontSize: '0.8rem', color: '#746D75', marginTop: '2px' }}>
                                     Append public web link to the online receipt in message
                                   </div>
                                 </div>
@@ -18697,6 +19796,7 @@ export function App() {
                   </div>
                 )}
               </div>
+              )
             )}
 
 
@@ -19091,7 +20191,7 @@ export function App() {
               </div>
 
               <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.8rem', color: '#64748b' }}>💡 Pro tip: Ring up entire customer orders in seconds using only the 4 arrow keys and Enter!</span>
+                <span style={{ fontSize: '0.8rem', color: '#746D75' }}>💡 Pro tip: Ring up entire customer orders in seconds using only the 4 arrow keys and Enter!</span>
                 <button type="button" className="btn btn-primary" onClick={() => setShowShortcutsModal(false)}>Got It (Esc)</button>
               </div>
             </div>
@@ -19119,7 +20219,7 @@ export function App() {
               </div>
               <div className="modal-body" style={{ maxHeight: '420px', overflowY: 'auto', padding: '1rem' }}>
                 {heldOrders.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                  <div style={{ textAlign: 'center', padding: '2rem', color: '#A29AA3' }}>
                     No orders currently on hold.
                   </div>
                 ) : (
@@ -19127,15 +20227,15 @@ export function App() {
                     {heldOrders.map((order, idx) => {
                       const total = order.cart.reduce((sum, c) => sum + (c.item.priceMinor * c.qty), 0);
                       return (
-                        <div key={order.id} style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.85rem', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div key={order.id} style={{ border: '1px solid #E8E3E8', borderRadius: '10px', padding: '0.85rem', background: '#FAF9FA', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <div>
-                            <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#0f172a' }}>
-                              Order #{idx + 1} • {order.cart.reduce((s, c) => s + c.qty, 0)} items
+                            <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#302A31' }}>
+                              Order #{idx + 1} • {cartUnitCount(order.cart)} items
                             </div>
-                            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>
+                            <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '0.2rem' }}>
                               Held at {order.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • Total: <strong className="mono text-success">{formatRupees(total)}</strong>
                             </div>
-                            <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '0.25rem' }}>
+                            <div style={{ fontSize: '0.72rem', color: '#A29AA3', marginTop: '0.25rem' }}>
                               {order.cart.slice(0, 3).map(c => `${c.qty}x ${c.item.name}`).join(', ')}{order.cart.length > 3 ? '...' : ''}
                             </div>
                           </div>
@@ -19219,7 +20319,7 @@ export function App() {
               </div>
               <form onSubmit={handleAddCustomItem} className="modal-body" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.3rem' }}>Item Description / Title</label>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '0.3rem' }}>Item Description / Title</label>
                   <input
                     type="text"
                     required
@@ -19232,9 +20332,9 @@ export function App() {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.3rem' }}>Price (₹)</label>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '0.3rem' }}>Price (₹)</label>
                   <div style={{ position: 'relative' }}>
-                    <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', fontWeight: 700, color: '#94a3b8' }}>₹</span>
+                    <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', fontWeight: 700, color: '#A29AA3' }}>₹</span>
                     <input
                       type="number"
                       step="any"
@@ -19250,7 +20350,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.3rem' }}>Applicable GST Rate</label>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '0.3rem' }}>Applicable GST Rate</label>
                   <select
                     className="form-input"
                     value={customItemForm.taxRateBp}
@@ -19397,11 +20497,11 @@ export function App() {
               </div>
 
               <div style={{ padding: '1.25rem' }}>
-                <p style={{ margin: '0 0 0.75rem 0', color: '#1e293b', fontSize: '0.95rem', lineHeight: 1.5 }}>
+                <p style={{ margin: '0 0 0.75rem 0', color: '#302A31', fontSize: '0.95rem', lineHeight: 1.5 }}>
                   Are you sure you want to permanently delete <strong>"{deletingItem.name}"</strong>?
                 </p>
 
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.75rem', fontSize: '0.82rem', color: '#64748b', marginBottom: '1rem', lineHeight: 1.4, display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+                <div style={{ background: '#FAF9FA', border: '1px solid #E8E3E8', borderRadius: '8px', padding: '0.75rem', fontSize: '0.82rem', color: '#746D75', marginBottom: '1rem', lineHeight: 1.4, display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: '2px' }}>
                     <circle cx="12" cy="12" r="10" />
                     <line x1="12" y1="16" x2="12" y2="12" />
@@ -19483,9 +20583,9 @@ export function App() {
                 flexDirection: 'column',
                 borderRadius: '16px',
                 overflow: 'hidden',
-                boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.4)',
+                boxShadow: '0 25px 60px -15px rgba(48, 42, 49, 0.4)',
                 background: user?.role === 'cashier' ? 'var(--surface)' : '#ffffff',
-                border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #e2e8f0',
+                border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #E8E3E8',
               }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -19494,7 +20594,7 @@ export function App() {
                 className="modal-header"
                 style={{
                   padding: '0.9rem 1.5rem',
-                  borderBottom: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #e2e8f0',
+                  borderBottom: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #E8E3E8',
                   background: user?.role === 'cashier' ? 'var(--surface)' : '#ffffff',
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -19516,12 +20616,12 @@ export function App() {
                     }}
                   >
                     {editingItem ? (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#6366f1'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#49364A'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M12 20h9" />
                         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
                       </svg>
                     ) : (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#6366f1'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#49364A'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
                         <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
                         <line x1="12" y1="22.08" x2="12" y2="12" />
@@ -19529,10 +20629,10 @@ export function App() {
                     )}
                   </div>
                   <div>
-                    <h3 className="card-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#0f172a' }}>
+                    <h3 className="card-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31' }}>
                       {editingItem ? `Edit Product: ${editingItem.name}` : `Add New Item to ${shop?.name}`}
                     </h3>
-                    <div style={{ fontSize: '0.78rem', color: user?.role === 'cashier' ? 'var(--text-muted)' : '#64748b', marginTop: '2px' }}>
+                    <div style={{ fontSize: '0.78rem', color: user?.role === 'cashier' ? 'var(--text-muted)' : '#746D75', marginTop: '2px' }}>
                       {editingItem ? 'Update product details, pricing, tax rates and units' : 'Register a new item with unit, tax rate, and opening stock'}
                     </div>
                   </div>
@@ -19540,9 +20640,9 @@ export function App() {
                 <button
                   type="button"
                   style={{
-                    background: user?.role === 'cashier' ? '#f8fafc' : '#f1f5f9',
+                    background: user?.role === 'cashier' ? '#FAF9FA' : '#F4F0F4',
                     border: user?.role === 'cashier' ? '1px solid var(--border)' : 'none',
-                    color: user?.role === 'cashier' ? 'var(--sidebar)' : '#64748b',
+                    color: user?.role === 'cashier' ? 'var(--sidebar)' : '#746D75',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -19583,7 +20683,7 @@ export function App() {
                     <div
                       style={{
                         background: user?.role === 'cashier' ? 'var(--surface)' : '#ffffff',
-                        border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #e2e8f0',
+                        border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #E8E3E8',
                         borderRadius: '12px',
                         padding: '1rem',
                         display: 'flex',
@@ -19592,7 +20692,7 @@ export function App() {
                         boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
                       }}
                     >
-                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #f1f5f9', paddingBottom: '0.4rem' }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #F4F0F4', paddingBottom: '0.4rem' }}>
                         Product Identification
                       </div>
 
@@ -19619,7 +20719,7 @@ export function App() {
                               <button
                                 type="button"
                                 onClick={() => setHsnSuggestions([])}
-                                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0 }}
+                                style={{ background: 'none', border: 'none', color: '#A29AA3', cursor: 'pointer', padding: 0 }}
                                 title="Dismiss suggestions"
                               >
                                 ✕
@@ -19646,14 +20746,14 @@ export function App() {
                                       borderRadius: '6px',
                                       fontSize: '0.75rem',
                                       cursor: 'pointer',
-                                      border: isSelected ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
+                                      border: isSelected ? '1.5px solid #0284c7' : '1px solid #DDD6DE',
                                       background: isSelected ? '#e0f2fe' : '#ffffff',
-                                      color: isSelected ? '#0369a1' : '#334155',
+                                      color: isSelected ? '#0369a1' : '#302A31',
                                       fontWeight: isSelected ? 750 : 500,
                                       boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
                                     }}
                                   >
-                                    <span style={{ fontWeight: 800, fontFamily: 'monospace', color: isSelected ? '#0284c7' : '#0f766e' }}>
+                                    <span style={{ fontWeight: 800, fontFamily: 'monospace', color: isSelected ? '#0284c7' : '#49364A' }}>
                                       {isSelected ? `✓ ${sug.code}` : sug.code}
                                     </span>
                                     <span style={{ maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -19683,7 +20783,7 @@ export function App() {
                             <label className="form-label" style={{ margin: 0 }}>Barcode / EAN</label>
                             <button
                               type="button"
-                              style={{ background: 'none', border: 'none', color: '#4f46e5', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                              style={{ background: 'none', border: 'none', color: '#49364A', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
                               onClick={async () => {
                                 try {
                                   const targetBranchId = activeBranch?.id || (selectedBranchScope && selectedBranchScope.toLowerCase() !== 'all' ? selectedBranchScope : '');
@@ -19722,10 +20822,10 @@ export function App() {
                       {/* HSN / SAC Code & GST Directory Search */}
                       <div className="form-group" style={{ position: 'relative', marginBottom: 0 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                          <label className="form-label" style={{ margin: 0, fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b' }}>
+                          <label className="form-label" style={{ margin: 0, fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31' }}>
                             HSN / SAC Code (GST Directory)
                           </label>
-                          <span style={{ fontSize: '0.72rem', color: isHsnSearching ? '#0284c7' : '#64748b', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
+                          <span style={{ fontSize: '0.72rem', color: isHsnSearching ? '#0284c7' : '#746D75', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
                             {isHsnSearching ? '🔍 Searching 21,000+ codes...' : 'Government HSN/SAC Directory'}
                           </span>
                         </div>
@@ -19762,7 +20862,7 @@ export function App() {
                                 right: '8px',
                                 background: 'none',
                                 border: 'none',
-                                color: '#94a3b8',
+                                color: '#A29AA3',
                                 cursor: 'pointer',
                                 fontSize: '0.85rem',
                                 padding: '2px 4px',
@@ -19804,12 +20904,12 @@ export function App() {
                               style={{
                                 padding: '0.35rem 0.65rem',
                                 fontSize: '0.72rem',
-                                color: '#475569',
-                                borderBottom: '1px solid #e2e8f0',
+                                color: '#746D75',
+                                borderBottom: '1px solid #E8E3E8',
                                 display: 'flex',
                                 justifyContent: 'space-between',
                                 alignItems: 'center',
-                                background: '#f8fafc',
+                                background: '#FAF9FA',
                                 fontWeight: 600,
                               }}
                             >
@@ -19817,7 +20917,7 @@ export function App() {
                               <button
                                 type="button"
                                 onClick={() => setShowHsnDropdown(false)}
-                                style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
+                                style={{ background: 'none', border: 'none', color: '#746D75', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
                               >
                                 ✕ Close
                               </button>
@@ -19835,7 +20935,7 @@ export function App() {
                                   }}
                                   style={{
                                     padding: '0.45rem 0.65rem',
-                                    borderBottom: '1px solid #f1f5f9',
+                                    borderBottom: '1px solid #F4F0F4',
                                     cursor: 'pointer',
                                     display: 'flex',
                                     flexDirection: 'column',
@@ -19843,7 +20943,7 @@ export function App() {
                                     background: isCur ? '#e0f2fe' : '#ffffff',
                                     textAlign: 'left',
                                   }}
-                                  onMouseEnter={(e) => { if (!isCur) e.currentTarget.style.background = '#f8fafc'; }}
+                                  onMouseEnter={(e) => { if (!isCur) e.currentTarget.style.background = '#FAF9FA'; }}
                                   onMouseLeave={(e) => { if (!isCur) e.currentTarget.style.background = isCur ? '#e0f2fe' : '#ffffff'; }}
                                 >
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -19855,15 +20955,15 @@ export function App() {
                                         fontSize: '0.65rem',
                                         padding: '1px 5px',
                                         borderRadius: '4px',
-                                        background: item.type === 'SAC' ? '#e0e7ff' : '#f1f5f9',
-                                        color: item.type === 'SAC' ? '#4338ca' : '#475569',
+                                        background: item.type === 'SAC' ? '#EAE5EA' : '#F4F0F4',
+                                        color: item.type === 'SAC' ? '#382A39' : '#746D75',
                                         fontWeight: 600,
                                       }}
                                     >
                                       {item.type}
                                     </span>
                                   </div>
-                                  <div style={{ fontSize: '0.73rem', color: '#475569', lineHeight: 1.3 }}>
+                                  <div style={{ fontSize: '0.73rem', color: '#746D75', lineHeight: 1.3 }}>
                                     {item.desc}
                                   </div>
                                 </div>
@@ -19875,7 +20975,7 @@ export function App() {
 
                       {/* Item Configuration: Simple vs Variant Matrix */}
                       <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontWeight: 700, color: '#1e293b' }}>
+                        <label className="form-label" style={{ fontWeight: 700, color: '#302A31' }}>
                           Item Configuration (Variant vs Simple) *
                         </label>
                         <select
@@ -19883,13 +20983,13 @@ export function App() {
                           value={itemFormItemType}
                           onChange={(e) => setItemFormItemType(e.target.value as 'simple' | 'variant')}
                           style={{
-                            borderColor: itemFormItemType === 'variant' ? '#6366f1' : undefined,
+                            borderColor: itemFormItemType === 'variant' ? '#49364A' : undefined,
                             background: itemFormItemType === 'variant' ? '#f8faff' : '#ffffff',
                             fontWeight: 600,
                           }}
                         >
-                          <option value="simple">Simple Product (No variants, e.g. Containers, Household items)</option>
-                          <option value="variant">👗 Variant Product (Size × Colour Matrix, e.g. Readymade Dresses, Slippers)</option>
+                          <option value="simple">Simple Product (Single pack / unit, e.g. Tablets, Ointments, Syrups)</option>
+                          <option value="variant">Variant Product (Pack / Strength Matrix, e.g. 250mg / 500mg, 100ml / 200ml)</option>
                         </select>
                       </div>
 
@@ -19897,8 +20997,8 @@ export function App() {
                       {itemFormItemType === 'variant' && (
                         <div
                           style={{
-                            background: '#f8fafc',
-                            border: '1.5px solid #cbd5e1',
+                            background: '#FAF9FA',
+                            border: '1.5px solid #DDD6DE',
                             borderRadius: '10px',
                             padding: '0.9rem',
                             display: 'flex',
@@ -19908,18 +21008,18 @@ export function App() {
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div>
-                              <div style={{ fontSize: '0.85rem', fontWeight: 750, color: '#1e293b' }}>
+                              <div style={{ fontSize: '0.85rem', fontWeight: 750, color: '#302A31' }}>
                                 Variant Matrix Builder
                               </div>
-                              <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                                Generate combination grid of sizes &amp; colours with auto-SKU, barcodes, and stock.
+                              <div style={{ fontSize: '0.74rem', color: '#746D75' }}>
+                                Generate combination grid of pack sizes &amp; variants with auto-SKU, barcodes, and stock.
                               </div>
                             </div>
                             <button
                               type="button"
                               onClick={handleGenerateVariantMatrix}
                               style={{
-                                background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                                background: 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
                                 color: '#ffffff',
                                 border: 'none',
                                 borderRadius: '8px',
@@ -19938,28 +21038,28 @@ export function App() {
 
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                             <div>
-                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569' }}>
-                                Sizes (comma-separated):
+                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#746D75' }}>
+                                Pack / Strength (comma-separated):
                               </label>
                               <input
                                 type="text"
                                 className="form-input"
                                 value={matrixSizes}
                                 onChange={(e) => setMatrixSizes(e.target.value)}
-                                placeholder="e.g. S, M, L, XL or 7, 8, 9"
+                                placeholder="e.g. 250mg, 500mg, 100ml"
                                 style={{ marginTop: '2px', padding: '0.35rem 0.5rem', fontSize: '0.8rem' }}
                               />
                             </div>
                             <div>
-                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569' }}>
-                                Colours (comma-separated):
+                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#746D75' }}>
+                                Variant / Flavour (comma-separated):
                               </label>
                               <input
                                 type="text"
                                 className="form-input"
                                 value={matrixColours}
                                 onChange={(e) => setMatrixColours(e.target.value)}
-                                placeholder="e.g. Red, Blue, Black, Olive"
+                                placeholder="e.g. Regular, Mint, Sugar-Free"
                                 style={{ marginTop: '2px', padding: '0.35rem 0.5rem', fontSize: '0.8rem' }}
                               />
                             </div>
@@ -19967,10 +21067,10 @@ export function App() {
 
                           {/* Editable Variant Table */}
                           {itemFormVariants.length > 0 && (
-                            <div style={{ overflowX: 'auto', maxHeight: '220px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                            <div style={{ overflowX: 'auto', maxHeight: '220px', borderRadius: '8px', border: '1px solid #E8E3E8' }}>
                               <table style={{ width: '100%', fontSize: '0.76rem', borderCollapse: 'collapse', background: '#fff' }}>
                                 <thead>
-                                  <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #cbd5e1', textAlign: 'left' }}>
+                                  <tr style={{ background: '#F4F0F4', borderBottom: '1px solid #DDD6DE', textAlign: 'left' }}>
                                     <th style={{ padding: '6px 8px' }}>Size</th>
                                     <th style={{ padding: '6px 8px' }}>SKU</th>
                                     <th style={{ padding: '6px 8px' }}>Barcode</th>
@@ -19981,7 +21081,7 @@ export function App() {
                                 </thead>
                                 <tbody>
                                   {itemFormVariants.map((v, vIdx) => (
-                                    <tr key={vIdx} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                    <tr key={vIdx} style={{ borderBottom: '1px solid #F4F0F4' }}>
                                       <td style={{ padding: '4px 6px' }}>
                                         <input
                                           type="text"
@@ -19990,7 +21090,7 @@ export function App() {
                                             const val = e.target.value;
                                             setItemFormVariants((prev) => prev.map((item, i) => (i === vIdx ? { ...item, size: val } : item)));
                                           }}
-                                          style={{ width: '55px', padding: '2px 4px', fontSize: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '4px' }}
+                                          style={{ width: '55px', padding: '2px 4px', fontSize: '0.75rem', border: '1px solid #DDD6DE', borderRadius: '4px' }}
                                         />
                                       </td>
                                       <td style={{ padding: '4px 6px' }}>
@@ -20001,7 +21101,7 @@ export function App() {
                                             const val = e.target.value;
                                             setItemFormVariants((prev) => prev.map((item, i) => (i === vIdx ? { ...item, sku: val } : item)));
                                           }}
-                                          style={{ width: '90px', padding: '2px 4px', fontSize: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '4px' }}
+                                          style={{ width: '90px', padding: '2px 4px', fontSize: '0.75rem', border: '1px solid #DDD6DE', borderRadius: '4px' }}
                                         />
                                       </td>
                                       <td style={{ padding: '4px 6px' }}>
@@ -20012,7 +21112,7 @@ export function App() {
                                             const val = e.target.value;
                                             setItemFormVariants((prev) => prev.map((item, i) => (i === vIdx ? { ...item, barcode: val } : item)));
                                           }}
-                                          style={{ width: '100px', padding: '2px 4px', fontSize: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '4px' }}
+                                          style={{ width: '100px', padding: '2px 4px', fontSize: '0.75rem', border: '1px solid #DDD6DE', borderRadius: '4px' }}
                                         />
                                       </td>
                                       <td style={{ padding: '4px 6px' }}>
@@ -20023,7 +21123,7 @@ export function App() {
                                             const val = Math.round((parseFloat(e.target.value) || 0) * 100);
                                             setItemFormVariants((prev) => prev.map((item, i) => (i === vIdx ? { ...item, priceMinor: val } : item)));
                                           }}
-                                          style={{ width: '65px', padding: '2px 4px', fontSize: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '4px' }}
+                                          style={{ width: '65px', padding: '2px 4px', fontSize: '0.75rem', border: '1px solid #DDD6DE', borderRadius: '4px' }}
                                         />
                                       </td>
                                       <td style={{ padding: '4px 6px' }}>
@@ -20034,7 +21134,7 @@ export function App() {
                                             const val = Math.max(0, Math.round((parseFloat(e.target.value) || 0) * 1000));
                                             setItemFormVariants((prev) => prev.map((item, i) => (i === vIdx ? { ...item, stockMilli: val } : item)));
                                           }}
-                                          style={{ width: '55px', padding: '2px 4px', fontSize: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '4px' }}
+                                          style={{ width: '55px', padding: '2px 4px', fontSize: '0.75rem', border: '1px solid #DDD6DE', borderRadius: '4px' }}
                                         />
                                       </td>
                                       <td style={{ padding: '4px 6px', textAlign: 'center' }}>
@@ -20075,12 +21175,12 @@ export function App() {
                             }}
                             style={{
                               background: '#ffffff',
-                              border: '1px dashed #cbd5e1',
+                              border: '1px dashed #DDD6DE',
                               borderRadius: '6px',
                               padding: '0.35rem 0.65rem',
                               fontSize: '0.75rem',
                               fontWeight: 600,
-                              color: '#475569',
+                              color: '#746D75',
                               cursor: 'pointer',
                               alignSelf: 'flex-start',
                             }}
@@ -20220,15 +21320,49 @@ export function App() {
                         </div>
                       </div>
 
+                      {/* Composition, Dosage Form & Pack / Strength */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Composition / Salt</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={itemFormMaterial}
+                            onChange={(e) => setItemFormMaterial(e.target.value)}
+                            placeholder="e.g. Paracetamol 650mg"
+                          />
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Dosage Form / Type</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={itemFormDesignPattern}
+                            onChange={(e) => setItemFormDesignPattern(e.target.value)}
+                            placeholder="e.g. Tablet, Ointment, Syrup"
+                          />
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Pack / Strength</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={itemFormSize}
+                            onChange={(e) => setItemFormSize(e.target.value)}
+                            placeholder="e.g. 15's, 20gm, 100ml"
+                          />
+                        </div>
+                      </div>
+
                       {/* Description */}
                       <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Description / Specifications</label>
+                        <label className="form-label">Description / Indications</label>
                         <input
                           type="text"
                           className="form-input"
                           value={itemFormDescription}
                           onChange={(e) => setItemFormDescription(e.target.value)}
-                          placeholder="Optional product notes, size range, or details"
+                          placeholder="Optional dosage notes, storage instructions, or details"
                         />
                       </div>
                     </div>
@@ -20240,7 +21374,7 @@ export function App() {
                     <div
                       style={{
                         background: user?.role === 'cashier' ? 'var(--surface)' : '#ffffff',
-                        border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #e2e8f0',
+                        border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #E8E3E8',
                         borderRadius: '12px',
                         padding: '1rem',
                         display: 'flex',
@@ -20249,7 +21383,7 @@ export function App() {
                         boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
                       }}
                     >
-                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#1e293b', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #f1f5f9', paddingBottom: '0.4rem' }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #F4F0F4', paddingBottom: '0.4rem' }}>
                         Product Pricing &amp; Offers
                       </div>
 
@@ -20337,8 +21471,8 @@ export function App() {
                     {/* Stock & Reorder Alert Card */}
                     <div
                       style={{
-                        background: user?.role === 'cashier' ? 'var(--surface)' : '#f8fafc',
-                        border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #e2e8f0',
+                        background: user?.role === 'cashier' ? 'var(--surface)' : '#FAF9FA',
+                        border: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #E8E3E8',
                         borderRadius: '12px',
                         padding: '1rem',
                         display: 'flex',
@@ -20346,8 +21480,8 @@ export function App() {
                         gap: '0.7rem',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#334155', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #e2e8f0', paddingBottom: '0.4rem' }}>
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#6366f1'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', fontWeight: 700, color: user?.role === 'cashier' ? 'var(--sidebar)' : '#302A31', borderBottom: user?.role === 'cashier' ? '1px solid var(--border)' : '1px solid #E8E3E8', paddingBottom: '0.4rem' }}>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : '#49364A'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                         </svg>
@@ -20407,6 +21541,58 @@ export function App() {
                           ))}
                         </select>
                       </div>
+
+                      {/* Loose Sale / Strip Billing Settings */}
+                      <div
+                        style={{
+                          marginTop: '0.25rem',
+                          padding: '0.7rem 0.85rem',
+                          background: '#FAF9FA',
+                          border: '1px solid #d7e6e2',
+                          borderRadius: '10px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.55rem',
+                        }}
+                      >
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.55rem',
+                            cursor: 'pointer',
+                            fontSize: '0.83rem',
+                            fontWeight: 600,
+                            color: '#302A31',
+                            margin: 0,
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={itemFormLooseSale}
+                            onChange={(e) => setItemFormLooseSale(e.target.checked)}
+                            style={{ width: '16px', height: '16px', accentColor: '#49364A', cursor: 'pointer' }}
+                          />
+                          <span>Enable Loose Sale (Sell individual tablets / units from pack)</span>
+                        </label>
+                        {itemFormLooseSale && (
+                          <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label" style={{ fontSize: '0.76rem' }}>
+                              Units per Pack / Strip (e.g. 10 or 15 tablets)
+                            </label>
+                            <input
+                              type="number"
+                              min="1"
+                              max="1000"
+                              step="1"
+                              className="form-input"
+                              value={itemFormUnitsPerPack}
+                              onChange={(e) => setItemFormUnitsPerPack(e.target.value.replace(/[^0-9]/g, ''))}
+                              placeholder="e.g. 15"
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -20418,12 +21604,12 @@ export function App() {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '0.85rem 1.5rem',
-                    borderTop: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #e2e8f0',
-                    background: user?.role === 'cashier' ? 'var(--surface)' : '#f8fafc',
+                    borderTop: user?.role === 'cashier' ? '1.5px solid var(--border)' : '1px solid #E8E3E8',
+                    background: user?.role === 'cashier' ? 'var(--surface)' : '#FAF9FA',
                     flexShrink: 0,
                   }}
                 >
-                  <div style={{ fontSize: '0.8rem', color: user?.role === 'cashier' ? 'var(--text-muted)' : '#64748b' }}>
+                  <div style={{ fontSize: '0.8rem', color: user?.role === 'cashier' ? 'var(--text-muted)' : '#746D75' }}>
                     {editingItem ? 'Changes will be immediately synchronized across POS and store catalogs.' : 'New product will be saved to your store master catalog.'}
                   </div>
                   <div style={{ display: 'flex', gap: '0.65rem' }}>
@@ -20447,7 +21633,7 @@ export function App() {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(15, 23, 42, 0.65)',
+              background: 'rgba(48, 42, 49, 0.65)',
               backdropFilter: 'blur(8px)',
               display: 'flex',
               alignItems: 'center',
@@ -20465,8 +21651,8 @@ export function App() {
                 background: 'var(--surface, #ffffff)',
                 borderRadius: '20px',
                 overflow: 'hidden',
-                boxShadow: '0 25px 60px -15px rgba(15, 45, 46, 0.28), 0 10px 24px -5px rgba(15, 45, 46, 0.08)',
-                border: '1.5px solid var(--border, #e2e8f0)',
+                boxShadow: '0 25px 60px -15px rgba(48, 42, 49, 0.28), 0 10px 24px -5px rgba(48, 42, 49, 0.08)',
+                border: '1.5px solid var(--border, #E8E3E8)',
                 display: 'flex',
                 flexDirection: 'column',
               }}
@@ -20477,7 +21663,7 @@ export function App() {
                 className="modal-top-accent green-accent"
                 style={{
                   height: '4px',
-                  background: 'linear-gradient(90deg, var(--sidebar, #0F2D2E) 0%, var(--primary, #0F766E) 50%, var(--ring, #14B8A6) 100%)',
+                  background: 'linear-gradient(90deg, var(--sidebar, #382A39) 0%, var(--primary, #49364A) 50%, var(--ring, #49364A) 100%)',
                 }}
               />
 
@@ -20485,7 +21671,7 @@ export function App() {
                 className="modal-header"
                 style={{
                   padding: '1.2rem 1.6rem',
-                  borderBottom: '1px solid var(--border, #e2e8f0)',
+                  borderBottom: '1px solid var(--border, #E8E3E8)',
                   background: 'var(--surface, #ffffff)',
                   display: 'flex',
                   alignItems: 'center',
@@ -20498,13 +21684,13 @@ export function App() {
                       width: '44px',
                       height: '44px',
                       borderRadius: '13px',
-                      background: 'var(--primary-soft, #E6F4F3)',
-                      color: 'var(--primary, #0F766E)',
-                      border: '1.2px solid rgba(20, 184, 166, 0.4)',
+                      background: 'var(--primary-soft, #EAE5EA)',
+                      color: 'var(--primary, #49364A)',
+                      border: '1.2px solid rgba(73, 54, 74, 0.4)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      boxShadow: '0 2px 8px rgba(15, 118, 110, 0.15)',
+                      boxShadow: '0 2px 8px rgba(73, 54, 74, 0.15)',
                     }}
                   >
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -20514,10 +21700,10 @@ export function App() {
                     </svg>
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                       Customer-Facing Display (CFD)
                     </h3>
-                    <div style={{ margin: '0.2rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-muted, #475569)' }}>
+                    <div style={{ margin: '0.2rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-muted, #746D75)' }}>
                       Live mirror items, discounts, and payment QR on a 2nd screen or iPad
                     </div>
                   </div>
@@ -20528,7 +21714,7 @@ export function App() {
                   onClick={() => setShowCfdModal(false)}
                   style={{
                     background: 'var(--surface, #ffffff)',
-                    border: '1px solid var(--border, #e2e8f0)',
+                    border: '1px solid var(--border, #E8E3E8)',
                     borderRadius: '10px',
                     width: '32px',
                     height: '32px',
@@ -20536,7 +21722,7 @@ export function App() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
-                    color: 'var(--text-muted, #475569)',
+                    color: 'var(--text-muted, #746D75)',
                     transition: 'all 0.15s ease',
                   }}
                   title="Close"
@@ -20553,7 +21739,7 @@ export function App() {
                   className="cfd-control-status-row"
                   style={{
                     background: 'rgba(255, 255, 255, 0.8)',
-                    border: '1.5px solid var(--border, #e2e8f0)',
+                    border: '1.5px solid var(--border, #E8E3E8)',
                     padding: '0.85rem 1.1rem',
                     borderRadius: '12px',
                     marginBottom: '1.15rem',
@@ -20563,8 +21749,8 @@ export function App() {
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>Connection Status</div>
-                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted, #475569)' }}>Dual-screen / Wireless tablet sync</div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>Connection Status</div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted, #746D75)' }}>Dual-screen / Wireless tablet sync</div>
                   </div>
                   <div
                     className={`cfd-status-indicator ${isCfdConnected ? 'connected' : 'waiting'}`}
@@ -20576,9 +21762,9 @@ export function App() {
                       fontSize: '0.8rem',
                       padding: '0.35rem 0.75rem',
                       borderRadius: '20px',
-                      background: isCfdConnected ? '#dcfce7' : 'var(--bg, #f8fafc)',
-                      color: isCfdConnected ? '#15803d' : 'var(--text-muted, #475569)',
-                      border: isCfdConnected ? '1px solid #bbf7d0' : '1px solid var(--border, #e2e8f0)',
+                      background: isCfdConnected ? '#dcfce7' : 'var(--bg, #FAF9FA)',
+                      color: isCfdConnected ? '#15803d' : 'var(--text-muted, #746D75)',
+                      border: isCfdConnected ? '1px solid #bbf7d0' : '1px solid var(--border, #E8E3E8)',
                     }}
                   >
                     <span
@@ -20586,7 +21772,7 @@ export function App() {
                         width: '7px',
                         height: '7px',
                         borderRadius: '50%',
-                        background: isCfdConnected ? '#16a34a' : 'var(--text-muted, #475569)',
+                        background: isCfdConnected ? '#16a34a' : 'var(--text-muted, #746D75)',
                       }}
                     />
                     <span>{isCfdConnected ? 'Display Connected & Live' : 'Waiting for Display'}</span>
@@ -20609,14 +21795,14 @@ export function App() {
                       justifyContent: 'center',
                       gap: '0.5rem',
                       padding: '1.15rem 0.9rem',
-                      background: 'var(--primary, #0F766E)',
+                      background: 'var(--primary, #49364A)',
                       border: 'none',
                       borderRadius: '14px',
                       fontWeight: 800,
                       fontSize: '0.88rem',
                       color: '#ffffff',
                       cursor: 'pointer',
-                      boxShadow: '0 4px 14px rgba(15, 118, 110, 0.28)',
+                      boxShadow: '0 4px 14px rgba(73, 54, 74, 0.28)',
                       transition: 'all 0.15s ease',
                     }}
                   >
@@ -20644,13 +21830,13 @@ export function App() {
                       gap: '0.5rem',
                       padding: '1.15rem 0.9rem',
                       background: '#ffffff',
-                      border: '1.5px solid var(--border, #e2e8f0)',
+                      border: '1.5px solid var(--border, #E8E3E8)',
                       borderRadius: '14px',
                       fontWeight: 800,
                       fontSize: '0.88rem',
-                      color: 'var(--sidebar, #0F2D2E)',
+                      color: 'var(--sidebar, #382A39)',
                       cursor: 'pointer',
-                      boxShadow: '0 2px 6px rgba(15, 45, 46, 0.04)',
+                      boxShadow: '0 2px 6px rgba(48, 42, 49, 0.04)',
                       transition: 'all 0.15s ease',
                     }}
                   >
@@ -20667,13 +21853,13 @@ export function App() {
                   className="cfd-url-share-box"
                   style={{
                     background: 'rgba(255, 255, 255, 0.8)',
-                    border: '1.5px solid var(--border, #e2e8f0)',
+                    border: '1.5px solid var(--border, #E8E3E8)',
                     padding: '1rem',
                     borderRadius: '12px',
                     fontSize: '0.78rem',
                   }}
                 >
-                  <label style={{ display: 'block', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)', marginBottom: '0.5rem' }}>
+                  <label style={{ display: 'block', fontWeight: 800, color: 'var(--sidebar, #382A39)', marginBottom: '0.5rem' }}>
                     Direct Link for Tablets & iPads:
                   </label>
                   <div className="cfd-url-input-wrap" style={{ display: 'flex', gap: '0.5rem' }}>
@@ -20684,12 +21870,12 @@ export function App() {
                       style={{
                         flex: 1,
                         background: '#ffffff',
-                        border: '1.5px solid var(--border, #e2e8f0)',
+                        border: '1.5px solid var(--border, #E8E3E8)',
                         padding: '0.55rem 0.75rem',
                         borderRadius: '8px',
                         fontSize: '0.84rem',
                         fontWeight: 650,
-                        color: 'var(--sidebar, #0F2D2E)',
+                        color: 'var(--sidebar, #382A39)',
                       }}
                     />
                     <button
@@ -20697,7 +21883,7 @@ export function App() {
                       className="scanner-open-btn"
                       onClick={() => window.open('/customer-display', '_blank')}
                       style={{
-                        background: 'var(--primary, #0F766E)',
+                        background: 'var(--primary, #49364A)',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '8px',
@@ -20705,13 +21891,13 @@ export function App() {
                         fontWeight: 800,
                         fontSize: '0.84rem',
                         cursor: 'pointer',
-                        boxShadow: '0 2px 6px rgba(15, 118, 110, 0.25)',
+                        boxShadow: '0 2px 6px rgba(73, 54, 74, 0.25)',
                       }}
                     >
                       Open
                     </button>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #475569)', marginTop: '0.6rem', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #746D75)', marginTop: '0.6rem', lineHeight: 1.4 }}>
                     💡 Tip: Place any tablet or secondary screen facing the customer and open this URL in full-screen. Items will mirror automatically as you scan them!
                   </div>
                 </div>
@@ -20818,13 +22004,13 @@ export function App() {
                             <div style={{ marginTop: '0.35rem', textAlign: 'center', width: '100%' }}>
                               <div style={{
                                 fontSize: '0.7rem',
-                                color: 'var(--primary, #0F766E)',
+                                color: 'var(--primary, #49364A)',
                                 fontWeight: 600,
                                 wordBreak: 'break-all',
                                 padding: '0.2rem 0.35rem',
-                                background: 'var(--primary-soft, #E6F4F3)',
+                                background: 'var(--primary-soft, #EAE5EA)',
                                 borderRadius: '4px',
-                                border: '1px solid rgba(20, 184, 166, 0.4)',
+                                border: '1px solid rgba(73, 54, 74, 0.4)',
                               }}>
                                 {pairingUrl}
                               </div>
@@ -20833,13 +22019,13 @@ export function App() {
                                 style={{
                                   marginTop: '0.25rem',
                                   background: user?.role === 'cashier' ? 'var(--surface, #ffffff)' : '#ffffff',
-                                  border: user?.role === 'cashier' ? '1px solid var(--border, #e2e8f0)' : '1px solid #cbd5e1',
+                                  border: user?.role === 'cashier' ? '1px solid var(--border, #E8E3E8)' : '1px solid #DDD6DE',
                                   borderRadius: '4px',
                                   fontSize: '0.7rem',
                                   fontWeight: 700,
                                   padding: '0.15rem 0.5rem',
                                   cursor: 'pointer',
-                                  color: user?.role === 'cashier' ? 'var(--sidebar, #0F2D2E)' : '#334155'
+                                  color: user?.role === 'cashier' ? 'var(--sidebar, #382A39)' : '#302A31'
                                 }}
                                 onClick={() => {
                                   navigator.clipboard?.writeText(pairingUrl);
@@ -20863,13 +22049,13 @@ export function App() {
                           onClick={() => { setScannerProtocol('tunnel'); }}
                           style={{
                             background: scannerProtocol === 'tunnel'
-                              ? (user?.role === 'cashier' ? 'linear-gradient(135deg, var(--sidebar, #0F2D2E) 0%, var(--primary, #0F766E) 100%)' : 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)')
-                              : (user?.role === 'cashier' ? 'var(--primary-soft, #E6F4F3)' : '#eef2ff'),
+                              ? (user?.role === 'cashier' ? 'linear-gradient(135deg, var(--sidebar, #382A39) 0%, var(--primary, #49364A) 100%)' : 'linear-gradient(135deg, #49364A 0%, #49364A 100%)')
+                              : (user?.role === 'cashier' ? 'var(--primary-soft, #EAE5EA)' : '#eef2ff'),
                             color: scannerProtocol === 'tunnel'
                               ? '#ffffff'
-                              : (user?.role === 'cashier' ? 'var(--primary, #0F766E)' : '#4338ca'),
+                              : (user?.role === 'cashier' ? 'var(--primary, #49364A)' : '#382A39'),
                             fontWeight: 700,
-                            border: user?.role === 'cashier' ? '1px solid rgba(20, 184, 166, 0.4)' : '1px solid #c7d2fe',
+                            border: user?.role === 'cashier' ? '1px solid rgba(73, 54, 74, 0.4)' : '1px solid #DDD6DE',
                             padding: '0.35rem 0.5rem',
                             borderRadius: '6px',
                             display: 'flex',
@@ -20960,7 +22146,7 @@ export function App() {
                         <div className="scanner-link-box">
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
                             <label className="scanner-link-label" style={{ margin: 0 }}>Direct Browser Link:</label>
-                            <span style={{ fontSize: '0.7rem', color: 'var(--primary, #0F766E)', cursor: 'pointer', fontWeight: 700 }} onClick={() => {
+                            <span style={{ fontSize: '0.7rem', color: 'var(--primary, #49364A)', cursor: 'pointer', fontWeight: 700 }} onClick={() => {
                               const val = prompt('Optional: Paste public tunnel URL (e.g. from ngrok or localtunnel):', customTunnelUrl);
                               if (val !== null) setCustomTunnelUrl(val.trim());
                             }}>
@@ -21162,14 +22348,14 @@ export function App() {
                       ? `✏️ Edit ${partyModalType === 'supplier' ? 'Supplier' : 'Customer Member'}: ${editingParty.name}`
                       : `+ Add New ${partyModalType === 'supplier' ? 'Supplier / Vendor' : 'Customer'}`}
                   </h3>
-                  <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.8rem', color: '#A29AA3', marginTop: '2px' }}>
                     {partyModalType === 'supplier'
                       ? 'Enter supplier contact, GSTIN, and business address'
                       : 'Customer name and 10-digit mobile number for billing and digital receipts'}
                   </div>
                 </div>
                 <button
-                  style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.2rem', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', color: '#A29AA3', fontSize: '1.2rem', cursor: 'pointer' }}
                   onClick={() => setShowPartyModal(false)}
                 >
                   ✕
@@ -21303,18 +22489,18 @@ export function App() {
           });
 
           const quickPresets = [
-            'Men\'s Wear',
-            'Women\'s Wear',
-            'Kids Wear',
-            'Sarees & Dhotis',
-            'Kurtis & Tops',
-            'Shirts & Trousers',
-            'Innerwear & Lingerie',
-            'Fabrics & Materials',
+            'Medicines',
+            'Skin & Topical',
+            'First Aid',
+            'Surgical & Disposables',
+            'Medical Devices',
+            'Personal Care',
+            'Baby Care',
+            'Nutrition',
           ];
 
           return (
-            <div className="modal-overlay" style={{ backdropFilter: 'blur(4px)', background: 'rgba(15, 23, 42, 0.45)' }}>
+            <div className="modal-overlay" style={{ backdropFilter: 'blur(4px)', background: 'rgba(48, 42, 49, 0.45)' }}>
               <div className="cat-bento-dialog">
                 {/* Header */}
                 <div className="cat-bento-header">
@@ -21336,7 +22522,7 @@ export function App() {
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: '#94a3b8',
+                        color: '#A29AA3',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -21403,9 +22589,9 @@ export function App() {
                                 fontWeight: 700,
                                 borderRadius: '4px',
                                 border: '1px solid',
-                                borderColor: modalCatStatusFilter === st ? '#6366f1' : '#e2e8f0',
+                                borderColor: modalCatStatusFilter === st ? '#49364A' : '#E8E3E8',
                                 background: modalCatStatusFilter === st ? '#ede9fe' : '#ffffff',
-                                color: modalCatStatusFilter === st ? '#4f46e5' : '#64748b',
+                                color: modalCatStatusFilter === st ? '#49364A' : '#746D75',
                                 cursor: 'pointer',
                                 textTransform: 'capitalize',
                                 transition: 'all 0.15s ease',
@@ -21424,7 +22610,7 @@ export function App() {
                     {/* Left Column: Quick Add Category */}
                     <div className="cat-bento-creator-card">
                       <div className="cat-bento-creator-header">
-                        <PlusIcon size={15} style={{ color: '#4f46e5' }} />
+                        <PlusIcon size={15} style={{ color: '#49364A' }} />
                         <span>Add New Category</span>
                       </div>
 
@@ -21437,7 +22623,7 @@ export function App() {
                             type="text"
                             className="cat-bento-input"
                             required
-                            placeholder="e.g. Shirts, Sarees, Kurtis, Trousers..."
+                            placeholder="e.g. Tablets, Syrups, Injections, Ointments..."
                             value={newCatName}
                             onChange={(e) => setNewCatName(e.target.value)}
                           />
@@ -21445,7 +22631,7 @@ export function App() {
 
                         <div className="cat-bento-form-group">
                           <label className="cat-bento-form-label">
-                            Parent Department <span style={{ color: '#94a3b8', fontWeight: 500 }}>(Optional)</span>
+                            Parent Department <span style={{ color: '#A29AA3', fontWeight: 500 }}>(Optional)</span>
                           </label>
                           <select
                             className="cat-bento-input"
@@ -21463,7 +22649,7 @@ export function App() {
 
                         <div className="cat-bento-form-group">
                           <label className="cat-bento-form-label">
-                            Description <span style={{ color: '#94a3b8', fontWeight: 500 }}>(Optional)</span>
+                            Description <span style={{ color: '#A29AA3', fontWeight: 500 }}>(Optional)</span>
                           </label>
                           <input
                             type="text"
@@ -21510,7 +22696,7 @@ export function App() {
                         </div>
 
                         <div className="cat-bento-search-box">
-                          <SearchIcon size={13} style={{ color: '#94a3b8', flexShrink: 0 }} />
+                          <SearchIcon size={13} style={{ color: '#A29AA3', flexShrink: 0 }} />
                           <input
                             type="text"
                             placeholder="Search categories..."
@@ -21521,7 +22707,7 @@ export function App() {
                             <button
                               type="button"
                               onClick={() => setModalCatSearch('')}
-                              style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0 }}
+                              style={{ background: 'none', border: 'none', color: '#A29AA3', cursor: 'pointer', padding: 0 }}
                             >
                               <XIcon size={12} />
                             </button>
@@ -21554,14 +22740,14 @@ export function App() {
                                     />
                                   ) : (
                                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                      <TagIcon size={12} style={{ color: '#6366f1', opacity: 0.7, flexShrink: 0 }} />
+                                      <TagIcon size={12} style={{ color: '#49364A', opacity: 0.7, flexShrink: 0 }} />
                                       {cat.parentName && <span className="cat-parent-tag">{cat.parentName} →</span>}
                                       <span>{cat.name}</span>
                                     </div>
                                   )}
                                 </td>
 
-                                <td style={{ color: '#64748b', fontSize: '0.78rem' }}>
+                                <td style={{ color: '#746D75', fontSize: '0.78rem' }}>
                                   {editingCatId === cat.id ? (
                                     <input
                                       type="text"
@@ -21661,7 +22847,7 @@ export function App() {
 
                             {filteredList.length === 0 && (
                               <tr>
-                                <td colSpan={5} style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94a3b8' }}>
+                                <td colSpan={5} style={{ textAlign: 'center', padding: '2rem 1rem', color: '#A29AA3' }}>
                                   {categoriesList.length === 0
                                     ? 'No categories defined yet. Use the form on the left to add your first category!'
                                     : 'No categories matched your search/filter criteria.'}
@@ -21677,8 +22863,8 @@ export function App() {
 
                 {/* Modal Footer */}
                 <div className="cat-bento-footer">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.74rem', color: '#64748b' }}>
-                    <InfoIcon size={13} style={{ color: '#6366f1' }} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.74rem', color: '#746D75' }}>
+                    <InfoIcon size={13} style={{ color: '#49364A' }} />
                     <span>Categories are automatically synchronized across POS billing and inventory hubs.</span>
                   </div>
                   <button
@@ -21845,9 +23031,9 @@ export function App() {
                   <div className="pbm-bento-tile">
                     <div className="pbm-tile-heading">
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                        <Building2Icon size={14} color="#6d4aff" /> Supplier &amp; Invoice Credentials
+                        <Building2Icon size={14} color="#49364A" /> Supplier &amp; Invoice Credentials
                       </span>
-                      <span style={{ fontSize: '0.68rem', color: '#6d4aff', fontWeight: 700 }}>Section 1</span>
+                      <span style={{ fontSize: '0.68rem', color: '#49364A', fontWeight: 700 }}>Section 1</span>
                     </div>
 
                     <div className="pbm-grid-credentials">
@@ -21860,7 +23046,7 @@ export function App() {
                             style={{
                               background: 'none',
                               border: 'none',
-                              color: '#6d4aff',
+                              color: '#49364A',
                               fontSize: '0.74rem',
                               fontWeight: 700,
                               cursor: 'pointer',
@@ -21888,7 +23074,7 @@ export function App() {
                           ))}
                         </select>
                         {selectedSupplier && !selectedSupplier.gstin && (
-                          <div style={{ fontSize: '0.74rem', color: '#64748b', background: '#f1f5f9', padding: '0.35rem 0.55rem', borderRadius: '6px', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <div style={{ fontSize: '0.74rem', color: '#746D75', background: '#F4F0F4', padding: '0.35rem 0.55rem', borderRadius: '6px', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <InfoIcon size={12} /> No GSTIN recorded — no GST / ITC on this purchase.
                           </div>
                         )}
@@ -21956,10 +23142,10 @@ export function App() {
                           {purAttachmentData ? <CheckCircleIcon size={18} /> : <FileTextIcon size={18} />}
                         </div>
                         <div>
-                          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#1e293b' }}>
+                          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#302A31' }}>
                             {purAttachmentData ? 'Supplier Bill Attached' : 'Attach Supplier Bill (Photo / PDF)'}
                           </div>
-                          <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                          <div style={{ fontSize: '0.74rem', color: '#746D75' }}>
                             {purAttachmentName ? purAttachmentName : 'Upload physical invoice photo or PDF for audit proof (Max 5MB)'}
                           </div>
                         </div>
@@ -21972,7 +23158,7 @@ export function App() {
                               <img
                                 src={purAttachmentData}
                                 alt="Bill Preview"
-                                style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                                style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #DDD6DE' }}
                               />
                             )}
                             <button
@@ -22061,7 +23247,7 @@ export function App() {
                       <button
                         type="button"
                         className="pbm-pill-btn"
-                        style={{ background: 'transparent', border: 'none', color: '#6d4aff', textDecoration: 'underline' }}
+                        style={{ background: 'transparent', border: 'none', color: '#49364A', textDecoration: 'underline' }}
                         onClick={handleDownloadPurchaseCsvTemplate}
                         title="Download sample CSV template"
                       >
@@ -22074,11 +23260,11 @@ export function App() {
                   <div className="pbm-lines-card">
                     <div className="pbm-lines-header">
                       <div className="pbm-lines-title-group">
-                        <LayersIcon size={17} color="#6d4aff" />
-                        <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>
+                        <LayersIcon size={17} color="#49364A" />
+                        <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#302A31' }}>
                           Purchase Lines ({purLines.length})
                         </span>
-                        <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                        <span style={{ fontSize: '0.74rem', color: '#746D75' }}>
                           • Short-supply rule: stock, money &amp; ITC calculated on Received Qty
                         </span>
                       </div>
@@ -22103,7 +23289,7 @@ export function App() {
                         <button
                           type="button"
                           className="pbm-pill-btn purple"
-                          style={{ background: '#f5f3ff', color: '#6d4aff', borderColor: '#ddd6fe' }}
+                          style={{ background: '#f5f3ff', color: '#49364A', borderColor: '#ddd6fe' }}
                           onClick={handleAddPurLine}
                         >
                           <PlusIcon size={12} /> Add Line
@@ -22237,14 +23423,14 @@ export function App() {
                                         />
                                       </div>
                                     ) : (
-                                      <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>—</span>
+                                      <span style={{ color: '#A29AA3', fontSize: '0.75rem' }}>—</span>
                                     )}
                                   </td>
-                                  <td style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.86rem' }}>
+                                  <td style={{ fontWeight: 800, color: '#302A31', fontSize: '0.86rem' }}>
                                     ₹{lineTotalRupees.toFixed(2)}
                                   </td>
                                   <td>
-                                    <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                                    <div style={{ fontSize: '0.74rem', color: '#746D75' }}>
                                       Sell: ₹{currentSellingRupees.toFixed(2)}
                                       {marginPct !== null && (
                                         <span style={{ color: marginPct >= 0 ? '#10b981' : '#ef4444', fontWeight: 700, display: 'block' }}>
@@ -22279,7 +23465,7 @@ export function App() {
                           })}
                           {purLines.length === 0 && (
                             <tr>
-                              <td colSpan={10} style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                              <td colSpan={10} style={{ textAlign: 'center', padding: '2rem', color: '#A29AA3' }}>
                                 No products added yet. Click "+ Add Line" above.
                               </td>
                             </tr>
@@ -22297,7 +23483,7 @@ export function App() {
                       <div>
                         <div className="pbm-tile-heading">
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <TruckIcon size={14} color="#6d4aff" /> Other Charges (Optional)
+                            <TruckIcon size={14} color="#49364A" /> Other Charges (Optional)
                           </span>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.65rem', marginTop: '0.6rem' }}>
@@ -22332,10 +23518,10 @@ export function App() {
                       </div>
 
                       {/* Payment at Purchase Time */}
-                      <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem' }}>
+                      <div style={{ borderTop: '1px solid #F4F0F4', paddingTop: '0.75rem' }}>
                         <div className="pbm-tile-heading">
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <WalletIcon size={14} color="#6d4aff" /> Payment at Purchase Time
+                            <WalletIcon size={14} color="#49364A" /> Payment at Purchase Time
                           </span>
                         </div>
                         <div style={{ marginTop: '0.6rem' }}>
@@ -22399,14 +23585,14 @@ export function App() {
                       <div>
                         <div className="pbm-tile-heading">
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <ReceiptIcon size={14} color="#6d4aff" /> Purchase Financial Summary
+                            <ReceiptIcon size={14} color="#49364A" /> Purchase Financial Summary
                           </span>
                         </div>
 
                         <div style={{ marginTop: '0.65rem' }}>
                           <div className="pbm-summary-row">
                             <span>Taxable Value:</span>
-                            <span style={{ fontWeight: 700, color: '#0f172a' }}>{formatRupees(calcResult.taxableMinor)}</span>
+                            <span style={{ fontWeight: 700, color: '#302A31' }}>{formatRupees(calcResult.taxableMinor)}</span>
                           </div>
                           {calcResult.discountMinor > 0 && (
                             <div className="pbm-summary-row" style={{ color: '#059669' }}>
@@ -22417,21 +23603,21 @@ export function App() {
                           {calcResult.otherChargesMinor > 0 && (
                             <div className="pbm-summary-row">
                               <span>Other Charges ({purOtherChargesLabel}):</span>
-                              <span style={{ fontWeight: 700, color: '#0f172a' }}>{formatRupees(calcResult.otherChargesMinor)}</span>
+                              <span style={{ fontWeight: 700, color: '#302A31' }}>{formatRupees(calcResult.otherChargesMinor)}</span>
                             </div>
                           )}
                           <div className="pbm-summary-row">
                             <span>
                               GST (Input Tax Credit){calcResult.isIntraState ? ' (CGST+SGST)' : ' (IGST)'}:
                             </span>
-                            <span style={{ color: '#6d4aff', fontWeight: 800 }}>
+                            <span style={{ color: '#49364A', fontWeight: 800 }}>
                               {formatRupees(calcResult.itcMinor)}
                             </span>
                           </div>
                           {calcResult.roundOffMinor !== 0 && (
                             <div className="pbm-summary-row">
                               <span>Round-off:</span>
-                              <span style={{ fontWeight: 700, color: '#0f172a' }}>{formatRupees(calcResult.roundOffMinor)}</span>
+                              <span style={{ fontWeight: 700, color: '#302A31' }}>{formatRupees(calcResult.roundOffMinor)}</span>
                             </div>
                           )}
                         </div>
@@ -22440,7 +23626,7 @@ export function App() {
                       {/* Grand Total Box */}
                       <div className="pbm-grand-total-box">
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                          <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             Purchase Total
                           </span>
                           <span className="pbm-grand-total-val">{formatRupees(purGrandTotalMinor)}</span>
@@ -22452,12 +23638,12 @@ export function App() {
                         </div>
 
                         {purBalanceMinor > 0 ? (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.35rem', fontSize: '0.86rem', color: '#ef4444', fontWeight: 800, borderTop: '1px dashed #e2e8f0', paddingTop: '0.35rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.35rem', fontSize: '0.86rem', color: '#ef4444', fontWeight: 800, borderTop: '1px dashed #E8E3E8', paddingTop: '0.35rem' }}>
                             <span>Balance Due to Vendor:</span>
                             <span>{formatRupees(purBalanceMinor)}</span>
                           </div>
                         ) : (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.35rem', fontSize: '0.82rem', color: '#059669', fontWeight: 700, borderTop: '1px dashed #e2e8f0', paddingTop: '0.35rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.35rem', fontSize: '0.82rem', color: '#059669', fontWeight: 700, borderTop: '1px dashed #E8E3E8', paddingTop: '0.35rem' }}>
                             <span>Status:</span>
                             <span style={{ background: '#ecfdf5', padding: '0.15rem 0.5rem', borderRadius: '9999px', border: '1px solid #a7f3d0' }}>Fully Settled</span>
                           </div>
@@ -22519,27 +23705,27 @@ export function App() {
               <h2 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 0.35rem 0', color: '#1e1b4b' }}>
                 Purchase recorded — stock received
               </h2>
-              <div className="mono" style={{ fontSize: '1.1rem', fontWeight: 600, color: '#6d4aff', marginBottom: '1.25rem' }}>
+              <div className="mono" style={{ fontSize: '1.1rem', fontWeight: 600, color: '#49364A', marginBottom: '1.25rem' }}>
                 {purchaseSuccess.purchase.purchaseNumber || purchaseSuccess.purchase.billNo}
               </div>
 
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '1.25rem', textAlign: 'left', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+              <div style={{ background: '#FAF9FA', border: '1px solid #E8E3E8', borderRadius: '8px', padding: '1.25rem', textAlign: 'left', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
-                  <span style={{ color: '#64748b' }}>Supplier:</span>
+                  <span style={{ color: '#746D75' }}>Supplier:</span>
                   <strong style={{ color: '#1e1b4b' }}>{purchaseSuccess.supplierName}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.1rem', fontWeight: 700, borderTop: '1px solid #e2e8f0', paddingTop: '0.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.1rem', fontWeight: 700, borderTop: '1px solid #E8E3E8', paddingTop: '0.5rem' }}>
                   <span>Purchase Total:</span>
                   <span className="mono">{formatRupees(purchaseSuccess.purchase.totalMinor)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
-                  <span style={{ color: '#64748b' }}>Stock received:</span>
+                  <span style={{ color: '#746D75' }}>Stock received:</span>
                   <span style={{ color: '#10b981', fontWeight: 600 }}>
                     Stock in: {purchaseSuccess.itemsCount} item{purchaseSuccess.itemsCount > 1 ? 's' : ''} • {purchaseSuccess.unitsCount} units
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
-                  <span style={{ color: '#64748b' }}>Payment status:</span>
+                  <span style={{ color: '#746D75' }}>Payment status:</span>
                   <span>
                     {purchaseSuccess.paidMinor > 0
                       ? `Paid ${formatRupees(purchaseSuccess.paidMinor)} (${(purchaseSuccess.paymentMode || 'Bank').toUpperCase()}) • Payable ${formatRupees(purchaseSuccess.payableMinor)}`
@@ -22549,7 +23735,7 @@ export function App() {
                   </span>
                 </div>
                 {purchaseSuccess.itcMinor > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#6366f1', borderTop: '1px dashed #e2e8f0', paddingTop: '0.5rem', fontWeight: 600 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#49364A', borderTop: '1px dashed #E8E3E8', paddingTop: '0.5rem', fontWeight: 600 }}>
                     <span>Input Tax Credit (ITC) recorded:</span>
                     <span className="mono">{formatRupees(purchaseSuccess.itcMinor)}</span>
                   </div>
@@ -22622,12 +23808,12 @@ export function App() {
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '3px' }}>
+                    <div style={{ fontSize: '0.8rem', color: '#A29AA3', marginTop: '3px' }}>
                       Recorded on {pur.purchaseDate || pur.bdate} • Internal PUR series
                     </div>
                   </div>
                   <button
-                    style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.3rem', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: '#A29AA3', fontSize: '1.3rem', cursor: 'pointer' }}
                     onClick={() => setSelectedPurchaseDetails(null)}
                   >
                     ✕
@@ -22643,23 +23829,23 @@ export function App() {
                   )}
 
                   {/* Metadata Grid */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '1rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', background: '#FAF9FA', padding: '1rem', borderRadius: '8px', border: '1px solid #E8E3E8', marginBottom: '1rem' }}>
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Supplier</div>
+                      <div style={{ fontSize: '0.75rem', color: '#A29AA3' }}>Supplier</div>
                       <div style={{ fontWeight: 600 }}>{pur.supplierName || '—'}</div>
-                      {pur.supplierPhone && <div className="mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>📞 {pur.supplierPhone}</div>}
+                      {pur.supplierPhone && <div className="mono" style={{ fontSize: '0.75rem', color: '#746D75' }}>📞 {pur.supplierPhone}</div>}
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Supplier GSTIN</div>
+                      <div style={{ fontSize: '0.75rem', color: '#A29AA3' }}>Supplier GSTIN</div>
                       <div className="mono">{pur.supplierGstin || 'Unregistered'}</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Supplier Invoice # & Date</div>
+                      <div style={{ fontSize: '0.75rem', color: '#A29AA3' }}>Supplier Invoice # & Date</div>
                       <div style={{ fontWeight: 600 }}>{pur.supplierInvoiceNumber || pur.billNo || '—'}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Date: {pur.supplierInvoiceDate || pur.bdate || '—'}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#746D75' }}>Date: {pur.supplierInvoiceDate || pur.bdate || '—'}</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Payment Method</div>
+                      <div style={{ fontSize: '0.75rem', color: '#A29AA3' }}>Payment Method</div>
                       <div style={{ textTransform: 'uppercase', fontWeight: 600, fontSize: '0.85rem' }}>
                         {pur.paymentMethod || '—'}
                       </div>
@@ -22675,7 +23861,7 @@ export function App() {
                           <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#1e40af' }}>
                             Physical Supplier Bill Attached
                           </div>
-                          <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+                          <div style={{ fontSize: '0.75rem', color: '#746D75' }}>
                             {pur.attachmentName || 'supplier_invoice'}
                           </div>
                         </div>
@@ -22710,10 +23896,10 @@ export function App() {
                   )}
 
                   {/* Lines Table */}
-                  <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden', marginBottom: '1rem' }}>
+                  <div style={{ border: '1px solid #E8E3E8', borderRadius: '8px', overflow: 'hidden', marginBottom: '1rem' }}>
                     <table className="data-table" style={{ margin: 0 }}>
                       <thead>
-                        <tr style={{ background: '#f8fafc' }}>
+                        <tr style={{ background: '#FAF9FA' }}>
                           <th>Item</th>
                           <th>Billed Qty</th>
                           <th>Recv Qty</th>
@@ -22731,7 +23917,7 @@ export function App() {
                             <td style={{ fontWeight: 600 }}>
                               {l.name}
                               {l.batchNo && (
-                                <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                                <div style={{ fontSize: '0.7rem', color: '#A29AA3' }}>
                                   Batch: {l.batchNo} {l.expiry ? `• Exp: ${l.expiry}` : ''}
                                 </div>
                               )}
@@ -22743,12 +23929,12 @@ export function App() {
                             <td className="mono">{formatRupees(l.costMinor)}</td>
                             <td className="mono">{l.discountMinor ? formatRupees(l.discountMinor) : '—'}</td>
                             <td className="mono">{formatRupees(l.taxableMinor)}</td>
-                            <td className="mono" style={{ color: '#6366f1' }}>
+                            <td className="mono" style={{ color: '#49364A' }}>
                               {formatRupees(l.taxMinor || ((l.cgstMinor || 0) + (l.sgstMinor || 0) + (l.igstMinor || 0)))} ({l.taxRateBp / 100}%)
                             </td>
                             <td className="mono" style={{ fontWeight: 700 }}>{formatRupees(l.totalMinor)}</td>
                             <td>
-                              <span style={{ fontSize: '0.75rem', color: isVoided ? '#94a3b8' : '#10b981' }}>
+                              <span style={{ fontSize: '0.75rem', color: isVoided ? '#A29AA3' : '#10b981' }}>
                                 {isVoided ? 'Reversed on Void' : `✓ +${((l.receivedQtyMilli ?? l.qtyMilli) / 1000)} ${l.unit || 'pcs'} to stock`}
                               </span>
                             </td>
@@ -22760,8 +23946,8 @@ export function App() {
 
                   {/* Tax & Payable Summary */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-                    <div style={{ background: '#f8fafc', padding: '0.85rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.5rem', color: '#64748b' }}>INPUT TAX CREDIT BREAKUP</div>
+                    <div style={{ background: '#FAF9FA', padding: '0.85rem', borderRadius: '8px', border: '1px solid #E8E3E8' }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.5rem', color: '#746D75' }}>INPUT TAX CREDIT BREAKUP</div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.25rem' }}>
                         <span>CGST:</span>
                         <span className="mono">{formatRupees(pur.cgstMinor)}</span>
@@ -22774,28 +23960,28 @@ export function App() {
                         <span>IGST:</span>
                         <span className="mono">{formatRupees(pur.igstMinor)}</span>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 600, color: '#6366f1', borderTop: '1px solid #e2e8f0', paddingTop: '0.35rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 600, color: '#49364A', borderTop: '1px solid #E8E3E8', paddingTop: '0.35rem' }}>
                         <span>Total ITC Claimable:</span>
                         <span className="mono">{formatRupees(pur.itcMinor ?? (pur.cgstMinor + pur.sgstMinor + pur.igstMinor))}</span>
                       </div>
                     </div>
 
-                    <div style={{ background: '#f8fafc', padding: '0.85rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                    <div style={{ background: '#FAF9FA', padding: '0.85rem', borderRadius: '8px', border: '1px solid #E8E3E8' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.3rem' }}>
-                        <span style={{ color: '#64748b' }}>Taxable Subtotal:</span>
+                        <span style={{ color: '#746D75' }}>Taxable Subtotal:</span>
                         <span className="mono">{formatRupees(pur.taxableMinor)}</span>
                       </div>
                       {pur.otherChargesMinor && pur.otherChargesMinor > 0 ? (
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.3rem' }}>
-                          <span style={{ color: '#64748b' }}>Other Charges ({pur.otherChargesLabel || 'Freight'}):</span>
+                          <span style={{ color: '#746D75' }}>Other Charges ({pur.otherChargesLabel || 'Freight'}):</span>
                           <span className="mono">{formatRupees(pur.otherChargesMinor)}</span>
                         </div>
                       ) : null}
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.3rem' }}>
-                        <span style={{ color: '#64748b' }}>Input Tax Credit:</span>
-                        <span className="mono" style={{ color: '#6366f1' }}>{formatRupees(pur.itcMinor ?? (pur.cgstMinor + pur.sgstMinor + pur.igstMinor))}</span>
+                        <span style={{ color: '#746D75' }}>Input Tax Credit:</span>
+                        <span className="mono" style={{ color: '#49364A' }}>{formatRupees(pur.itcMinor ?? (pur.cgstMinor + pur.sgstMinor + pur.igstMinor))}</span>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.05rem', fontWeight: 700, paddingTop: '0.35rem', borderTop: '1px solid #e2e8f0', marginTop: '0.35rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.05rem', fontWeight: 700, paddingTop: '0.35rem', borderTop: '1px solid #E8E3E8', marginTop: '0.35rem' }}>
                         <span>Purchase Total:</span>
                         <span className="mono">{formatRupees(pur.totalMinor)}</span>
                       </div>
@@ -22820,12 +24006,12 @@ export function App() {
                   {/* Payments History against this purchase */}
                   {pur.payments && pur.payments.length > 0 && (
                     <div>
-                      <h5 style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: '#64748b' }}>
+                      <h5 style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: '#746D75' }}>
                         PAYMENT ALLOCATIONS AGAINST THIS PURCHASE
                       </h5>
                       <table className="data-table" style={{ margin: 0 }}>
                         <thead>
-                          <tr style={{ background: '#f8fafc' }}>
+                          <tr style={{ background: '#FAF9FA' }}>
                             <th>Payment Date</th>
                             <th>Payment #</th>
                             <th>Mode</th>
@@ -22849,12 +24035,12 @@ export function App() {
                   )}
                 </div>
 
-                <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem 1rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem 1rem', borderTop: '1px solid #E8E3E8', background: '#FAF9FA' }}>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <button
                       type="button"
                       className="btn btn-secondary"
-                      style={{ background: '#e0e7ff', color: '#4338ca', borderColor: '#c7d2fe', fontWeight: 600 }}
+                      style={{ background: '#EAE5EA', color: '#382A39', borderColor: '#DDD6DE', fontWeight: 600 }}
                       onClick={() => {
                         const prev = pur;
                         setSelectedPurchaseDetails(null);
@@ -22977,12 +24163,12 @@ export function App() {
                     <h3 className="card-title" style={{ margin: 0 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><CreditCardIcon size={14} /> Pay Supplier</span>: {paySupplierModal.supplierName}
                     </h3>
-                    <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '2px' }}>
+                    <div style={{ fontSize: '0.8rem', color: '#A29AA3', marginTop: '2px' }}>
                       FIFO oldest-purchase first allocation • Reduces payable ledger
                     </div>
                   </div>
                   <button
-                    style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.3rem', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: '#A29AA3', fontSize: '1.3rem', cursor: 'pointer' }}
                     onClick={() => setPaySupplierModal(null)}
                   >
                     ✕
@@ -22991,15 +24177,15 @@ export function App() {
 
                 <div className="modal-body" style={{ overflowY: 'auto', flex: 1, padding: '1.25rem' }}>
                   {/* Header balance info */}
-                  <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ background: '#FAF9FA', padding: '1rem', borderRadius: '8px', border: '1px solid #E8E3E8', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <div style={{ fontSize: '0.8rem', color: '#64748b' }}>TOTAL OUTSTANDING PAYABLE</div>
+                      <div style={{ fontSize: '0.8rem', color: '#746D75' }}>TOTAL OUTSTANDING PAYABLE</div>
                       <div className="mono" style={{ fontSize: '1.5rem', fontWeight: 800, color: '#ef4444' }}>
                         {formatRupees(paySupplierModal.totalPayableMinor)}
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '0.8rem', color: '#64748b' }}>OPEN BILLS</div>
+                      <div style={{ fontSize: '0.8rem', color: '#746D75' }}>OPEN BILLS</div>
                       <div style={{ fontWeight: 600, color: '#1e1b4b' }}>
                         {openPurchasesForSup.length} purchase{openPurchasesForSup.length > 1 ? 's' : ''}
                       </div>
@@ -23076,7 +24262,7 @@ export function App() {
                   </div>
 
                   {/* FIFO Allocation Preview */}
-                  <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ background: '#FAF9FA', padding: '1rem', borderRadius: '8px', border: '1px solid #E8E3E8' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                       <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1e1b4b' }}>
                         ALLOCATION PREVIEW (OLDEST FIRST)
@@ -23118,13 +24304,13 @@ export function App() {
                         </tbody>
                       </table>
                     ) : (
-                      <div style={{ fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center', padding: '1rem' }}>
+                      <div style={{ fontSize: '0.8rem', color: '#A29AA3', textAlign: 'center', padding: '1rem' }}>
                         Enter an amount above ₹0 to preview oldest-first FIFO allocations.
                       </div>
                     )}
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0', fontSize: '0.9rem' }}>
-                      <span style={{ color: '#64748b' }}>Payable After Payment:</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #E8E3E8', fontSize: '0.9rem' }}>
+                      <span style={{ color: '#746D75' }}>Payable After Payment:</span>
                       <strong className="mono" style={{ color: allocationPlan.isFullySettled ? '#10b981' : '#ef4444' }}>
                         {formatRupees(Math.max(0, paySupplierModal.totalPayableMinor - amtMinor))}
                       </strong>
@@ -23132,7 +24318,7 @@ export function App() {
                   </div>
                 </div>
 
-                <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', borderTop: '1px solid #E8E3E8', background: '#FAF9FA' }}>
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -23184,12 +24370,12 @@ export function App() {
                     <h3 className="card-title" style={{ margin: 0 }}>
                       📖 Supplier Ledger: {led.supplier.name}
                     </h3>
-                    <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '2px' }}>
+                    <div style={{ fontSize: '0.8rem', color: '#A29AA3', marginTop: '2px' }}>
                       Chronological running payable • Complete history of purchases and payments
                     </div>
                   </div>
                   <button
-                    style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.3rem', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: '#A29AA3', fontSize: '1.3rem', cursor: 'pointer' }}
                     onClick={() => setSelectedSupplierLedger(null)}
                   >
                     ✕
@@ -23198,24 +24384,24 @@ export function App() {
 
                 <div className="modal-body" style={{ overflowY: 'auto', flex: 1, padding: '1.25rem' }}>
                   {/* Supplier Profile & Total Dues Header */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '1.25rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', background: '#FAF9FA', padding: '1rem', borderRadius: '8px', border: '1px solid #E8E3E8', marginBottom: '1.25rem' }}>
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>SUPPLIER DETAILS</div>
+                      <div style={{ fontSize: '0.75rem', color: '#746D75' }}>SUPPLIER DETAILS</div>
                       <div style={{ fontWeight: 700, fontSize: '1rem', color: '#1e1b4b' }}>{led.supplier.name}</div>
-                      {led.supplier.phone && <div className="mono" style={{ fontSize: '0.8rem', color: '#64748b' }}>📞 {led.supplier.phone}</div>}
-                      {led.supplier.gstin && <div className="mono" style={{ fontSize: '0.8rem', color: '#64748b' }}>GSTIN: {led.supplier.gstin}</div>}
+                      {led.supplier.phone && <div className="mono" style={{ fontSize: '0.8rem', color: '#746D75' }}>📞 {led.supplier.phone}</div>}
+                      {led.supplier.gstin && <div className="mono" style={{ fontSize: '0.8rem', color: '#746D75' }}>GSTIN: {led.supplier.gstin}</div>}
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>CURRENT OUTSTANDING PAYABLE</div>
+                      <div style={{ fontSize: '0.75rem', color: '#746D75' }}>CURRENT OUTSTANDING PAYABLE</div>
                       <div className="mono" style={{ fontSize: '1.5rem', fontWeight: 800, color: led.totalPayableMinor > 0 ? '#ef4444' : '#10b981' }}>
                         {formatRupees(led.totalPayableMinor)}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#746D75' }}>
                         {led.openPurchases.length} open bill{led.openPurchases.length > 1 ? 's' : ''}
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>QUICK ACTIONS</div>
+                      <div style={{ fontSize: '0.75rem', color: '#746D75' }}>QUICK ACTIONS</div>
                       {can(user?.role as any, 'purchases.pay') && led.totalPayableMinor > 0 && (
                         <button
                           type="button"
@@ -23246,10 +24432,10 @@ export function App() {
                   </div>
 
                   {/* Chronological Ledger Table */}
-                  <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
+                  <div style={{ border: '1px solid #E8E3E8', borderRadius: '8px', overflow: 'hidden' }}>
                     <table className="data-table" style={{ margin: 0 }}>
                       <thead>
-                        <tr style={{ background: '#f8fafc' }}>
+                        <tr style={{ background: '#FAF9FA' }}>
                           <th>Date</th>
                           <th>Entry Description</th>
                           <th>Status</th>
@@ -23283,10 +24469,10 @@ export function App() {
                                   <span className="badge badge-emerald">Payment</span>
                                 )}
                               </td>
-                              <td className="mono" style={{ color: ev.type === 'purchase' && !isVoided ? '#ef4444' : '#94a3b8' }}>
+                              <td className="mono" style={{ color: ev.type === 'purchase' && !isVoided ? '#ef4444' : '#A29AA3' }}>
                                 {ev.type === 'purchase' ? formatRupees(ev.amountMinor) : '—'}
                               </td>
-                              <td className="mono" style={{ color: ev.type === 'payment' && !isVoided ? '#10b981' : '#94a3b8' }}>
+                              <td className="mono" style={{ color: ev.type === 'payment' && !isVoided ? '#10b981' : '#A29AA3' }}>
                                 {ev.type === 'payment' ? formatRupees(ev.amountMinor) : '—'}
                               </td>
                               <td className="mono" style={{ fontWeight: 700 }}>
@@ -23324,7 +24510,7 @@ export function App() {
                         })}
                         {led.entries.length === 0 && (
                           <tr>
-                            <td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                            <td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: '#A29AA3' }}>
                               No ledger history found for this supplier.
                             </td>
                           </tr>
@@ -23334,7 +24520,7 @@ export function App() {
                   </div>
                 </div>
 
-                <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', padding: '0.85rem 1rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', padding: '0.85rem 1rem', borderTop: '1px solid #E8E3E8', background: '#FAF9FA' }}>
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -23355,7 +24541,7 @@ export function App() {
               <h3 style={{ margin: '0 0 0.5rem 0', color: '#b91c1c' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Trash2Icon size={14} /> Void Purchase</span> {voidPurchaseModal.purchaseNumber || voidPurchaseModal.billNo}
               </h3>
-              <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1rem' }}>
+              <p style={{ fontSize: '0.85rem', color: '#746D75', marginBottom: '1rem' }}>
                 This will remove <strong>{formatRupees(voidPurchaseModal.totalMinor)}</strong> of purchase, take goods back out of stock with reverse stock moves, reduce the payable to {voidPurchaseModal.supplierName || 'supplier'} by <strong>{formatRupees(voidPurchaseModal.balanceMinor)}</strong>, and reverse <strong>{formatRupees(voidPurchaseModal.itcMinor || 0)}</strong> of ITC.
               </p>
               <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#b45309', padding: '0.65rem 0.85rem', borderRadius: '6px', fontSize: '0.8rem', marginBottom: '1rem' }}>
@@ -23401,7 +24587,7 @@ export function App() {
               <h3 style={{ margin: '0 0 0.5rem 0', color: '#b91c1c' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Trash2Icon size={14} /> Void Supplier Payment</span> {voidPaymentModal.number}
               </h3>
-              <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1rem' }}>
+              <p style={{ fontSize: '0.85rem', color: '#746D75', marginBottom: '1rem' }}>
                 This will restore <strong>{formatRupees(voidPaymentModal.amountMinor)}</strong> to the payable to {voidPaymentModal.supplierName} and re-open the purchases it settled.
               </p>
               <div className="form-group">
@@ -23514,23 +24700,23 @@ export function App() {
                 <div className="checkout-rect-left">
                   <div className="checkout-bill-card">
                     {/* Customer & Item count */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '0.5rem', borderBottom: '1px solid #e2e8f0' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#475569', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '0.5rem', borderBottom: '1px solid #E8E3E8' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#746D75', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                           <circle cx="12" cy="7" r="4"></circle>
                         </svg>
                         {checkoutSuccess.customerName || 'Walk-in Customer'}
                       </span>
-                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b', background: '#e2e8f0', padding: '2px 8px', borderRadius: '12px' }}>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#746D75', background: '#E8E3E8', padding: '2px 8px', borderRadius: '12px' }}>
                         {checkoutSuccess.itemCount} {checkoutSuccess.itemCount === 1 ? 'item' : 'items'}
                       </span>
                     </div>
 
                     {/* Grand Total */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: '0.25rem' }}>
-                      <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#334155' }}>Grand Total</span>
-                      <span className="mono" style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a' }}>
+                      <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#302A31' }}>Grand Total</span>
+                      <span className="mono" style={{ fontSize: '1.5rem', fontWeight: 800, color: '#302A31' }}>
                         {formatRupees(checkoutSuccess.totalMinor)}
                       </span>
                     </div>
@@ -23593,7 +24779,7 @@ export function App() {
                           justifyContent: 'space-between',
                           fontSize: '0.85rem',
                           paddingTop: '0.4rem',
-                          borderTop: '1px solid #e2e8f0',
+                          borderTop: '1px solid #E8E3E8',
                         }}
                       >
                         <span style={{ color: '#10b981', fontWeight: 600 }}>Paid: {formatRupees(checkoutSuccess.paidMinor)}</span>
@@ -23662,7 +24848,7 @@ export function App() {
                           padding: '0.55rem 0.85rem',
                           borderRadius: '7px',
                           border: 'none',
-                          background: validateIndianPhone(successPhone).valid ? '#25D366' : '#94a3b8',
+                          background: validateIndianPhone(successPhone).valid ? '#25D366' : '#A29AA3',
                           color: '#ffffff',
                           fontWeight: 700,
                           fontSize: '0.9rem',
@@ -23837,8 +25023,8 @@ export function App() {
                 {/* Summary line */}
                 <div
                   style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
+                    background: '#FAF9FA',
+                    border: '1px solid #E8E3E8',
                     borderRadius: '8px',
                     padding: '0.75rem',
                     marginBottom: '1rem',
@@ -23846,17 +25032,17 @@ export function App() {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                    <span style={{ color: '#64748b' }}>Customer:</span>
+                    <span style={{ color: '#746D75' }}>Customer:</span>
                     <span style={{ fontWeight: 600 }}>{resendInvoice.customerName || 'Walk-in Customer'}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#64748b' }}>Bill Total:</span>
-                    <span className="mono" style={{ fontWeight: 700, color: '#0f172a' }}>
+                    <span style={{ color: '#746D75' }}>Bill Total:</span>
+                    <span className="mono" style={{ fontWeight: 700, color: '#302A31' }}>
                       {formatRupees(resendInvoice.totalMinor)}
                     </span>
                   </div>
                   {resendInvoice.balanceMinor > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.25rem', paddingTop: '0.25rem', borderTop: '1px solid #e2e8f0' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.25rem', paddingTop: '0.25rem', borderTop: '1px solid #E8E3E8' }}>
                       <span style={{ color: '#ef4444', fontWeight: 600 }}>Balance Due:</span>
                       <span className="mono" style={{ color: '#ef4444', fontWeight: 700 }}>
                         {formatRupees(resendInvoice.balanceMinor)}
@@ -23867,10 +25053,10 @@ export function App() {
 
                 {/* Language Selector */}
                 <div style={{ marginBottom: '0.85rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '0.35rem' }}>
                     Message Language
                   </label>
-                  <div style={{ display: 'flex', gap: '4px', background: '#f1f5f9', padding: '3px', borderRadius: '6px' }}>
+                  <div style={{ display: 'flex', gap: '4px', background: '#F4F0F4', padding: '3px', borderRadius: '6px' }}>
                     {(['en', 'hi', 'ta'] as const).map((l) => (
                       <button
                         key={l}
@@ -23880,7 +25066,7 @@ export function App() {
                           flex: 1,
                           border: 'none',
                           background: resendLang === l ? '#16a34a' : 'transparent',
-                          color: resendLang === l ? '#ffffff' : '#334155',
+                          color: resendLang === l ? '#ffffff' : '#302A31',
                           fontSize: '0.8rem',
                           fontWeight: 600,
                           padding: '5px 8px',
@@ -23897,7 +25083,7 @@ export function App() {
 
                 {/* Phone input */}
                 <div style={{ marginBottom: '0.85rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '0.35rem' }}>
                     Customer Mobile Number
                   </label>
                   <input
@@ -23905,7 +25091,7 @@ export function App() {
                     className="form-input"
                     style={{
                       width: '100%',
-                      borderColor: resendPhoneError ? '#ef4444' : '#cbd5e1',
+                      borderColor: resendPhoneError ? '#ef4444' : '#DDD6DE',
                       fontSize: '0.95rem',
                       padding: '0.55rem 0.75rem',
                     }}
@@ -23935,7 +25121,7 @@ export function App() {
                       alignItems: 'center',
                       gap: '0.5rem',
                       fontSize: '0.82rem',
-                      color: '#475569',
+                      color: '#746D75',
                       marginTop: '0.5rem',
                       cursor: 'pointer',
                     }}
@@ -23960,7 +25146,7 @@ export function App() {
                     padding: '0.65rem 1rem',
                     borderRadius: '8px',
                     border: 'none',
-                    background: validateIndianPhone(resendPhone).valid ? '#25D366' : '#94a3b8',
+                    background: validateIndianPhone(resendPhone).valid ? '#25D366' : '#A29AA3',
                     color: '#ffffff',
                     fontWeight: 700,
                     fontSize: '0.95rem',
@@ -23998,7 +25184,7 @@ export function App() {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(15, 23, 42, 0.65)',
+              background: 'rgba(48, 42, 49, 0.65)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -24030,18 +25216,18 @@ export function App() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   padding: '1rem 1.25rem',
-                  borderBottom: '1px solid #e2e8f0',
-                  background: '#f8fafc',
+                  borderBottom: '1px solid #E8E3E8',
+                  background: '#FAF9FA',
                 }}
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <span style={{ fontSize: '1.25rem' }}>💰</span>
-                    <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#302A31' }}>
                       Collect Payment — {collectPaymentCustomer.name}
                     </h3>
                   </div>
-                  <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.8rem', color: '#64748b', marginTop: '0.25rem' }}>
+                  <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.8rem', color: '#746D75', marginTop: '0.25rem' }}>
                     <span>📞 {collectPaymentCustomer.phone || 'No phone'}</span>
                     {collectPaymentCustomer.gstin && <span>🏛️ {collectPaymentCustomer.gstin}</span>}
                   </div>
@@ -24054,7 +25240,7 @@ export function App() {
                     border: 'none',
                     fontSize: '1.35rem',
                     cursor: 'pointer',
-                    color: '#64748b',
+                    color: '#746D75',
                     lineHeight: 1,
                     padding: '4px 8px',
                   }}
@@ -24067,7 +25253,7 @@ export function App() {
               {/* Scrollable Body */}
               <div style={{ padding: '1.25rem', overflowY: 'auto', flex: 1 }}>
                 {collectLoading ? (
-                  <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
+                  <div style={{ padding: '2rem', textAlign: 'center', color: '#746D75' }}>
                     Loading customer dues...
                   </div>
                 ) : (
@@ -24078,27 +25264,27 @@ export function App() {
                         display: 'grid',
                         gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
                         gap: '0.75rem',
-                        background: '#f1f5f9',
+                        background: '#F4F0F4',
                         padding: '0.85rem',
                         borderRadius: '8px',
                         marginBottom: '1rem',
-                        border: '1px solid #e2e8f0',
+                        border: '1px solid #E8E3E8',
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Total Dues</div>
+                        <div style={{ fontSize: '0.75rem', color: '#746D75', fontWeight: 600 }}>Total Dues</div>
                         <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: (collectCustomerDuesData?.totalDuesMinor || 0) > 0 ? '#ef4444' : '#16a34a' }}>
                           {formatRupees(collectCustomerDuesData?.totalDuesMinor || 0)}
                         </div>
                       </div>
                       <div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Amount Paying</div>
+                        <div style={{ fontSize: '0.75rem', color: '#746D75', fontWeight: 600 }}>Amount Paying</div>
                         <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: '#2563eb' }}>
                           {formatRupees(Math.round((parseFloat(collectAmountRupees) || 0) * 100))}
                         </div>
                       </div>
                       <div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Balance After</div>
+                        <div style={{ fontSize: '0.75rem', color: '#746D75', fontWeight: 600 }}>Balance After</div>
                         <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: Math.max(0, (collectCustomerDuesData?.totalDuesMinor || 0) - Math.round((parseFloat(collectAmountRupees) || 0) * 100)) > 0 ? '#b91c1c' : '#16a34a' }}>
                           {formatRupees(Math.max(0, (collectCustomerDuesData?.totalDuesMinor || 0) - Math.round((parseFloat(collectAmountRupees) || 0) * 100)))}
                         </div>
@@ -24125,7 +25311,7 @@ export function App() {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', marginBottom: '1rem' }}>
                       <div style={{ gridColumn: '1 / -1' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                          <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
+                          <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#302A31' }}>
                             Amount Received (₹) <span style={{ color: '#ef4444' }}>*</span>
                           </label>
                           {collectCustomerDuesData && collectCustomerDuesData.totalDuesMinor > 0 && (
@@ -24154,7 +25340,7 @@ export function App() {
                           placeholder="0.00"
                           value={collectAmountRupees}
                           onChange={(e) => handleCollectAmountChange(e.target.value)}
-                          style={{ fontSize: '1.25rem', fontWeight: 700, padding: '0.6rem', color: '#0f172a' }}
+                          style={{ fontSize: '1.25rem', fontWeight: 700, padding: '0.6rem', color: '#302A31' }}
                           autoFocus
                         />
                         {/* Quick Fill Chips */}
@@ -24165,14 +25351,14 @@ export function App() {
                               type="button"
                               onClick={() => handleCollectAmountChange(chip.toString())}
                               style={{
-                                background: '#f1f5f9',
-                                border: '1px solid #cbd5e1',
+                                background: '#F4F0F4',
+                                border: '1px solid #DDD6DE',
                                 borderRadius: '4px',
                                 padding: '2px 8px',
                                 fontSize: '0.75rem',
                                 fontWeight: 600,
                                 cursor: 'pointer',
-                                color: '#475569',
+                                color: '#746D75',
                               }}
                             >
                               + ₹{chip}
@@ -24182,7 +25368,7 @@ export function App() {
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                        <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                           Payment Mode <span style={{ color: '#ef4444' }}>*</span>
                         </label>
                         <select
@@ -24200,7 +25386,7 @@ export function App() {
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                        <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                           Reference / UTR / Cheque #
                         </label>
                         <input
@@ -24214,7 +25400,7 @@ export function App() {
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                        <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                           Payment Date
                         </label>
                         <input
@@ -24228,7 +25414,7 @@ export function App() {
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                        <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                           Note / Remarks
                         </label>
                         <input
@@ -24245,18 +25431,18 @@ export function App() {
                     {/* Allocation Table (Oldest First FIFO by default) */}
                     <div style={{ marginTop: '1.25rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#302A31' }}>
                           Bill Allocation (Oldest First)
                         </span>
-                        <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                        <span style={{ fontSize: '0.75rem', color: '#746D75' }}>
                           You can adjust allocations manually
                         </span>
                       </div>
 
                       {collectCustomerDuesData && collectCustomerDuesData.unpaidInvoices.length > 0 ? (
-                        <div style={{ border: '1px solid #e2e8f0', borderRadius: '6px', overflow: 'hidden' }}>
+                        <div style={{ border: '1px solid #E8E3E8', borderRadius: '6px', overflow: 'hidden' }}>
                           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
-                            <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                            <thead style={{ background: '#FAF9FA', borderBottom: '1px solid #E8E3E8', textAlign: 'left' }}>
                               <tr>
                                 <th style={{ padding: '6px 10px' }}>Bill #</th>
                                 <th style={{ padding: '6px 10px' }}>Date</th>
@@ -24267,9 +25453,9 @@ export function App() {
                             </thead>
                             <tbody>
                               {collectCustomerDuesData.unpaidInvoices.map((inv) => (
-                                <tr key={inv.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                <tr key={inv.id} style={{ borderBottom: '1px solid #F4F0F4' }}>
                                   <td style={{ padding: '6px 10px', fontWeight: 600 }}>{inv.number}</td>
-                                  <td style={{ padding: '6px 10px', color: '#64748b' }}>{inv.bdate}</td>
+                                  <td style={{ padding: '6px 10px', color: '#746D75' }}>{inv.bdate}</td>
                                   <td className="mono" style={{ padding: '6px 10px', textAlign: 'right' }}>{formatRupees(inv.totalMinor)}</td>
                                   <td className="mono" style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600, color: '#ef4444' }}>
                                     {formatRupees(inv.balanceMinor)}
@@ -24287,7 +25473,7 @@ export function App() {
                                         padding: '3px 6px',
                                         textAlign: 'right',
                                         borderRadius: '4px',
-                                        border: '1px solid #cbd5e1',
+                                        border: '1px solid #DDD6DE',
                                         fontSize: '0.85rem',
                                         fontWeight: 600,
                                       }}
@@ -24299,7 +25485,7 @@ export function App() {
                           </table>
                         </div>
                       ) : (
-                        <div style={{ background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '1.25rem', textAlign: 'center', color: '#64748b', fontSize: '0.85rem' }}>
+                        <div style={{ background: '#FAF9FA', border: '1px dashed #DDD6DE', borderRadius: '6px', padding: '1.25rem', textAlign: 'center', color: '#746D75', fontSize: '0.85rem' }}>
                           Customer has no unpaid bills. The payment of <strong>{formatRupees(Math.round((parseFloat(collectAmountRupees) || 0) * 100))}</strong> will be recorded as an Advance.
                         </div>
                       )}
@@ -24313,7 +25499,7 @@ export function App() {
                           <button
                             type="button"
                             onClick={() => setCollectDiscardConfirm(false)}
-                            style={{ padding: '3px 8px', borderRadius: '4px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: '0.75rem' }}
+                            style={{ padding: '3px 8px', borderRadius: '4px', border: '1px solid #DDD6DE', background: '#fff', cursor: 'pointer', fontSize: '0.75rem' }}
                           >
                             Stay
                           </button>
@@ -24349,8 +25535,8 @@ export function App() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   padding: '0.85rem 1.25rem',
-                  borderTop: '1px solid #e2e8f0',
-                  background: '#f8fafc',
+                  borderTop: '1px solid #E8E3E8',
+                  background: '#FAF9FA',
                 }}
               >
                 <button
@@ -24398,7 +25584,7 @@ export function App() {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(15, 23, 42, 0.65)',
+              background: 'rgba(48, 42, 49, 0.65)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -24481,28 +25667,28 @@ export function App() {
                 {/* Summary Card */}
                 <div
                   style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
+                    background: '#FAF9FA',
+                    border: '1px solid #E8E3E8',
                     borderRadius: '8px',
                     padding: '0.85rem',
                     marginBottom: '1rem',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem' }}>Customer:</span>
+                    <span style={{ color: '#746D75', fontSize: '0.85rem' }}>Customer:</span>
                     <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>{receiptSuccessPayment.customerName || 'Customer'}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem' }}>Amount Received:</span>
+                    <span style={{ color: '#746D75', fontSize: '0.85rem' }}>Amount Received:</span>
                     <span className="mono" style={{ fontWeight: 700, fontSize: '1.15rem', color: '#16a34a' }}>
                       {formatRupees(receiptSuccessPayment.amountMinor)}
                     </span>
                   </div>
                   {receiptSuccessPayment.allocations && receiptSuccessPayment.allocations.length > 0 && (
-                    <div style={{ marginTop: '0.5rem', paddingTop: '0.5rem', borderTop: '1px dashed #e2e8f0', fontSize: '0.8rem' }}>
-                      <div style={{ color: '#64748b', marginBottom: '0.25rem' }}>Settled against bills:</div>
+                    <div style={{ marginTop: '0.5rem', paddingTop: '0.5rem', borderTop: '1px dashed #E8E3E8', fontSize: '0.8rem' }}>
+                      <div style={{ color: '#746D75', marginBottom: '0.25rem' }}>Settled against bills:</div>
                       {receiptSuccessPayment.allocations.map((a) => (
-                        <div key={a.invoiceId} style={{ display: 'flex', justifyContent: 'space-between', color: '#334155', padding: '1px 0' }}>
+                        <div key={a.invoiceId} style={{ display: 'flex', justifyContent: 'space-between', color: '#302A31', padding: '1px 0' }}>
                           <span>• Bill #{a.invoiceNumber}</span>
                           <span className="mono" style={{ fontWeight: 600 }}>{formatRupees(a.amountMinor)}</span>
                         </div>
@@ -24510,13 +25696,13 @@ export function App() {
                     </div>
                   )}
                   {receiptSuccessPayment.advanceMinor > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.35rem', paddingTop: '0.35rem', borderTop: '1px dashed #e2e8f0', fontSize: '0.8rem', color: '#15803d' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.35rem', paddingTop: '0.35rem', borderTop: '1px dashed #E8E3E8', fontSize: '0.8rem', color: '#15803d' }}>
                       <span>Advance Created:</span>
                       <span className="mono" style={{ fontWeight: 600 }}>+{formatRupees(receiptSuccessPayment.advanceMinor)}</span>
                     </div>
                   )}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0', fontSize: '0.85rem' }}>
-                    <span style={{ color: '#64748b' }}>Remaining Dues:</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid #E8E3E8', fontSize: '0.85rem' }}>
+                    <span style={{ color: '#746D75' }}>Remaining Dues:</span>
                     <span className="mono" style={{ fontWeight: 700, color: (receiptSuccessPayment.balanceAfterMinor ?? 0) > 0 ? '#ef4444' : '#16a34a' }}>
                       {formatRupees(receiptSuccessPayment.balanceAfterMinor ?? 0)}
                     </span>
@@ -24552,23 +25738,23 @@ export function App() {
                 </div>
 
                 {/* WhatsApp Share Section */}
-                <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1rem' }}>
+                <div style={{ borderTop: '1px solid #E8E3E8', paddingTop: '1rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.65rem' }}>
                     <span style={{ fontSize: '1.1rem' }}>💬</span>
-                    <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+                    <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#302A31' }}>
                       Send Payment Receipt on WhatsApp
                     </span>
                   </div>
 
                   {shop?.whatsappEnabled === false ? (
-                    <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '0.75rem', fontSize: '0.8rem', color: '#64748b' }}>
+                    <div style={{ background: '#FAF9FA', border: '1px solid #E8E3E8', borderRadius: '6px', padding: '0.75rem', fontSize: '0.8rem', color: '#746D75' }}>
                       WhatsApp sharing is currently disabled in Shop Settings.
                     </div>
                   ) : (
                     <>
                       {/* Language selector */}
                       <div style={{ marginBottom: '0.75rem' }}>
-                        <div style={{ display: 'flex', gap: '4px', background: '#f1f5f9', padding: '3px', borderRadius: '6px' }}>
+                        <div style={{ display: 'flex', gap: '4px', background: '#F4F0F4', padding: '3px', borderRadius: '6px' }}>
                           {(['en', 'hi', 'ta'] as const).map((l) => (
                             <button
                               key={l}
@@ -24578,7 +25764,7 @@ export function App() {
                                 flex: 1,
                                 border: 'none',
                                 background: receiptSuccessLang === l ? '#16a34a' : 'transparent',
-                                color: receiptSuccessLang === l ? '#ffffff' : '#334155',
+                                color: receiptSuccessLang === l ? '#ffffff' : '#302A31',
                                 fontSize: '0.8rem',
                                 fontWeight: 600,
                                 padding: '4px 8px',
@@ -24594,7 +25780,7 @@ export function App() {
 
                       {/* Phone input */}
                       <div style={{ marginBottom: '0.75rem' }}>
-                        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.3rem' }}>
+                        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#746D75', display: 'block', marginBottom: '0.3rem' }}>
                           Customer WhatsApp Number
                         </label>
                         <input
@@ -24614,7 +25800,7 @@ export function App() {
                           </div>
                         )}
                         {!receiptSuccessPayment.customerPhone && (
-                          <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: '#475569', marginTop: '0.4rem', cursor: 'pointer' }}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: '#746D75', marginTop: '0.4rem', cursor: 'pointer' }}>
                             <input
                               type="checkbox"
                               checked={receiptSuccessSavePhone}
@@ -24660,8 +25846,8 @@ export function App() {
                   display: 'flex',
                   justifyContent: 'flex-end',
                   padding: '0.75rem 1.25rem',
-                  borderTop: '1px solid #e2e8f0',
-                  background: '#f8fafc',
+                  borderTop: '1px solid #E8E3E8',
+                  background: '#FAF9FA',
                 }}
               >
                 <button
@@ -24683,7 +25869,7 @@ export function App() {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(15, 23, 42, 0.65)',
+              background: 'rgba(48, 42, 49, 0.65)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -24715,18 +25901,18 @@ export function App() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   padding: '1rem 1.25rem',
-                  borderBottom: '1px solid #e2e8f0',
-                  background: '#f8fafc',
+                  borderBottom: '1px solid #E8E3E8',
+                  background: '#FAF9FA',
                 }}
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     <span style={{ fontSize: '1.25rem' }}>📖</span>
-                    <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#302A31' }}>
                       Customer Ledger — {ledgerCustomer.name}
                     </h3>
                   </div>
-                  <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: '#64748b', marginTop: '0.25rem' }}>
+                  <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: '#746D75', marginTop: '0.25rem' }}>
                     <span>📞 {ledgerCustomer.phone || 'No phone'}</span>
                     {ledgerCustomer.gstin && <span>🏛️ GSTIN: {ledgerCustomer.gstin}</span>}
                     {ledgerCustomer.address && <span>📍 {ledgerCustomer.address}</span>}
@@ -24750,7 +25936,7 @@ export function App() {
                       border: 'none',
                       fontSize: '1.35rem',
                       cursor: 'pointer',
-                      color: '#64748b',
+                      color: '#746D75',
                       padding: '2px 6px',
                     }}
                   >
@@ -24768,13 +25954,13 @@ export function App() {
                   flexWrap: 'wrap',
                   gap: '0.75rem',
                   padding: '0.75rem 1.25rem',
-                  borderBottom: '1px solid #e2e8f0',
+                  borderBottom: '1px solid #E8E3E8',
                   background: '#ffffff',
                 }}
               >
                 {/* Date Filters */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem' }}>
-                  <span style={{ color: '#64748b', fontWeight: 600 }}>From:</span>
+                  <span style={{ color: '#746D75', fontWeight: 600 }}>From:</span>
                   <input
                     type="date"
                     className="input"
@@ -24782,7 +25968,7 @@ export function App() {
                     onChange={(e) => setLedgerFromDate(e.target.value)}
                     style={{ padding: '3px 6px', fontSize: '0.8rem' }}
                   />
-                  <span style={{ color: '#64748b', fontWeight: 600 }}>To:</span>
+                  <span style={{ color: '#746D75', fontWeight: 600 }}>To:</span>
                   <input
                     type="date"
                     className="input"
@@ -24803,14 +25989,14 @@ export function App() {
                 {/* Balances & Statement Button */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>OUTSTANDING DUES</div>
+                    <div style={{ fontSize: '0.7rem', color: '#746D75', fontWeight: 600 }}>OUTSTANDING DUES</div>
                     <div className="mono" style={{ fontSize: '1rem', fontWeight: 700, color: (ledgerData?.currentDuesMinor || 0) > 0 ? '#ef4444' : '#16a34a' }}>
                       {formatRupees(ledgerData?.currentDuesMinor || 0)}
                     </div>
                   </div>
 
                   {(ledgerData?.advanceMinor || 0) > 0 && (
-                    <div style={{ textAlign: 'right', borderLeft: '1px solid #e2e8f0', paddingLeft: '0.75rem' }}>
+                    <div style={{ textAlign: 'right', borderLeft: '1px solid #E8E3E8', paddingLeft: '0.75rem' }}>
                       <div style={{ fontSize: '0.7rem', color: '#15803d', fontWeight: 600 }}>ADVANCE HELD</div>
                       <div className="mono" style={{ fontSize: '1rem', fontWeight: 700, color: '#16a34a' }}>
                         {formatRupees(ledgerData?.advanceMinor || 0)}
@@ -24839,17 +26025,17 @@ export function App() {
               {/* Ledger Table */}
               <div style={{ padding: '1rem 1.25rem', overflowY: 'auto', flex: 1 }}>
                 {ledgerLoading ? (
-                  <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
+                  <div style={{ padding: '2rem', textAlign: 'center', color: '#746D75' }}>
                     Loading ledger transactions...
                   </div>
                 ) : !ledgerData || ledgerData.events.length === 0 ? (
-                  <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
+                  <div style={{ padding: '3rem', textAlign: 'center', color: '#746D75', fontSize: '0.9rem' }}>
                     No transactions found for this customer.
                   </div>
                 ) : (
-                  <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
+                  <div style={{ border: '1px solid #E8E3E8', borderRadius: '8px', overflow: 'hidden' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
-                      <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                      <thead style={{ background: '#FAF9FA', borderBottom: '1px solid #E8E3E8', textAlign: 'left' }}>
                         <tr>
                           <th style={{ padding: '8px 10px' }}>Date</th>
                           <th style={{ padding: '8px 10px' }}>Type</th>
@@ -24871,12 +26057,12 @@ export function App() {
                             <tr
                               key={ev.id || idx}
                               style={{
-                                borderBottom: '1px solid #f1f5f9',
+                                borderBottom: '1px solid #F4F0F4',
                                 background: isReversed ? '#fff1f2' : idx % 2 === 0 ? '#ffffff' : '#fafafa',
                                 opacity: isReversed ? 0.75 : 1,
                               }}
                             >
-                              <td style={{ padding: '8px 10px', color: '#64748b' }}>
+                              <td style={{ padding: '8px 10px', color: '#746D75' }}>
                                 {ev.date.slice(0, 10)}
                               </td>
                               <td style={{ padding: '8px 10px' }}>
@@ -24897,7 +26083,7 @@ export function App() {
                               <td style={{ padding: '8px 10px', fontWeight: 600, textDecoration: isReversed ? 'line-through' : 'none' }}>
                                 {ev.number}
                               </td>
-                              <td style={{ padding: '8px 10px', color: '#475569', fontSize: '0.78rem' }}>
+                              <td style={{ padding: '8px 10px', color: '#746D75', fontSize: '0.78rem' }}>
                                 {ev.mode ? ev.mode.toUpperCase() : ''}
                                 {ev.referenceNo ? ` • Ref: ${ev.referenceNo}` : ''}
                                 {isReversed && ev.reversalReason ? (
@@ -24906,10 +26092,10 @@ export function App() {
                                   </div>
                                 ) : null}
                               </td>
-                              <td className="mono" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: ev.debitMinor > 0 ? 600 : 400, color: ev.debitMinor > 0 ? '#0f172a' : '#94a3b8' }}>
+                              <td className="mono" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: ev.debitMinor > 0 ? 600 : 400, color: ev.debitMinor > 0 ? '#302A31' : '#A29AA3' }}>
                                 {ev.debitMinor > 0 ? formatRupees(ev.debitMinor) : '—'}
                               </td>
-                              <td className="mono" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: ev.creditMinor > 0 ? 600 : 400, color: ev.creditMinor > 0 ? '#16a34a' : '#94a3b8', textDecoration: isReversed ? 'line-through' : 'none' }}>
+                              <td className="mono" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: ev.creditMinor > 0 ? 600 : 400, color: ev.creditMinor > 0 ? '#16a34a' : '#A29AA3', textDecoration: isReversed ? 'line-through' : 'none' }}>
                                 {ev.creditMinor > 0 ? formatRupees(ev.creditMinor) : '—'}
                               </td>
                               <td className="mono" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, color: ev.runningBalanceMinor > 0 ? '#ef4444' : '#16a34a' }}>
@@ -24940,7 +26126,7 @@ export function App() {
                                   </button>
                                 )}
                                 {isReversed && (
-                                  <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>—</span>
+                                  <span style={{ color: '#A29AA3', fontSize: '0.72rem' }}>—</span>
                                 )}
                               </td>
                             </tr>
@@ -24958,7 +26144,7 @@ export function App() {
                   style={{
                     position: 'fixed',
                     inset: 0,
-                    background: 'rgba(15, 23, 42, 0.75)',
+                    background: 'rgba(48, 42, 49, 0.75)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -24984,13 +26170,13 @@ export function App() {
                       </h4>
                     </div>
 
-                    <p style={{ fontSize: '0.82rem', color: '#475569', marginBottom: '0.75rem', lineHeight: 1.4 }}>
+                    <p style={{ fontSize: '0.82rem', color: '#746D75', marginBottom: '0.75rem', lineHeight: 1.4 }}>
                       This action will permanently reverse the payment of <strong>{formatRupees(reversingPayment.amountMinor)}</strong>.
                       Any settled bills will have their unpaid balance restored, and an immutable reversal event will be logged in the ledger.
                     </p>
 
                     <div style={{ marginBottom: '0.85rem' }}>
-                      <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
+                      <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
                         Reversal Reason <span style={{ color: '#ef4444' }}>*</span>
                       </label>
                       <textarea
@@ -25051,7 +26237,7 @@ export function App() {
                   style={{
                     position: 'fixed',
                     inset: 0,
-                    background: 'rgba(15, 23, 42, 0.75)',
+                    background: 'rgba(48, 42, 49, 0.75)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -25077,7 +26263,7 @@ export function App() {
                       </h4>
                     </div>
 
-                    <p style={{ fontSize: '0.82rem', color: '#475569', marginBottom: '1rem', lineHeight: 1.4 }}>
+                    <p style={{ fontSize: '0.82rem', color: '#746D75', marginBottom: '1rem', lineHeight: 1.4 }}>
                       Receipt <strong>#{reversalWhatsAppNotice.receiptNo}</strong> was previously shared on WhatsApp.
                       Would you like to send an automated correction notice to the customer?
                     </p>
@@ -25122,8 +26308,8 @@ export function App() {
                   display: 'flex',
                   justifyContent: 'flex-end',
                   padding: '0.75rem 1.25rem',
-                  borderTop: '1px solid #e2e8f0',
-                  background: '#f8fafc',
+                  borderTop: '1px solid #E8E3E8',
+                  background: '#FAF9FA',
                 }}
               >
                 <button
@@ -25147,7 +26333,7 @@ export function App() {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(15, 23, 42, 0.65)',
+              background: 'rgba(48, 42, 49, 0.65)',
               backdropFilter: 'blur(8px)',
               WebkitBackdropFilter: 'blur(8px)',
               display: 'flex',
@@ -25169,7 +26355,7 @@ export function App() {
                 className="modal-top-accent green-accent invoice-detail-top-accent"
                 style={{
                   height: '4px',
-                  background: 'linear-gradient(90deg, var(--sidebar, #0F2D2E) 0%, var(--primary, #0F766E) 50%, var(--ring, #14B8A6) 100%)',
+                  background: 'linear-gradient(90deg, var(--sidebar, #382A39) 0%, var(--primary, #49364A) 50%, var(--ring, #49364A) 100%)',
                 }}
               />
 
@@ -25186,9 +26372,9 @@ export function App() {
                         <span
                           className="shift-ref-pill invoice-detail-status-pill"
                           style={{
-                            background: invoiceDetailData.invoice.status === 'posted' ? 'var(--primary-soft, #E6F4F3)' : '#FEE2E2',
-                            color: invoiceDetailData.invoice.status === 'posted' ? 'var(--primary, #0F766E)' : '#B91C1C',
-                            border: invoiceDetailData.invoice.status === 'posted' ? '1px solid rgba(20, 184, 166, 0.35)' : '1px solid #FECACA',
+                            background: invoiceDetailData.invoice.status === 'posted' ? 'var(--primary-soft, #EAE5EA)' : '#FEE2E2',
+                            color: invoiceDetailData.invoice.status === 'posted' ? 'var(--primary, #49364A)' : '#B91C1C',
+                            border: invoiceDetailData.invoice.status === 'posted' ? '1px solid rgba(73, 54, 74, 0.35)' : '1px solid #FECACA',
                           }}
                         >
                           {invoiceDetailData.invoice.status}
@@ -25215,7 +26401,7 @@ export function App() {
                     </p>
                     {invoiceDetailData?.invoice?.customerPhone && (
                       <div className="invoice-detail-phone">
-                        <PhoneIcon size={12} style={{ color: 'var(--primary, #0F766E)' }} />
+                        <PhoneIcon size={12} style={{ color: 'var(--primary, #49364A)' }} />
                         <span>{invoiceDetailData.invoice.customerPhone}</span>
                       </div>
                     )}
@@ -25238,8 +26424,8 @@ export function App() {
               {/* Bento Body */}
               <div className="shift-bento-body invoice-detail-body">
                 {invoiceDetailLoading || !invoiceDetailData ? (
-                  <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted, #475569)', background: 'var(--surface, #ffffff)', borderRadius: '16px', border: '1px solid var(--border, #e2e8f0)' }}>
-                    <div style={{ display: 'inline-block', width: '28px', height: '28px', border: '3px solid var(--border, #e2e8f0)', borderTopColor: 'var(--primary, #0F766E)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '0.75rem' }} />
+                  <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted, #746D75)', background: 'var(--surface, #ffffff)', borderRadius: '16px', border: '1px solid var(--border, #E8E3E8)' }}>
+                    <div style={{ display: 'inline-block', width: '28px', height: '28px', border: '3px solid var(--border, #E8E3E8)', borderTopColor: 'var(--primary, #49364A)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '0.75rem' }} />
                     <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Loading bill details...</div>
                   </div>
                 ) : (
@@ -25266,7 +26452,7 @@ export function App() {
                           <CreditCardIcon size={16} />
                         </div>
                         <div className="ribbon-tile-label">Paid Amount</div>
-                        <div className="ribbon-tile-val" style={{ color: '#0F2D2E' }}>
+                        <div className="ribbon-tile-val" style={{ color: '#382A39' }}>
                           {formatRupees(invoiceDetailData.invoice.paidMinor)}
                         </div>
                         {Boolean(shop?.gstEnabled) && (
@@ -25282,7 +26468,7 @@ export function App() {
                           <RupeeIcon size={16} />
                         </div>
                         <div className="ribbon-tile-label">Balance Due</div>
-                        <div className="ribbon-tile-val" style={{ color: invoiceDetailData.invoice.balanceMinor > 0 ? '#EA580C' : '#0F2D2E' }}>
+                        <div className="ribbon-tile-val" style={{ color: invoiceDetailData.invoice.balanceMinor > 0 ? '#EA580C' : '#382A39' }}>
                           {formatRupees(invoiceDetailData.invoice.balanceMinor)}
                         </div>
                         <div className="ribbon-tile-sub">
@@ -25392,7 +26578,7 @@ export function App() {
                                 <div
                                   key={cn.id}
                                   style={{
-                                    border: cn.status === 'voided' ? '1.5px dashed #EF4444' : '1.5px solid var(--border, #e2e8f0)',
+                                    border: cn.status === 'voided' ? '1.5px dashed #EF4444' : '1.5px solid var(--border, #E8E3E8)',
                                     borderRadius: '12px',
                                     padding: '0.9rem 1.1rem',
                                     background: cn.status === 'voided' ? '#FFF5F5' : 'var(--surface, #ffffff)',
@@ -25400,7 +26586,7 @@ export function App() {
                                 >
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                      <span style={{ fontWeight: 800, color: 'var(--primary, #0F766E)', fontSize: '0.95rem', fontFamily: "'JetBrains Mono', monospace" }}>
+                                      <span style={{ fontWeight: 800, color: 'var(--primary, #49364A)', fontSize: '0.95rem', fontFamily: "'JetBrains Mono', monospace" }}>
                                         {cn.number}
                                       </span>
                                       <span
@@ -25409,19 +26595,19 @@ export function App() {
                                           fontWeight: 800,
                                           padding: '2px 7px',
                                           borderRadius: '12px',
-                                          background: cn.status === 'voided' ? '#FEE2E2' : 'var(--primary-soft, #E6F4F3)',
-                                          color: cn.status === 'voided' ? '#B91C1C' : 'var(--primary, #0F766E)',
-                                          border: cn.status === 'voided' ? '1px solid #FECACA' : '1px solid rgba(20, 184, 166, 0.35)',
+                                          background: cn.status === 'voided' ? '#FEE2E2' : 'var(--primary-soft, #EAE5EA)',
+                                          color: cn.status === 'voided' ? '#B91C1C' : 'var(--primary, #49364A)',
+                                          border: cn.status === 'voided' ? '1px solid #FECACA' : '1px solid rgba(73, 54, 74, 0.35)',
                                           textTransform: 'uppercase',
                                         }}
                                       >
                                         {cn.status}
                                       </span>
-                                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted, #475569)' }}>
+                                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted, #746D75)' }}>
                                         {new Date(cn.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                                       </span>
                                       {cn.createdByName && (
-                                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #475569)' }}>
+                                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #746D75)' }}>
                                           by <strong>{cn.createdByName}</strong>
                                         </span>
                                       )}
@@ -25439,8 +26625,8 @@ export function App() {
                                           textDecoration: 'none',
                                           borderRadius: '8px',
                                           background: 'var(--surface, #ffffff)',
-                                          border: '1px solid var(--border, #e2e8f0)',
-                                          color: 'var(--sidebar, #0F2D2E)',
+                                          border: '1px solid var(--border, #E8E3E8)',
+                                          color: 'var(--sidebar, #382A39)',
                                           display: 'inline-flex',
                                           alignItems: 'center',
                                           gap: '4px',
@@ -25459,8 +26645,8 @@ export function App() {
                                           textDecoration: 'none',
                                           borderRadius: '8px',
                                           background: 'var(--surface, #ffffff)',
-                                          border: '1px solid var(--border, #e2e8f0)',
-                                          color: 'var(--sidebar, #0F2D2E)',
+                                          border: '1px solid var(--border, #E8E3E8)',
+                                          color: 'var(--sidebar, #382A39)',
                                           display: 'inline-flex',
                                           alignItems: 'center',
                                           gap: '4px',
@@ -25540,18 +26726,18 @@ export function App() {
                                   {/* Returned Lines */}
                                   <div style={{ fontSize: '0.8rem', marginBottom: '0.4rem' }}>
                                     {cn.lines?.map((cl: any, cidx: number) => (
-                                      <div key={cidx} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', borderBottom: '1px dashed var(--border, #f8fafc)' }}>
+                                      <div key={cidx} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', borderBottom: '1px dashed var(--border, #FAF9FA)' }}>
                                         <div>
-                                          <strong style={{ color: 'var(--sidebar, #0F2D2E)' }}>{cl.name}</strong> × {(cl.qtyMilli / 1000).toLocaleString()} · Reason: <em>{cl.reason}</em> · Restock: <span style={{ fontWeight: 800, color: cl.restock ? '#16A34A' : '#DC2626' }}>{cl.restock ? 'YES' : 'NO'}</span>
+                                          <strong style={{ color: 'var(--sidebar, #382A39)' }}>{cl.name}</strong> × {(cl.qtyMilli / 1000).toLocaleString()} · Reason: <em>{cl.reason}</em> · Restock: <span style={{ fontWeight: 800, color: cl.restock ? '#16A34A' : '#DC2626' }}>{cl.restock ? 'YES' : 'NO'}</span>
                                         </div>
-                                        <div style={{ fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", color: 'var(--sidebar, #0F2D2E)' }}>{formatRupees(cl.totalMinor)}</div>
+                                        <div style={{ fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", color: 'var(--sidebar, #382A39)' }}>{formatRupees(cl.totalMinor)}</div>
                                       </div>
                                     ))}
                                   </div>
 
                                   {/* Settlement Summary */}
-                                  <div style={{ paddingTop: '0.4rem', fontSize: '0.78rem', color: 'var(--text-muted, #475569)' }}>
-                                    <strong style={{ color: 'var(--sidebar, #0F2D2E)' }}>Settlement:</strong> Total Credit <strong style={{ color: 'var(--primary, #0F766E)' }}>{formatRupees(cn.totalCreditMinor)}</strong>
+                                  <div style={{ paddingTop: '0.4rem', fontSize: '0.78rem', color: 'var(--text-muted, #746D75)' }}>
+                                    <strong style={{ color: 'var(--sidebar, #382A39)' }}>Settlement:</strong> Total Credit <strong style={{ color: 'var(--primary, #49364A)' }}>{formatRupees(cn.totalCreditMinor)}</strong>
                                     {cn.allocations?.map((a: any, aidx: number) => (
                                       <span key={aidx} style={{ marginLeft: '6px' }}>
                                         • {formatRupees(a.amountMinor)} adjusted on Bill #{a.invoiceNumber}
@@ -25563,7 +26749,7 @@ export function App() {
                                       </span>
                                     )}
                                     {cn.refundAmountMinor > 0 && (
-                                      <span style={{ marginLeft: '6px', color: 'var(--sidebar, #0F2D2E)', fontWeight: 700 }}>
+                                      <span style={{ marginLeft: '6px', color: 'var(--sidebar, #382A39)', fontWeight: 700 }}>
                                         • {formatRupees(cn.refundAmountMinor)} refunded via {(cn.refundMode || 'cash').toUpperCase()}{cn.refundReference ? ` (Ref: ${cn.refundReference})` : ''}
                                       </span>
                                     )}
@@ -25669,8 +26855,8 @@ export function App() {
               {/* Return Modal Body */}
               <div className="return-modal-body">
                 {returnInfoLoading || !returnInfo ? (
-                  <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted, #475569)', background: 'var(--surface, #ffffff)', borderRadius: '16px', border: '1px solid var(--border, #e2e8f0)' }}>
-                    <div style={{ display: 'inline-block', width: '28px', height: '28px', border: '3px solid var(--border, #e2e8f0)', borderTopColor: 'var(--primary, #0F766E)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '0.75rem' }} />
+                  <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted, #746D75)', background: 'var(--surface, #ffffff)', borderRadius: '16px', border: '1px solid var(--border, #E8E3E8)' }}>
+                    <div style={{ display: 'inline-block', width: '28px', height: '28px', border: '3px solid var(--border, #E8E3E8)', borderTopColor: 'var(--primary, #49364A)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '0.75rem' }} />
                     <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Loading returnable items...</div>
                   </div>
                 ) : (
@@ -25691,7 +26877,7 @@ export function App() {
                           <button
                             type="button"
                             onClick={() => setReturnDiscardConfirm(false)}
-                            style={{ padding: '4px 10px', borderRadius: '8px', border: '1.5px solid var(--border, #e2e8f0)', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #0F2D2E)', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600 }}
+                            style={{ padding: '4px 10px', borderRadius: '8px', border: '1.5px solid var(--border, #E8E3E8)', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #382A39)', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600 }}
                           >
                             Continue Editing
                           </button>
@@ -25725,9 +26911,9 @@ export function App() {
                               fontSize: '0.76rem',
                               fontWeight: 700,
                               borderRadius: '8px',
-                              background: 'var(--primary-soft, #E6F4F3)',
-                              color: 'var(--primary, #0F766E)',
-                              border: '1px solid rgba(20, 184, 166, 0.4)',
+                              background: 'var(--primary-soft, #EAE5EA)',
+                              color: 'var(--primary, #49364A)',
+                              border: '1px solid rgba(73, 54, 74, 0.4)',
                               cursor: 'pointer',
                             }}
                           >
@@ -25742,8 +26928,8 @@ export function App() {
                               fontWeight: 600,
                               borderRadius: '8px',
                               background: 'var(--surface, #ffffff)',
-                              color: 'var(--text-muted, #475569)',
-                              border: '1px solid var(--border, #e2e8f0)',
+                              color: 'var(--text-muted, #746D75)',
+                              border: '1px solid var(--border, #E8E3E8)',
                               cursor: 'pointer',
                             }}
                           >
@@ -25756,7 +26942,7 @@ export function App() {
                       <div className="return-modal-table-wrap">
                         <table className="return-modal-table">
                           <thead>
-                            <tr style={{ background: 'var(--primary-soft, #E6F4F3)', color: 'var(--sidebar, #0F2D2E)' }}>
+                            <tr style={{ background: 'var(--primary-soft, #EAE5EA)', color: 'var(--sidebar, #382A39)' }}>
                               <th style={{ padding: '8px 10px', textAlign: 'left', borderRadius: '8px 0 0 8px', fontWeight: 700 }}>Item</th>
                               <th style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700 }}>Billed</th>
                               <th style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700 }}>Already Ret.</th>
@@ -25772,18 +26958,18 @@ export function App() {
                               const isFullyReturned = l.returnableQtyMilli === 0;
 
                               return (
-                                <tr key={l.id} style={{ opacity: isFullyReturned ? 0.55 : 1, borderBottom: '1px solid var(--border, #f8fafc)' }}>
+                                <tr key={l.id} style={{ opacity: isFullyReturned ? 0.55 : 1, borderBottom: '1px solid var(--border, #FAF9FA)' }}>
                                   <td style={{ padding: '9px 10px' }}>
-                                    <div style={{ fontWeight: 700, color: 'var(--sidebar, #0F2D2E)' }}>{l.name}</div>
-                                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #475569)' }}>
+                                    <div style={{ fontWeight: 700, color: 'var(--sidebar, #382A39)' }}>{l.name}</div>
+                                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #746D75)' }}>
                                       @ {formatRupees(l.priceMinor)} {l.unit ? `· ${l.unit}` : ''}
                                     </div>
                                   </td>
-                                  <td style={{ padding: '9px 10px', textAlign: 'right', color: 'var(--text-muted, #475569)', fontFamily: "'JetBrains Mono', monospace" }}>{(l.billedQtyMilli / 1000).toLocaleString()}</td>
-                                  <td style={{ padding: '9px 10px', textAlign: 'right', color: 'var(--text-muted, #475569)', fontFamily: "'JetBrains Mono', monospace" }}>{(l.alreadyReturnedQtyMilli / 1000).toLocaleString()}</td>
+                                  <td style={{ padding: '9px 10px', textAlign: 'right', color: 'var(--text-muted, #746D75)', fontFamily: "'JetBrains Mono', monospace" }}>{(l.billedQtyMilli / 1000).toLocaleString()}</td>
+                                  <td style={{ padding: '9px 10px', textAlign: 'right', color: 'var(--text-muted, #746D75)', fontFamily: "'JetBrains Mono', monospace" }}>{(l.alreadyReturnedQtyMilli / 1000).toLocaleString()}</td>
                                   <td style={{ padding: '9px 10px', textAlign: 'center' }}>
                                     {isFullyReturned ? (
-                                      <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 6px', borderRadius: '6px', background: '#F1F5F9', color: '#64748B' }}>
+                                      <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 6px', borderRadius: '6px', background: '#F4F0F4', color: '#746D75' }}>
                                         Fully Ret.
                                       </span>
                                     ) : (
@@ -25807,12 +26993,12 @@ export function App() {
                                         style={{
                                           width: '100%',
                                           padding: '5px 8px',
-                                          border: parseFloat(inp.returnQty) > returnableUnits ? '1.5px solid #EF4444' : '1.5px solid var(--border, #e2e8f0)',
+                                          border: parseFloat(inp.returnQty) > returnableUnits ? '1.5px solid #EF4444' : '1.5px solid var(--border, #E8E3E8)',
                                           borderRadius: '8px',
                                           fontSize: '0.82rem',
                                           fontWeight: parseFloat(inp.returnQty) > 0 ? 700 : 400,
                                           background: 'var(--surface, #ffffff)',
-                                          color: 'var(--sidebar, #0F2D2E)',
+                                          color: 'var(--sidebar, #382A39)',
                                           outline: 'none',
                                         }}
                                       />
@@ -25877,11 +27063,11 @@ export function App() {
                                       style={{
                                         width: '100%',
                                         padding: '5px 8px',
-                                        border: parseFloat(inp.returnQty) > 0 && !inp.reason ? '1.5px solid #EF4444' : '1.5px solid var(--border, #e2e8f0)',
+                                        border: parseFloat(inp.returnQty) > 0 && !inp.reason ? '1.5px solid #EF4444' : '1.5px solid var(--border, #E8E3E8)',
                                         borderRadius: '8px',
                                         fontSize: '0.8rem',
-                                        background: isFullyReturned ? '#F1F5F9' : 'var(--surface, #ffffff)',
-                                        color: 'var(--sidebar, #0F2D2E)',
+                                        background: isFullyReturned ? '#F4F0F4' : 'var(--surface, #ffffff)',
+                                        color: 'var(--sidebar, #382A39)',
                                         cursor: isFullyReturned ? 'not-allowed' : 'pointer',
                                         outline: 'none',
                                       }}
@@ -25914,11 +27100,11 @@ export function App() {
                                           width: '100%',
                                           marginTop: '4px',
                                           padding: '4px 8px',
-                                          border: !inp.customReason ? '1.5px solid #EF4444' : '1.5px solid var(--border, #e2e8f0)',
+                                          border: !inp.customReason ? '1.5px solid #EF4444' : '1.5px solid var(--border, #E8E3E8)',
                                           borderRadius: '8px',
                                           fontSize: '0.78rem',
                                           background: 'var(--surface, #ffffff)',
-                                          color: 'var(--sidebar, #0F2D2E)',
+                                          color: 'var(--sidebar, #382A39)',
                                           outline: 'none',
                                         }}
                                       />
@@ -25937,7 +27123,7 @@ export function App() {
                       const preview = calculateReturnPreview();
                       if (!preview) {
                         return (
-                          <div style={{ background: 'var(--surface, #ffffff)', border: '1.5px dashed var(--border, #e2e8f0)', borderRadius: '14px', padding: '1.25rem', textAlign: 'center', color: 'var(--text-muted, #475569)', fontSize: '0.84rem' }}>
+                          <div style={{ background: 'var(--surface, #ffffff)', border: '1.5px dashed var(--border, #E8E3E8)', borderRadius: '14px', padding: '1.25rem', textAlign: 'center', color: 'var(--text-muted, #746D75)', fontSize: '0.84rem' }}>
                             Enter return quantity above to see live tax reversal and settlement calculation.
                           </div>
                         );
@@ -25949,63 +27135,63 @@ export function App() {
                       return (
                         <div className="return-modal-calc-grid">
                           {/* Tax Reversal Card */}
-                          <div style={{ background: 'var(--surface, #ffffff)', border: '1.5px solid var(--border, #e2e8f0)', borderRadius: '16px', padding: '1.1rem 1.25rem', boxShadow: '0 1px 3px rgba(15, 45, 46, 0.04)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', margin: '0 0 0.65rem 0', color: 'var(--primary, #0F766E)' }}>
+                          <div style={{ background: 'var(--surface, #ffffff)', border: '1.5px solid var(--border, #E8E3E8)', borderRadius: '16px', padding: '1.1rem 1.25rem', boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', margin: '0 0 0.65rem 0', color: 'var(--primary, #49364A)' }}>
                               <ReceiptIcon size={16} />
-                              <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>
+                              <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                                 GST Reversal Breakdown
                               </h4>
                             </div>
                             <div style={{ fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted, #475569)' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted, #746D75)' }}>
                                 <span>Taxable Reversal:</span>
-                                <strong style={{ color: 'var(--sidebar, #0F2D2E)', fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(calculated.taxableTotalMinor)}</strong>
+                                <strong style={{ color: 'var(--sidebar, #382A39)', fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(calculated.taxableTotalMinor)}</strong>
                               </div>
                               {calculated.isIntraState ? (
                                 <>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted, #475569)' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted, #746D75)' }}>
                                     <span>CGST Reversal:</span>
                                     <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(calculated.cgstMinor)}</span>
                                   </div>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted, #475569)' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted, #746D75)' }}>
                                     <span>SGST Reversal:</span>
                                     <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(calculated.sgstMinor)}</span>
                                   </div>
                                 </>
                               ) : (
-                                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted, #475569)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted, #746D75)' }}>
                                   <span>IGST Reversal:</span>
                                   <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(calculated.igstMinor)}</span>
                                 </div>
                               )}
                               {calculated.roundOffMinor !== 0 && (
-                                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted, #475569)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted, #746D75)' }}>
                                   <span>Round Off:</span>
                                   <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{calculated.roundOffMinor > 0 ? '+' : ''}{formatRupees(calculated.roundOffMinor)}</span>
                                 </div>
                               )}
-                              <div style={{ borderTop: '1.5px solid var(--border, #e2e8f0)', marginTop: '6px', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>TOTAL CREDIT:</span>
-                                <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary, #0F766E)', fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(calculated.totalCreditMinor)}</span>
+                              <div style={{ borderTop: '1.5px solid var(--border, #E8E3E8)', marginTop: '6px', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>TOTAL CREDIT:</span>
+                                <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary, #49364A)', fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(calculated.totalCreditMinor)}</span>
                               </div>
                             </div>
                           </div>
 
                           {/* Settlement Plan Card */}
-                          <div style={{ background: 'var(--surface, #ffffff)', border: '1.5px solid var(--border, #e2e8f0)', borderRadius: '16px', padding: '1.1rem 1.25rem', boxShadow: '0 1px 3px rgba(15, 45, 46, 0.04)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', margin: '0 0 0.65rem 0', color: 'var(--primary, #0F766E)' }}>
+                          <div style={{ background: 'var(--surface, #ffffff)', border: '1.5px solid var(--border, #E8E3E8)', borderRadius: '16px', padding: '1.1rem 1.25rem', boxShadow: '0 1px 3px rgba(48, 42, 49, 0.04)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', margin: '0 0 0.65rem 0', color: 'var(--primary, #49364A)' }}>
                               <WalletIcon size={16} />
-                              <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>
+                              <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                                 Credit Settlement
                               </h4>
                             </div>
                             <div style={{ fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                               {settlement.duesClearedMinor > 0 && (
-                                <div style={{ color: 'var(--sidebar, #0F2D2E)' }}>
+                                <div style={{ color: 'var(--sidebar, #382A39)' }}>
                                   <span>• Clears dues on bills: </span>
                                   <strong style={{ color: '#15803D', fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(settlement.duesClearedMinor)}</strong>
                                   {settlement.allocations.map((a, aidx) => (
-                                    <div key={aidx} style={{ fontSize: '0.75rem', color: 'var(--text-muted, #475569)', marginLeft: '14px', marginTop: '2px' }}>
+                                    <div key={aidx} style={{ fontSize: '0.75rem', color: 'var(--text-muted, #746D75)', marginLeft: '14px', marginTop: '2px' }}>
                                       Bill #{a.invoiceNumber}: {formatRupees(a.amountMinor)}
                                     </div>
                                   ))}
@@ -26013,9 +27199,9 @@ export function App() {
                               )}
 
                               {settlement.remainderMinor > 0 && (
-                                <div style={{ marginTop: '4px', borderTop: '1px dashed var(--border, #e2e8f0)', paddingTop: '8px' }}>
-                                  <div style={{ fontWeight: 800, color: 'var(--sidebar, #0F2D2E)', marginBottom: '6px' }}>
-                                    Remainder Credit: <span style={{ color: 'var(--primary, #0F766E)', fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(settlement.remainderMinor)}</span>
+                                <div style={{ marginTop: '4px', borderTop: '1px dashed var(--border, #E8E3E8)', paddingTop: '8px' }}>
+                                  <div style={{ fontWeight: 800, color: 'var(--sidebar, #382A39)', marginBottom: '6px' }}>
+                                    Remainder Credit: <span style={{ color: 'var(--primary, #49364A)', fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(settlement.remainderMinor)}</span>
                                   </div>
 
                                   {isWalkIn ? (
@@ -26025,7 +27211,7 @@ export function App() {
                                       </div>
                                       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                                         <select
-                                          style={{ padding: '6px 8px', fontSize: '0.78rem', width: '110px', borderRadius: '8px', border: '1.5px solid var(--border, #e2e8f0)', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #0F2D2E)' }}
+                                          style={{ padding: '6px 8px', fontSize: '0.78rem', width: '110px', borderRadius: '8px', border: '1.5px solid var(--border, #E8E3E8)', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #382A39)' }}
                                           value={returnRefundMode}
                                           onChange={(e) => setReturnRefundMode(e.target.value as any)}
                                         >
@@ -26039,32 +27225,32 @@ export function App() {
                                           placeholder="UTR / Ref (optional)"
                                           value={returnRefundReference}
                                           onChange={(e) => setReturnRefundReference(e.target.value)}
-                                          style={{ padding: '6px 8px', fontSize: '0.78rem', flex: 1, border: '1.5px solid var(--border, #e2e8f0)', borderRadius: '8px', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #0F2D2E)' }}
+                                          style={{ padding: '6px 8px', fontSize: '0.78rem', flex: 1, border: '1.5px solid var(--border, #E8E3E8)', borderRadius: '8px', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #382A39)' }}
                                         />
                                       </div>
                                     </div>
                                   ) : (
                                     <div>
                                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.8rem', color: 'var(--sidebar, #0F2D2E)' }}>
+                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.8rem', color: 'var(--sidebar, #382A39)' }}>
                                           <input
                                             type="radio"
                                             name="returnSettlementChoice"
                                             checked={returnSettlementType === 'advance'}
                                             onChange={() => setReturnSettlementType('advance')}
-                                            style={{ accentColor: 'var(--primary, #0F766E)' }}
+                                            style={{ accentColor: 'var(--primary, #49364A)' }}
                                           />
                                           <span>
                                             <strong>Customer Advance</strong> (Store Credit) [Recommended]
                                           </span>
                                         </label>
-                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.8rem', color: 'var(--sidebar, #0F2D2E)' }}>
+                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.8rem', color: 'var(--sidebar, #382A39)' }}>
                                           <input
                                             type="radio"
                                             name="returnSettlementChoice"
                                             checked={returnSettlementType === 'refund'}
                                             onChange={() => setReturnSettlementType('refund')}
-                                            style={{ accentColor: 'var(--primary, #0F766E)' }}
+                                            style={{ accentColor: 'var(--primary, #49364A)' }}
                                           />
                                           <span>
                                             <strong>Refund Now</strong> to Customer
@@ -26075,7 +27261,7 @@ export function App() {
                                       {returnSettlementType === 'refund' && (
                                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '8px', marginLeft: '22px' }}>
                                           <select
-                                            style={{ padding: '5px 8px', fontSize: '0.78rem', width: '100px', borderRadius: '8px', border: '1.5px solid var(--border, #e2e8f0)', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #0F2D2E)' }}
+                                            style={{ padding: '5px 8px', fontSize: '0.78rem', width: '100px', borderRadius: '8px', border: '1.5px solid var(--border, #E8E3E8)', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #382A39)' }}
                                             value={returnRefundMode}
                                             onChange={(e) => setReturnRefundMode(e.target.value as any)}
                                           >
@@ -26089,7 +27275,7 @@ export function App() {
                                             placeholder="Payment Ref (optional)"
                                             value={returnRefundReference}
                                             onChange={(e) => setReturnRefundReference(e.target.value)}
-                                            style={{ padding: '5px 8px', fontSize: '0.78rem', flex: 1, border: '1.5px solid var(--border, #e2e8f0)', borderRadius: '8px', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #0F2D2E)' }}
+                                            style={{ padding: '5px 8px', fontSize: '0.78rem', flex: 1, border: '1.5px solid var(--border, #E8E3E8)', borderRadius: '8px', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #382A39)' }}
                                           />
                                         </div>
                                       )}
@@ -26104,8 +27290,8 @@ export function App() {
                     })()}
 
                     {/* Note input */}
-                    <div style={{ background: 'var(--surface, #ffffff)', border: '1px solid var(--border, #e2e8f0)', borderRadius: '14px', padding: '0.85rem 1rem' }}>
-                      <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--sidebar, #0F2D2E)', display: 'block', marginBottom: '4px' }}>
+                    <div style={{ background: 'var(--surface, #ffffff)', border: '1px solid var(--border, #E8E3E8)', borderRadius: '14px', padding: '0.85rem 1rem' }}>
+                      <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--sidebar, #382A39)', display: 'block', marginBottom: '4px' }}>
                         Overall Note (Optional)
                       </label>
                       <input
@@ -26113,7 +27299,7 @@ export function App() {
                         placeholder="e.g. Customer returned items within 7 days with receipt"
                         value={returnNote}
                         onChange={(e) => setReturnNote(e.target.value)}
-                        style={{ width: '100%', padding: '0.55rem 0.75rem', fontSize: '0.82rem', borderRadius: '8px', border: '1.5px solid var(--border, #e2e8f0)', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #0F2D2E)', outline: 'none' }}
+                        style={{ width: '100%', padding: '0.55rem 0.75rem', fontSize: '0.82rem', borderRadius: '8px', border: '1.5px solid var(--border, #E8E3E8)', background: 'var(--surface, #ffffff)', color: 'var(--sidebar, #382A39)', outline: 'none' }}
                       />
                     </div>
 
@@ -26162,7 +27348,7 @@ export function App() {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(15, 23, 42, 0.65)',
+              background: 'rgba(48, 42, 49, 0.65)',
               backdropFilter: 'blur(8px)',
               WebkitBackdropFilter: 'blur(8px)',
               display: 'flex',
@@ -26184,8 +27370,8 @@ export function App() {
                 borderRadius: '20px',
                 overflow: 'hidden',
                 background: 'var(--surface, #ffffff)',
-                border: '1.5px solid var(--border, #e2e8f0)',
-                boxShadow: '0 25px 60px -15px rgba(15, 45, 46, 0.28)',
+                border: '1.5px solid var(--border, #E8E3E8)',
+                boxShadow: '0 25px 60px -15px rgba(48, 42, 49, 0.28)',
               }}
             >
               {/* Top Accent Gradient Bar */}
@@ -26193,15 +27379,15 @@ export function App() {
                 className="modal-top-accent green-accent"
                 style={{
                   height: '4px',
-                  background: 'linear-gradient(90deg, var(--sidebar, #0F2D2E) 0%, var(--primary, #0F766E) 50%, var(--ring, #14B8A6) 100%)',
+                  background: 'linear-gradient(90deg, var(--sidebar, #382A39) 0%, var(--primary, #49364A) 50%, var(--ring, #49364A) 100%)',
                 }}
               />
 
               {/* Success Header */}
               <div
                 style={{
-                  background: 'linear-gradient(135deg, var(--primary-soft, #E6F4F3) 0%, #ffffff 100%)',
-                  borderBottom: '1px solid var(--border, #e2e8f0)',
+                  background: 'linear-gradient(135deg, var(--primary-soft, #EAE5EA) 0%, #ffffff 100%)',
+                  borderBottom: '1px solid var(--border, #E8E3E8)',
                   padding: '1.5rem',
                   textAlign: 'center',
                 }}
@@ -26211,37 +27397,37 @@ export function App() {
                     width: '56px',
                     height: '56px',
                     borderRadius: '16px',
-                    background: 'var(--primary-soft, #E6F4F3)',
-                    color: 'var(--primary, #0F766E)',
-                    border: '1.5px solid rgba(20, 184, 166, 0.4)',
+                    background: 'var(--primary-soft, #EAE5EA)',
+                    color: 'var(--primary, #49364A)',
+                    border: '1.5px solid rgba(73, 54, 74, 0.4)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     margin: '0 auto 0.75rem auto',
-                    boxShadow: '0 4px 12px rgba(15, 118, 110, 0.2)',
+                    boxShadow: '0 4px 12px rgba(73, 54, 74, 0.2)',
                   }}
                 >
                   <CheckIcon size={28} />
                 </div>
-                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                   Credit Note Issued
                 </h3>
-                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted, #475569)', marginTop: '4px' }}>
-                  Credit Note <strong style={{ color: 'var(--primary, #0F766E)', fontFamily: "'JetBrains Mono', monospace" }}>{creditNoteSuccess.creditNoteNumber}</strong> generated against Bill #{creditNoteSuccess.originalInvoiceNumber}
+                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted, #746D75)', marginTop: '4px' }}>
+                  Credit Note <strong style={{ color: 'var(--primary, #49364A)', fontFamily: "'JetBrains Mono', monospace" }}>{creditNoteSuccess.creditNoteNumber}</strong> generated against Bill #{creditNoteSuccess.originalInvoiceNumber}
                 </div>
               </div>
 
               {/* Content */}
               <div style={{ padding: '1.4rem', background: 'var(--surface, #ffffff)' }}>
-                <div style={{ textAlign: 'center', marginBottom: '1.25rem', background: 'var(--primary-soft, #E6F4F3)', border: '1.2px solid rgba(20, 184, 166, 0.35)', borderRadius: '14px', padding: '1rem' }}>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--primary, #0F766E)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <div style={{ textAlign: 'center', marginBottom: '1.25rem', background: 'var(--primary-soft, #EAE5EA)', border: '1.2px solid rgba(73, 54, 74, 0.35)', borderRadius: '14px', padding: '1rem' }}>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--primary, #49364A)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Total Credit Amount
                   </div>
-                  <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)', fontFamily: "'JetBrains Mono', monospace", marginTop: '2px' }}>
+                  <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--sidebar, #382A39)', fontFamily: "'JetBrains Mono', monospace", marginTop: '2px' }}>
                     {formatRupees(creditNoteSuccess.totalCreditMinor)}
                   </div>
                   {creditNoteSuccess.settlement && (
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #475569)', marginTop: '4px' }}>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #746D75)', marginTop: '4px' }}>
                       {creditNoteSuccess.settlement.duesClearedMinor > 0 && `₹${(creditNoteSuccess.settlement.duesClearedMinor / 100).toFixed(2)} dues cleared`}
                       {creditNoteSuccess.settlement.advanceAmountMinor > 0 && ` · ₹${(creditNoteSuccess.settlement.advanceAmountMinor / 100).toFixed(2)} customer advance`}
                       {creditNoteSuccess.settlement.refundAmountMinor > 0 && ` · ₹${(creditNoteSuccess.settlement.refundAmountMinor / 100).toFixed(2)} refunded (${(creditNoteSuccess.settlement.refundMode || 'cash').toUpperCase()})`}
@@ -26263,8 +27449,8 @@ export function App() {
                       fontWeight: 700,
                       borderRadius: '10px',
                       background: 'var(--surface, #ffffff)',
-                      border: '1.5px solid var(--border, #e2e8f0)',
-                      color: 'var(--sidebar, #0F2D2E)',
+                      border: '1.5px solid var(--border, #E8E3E8)',
+                      color: 'var(--sidebar, #382A39)',
                     }}
                   >
                     🖨️ Thermal 80mm
@@ -26281,8 +27467,8 @@ export function App() {
                       fontWeight: 700,
                       borderRadius: '10px',
                       background: 'var(--surface, #ffffff)',
-                      border: '1.5px solid var(--border, #e2e8f0)',
-                      color: 'var(--sidebar, #0F2D2E)',
+                      border: '1.5px solid var(--border, #E8E3E8)',
+                      color: 'var(--sidebar, #382A39)',
                     }}
                   >
                     🖨️ Thermal 58mm
@@ -26302,8 +27488,8 @@ export function App() {
                     fontWeight: 700,
                     borderRadius: '10px',
                     background: 'var(--surface, #ffffff)',
-                    border: '1.5px solid var(--border, #e2e8f0)',
-                    color: 'var(--sidebar, #0F2D2E)',
+                    border: '1.5px solid var(--border, #E8E3E8)',
+                    color: 'var(--sidebar, #382A39)',
                     marginBottom: '0.75rem',
                   }}
                 >
@@ -26364,8 +27550,8 @@ export function App() {
                     fontWeight: 700,
                     borderRadius: '10px',
                     background: 'var(--surface, #ffffff)',
-                    border: '1.5px solid var(--border, #e2e8f0)',
-                    color: 'var(--sidebar, #0F2D2E)',
+                    border: '1.5px solid var(--border, #E8E3E8)',
+                    color: 'var(--sidebar, #382A39)',
                     cursor: 'pointer',
                   }}
                 >
@@ -26385,7 +27571,7 @@ export function App() {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(15, 23, 42, 0.7)',
+              background: 'rgba(48, 42, 49, 0.7)',
               backdropFilter: 'blur(8px)',
               WebkitBackdropFilter: 'blur(8px)',
               display: 'flex',
@@ -26407,8 +27593,8 @@ export function App() {
                 borderRadius: '20px',
                 overflow: 'hidden',
                 background: 'var(--surface, #ffffff)',
-                border: '1.5px solid var(--border, #e2e8f0)',
-                boxShadow: '0 25px 60px -15px rgba(15, 45, 46, 0.28)',
+                border: '1.5px solid var(--border, #E8E3E8)',
+                boxShadow: '0 25px 60px -15px rgba(48, 42, 49, 0.28)',
               }}
             >
               {/* Top Accent Gradient Bar */}
@@ -26438,18 +27624,18 @@ export function App() {
                     <AlertTriangleIcon size={20} />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                       Void Credit Note #{voidCreditNoteTarget.number}?
                     </h3>
                   </div>
                 </div>
 
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted, #475569)', marginBottom: '1rem', lineHeight: 1.5 }}>
-                  This will remove <strong style={{ color: 'var(--sidebar, #0F2D2E)' }}>{formatRupees(voidCreditNoteTarget.totalCreditMinor)}</strong> of credit, re-open bill dues (or reduce customer advance / record refund as reversed), take restocked items back out of stock, and reverse this credit note's GST adjustment.
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted, #746D75)', marginBottom: '1rem', lineHeight: 1.5 }}>
+                  This will remove <strong style={{ color: 'var(--sidebar, #382A39)' }}>{formatRupees(voidCreditNoteTarget.totalCreditMinor)}</strong> of credit, re-open bill dues (or reduce customer advance / record refund as reversed), take restocked items back out of stock, and reverse this credit note's GST adjustment.
                 </p>
 
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--sidebar, #0F2D2E)', display: 'block', marginBottom: '0.35rem' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--sidebar, #382A39)', display: 'block', marginBottom: '0.35rem' }}>
                     Void Reason (Required) *
                   </label>
                   <textarea
@@ -26462,9 +27648,9 @@ export function App() {
                       padding: '0.6rem',
                       fontSize: '0.82rem',
                       borderRadius: '10px',
-                      border: '1.5px solid var(--border, #e2e8f0)',
+                      border: '1.5px solid var(--border, #E8E3E8)',
                       background: 'var(--surface, #ffffff)',
-                      color: 'var(--sidebar, #0F2D2E)',
+                      color: 'var(--sidebar, #382A39)',
                       outline: 'none',
                     }}
                   />
@@ -26487,8 +27673,8 @@ export function App() {
                       fontWeight: 700,
                       borderRadius: '10px',
                       background: 'var(--surface, #ffffff)',
-                      border: '1.5px solid var(--border, #e2e8f0)',
-                      color: 'var(--sidebar, #0F2D2E)',
+                      border: '1.5px solid var(--border, #E8E3E8)',
+                      color: 'var(--sidebar, #382A39)',
                       cursor: voidSaving ? 'not-allowed' : 'pointer',
                     }}
                   >
@@ -26527,7 +27713,7 @@ export function App() {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(15, 23, 42, 0.65)',
+              background: 'rgba(48, 42, 49, 0.65)',
               backdropFilter: 'blur(8px)',
               WebkitBackdropFilter: 'blur(8px)',
               display: 'flex',
@@ -26549,8 +27735,8 @@ export function App() {
                 borderRadius: '20px',
                 overflow: 'hidden',
                 background: 'var(--surface, #ffffff)',
-                border: '1.5px solid var(--border, #e2e8f0)',
-                boxShadow: '0 25px 60px -15px rgba(15, 45, 46, 0.28)',
+                border: '1.5px solid var(--border, #E8E3E8)',
+                boxShadow: '0 25px 60px -15px rgba(48, 42, 49, 0.28)',
               }}
             >
               {/* Top Accent Gradient Bar */}
@@ -26563,7 +27749,7 @@ export function App() {
               />
 
               {/* Header */}
-              <div style={{ padding: '1.1rem 1.4rem', borderBottom: '1px solid var(--border, #e2e8f0)', background: 'var(--surface, #ffffff)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ padding: '1.1rem 1.4rem', borderBottom: '1px solid var(--border, #E8E3E8)', background: 'var(--surface, #ffffff)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                   <div
                     style={{
@@ -26581,7 +27767,7 @@ export function App() {
                     <WhatsAppIcon size={20} />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--sidebar, #0F2D2E)' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--sidebar, #382A39)' }}>
                       Share Credit Note
                     </h3>
                   </div>
@@ -26592,7 +27778,7 @@ export function App() {
                   onClick={() => setCreditNoteWhatsAppTarget(null)}
                   style={{
                     background: 'var(--surface, #ffffff)',
-                    border: '1px solid var(--border, #e2e8f0)',
+                    border: '1px solid var(--border, #E8E3E8)',
                     borderRadius: '10px',
                     width: '32px',
                     height: '32px',
@@ -26600,7 +27786,7 @@ export function App() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
-                    color: 'var(--text-muted, #475569)',
+                    color: 'var(--text-muted, #746D75)',
                   }}
                 >
                   ✕
@@ -26609,14 +27795,14 @@ export function App() {
 
               {/* Body */}
               <div style={{ padding: '1.3rem' }}>
-                <div style={{ background: 'var(--primary-soft, #E6F4F3)', border: '1.2px solid rgba(20, 184, 166, 0.35)', borderRadius: '12px', padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.82rem', display: 'flex', justifyContent: 'space-between' }}>
-                  <div>Credit Note: <strong style={{ color: 'var(--sidebar, #0F2D2E)' }}>{creditNoteWhatsAppTarget.number}</strong></div>
-                  <div>Amount: <strong style={{ color: 'var(--primary, #0F766E)', fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(creditNoteWhatsAppTarget.totalCreditMinor)}</strong></div>
+                <div style={{ background: 'var(--primary-soft, #EAE5EA)', border: '1.2px solid rgba(73, 54, 74, 0.35)', borderRadius: '12px', padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.82rem', display: 'flex', justifyContent: 'space-between' }}>
+                  <div>Credit Note: <strong style={{ color: 'var(--sidebar, #382A39)' }}>{creditNoteWhatsAppTarget.number}</strong></div>
+                  <div>Amount: <strong style={{ color: 'var(--primary, #49364A)', fontFamily: "'JetBrains Mono', monospace" }}>{formatRupees(creditNoteWhatsAppTarget.totalCreditMinor)}</strong></div>
                 </div>
 
                 {/* Language Selector */}
                 <div style={{ marginBottom: '0.9rem' }}>
-                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--sidebar, #0F2D2E)', display: 'block', marginBottom: '0.35rem' }}>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--sidebar, #382A39)', display: 'block', marginBottom: '0.35rem' }}>
                     Message Language
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
@@ -26626,9 +27812,9 @@ export function App() {
                         type="button"
                         onClick={() => setCnWhatsAppLang(l)}
                         style={{
-                          border: cnWhatsAppLang === l ? '2px solid var(--primary, #0F766E)' : '1.5px solid var(--border, #e2e8f0)',
-                          background: cnWhatsAppLang === l ? 'var(--primary-soft, #E6F4F3)' : 'var(--surface, #ffffff)',
-                          color: cnWhatsAppLang === l ? 'var(--primary, #0F766E)' : 'var(--text-muted, #475569)',
+                          border: cnWhatsAppLang === l ? '2px solid var(--primary, #49364A)' : '1.5px solid var(--border, #E8E3E8)',
+                          background: cnWhatsAppLang === l ? 'var(--primary-soft, #EAE5EA)' : 'var(--surface, #ffffff)',
+                          color: cnWhatsAppLang === l ? 'var(--primary, #49364A)' : 'var(--text-muted, #746D75)',
                           fontWeight: cnWhatsAppLang === l ? 800 : 600,
                           padding: '0.5rem',
                           borderRadius: '8px',
@@ -26645,7 +27831,7 @@ export function App() {
 
                 {/* Phone input */}
                 <div style={{ marginBottom: '1.1rem' }}>
-                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--sidebar, #0F2D2E)', display: 'block', marginBottom: '0.35rem' }}>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--sidebar, #382A39)', display: 'block', marginBottom: '0.35rem' }}>
                     Customer Phone Number (10 digits)
                   </label>
                   <input
@@ -26661,9 +27847,9 @@ export function App() {
                       padding: '0.6rem 0.75rem',
                       fontSize: '0.84rem',
                       borderRadius: '10px',
-                      border: cnWhatsAppPhoneError ? '1.5px solid #EF4444' : '1.5px solid var(--border, #e2e8f0)',
+                      border: cnWhatsAppPhoneError ? '1.5px solid #EF4444' : '1.5px solid var(--border, #E8E3E8)',
                       background: 'var(--surface, #ffffff)',
-                      color: 'var(--sidebar, #0F2D2E)',
+                      color: 'var(--sidebar, #382A39)',
                       outline: 'none',
                     }}
                   />
@@ -26847,6 +28033,156 @@ export function App() {
           }))}
           totalMinor={cartTotalMinor}
         />
+        {/* Google Cloud Vision Purchase Invoice OCR Modal */}
+        <PurchaseInvoiceOcrModal
+          isOpen={showPurchaseOcrModal}
+          onClose={() => setShowPurchaseOcrModal(false)}
+          suppliers={parties.filter((p) => p.type === 'supplier')}
+          items={items}
+          onApplyToPurchase={(payload: OcrPurchaseApplyPayload) => {
+            openNewPurchaseModal(payload.supplierId, payload.lines, {
+              invoiceNumber: payload.invoiceNumber,
+              invoiceDate: payload.invoiceDate,
+              otherChargesRupees: payload.otherChargesRupees,
+              note: payload.note,
+              attachmentName: payload.attachmentName,
+              attachmentData: payload.attachmentData,
+            });
+          }}
+          showToast={showToast}
+        />
+        {/* Plan Limit / Upgrade Plan Prompt Modal */}
+        {planUpgradePrompt && (
+          <div className="modal-backdrop" style={{ zIndex: 10050 }} onClick={() => setPlanUpgradePrompt(null)}>
+            <div
+              className="modal-card"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: '460px',
+                background: '#ffffff',
+                borderRadius: '18px',
+                overflow: 'hidden',
+                boxShadow: '0 24px 60px rgba(15, 23, 42, 0.28)',
+                border: '1px solid #e9d5ff',
+              }}
+            >
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #3b1e36 0%, #5b21b6 100%)',
+                  padding: '1.1rem 1.35rem',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                  <Crown size={20} style={{ color: '#fbbf24' }} />
+                  <span style={{ fontWeight: 800, fontSize: '1.02rem' }}>Upgrade Plan Required</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPlanUpgradePrompt(null)}
+                  style={{
+                    background: 'rgba(255,255,255,0.16)',
+                    border: 'none',
+                    color: '#ffffff',
+                    borderRadius: '8px',
+                    width: 28,
+                    height: 28,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+              <div style={{ padding: '1.3rem 1.4rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                {typeof planUpgradePrompt.limit === 'number' && typeof planUpgradePrompt.current === 'number' && (
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignSelf: 'flex-start',
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      background: '#fef3c7',
+                      color: '#92400e',
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      border: '1px solid #fde68a',
+                    }}
+                  >
+                    Usage: {planUpgradePrompt.current} / {planUpgradePrompt.limit} ({planUpgradePrompt.planCode || clientSubscription?.planCode || 'STANDARD'})
+                  </div>
+                )}
+                <p style={{ margin: 0, fontSize: '0.9rem', color: '#334155', lineHeight: 1.55 }}>
+                  {planUpgradePrompt.message}
+                </p>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.35rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setPlanUpgradePrompt(null)}
+                    style={{
+                      padding: '0.52rem 1rem',
+                      borderRadius: '9px',
+                      border: '1px solid #cbd5e1',
+                      background: '#ffffff',
+                      color: '#334155',
+                      fontWeight: 600,
+                      fontSize: '0.84rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Close
+                  </button>
+                  {isSuperAdminUser && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPlanUpgradePrompt(null);
+                        setShowItemModal(false);
+                        setShowBulkImportModal(false);
+                        setActiveTab('settings');
+                        setActiveSettingsTab('My Subscription');
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                        padding: '0.52rem 1.15rem',
+                        borderRadius: '9px',
+                        border: 'none',
+                        background: '#49364a',
+                        color: '#ffffff',
+                        fontWeight: 700,
+                        fontSize: '0.84rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Crown size={15} /> Upgrade Plan
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+        {/* Trial Countdown Popup (shown automatically when <= 2 days left in trial) */}
+        {showTrialCountdownWindow && !trialPopupDismissed && clientSubscription && (
+          <TrialCountdownModal
+            subscription={clientSubscription}
+            onDismiss={() => setTrialPopupDismissed(true)}
+            canManageSubscription={isSuperAdminUser}
+            onUpgradeClick={() => {
+              setTrialPopupDismissed(true);
+              setActiveTab('settings');
+              setActiveSettingsTab('My Subscription');
+            }}
+          />
+        )}
       </div>
     </BranchProvider>
   );

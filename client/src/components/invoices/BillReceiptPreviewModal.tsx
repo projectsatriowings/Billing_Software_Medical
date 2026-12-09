@@ -129,7 +129,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
       className="modal-overlay"
       style={{
         zIndex: 1000020,
-        backgroundColor: 'rgba(15, 23, 42, 0.75)',
+        backgroundColor: 'rgba(48, 42, 49, 0.75)',
         backdropFilter: 'blur(6px)',
         display: 'flex',
         alignItems: 'center',
@@ -165,17 +165,17 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
             alignItems: 'center',
             gap: '0.75rem',
             padding: '0.9rem 1.25rem',
-            borderBottom: '1px solid #e2e8f0',
-            background: '#f8fafc',
+            borderBottom: '1px solid #E8E3E8',
+            background: '#FAF9FA',
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
+            <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#302A31' }}>
               {isCreditNote
                 ? `Credit Note Preview: ${billNumber}`
                 : `Pharmacy Invoice Preview: ${billNumber}`}
             </h3>
-            <p style={{ margin: '1px 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+            <p style={{ margin: '1px 0 0 0', fontSize: '0.78rem', color: '#746D75' }}>
               {isCreditNote
                 ? 'Official return & credit note voucher'
                 : selectedPaper === 'a4'
@@ -203,7 +203,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
                 border: 'none',
                 fontSize: '1.25rem',
                 cursor: 'pointer',
-                color: '#64748b',
+                color: '#746D75',
                 padding: '4px 8px',
                 borderRadius: '6px',
                 display: 'flex',
@@ -211,6 +211,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
                 justifyContent: 'center',
               }}
               aria-label="Close"
+              title="Close"
             >
               ✕
             </button>
@@ -222,7 +223,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
           style={{
             flex: 1,
             overflowY: 'auto',
-            background: '#e2e8f0',
+            background: '#E8E3E8',
             padding: '1rem',
             minHeight: '380px',
             display: 'flex',
@@ -240,14 +241,14 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
                 justifyContent: 'center',
                 gap: '12px',
                 padding: '3rem 1rem',
-                color: '#475569',
+                color: '#746D75',
               }}
             >
               <div
                 style={{
                   width: '38px',
                   height: '38px',
-                  border: '3px solid #cbd5e1',
+                  border: '3px solid #DDD6DE',
                   borderTopColor: '#2563eb',
                   borderRadius: '50%',
                   animation: 'spin 0.8s linear infinite',
@@ -288,7 +289,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
               <h4 style={{ margin: '0 0 8px 0', fontSize: '1rem', fontWeight: 700, color: '#991b1b' }}>
                 Unable to Load Receipt Preview
               </h4>
-              <p style={{ margin: '0 0 16px 0', fontSize: '0.85rem', color: '#64748b', lineHeight: 1.4 }}>
+              <p style={{ margin: '0 0 16px 0', fontSize: '0.85rem', color: '#746D75', lineHeight: 1.4 }}>
                 {error}
               </p>
               <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
@@ -334,7 +335,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
         <div
           style={{
             padding: '0.75rem 1.25rem',
-            borderTop: '1px solid #e2e8f0',
+            borderTop: '1px solid #E8E3E8',
             background: '#ffffff',
             display: 'flex',
             gap: '0.75rem',

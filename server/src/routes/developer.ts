@@ -69,6 +69,10 @@ function secureCompare(a: string, b: string): boolean {
 export function requireDeveloperMode(tokens: { secret: string }): Handler {
   return async (ctx) => {
     if (!ctx.user) throw forbidden('Authentication required.');
+    if (ctx.user.role === 'developer') {
+      (ctx as any).isDeveloper = true;
+      return;
+    }
 
     const token = (
       (ctx.req?.headers?.['x-developer-token'] as string) ||

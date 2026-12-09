@@ -87,8 +87,9 @@ CRITICAL RULES:
 5. Handle handwritten ditto marks (", ,, do, ditto, (ditto)) by inheriting the productName/brand from the previous row and setting "isDitto": true.
 6. "hsnCode" must be digits only (4-8 digits) or null; text like "Unclear" or "Raw colour" is NOT an HSN code.
 7. Skip footnotes and notes (lines starting with "*", "NOTES", remarks), subtotal / tax / total rows, bank and signature lines.
-8. NEVER invent or guess missing values. Use null for unreadable or absent fields.
-9. "confidence" must be 0..1 or null if uncertain.`;
+8. Pharmacy & medical supplier bills use varied headings: treat Medicine Name / Product Name / Item Name / Drug Name / Description / Particulars / Molecule Name / Brand Name as "productName"; Pk Size / Pack / Packing / Package / Pack Qty / Units Per Pack as "sizeWeightVolume"; Qty / Units / No. of Packs / Packs / Strips / Nos as "quantity"; Rate / PTR / P.T.R / Purchase Rate / Cost Price / Unit Cost / Basic Rate / Strip Rate / Net Rate / Effective Rate / Landed Rate as "unitPurchaseRate"; Disc / Disc % / Discount % / Cash Discount / Trade Discount / Disc Amt / Less Discount as "discount"; GST % / Tax % / GST Rate / Tax Rate as "gstPercentage"; Amount / Value / Net Value / Line Amount / Total / Net Amount as "lineItemAmount"; Distributor / Stockist / Wholesaler / Vendor / Seller as "supplierName"; Bill No / Inv No / Invoice No. / Tax Invoice / Memo No / Voucher No as "invoiceNumber"; Bill Date / Inv Date / Document Date as "invoiceDate"; Gross Amount / Gross Value / Total Value as "subtotal"; Net Payable / Bill Amount / Invoice Value / Total Amount / Net Amount as "finalInvoiceAmount".
+9. NEVER invent or guess missing values. Use null for unreadable or absent fields.
+10. "confidence" must be 0..1 or null if uncertain.`;
 
 const approxEqual = (a: number, b: number) => Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.005);
 

@@ -14,6 +14,7 @@ import { invalidateTodayDashboardCache } from './dashboard.ts';
 import { sendInvoiceBillSms } from '../services/smsService.ts';
 import { generateInvoicePdf } from '../services/invoicePdfGenerator.ts';
 import { assertBranchStockAvailable, syncItemStockStatus } from '../services/stockStatus.ts';
+import { getTenantDb, resolveBillShareTenantFromMaster, syncBillShareToMaster } from '../db/tenantManager.ts';
 
 export function registerInvoices(r: Router) {
   // List invoices
@@ -1154,6 +1155,7 @@ export function registerInvoices(r: Router) {
       }
     }
 
+    await syncBillShareToMaster(ctx.masterDb, shareToken, 'invoice', tenantId, invoiceId);
     return {
       id: invoiceId,
       invoiceId,
@@ -1211,21 +1213,36 @@ export function registerInvoices(r: Router) {
               it.mrp_minor AS item_mrp_minor,
               it.hsn AS item_hsn,
               it.unit AS item_unit,
+              it.company AS item_company,
+              it.units_per_pack AS item_units_per_pack,
+              it.stock_location AS item_stock_location,
+              sb.batch_no AS sb_batch_no,
+              sb.expiry AS sb_expiry,
+              sb.units_per_pack AS batch_units_per_pack,
               COALESCE(
                 NULLIF(il.batch_no, ''),
+                NULLIF(sb.batch_no, ''),
                 (SELECT NULLIF(pl.batch_no, '') FROM purchase_lines pl WHERE pl.tenant_id = il.tenant_id AND pl.item_id = il.item_id AND NULLIF(pl.batch_no, '') IS NOT NULL ORDER BY pl.id DESC LIMIT 1),
                 (SELECT NULLIF(sm.batch_no, '') FROM stock_moves sm WHERE sm.tenant_id = il.tenant_id AND sm.item_id = il.item_id AND NULLIF(sm.batch_no, '') IS NOT NULL ORDER BY sm.created_at DESC LIMIT 1)
               ) AS resolved_batch_no,
               COALESCE(
                 NULLIF(il.expiry, ''),
+                NULLIF(sb.expiry, ''),
                 (SELECT NULLIF(pl.expiry, '') FROM purchase_lines pl WHERE pl.tenant_id = il.tenant_id AND pl.item_id = il.item_id AND NULLIF(pl.expiry, '') IS NOT NULL ORDER BY pl.id DESC LIMIT 1),
                 (SELECT NULLIF(sm.expiry, '') FROM stock_moves sm WHERE sm.tenant_id = il.tenant_id AND sm.item_id = il.item_id AND NULLIF(sm.expiry, '') IS NOT NULL ORDER BY sm.created_at DESC LIMIT 1)
               ) AS resolved_expiry
        FROM invoice_lines il
        LEFT JOIN items it ON it.id = il.item_id
+       LEFT JOIN LATERAL (
+         SELECT sb2.batch_no, sb2.expiry, sb2.units_per_pack
+         FROM stock_batches sb2
+         WHERE sb2.item_id = il.item_id AND sb2.tenant_id = ?
+         ORDER BY sb2.expiry ASC NULLS LAST, sb2.id DESC
+         LIMIT 1
+       ) sb ON TRUE
        WHERE il.invoice_id = ?
        ORDER BY il.pos ASC`,
-      [inv.id],
+      [inv.tenantId ?? inv.tenant_id, inv.id],
     );
     const payments = await db.query('SELECT * FROM payments WHERE invoice_id = ? ORDER BY created_at ASC', [inv.id]);
     const paySettings = await db.one(
@@ -1383,8 +1400,10 @@ export function registerInvoices(r: Router) {
           : (retailProfile?.displayName || shop.name),
         address: isWholesale ? (wholesaleProfile?.address || shop.address) : (retailProfile?.address || shop.address),
         phone: isWholesale ? (wholesaleProfile?.phone || shop.phone) : (retailProfile?.phone || shop.phone),
-        email: (activeProfile?.email || shop.ownerEmail || shop.owner_email || '').trim() || null,
-        drugLicenceNo: (activeProfile?.drugLicenceNo || customObj?.drugLicenceNo || '').trim() || null,
+        email: (activeProfile?.email || shop.email || shop.ownerEmail || shop.owner_email || '').trim() || null,
+        drugLicenceNo: (activeProfile?.drugLicenceNo || activeProfile?.drugLicenseNo || customObj?.drugLicenceNo || shop?.custom?.drugLicenseNo || shop?.drug_license_no || '').trim() || null,
+        drugLicenseNo: (activeProfile?.drugLicenceNo || activeProfile?.drugLicenseNo || customObj?.drugLicenceNo || shop?.custom?.drugLicenseNo || shop?.drug_license_no || '').trim() || null,
+        businessType: shop.businessType ?? shop.business_type ?? null,
         gstin: (isWholesale ? (wholesaleProfile?.gstin || shop.gstin) : (retailProfile?.gstin || shop.gstin)) || null,
         stateCode: shopStateCode || null,
         stateName: shopStateNameStr || null,
@@ -1442,17 +1461,26 @@ export function registerInvoices(r: Router) {
           mrpMinor = priceMinor;
         }
 
-        const resolvedSchedule = (lineMeta.schedule ?? itemCustom.schedule ?? '').toString().trim();
+        const resolvedSchedule = (lineMeta.schedule ?? itemCustom.schedule ?? itemCustom.f_schedule ?? '').toString().trim();
+        const rawUnitsPerPack = Number(l.batchUnitsPerPack ?? l.batch_units_per_pack ?? l.itemUnitsPerPack ?? l.item_units_per_pack ?? 0);
+        const batchPack = rawUnitsPerPack >= 1 ? `${rawUnitsPerPack}'s` : null;
+        const rawFallbackExpiry = String(l.resolvedExpiry ?? l.resolved_expiry ?? l.expiry ?? l.batchExpiry ?? l.batch_expiry ?? itemCustom.expiry ?? '').trim();
+        let resolvedExpiry: string | null = null;
+        if (rawFallbackExpiry) {
+          const isoMatch = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(rawFallbackExpiry);
+          resolvedExpiry = isoMatch ? `${isoMatch[2]}/${isoMatch[1].slice(-2)}` : rawFallbackExpiry;
+        }
+
         return {
           name: l.name,
           hsn: l.hsn || l.item_hsn || l.itemHsn || null,
           unit: l.unit || l.item_unit || l.itemUnit || null,
-          pack: (lineMeta.pack ?? itemCustom.pack ?? l.unit ?? l.item_unit ?? '').toString().trim() || null,
-          company: (lineMeta.company ?? itemCustom.company ?? itemCustom.manufacturer ?? '').toString().trim() || null,
+          pack: (lineMeta.pack ?? itemCustom.pack ?? batchPack ?? l.unit ?? l.item_unit ?? '').toString().trim() || null,
+          company: (lineMeta.company ?? itemCustom.company ?? itemCustom.manufacturer ?? l.itemCompany ?? l.item_company ?? '').toString().trim() || null,
           schedule: (resolvedSchedule && resolvedSchedule.toLowerCase() !== 'none') ? resolvedSchedule : null,
-          rack: (lineMeta.rack ?? itemCustom.rack ?? itemCustom.rackLocation ?? '').toString().trim() || null,
-          batchNo: (l.resolvedBatchNo ?? l.resolved_batch_no ?? l.batchNo ?? l.batch_no ?? itemCustom.batchNo ?? '').toString().trim() || null,
-          expiry: (l.resolvedExpiry ?? l.resolved_expiry ?? l.expiry ?? itemCustom.expiry ?? '').toString().trim() || null,
+          rack: (lineMeta.rack ?? itemCustom.rack ?? itemCustom.rackLocation ?? l.itemStockLocation ?? l.item_stock_location ?? '').toString().trim() || null,
+          batchNo: (l.resolvedBatchNo ?? l.resolved_batch_no ?? l.sbBatchNo ?? l.sb_batch_no ?? l.batchNo ?? l.batch_no ?? itemCustom.batchNo ?? '').toString().trim() || null,
+          expiry: resolvedExpiry,
           serialNo: l.serialNo ?? l.serial_no ?? null,
           qtyMilli,
           priceMinor,
@@ -1485,6 +1513,8 @@ export function registerInvoices(r: Router) {
       note: (inv.note || customObj?.remarks || '').trim() || null,
       intra: Boolean(inv.intra !== false),
       placeState: shopStateNameStr || shopStateCode || null,
+      doctorName: finalDoctorName,
+      billerName: inv.billerName ?? inv.biller_name ?? customObj?.billerName ?? customObj?.cashierName ?? null,
       wholesale: wholesaleMeta,
     };
 
@@ -1603,26 +1633,28 @@ export function registerInvoices(r: Router) {
   // Public Hosted Bill Link (/b/:token and /b/:token.pdf)
   r.get('/b/:token', async (ctx) => {
     const rawToken = ctx.params.token.replace(/\.pdf$/i, '');
-    let inv = await ctx.db.one('SELECT * FROM invoices WHERE share_token = ?', [rawToken]);
+    const resolvedTenantId = await resolveBillShareTenantFromMaster(ctx.masterDb, rawToken, 'invoice');
+    const billDb = resolvedTenantId ? await getTenantDb(resolvedTenantId, ctx.masterDb) : ctx.db;
+    let inv = await billDb.one('SELECT * FROM invoices WHERE share_token = ?', [rawToken]);
     if (!inv && rawToken.length >= 8) {
       // Fallback 1: Case-insensitive match (for mobile / URL auto-lowercasing)
-      inv = await ctx.db.one('SELECT * FROM invoices WHERE LOWER(share_token) = LOWER(?)', [rawToken]);
+      inv = await billDb.one('SELECT * FROM invoices WHERE LOWER(share_token) = LOWER(?)', [rawToken]);
     }
     if (!inv && rawToken.length >= 8) {
       // Fallback 2: zero ('0') vs uppercase ('O') typo tolerance
       const alt1 = rawToken.replace(/0/g, 'O');
       const alt2 = rawToken.replace(/O/g, '0');
-      inv = await ctx.db.one('SELECT * FROM invoices WHERE share_token = ? OR share_token = ?', [alt1, alt2]);
+      inv = await billDb.one('SELECT * FROM invoices WHERE share_token = ? OR share_token = ?', [alt1, alt2]);
     }
     if (!inv && rawToken.length >= 8) {
       // Fallback 3: 'c' vs 'o' typo tolerance (common font confusion in tokens)
       const alt3 = rawToken.replace(/o/g, 'c');
       const alt4 = rawToken.replace(/c/g, 'o');
-      inv = await ctx.db.one('SELECT * FROM invoices WHERE share_token = ? OR share_token = ?', [alt3, alt4]);
+      inv = await billDb.one('SELECT * FROM invoices WHERE share_token = ? OR share_token = ?', [alt3, alt4]);
     }
     if (!inv) throw notFound('Bill not found or link has expired.');
 
-    const { printable, isWholesale, paper, shop } = await loadPrintableInvoice(ctx.db, inv.id, ctx.query.paper);
+    const { printable, isWholesale, paper, shop } = await loadPrintableInvoice(billDb, inv.id, ctx.query.paper);
     const pdfBuffer = await generateInvoicePdf(printable, paper);
     const safeNumber = (printable.number || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = isWholesale ? `Wholesale_Invoice_${safeNumber}.pdf` : `Bill_${safeNumber}.pdf`;

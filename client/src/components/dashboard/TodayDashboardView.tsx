@@ -402,25 +402,25 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
     switch (chartMetric) {
       case 'profit':
         return {
-          color: '#10b981',
-          stopColor: '#10b981',
+          color: '#16865F',
+          stopColor: '#16865F',
           label: 'Gross Profit',
         };
       case 'bills':
         return {
-          color: '#0284c7',
-          stopColor: '#0ea5e9',
+          color: '#DDD6DE',
+          stopColor: '#EAE5EA',
           label: 'Bills',
         };
       case 'sales':
       default:
         return {
-          color: isStoreManager ? '#653B4B' : isSuperAdmin ? '#49364A' : '#6366f1',
-          stopColor: isStoreManager ? '#653B4B' : isSuperAdmin ? '#49364A' : '#6366f1',
+          color: '#49364A',
+          stopColor: '#A8D8D0',
           label: 'Sales',
         };
     }
-  }, [chartMetric, isStoreManager, isSuperAdmin]);
+  }, [chartMetric]);
 
   const isOwnerOrManager = ['owner', 'manager'].includes(user.role);
   const firstName = user.name ? user.name.split(' ')[0] : 'User';
@@ -908,7 +908,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
       {isBilledEmpty && (
         <div className="today-empty-alert-banner">
           <div className="empty-alert-content">
-            <SparklesIcon size={20} className="empty-alert-icon" style={{ color: isStoreManager ? "#653B4B" : isSuperAdmin ? "#49364A" : "#6366f1" }} />
+            <SparklesIcon size={20} className="empty-alert-icon" style={{ color: "#382A39" }} />
             <div>
               <strong>No retail bills yet today</strong> — start billing from POS Counter to see live sales, hourly rush curves, and collections!
             </div>
@@ -920,21 +920,18 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
         </div>
       )}
 
-      {/* 2. RETAIL BILLING SALES OVERVIEW */}
-      <div className="today-wholesale-section" style={{ marginTop: '0.25rem', marginBottom: '0.65rem' }}>
-        <div className="wholesale-section-header" style={{ marginBottom: '0.4rem' }}>
-          <div className="wholesale-title-group">
-            <h2 className="wholesale-section-title">
-              Today's Retail Sales Overview Retail POS
-            </h2>
-          </div>
+      {/* 2. RETAIL BILLING SALES OVERVIEW (SINGLE BENTO CARD) */}
+      <section className="today-overview-bento-card">
+        <div className="today-overview-bento-header">
+          <h2 className="wholesale-section-title">
+            Today's Retail Sales Overview Retail POS
+          </h2>
           <span className="wholesale-section-subtitle">
             In-store POS counter bills, walk-in shoppers & consumer transactions
           </span>
         </div>
-      </div>
 
-      <section className="today-kpi-grid">
+        <div className="today-kpi-grid today-kpi-grid-5" style={{ marginBottom: 0 }}>
         {/* CARD 1: TODAY'S RETAIL SALES (Highlighted Purple Card) */}
         <div className="today-kpi-card purple-highlight">
           <div className="kpi-card-header">
@@ -1045,23 +1042,6 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
             <span className="kpi-meta-text">units across {cards.itemsSold.distinctProductsCount} products</span>
           </div>
         </div>
-
-        {/* CARD 6: RETAIL RETURNS */}
-        <div className="today-kpi-card">
-          <div className="kpi-card-header">
-            <span className="kpi-label">RETAIL RETURNS</span>
-            <span className="kpi-icon-badge red"><RotateCcwIcon size={16} style={{ color: "#ef4444" }} /></span>
-          </div>
-          <div className="kpi-value-row">
-            <span className="kpi-value mono text-danger">
-              <AnimatedCounter value={cards.returns.returnsMinor} isRupees={true} animKey={chartAnimKey} />
-            </span>
-          </div>
-          <div className="kpi-footer-row">
-            <span className="kpi-meta-text text-danger">
-              {cards.returns.returnsCount} credit notes · {cards.returns.returnRatePct.toFixed(1)}%
-            </span>
-          </div>
         </div>
       </section>
 
@@ -1139,7 +1119,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                   <span className="legend-line today" style={{ background: metricTheme.color }}></span> Today
                 </span>
                 <span className="legend-item" title={!hasCompData ? 'No comparative transactions yesterday' : undefined}>
-                  <span className="legend-line last-week"></span> Yesterday ({nowKolkata.compWeekdayShort || nowKolkata.compWeekday || 'Prev'})
+                  <span className="legend-line last-week"></span> Yesterday
                 </span>
               </div>
             </div>
@@ -1167,7 +1147,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
 
                 {/* Shading for rest of day */}
                 <pattern id="diagonalHatch" width="10" height="10" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-                  <line x1="0" y1="0" x2="0" y2="10" stroke="#f1f5f9" strokeWidth="2" />
+                  <line x1="0" y1="0" x2="0" y2="10" stroke="#F4F0F4" strokeWidth="2" />
                 </pattern>
               </defs>
 
@@ -1181,14 +1161,14 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                       y1={y}
                       x2={paddingLeft + plotWidth}
                       y2={y}
-                      stroke="#f1f5f9"
+                      stroke="#F4F0F4"
                       strokeWidth="1"
                     />
                     <text
                       x={paddingLeft - 10}
                       y={y + 4}
                       textAnchor="end"
-                      fill="#94a3b8"
+                      fill="#A29AA3"
                       fontSize="11"
                       className="mono"
                     >
@@ -1216,7 +1196,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                   className="comp-chart-animated-line"
                   d={compLinePath}
                   fill="none"
-                  stroke="#cbd5e1"
+                  stroke="#DDD6DE"
                   strokeWidth="2.2"
                   strokeDasharray="5 5"
                 />
@@ -1229,7 +1209,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                     x={compPeakPoint.x}
                     y={Math.max(paddingTop + 14, compPeakPoint.compY - 10)}
                     textAnchor="middle"
-                    fill="#64748b"
+                    fill="#746D75"
                     fontSize="11"
                     fontWeight="600"
                   >
@@ -1349,14 +1329,14 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                       y1={baselineY}
                       x2={p.x}
                       y2={baselineY + 5}
-                      stroke="#cbd5e1"
+                      stroke="#DDD6DE"
                       strokeWidth="1"
                     />
                     <text
                       x={p.x}
                       y={baselineY + 18}
                       textAnchor="middle"
-                      fill="#64748b"
+                      fill="#746D75"
                       fontSize="11"
                     >
                       {p.label}
@@ -1388,10 +1368,10 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                     y1={paddingTop}
                     x2={activeTooltipPoint.x}
                     y2={baselineY}
-                    stroke={isStoreManager ? '#8C5E70' : isSuperAdmin ? '#604B61' : '#818cf8'}
+                    stroke="#DDD6DE"
                     strokeWidth="1.2"
                     strokeDasharray="3 3"
-                    opacity="0.8"
+                    opacity="0.85"
                   />
                   {/* Outer circle on hovered point */}
                   <circle
@@ -1399,7 +1379,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                     cy={activeTooltipPoint.todayY}
                     r="6.5"
                     fill="#ffffff"
-                    stroke={isStoreManager ? '#653B4B' : isSuperAdmin ? '#49364A' : '#6366f1'}
+                    stroke="#49364A"
                     strokeWidth="2.5"
                   />
                 </g>
@@ -1488,7 +1468,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                         cy="90"
                         r={radius}
                         fill="none"
-                        stroke="#e2e8f0"
+                        stroke="#E8E3E8"
                         strokeWidth={strokeWidth}
                       />
                     );
@@ -1610,7 +1590,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                         marginBottom: '0.5rem',
                         borderRadius: '12px',
                         background: '#ffffff',
-                        border: '1px solid rgba(226, 232, 240, 0.85)',
+                        border: '1px solid rgba(232, 227, 232, 0.85)',
                         boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
                         gap: '10px',
                         animationDelay: `${idx * 0.05}s`,
@@ -1618,13 +1598,13 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                     >
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#302A31', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {item.productName}
                           </span>
                           <span
                             style={{
-                              background: '#f1f5f9',
-                              color: '#334155',
+                              background: '#F4F0F4',
+                              color: '#302A31',
                               padding: '1px 6px',
                               borderRadius: '4px',
                               fontSize: '0.72rem',
@@ -1636,7 +1616,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                             Inv: {item.supplierInvoiceNumber}
                           </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.75rem', color: '#64748b' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.75rem', color: '#746D75' }}>
                           <span>Bill: {item.invoiceNumber || 'POS'}</span>
                           {item.saleDate && <span>· {item.saleDate}</span>}
                           {isPartial && (
@@ -1648,7 +1628,7 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', flexShrink: 0 }}>
-                        <span style={{ fontWeight: 800, fontSize: '0.88rem', color: '#0f172a' }}>
+                        <span style={{ fontWeight: 800, fontSize: '0.88rem', color: '#302A31' }}>
                           {item.soldQuantity} {item.soldQuantity === 1 ? 'pc' : 'pcs'} sold
                         </span>
                         <span

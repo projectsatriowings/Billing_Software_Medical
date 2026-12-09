@@ -315,7 +315,7 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
               <div className="shift-bento-ribbon-tile">
                 <div className="ribbon-tile-label">
                   <span>Counter Terminal</span>
-                  <StoreIcon size={13} style={{ color: 'var(--primary, #0F766E)' }} />
+                  <StoreIcon size={13} style={{ color: 'var(--primary, #49364A)' }} />
                 </div>
                 <div className="ribbon-tile-val" style={{ fontSize: '1.15rem' }}>
                   {counter}
@@ -473,7 +473,7 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
               <div className="shift-bento-panel">
                 <div className="shift-bento-panel-header">
                   <div className="panel-header-title-box">
-                    <ShieldCheckIcon size={16} style={{ color: 'var(--primary, #0F766E)' }} />
+                    <ShieldCheckIcon size={16} style={{ color: 'var(--primary, #49364A)' }} />
                     <h4 className="panel-header-title">Shift Audit Readiness</h4>
                   </div>
                   <span className="bento-pill-badge primary" style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem' }}>
@@ -482,38 +482,38 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
                 </div>
 
                 {/* Cashier Briefing Box */}
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                <div style={{ background: '#FAF9FA', border: '1px solid #E8E3E8', borderRadius: '12px', padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'var(--primary-soft, #E6F4F3)', color: 'var(--primary, #0F766E)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'var(--primary-soft, #EAE5EA)', color: 'var(--primary, #49364A)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <UserIcon size={18} />
                     </div>
                     <div>
-                      <strong style={{ display: 'block', fontSize: '0.92rem', color: '#0f172a' }}>{userName}</strong>
-                      <span style={{ fontSize: '0.76rem', color: '#64748b' }}>Assigned Cashier ({userRole.toUpperCase()})</span>
+                      <strong style={{ display: 'block', fontSize: '0.92rem', color: '#302A31' }}>{userName}</strong>
+                      <span style={{ fontSize: '0.76rem', color: '#746D75' }}>Assigned Cashier ({userRole.toUpperCase()})</span>
                     </div>
                   </div>
                   <div className="live-calc-divider"></div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#64748b' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#746D75' }}>
                     <span>Registered Counter:</span>
-                    <strong style={{ color: '#0f172a' }}>{counter}</strong>
+                    <strong style={{ color: '#302A31' }}>{counter}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#64748b' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#746D75' }}>
                     <span>Store Branch:</span>
-                    <strong style={{ color: '#0f172a' }}>{location}</strong>
+                    <strong style={{ color: '#302A31' }}>{location}</strong>
                   </div>
                 </div>
 
                 {/* Checklist Rules */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.78rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: '#334155' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: '#302A31' }}>
                     <CheckCircle2Icon size={15} style={{ color: '#10b981', flexShrink: 0 }} />
                     <span>Physical drawer bills and coins counted</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: '#334155' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: '#302A31' }}>
                     <CheckCircle2Icon size={15} style={{ color: '#10b981', flexShrink: 0 }} />
                     <span>Opening float stamped to audit ledger</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: '#334155' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: '#302A31' }}>
                     <CheckCircle2Icon size={15} style={{ color: '#10b981', flexShrink: 0 }} />
                     <span>POS register counter automatically linked</span>
                   </div>

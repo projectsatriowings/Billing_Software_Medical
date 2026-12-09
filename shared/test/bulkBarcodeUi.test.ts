@@ -8,15 +8,10 @@ test('bulk barcode UI: verify CSS tokens, media queries, and role themes', () =>
   assert.ok(fs.existsSync(cssPath), 'bulk-barcode.css must exist');
   const css = fs.readFileSync(cssPath, 'utf8');
 
-  // Verify Admin Deep Plum theme
-  assert.ok(css.includes('#49364A'), 'Admin Deep Plum primary (#49364A) must be defined');
-  assert.ok(css.includes('--bb-primary-soft: #F5EDF4'), 'Admin plum soft background must be defined');
-  assert.ok(css.includes('--bb-primary-border: #D8CBD8'), 'Admin plum border must be defined');
-
-  // Verify Store Manager Deep Burgundy theme
-  assert.ok(css.includes('#653B4B'), 'Store Manager Deep Burgundy primary (#653B4B) must be defined');
-  assert.ok(css.includes('--bb-primary-soft: #F5ECF0'), 'Store Manager burgundy soft background must be defined');
-  assert.ok(css.includes('--bb-primary-border: #D9C8D0'), 'Store Manager burgundy border must be defined');
+  // Verify unified Deep Plum theme across roles
+  assert.ok(css.includes('#49364A'), 'Deep Plum primary (#49364A) must be defined');
+  assert.ok(css.includes('--bb-primary-soft: #F4F0F4'), 'Deep Plum soft background must be defined');
+  assert.ok(css.includes('--bb-primary-border: #E8E3E8'), 'Deep Plum border must be defined');
 
   // Verify role scoped selectors
   assert.ok(css.includes('.theme-manager'), 'Must support .theme-manager selector');

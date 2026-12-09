@@ -3,8 +3,9 @@ import http from 'node:http';
 import https from 'node:https';
 import selfsigned from 'selfsigned';
 import { env } from './env.ts'; // must be first: it loads .env before anything reads process.env
-import { connectDb, migrate } from './db/index.ts';
+import { closeAllTenantPools, initDatabaseManager } from './db/tenantManager.ts';
 import { createApp } from './app.ts';
+import { ensureDeveloperPlatformAccount, seedDefaultPlans } from './services/subscriptionService.ts';
 import { verifyMailer } from './services/mailer.ts';
 
 // Guard process against unhandled socket resets (e.g. ECONNRESET on idle postgres connection drops)
@@ -21,12 +22,13 @@ process.on('unhandledRejection', (reason: any) => {
 });
 
 async function main() {
-  const db = await connectDb();
-  const applied = await migrate(db);
+  const { masterDb: db, applied } = await initDatabaseManager();
   if (applied.length) console.log(JSON.stringify({ level: 'info', msg: 'migrations applied', versions: applied }));
+  await seedDefaultPlans(db);
+  await ensureDeveloperPlatformAccount(db);
 
   const staticDir = fs.existsSync(env.staticDir) ? env.staticDir : undefined;
-  const app = createApp(db, { secret: env.jwtSecret, ttlSeconds: env.jwtTtlSeconds, staticDir });
+  const app = createApp(db, { masterDb: db, secret: env.jwtSecret, ttlSeconds: env.jwtTtlSeconds, staticDir });
   const server = http.createServer(app);
   server.keepAliveTimeout = 65_000;
   server.listen(env.port, () => {
@@ -53,20 +55,28 @@ async function main() {
   }
 
   const stop = () => {
+    setTimeout(() => process.exit(0), 1500).unref();
     if (httpsServer) {
       httpsServer.closeAllConnections?.();
       httpsServer.close();
     }
     server.closeAllConnections?.();
-    server.close(() => { db.close().finally(() => process.exit(0)); });
+    server.close(() => { closeAllTenantPools().finally(() => process.exit(0)); });
   };
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
+  server.on('error', (err: any) => {
+    if (err?.code === 'EADDRINUSE') {
+      console.error(JSON.stringify({ level: 'fatal', msg: `Port ${env.port} is already in use. Close the other server process and retry.`, code: err.code }));
+      process.exit(1);
+    }
+  });
   process.on('unhandledRejection', (reason: any) => {
     console.warn(JSON.stringify({ level: 'warn', msg: 'unhandled rejection intercepted', error: String(reason?.message ?? reason) }));
   });
   process.on('uncaughtException', (err: any) => {
     console.error(JSON.stringify({ level: 'error', msg: 'uncaught exception intercepted', error: String(err?.message ?? err) }));
+    if (err?.code === 'EADDRINUSE') process.exit(1);
   });
 }
 

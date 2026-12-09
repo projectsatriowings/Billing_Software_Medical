@@ -522,7 +522,7 @@ export function BulkBarcodeModal({ isOpen, onClose, items, shopName, shopLogoUrl
               width: 100%;
               height: ${sheetCardHeightMm}mm;
               max-height: ${sheetCardHeightMm}mm;
-              border: 1px dashed #cbd5e1;
+              border: 1px dashed #DDD6DE;
               border-radius: 3px;
               padding: 0.6mm 1mm;
               text-align: center;
@@ -549,7 +549,7 @@ export function BulkBarcodeModal({ isOpen, onClose, items, shopName, shopLogoUrl
               font-weight: 700;
               text-transform: uppercase;
               letter-spacing: 0.4px;
-              color: #475569;
+              color: #746D75;
               margin-bottom: 0.3mm;
               line-height: 1;
               white-space: nowrap;
@@ -572,7 +572,7 @@ export function BulkBarcodeModal({ isOpen, onClose, items, shopName, shopLogoUrl
               font-family: monospace;
               font-size: 5pt;
               font-weight: 600;
-              color: #334155;
+              color: #302A31;
               margin-bottom: 0.3mm;
               line-height: 1;
             }

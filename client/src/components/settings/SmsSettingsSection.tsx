@@ -249,13 +249,13 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
   const percentUsed = trial ? Math.min(100, Math.round((trial.creditsUsed / trial.totalCredits) * 100)) : 0;
 
   return (
-    <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem' }}>
+    <div className="card settings-section" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #E8E3E8', padding: '1.5rem' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #f1f5f9', paddingBottom: '1.25rem', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #F4F0F4', paddingBottom: '1.25rem', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <span style={{ fontSize: '1.5rem' }}>💬</span>
-            <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#1e293b' }}>
+            <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#302A31' }}>
               SMS Gateway & Billing Notifications
             </h3>
             <span
@@ -272,7 +272,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
               {trial?.status === 'active' ? '🟢 Trial Active' : trial?.status === 'inactive' ? '🔵 Trial Available' : trial?.status === 'exhausted' ? '🟠 Credits Exhausted' : '🔴 Trial Expired'}
             </span>
           </div>
-          <p style={{ margin: '0.4rem 0 0 0', color: '#64748b', fontSize: '0.88rem' }}>
+          <p style={{ margin: '0.4rem 0 0 0', color: '#746D75', fontSize: '0.88rem' }}>
             Multi-branch automatic bill SMS notifications (MSG91, SMSLocal, Fast2SMS) with 100 free SMS trial enforcement.
           </p>
         </div>
@@ -290,11 +290,11 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                 gap: '0.4rem',
                 padding: '0.55rem 1rem',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #DDD6DE',
                 fontWeight: 600,
                 fontSize: '0.86rem',
-                background: showConfigCard ? '#eff6ff' : '#f8fafc',
-                color: showConfigCard ? '#1d4ed8' : '#334155',
+                background: showConfigCard ? '#eff6ff' : '#FAF9FA',
+                color: showConfigCard ? '#1d4ed8' : '#302A31',
                 cursor: 'pointer',
               }}
             >
@@ -316,11 +316,11 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
               gap: '0.4rem',
               padding: '0.55rem 1rem',
               borderRadius: '8px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #DDD6DE',
               fontWeight: 600,
               fontSize: '0.86rem',
-              background: '#f8fafc',
-              color: '#334155',
+              background: '#FAF9FA',
+              color: '#302A31',
               cursor: 'pointer',
             }}
           >
@@ -342,7 +342,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                 border: 'none',
                 fontWeight: 700,
                 fontSize: '0.86rem',
-                background: 'linear-gradient(135deg, #6d4aff 0%, #4f46e5 100%)',
+                background: 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
                 color: '#ffffff',
                 boxShadow: '0 4px 12px rgba(99, 102, 241, 0.35)',
                 cursor: 'pointer',
@@ -359,8 +359,8 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
       {isSuperAdmin && (showConfigCard || !settings?.isConfigured) && (
         <div
           style={{
-            background: '#f8fafc',
-            border: '1px solid #cbd5e1',
+            background: '#FAF9FA',
+            border: '1px solid #DDD6DE',
             borderRadius: '12px',
             padding: '1.5rem',
             marginBottom: '1.75rem',
@@ -368,10 +368,10 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
             <div>
-              <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>
+              <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#302A31' }}>
                 ⚙️ SMS Gateway Provider Configuration
               </h4>
-              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.84rem', color: '#64748b' }}>
+              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.84rem', color: '#746D75' }}>
                 Configure your official SMS gateway credentials. Keys are saved securely in database or backed by backend environment variables.
               </p>
             </div>
@@ -394,7 +394,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
               {/* Provider Selection */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#302A31', marginBottom: '0.4rem' }}>
                   SMS Gateway Provider *
                 </label>
                 <select
@@ -404,7 +404,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                     width: '100%',
                     padding: '0.55rem 0.75rem',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     fontSize: '0.86rem',
                     background: '#ffffff',
                   }}
@@ -415,7 +415,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                   <option value="twilio">Twilio Global SMS</option>
                   <option value="simulator">SMS Simulator (Testing Mode - Free)</option>
                 </select>
-                <span style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.3rem', display: 'block' }}>
+                <span style={{ fontSize: '0.74rem', color: '#746D75', marginTop: '0.3rem', display: 'block' }}>
                   {provider === 'msg91' && 'India #1 enterprise gateway. Uses Flow API with variable mapping.'}
                   {provider === 'smslocal' && 'Textlocal India API. Instant setup with sender ID support.'}
                   {provider === 'fast2sms' && 'Note: Fast2SMS requires ₹100 minimum wallet recharge before API route unlocks.'}
@@ -425,7 +425,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
 
               {/* API Key */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#302A31', marginBottom: '0.4rem' }}>
                   API Key / Auth Token
                 </label>
                 <input
@@ -437,18 +437,18 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                     width: '100%',
                     padding: '0.55rem 0.75rem',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     fontSize: '0.86rem',
                   }}
                 />
-                <span style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.3rem', display: 'block' }}>
+                <span style={{ fontSize: '0.74rem', color: '#746D75', marginTop: '0.3rem', display: 'block' }}>
                   Encrypted at rest and strictly kept in backend. Never sent to browser.
                 </span>
               </div>
 
               {/* Sender ID */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#302A31', marginBottom: '0.4rem' }}>
                   Sender ID / Header (DLT)
                 </label>
                 <input
@@ -461,18 +461,18 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                     width: '100%',
                     padding: '0.55rem 0.75rem',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     fontSize: '0.86rem',
                   }}
                 />
-                <span style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.3rem', display: 'block' }}>
+                <span style={{ fontSize: '0.74rem', color: '#746D75', marginTop: '0.3rem', display: 'block' }}>
                   6-character approved header name on Indian telecom DLT portal.
                 </span>
               </div>
 
               {/* Template ID */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#302A31', marginBottom: '0.4rem' }}>
                   DLT Template ID / Flow ID
                 </label>
                 <input
@@ -484,11 +484,11 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                     width: '100%',
                     padding: '0.55rem 0.75rem',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     fontSize: '0.86rem',
                   }}
                 />
-                <span style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.3rem', display: 'block' }}>
+                <span style={{ fontSize: '0.74rem', color: '#746D75', marginTop: '0.3rem', display: 'block' }}>
                   MSG91 Flow ID or TRAI DLT Template ID approved by telecom operator.
                 </span>
               </div>
@@ -503,15 +503,15 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                 padding: '0.85rem 1.15rem',
                 borderRadius: '8px',
                 background: '#ffffff',
-                border: '1px solid #e2e8f0',
+                border: '1px solid #E8E3E8',
                 marginBottom: '1.25rem',
               }}
             >
               <div>
-                <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b' }}>
+                <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#302A31' }}>
                   Automatic SMS After Bill Generation
                 </div>
-                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                <div style={{ fontSize: '0.8rem', color: '#746D75' }}>
                   When enabled, billing bills will automatically send a thank-you SMS with invoice number and amount.
                 </div>
               </div>
@@ -523,7 +523,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                   onChange={(e) => setAutoSendEnabled(e.target.checked)}
                   style={{ width: '18px', height: '18px', cursor: 'pointer' }}
                 />
-                <span style={{ fontWeight: 700, fontSize: '0.86rem', color: autoSendEnabled ? '#047857' : '#64748b' }}>
+                <span style={{ fontWeight: 700, fontSize: '0.86rem', color: autoSendEnabled ? '#047857' : '#746D75' }}>
                   {autoSendEnabled ? 'Enabled' : 'Disabled'}
                 </span>
               </label>
@@ -564,8 +564,8 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
         {/* Card 1: Provider & Integration Status */}
         <div
           style={{
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
+            background: '#FAF9FA',
+            border: '1px solid #E8E3E8',
             borderRadius: '10px',
             padding: '1.25rem',
             display: 'flex',
@@ -575,7 +575,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
         >
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.4rem' }}>
-              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 SMS Gateway Provider
               </span>
               <div style={{ display: 'flex', gap: '0.4rem' }}>
@@ -585,9 +585,9 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                     fontWeight: 700,
                     padding: '0.2rem 0.5rem',
                     borderRadius: '6px',
-                    background: settings?.authStatus === 'valid' ? '#ecfdf5' : (trial?.isConfigured ? '#fffbeb' : '#f8fafc'),
-                    color: settings?.authStatus === 'valid' ? '#047857' : (trial?.isConfigured ? '#b45309' : '#64748b'),
-                    border: `1px solid ${settings?.authStatus === 'valid' ? '#a7f3d0' : (trial?.isConfigured ? '#fde68a' : '#cbd5e1')}`,
+                    background: settings?.authStatus === 'valid' ? '#ecfdf5' : (trial?.isConfigured ? '#fffbeb' : '#FAF9FA'),
+                    color: settings?.authStatus === 'valid' ? '#047857' : (trial?.isConfigured ? '#b45309' : '#746D75'),
+                    border: `1px solid ${settings?.authStatus === 'valid' ? '#a7f3d0' : (trial?.isConfigured ? '#fde68a' : '#DDD6DE')}`,
                   }}
                 >
                   {settings?.authStatus === 'valid'
@@ -612,15 +612,15 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                 )}
               </div>
             </div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
+            <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#302A31' }}>
               {trial?.provider || 'Fast2SMS (India)'}
             </div>
-            <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '0.35rem' }}>
+            <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '0.35rem' }}>
               Automatic Billing SMS: <strong>{autoSendEnabled ? 'Active' : 'Paused'}</strong>
             </div>
           </div>
-          <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0', fontSize: '0.78rem', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
-            <span>Target Country: <strong style={{ color: '#1e293b' }}>India (+91)</strong></span>
+          <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #E8E3E8', fontSize: '0.78rem', color: '#746D75', display: 'flex', justifyContent: 'space-between' }}>
+            <span>Target Country: <strong style={{ color: '#302A31' }}>India (+91)</strong></span>
             {settings?.walletBalance && <span>Wallet: <strong style={{ color: '#047857' }}>{settings.walletBalance}</strong></span>}
           </div>
         </div>
@@ -628,8 +628,8 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
         {/* Card 2: Trial Credits (100 Free SMS) */}
         <div
           style={{
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
+            background: '#FAF9FA',
+            border: '1px solid #E8E3E8',
             borderRadius: '10px',
             padding: '1.25rem',
             display: 'flex',
@@ -639,35 +639,35 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
         >
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Free Trial Credits
               </span>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#4f46e5' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#49364A' }}>
                 {trial?.remainingCredits ?? 100} Remaining
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
-              <span style={{ fontSize: '1.85rem', fontWeight: 800, color: '#1e293b' }}>
+              <span style={{ fontSize: '1.85rem', fontWeight: 800, color: '#302A31' }}>
                 {trial?.creditsUsed ?? 0}
               </span>
-              <span style={{ fontSize: '1rem', color: '#64748b', fontWeight: 500 }}>
+              <span style={{ fontSize: '1rem', color: '#746D75', fontWeight: 500 }}>
                 / {trial?.totalCredits ?? 100} Used
               </span>
             </div>
             {/* Progress Bar */}
-            <div style={{ marginTop: '0.75rem', width: '100%', height: '8px', background: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+            <div style={{ marginTop: '0.75rem', width: '100%', height: '8px', background: '#E8E3E8', borderRadius: '999px', overflow: 'hidden' }}>
               <div
                 style={{
                   height: '100%',
                   width: `${percentUsed}%`,
-                  background: percentUsed >= 100 ? '#ef4444' : 'linear-gradient(90deg, #6366f1, #4f46e5)',
+                  background: percentUsed >= 100 ? '#ef4444' : 'linear-gradient(90deg, #49364A, #49364A)',
                   borderRadius: '999px',
                   transition: 'width 0.4s ease',
                 }}
               />
             </div>
           </div>
-          <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748b' }}>
+          <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #E8E3E8', display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#746D75' }}>
             <span>Concurrency Safe:</span>
             <strong style={{ color: '#047857' }}>PostgreSQL Atomic Lock Active</strong>
           </div>
@@ -676,8 +676,8 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
         {/* Card 3: 24-Hour Validity Window */}
         <div
           style={{
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
+            background: '#FAF9FA',
+            border: '1px solid #E8E3E8',
             borderRadius: '10px',
             padding: '1.25rem',
             display: 'flex',
@@ -687,7 +687,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
         >
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Trial Validity (24h)
               </span>
               {remainingTimeStr && (
@@ -707,18 +707,18 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.84rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>Activated:</span>
-                <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatDate(trial?.activatedAt)}</span>
+                <span style={{ color: '#746D75' }}>Activated:</span>
+                <span style={{ fontWeight: 600, color: '#302A31' }}>{formatDate(trial?.activatedAt)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>Expires:</span>
-                <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatDate(trial?.expiresAt)}</span>
+                <span style={{ color: '#746D75' }}>Expires:</span>
+                <span style={{ fontWeight: 600, color: '#302A31' }}>{formatDate(trial?.expiresAt)}</span>
               </div>
             </div>
           </div>
-          <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0', fontSize: '0.78rem', color: '#64748b' }}>
+          <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #E8E3E8', fontSize: '0.78rem', color: '#746D75' }}>
             <span>Trial Enforced: </span>
-            <strong style={{ color: '#1e293b' }}>Server-side 24h & 100 SMS Hard Limit</strong>
+            <strong style={{ color: '#302A31' }}>Server-side 24h & 100 SMS Hard Limit</strong>
           </div>
         </div>
       </div>
@@ -730,9 +730,9 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
             marginBottom: '1.5rem',
             padding: '0.75rem 1rem',
             borderRadius: '8px',
-            background: '#f8fafc',
-            border: '1px solid #cbd5e1',
-            color: '#334155',
+            background: '#FAF9FA',
+            border: '1px solid #DDD6DE',
+            color: '#302A31',
             fontSize: '0.86rem',
             display: 'flex',
             alignItems: 'center',
@@ -749,25 +749,25 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
       {/* DLT Approved SMS Template Preview */}
       <div
         style={{
-          background: '#f1f5f9',
-          border: '1px solid #cbd5e1',
+          background: '#F4F0F4',
+          border: '1px solid #DDD6DE',
           borderRadius: '10px',
           padding: '1.25rem',
           marginBottom: '2rem',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <strong style={{ fontSize: '0.88rem', color: '#0f172a' }}>
+          <strong style={{ fontSize: '0.88rem', color: '#302A31' }}>
             📜 Indian DLT-Approved Billing Template
           </strong>
-          <span style={{ fontSize: '0.74rem', background: '#e2e8f0', color: '#475569', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 600 }}>
+          <span style={{ fontSize: '0.74rem', background: '#E8E3E8', color: '#746D75', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 600 }}>
             Auto-dispatched on Cashier "Generate Bill"
           </span>
         </div>
-        <p style={{ margin: 0, fontSize: '0.84rem', color: '#334155', fontStyle: 'italic', background: '#ffffff', padding: '0.85rem 1rem', borderRadius: '8px', border: '1px dashed #94a3b8' }}>
+        <p style={{ margin: 0, fontSize: '0.84rem', color: '#302A31', fontStyle: 'italic', background: '#ffffff', padding: '0.85rem 1rem', borderRadius: '8px', border: '1px dashed #A29AA3' }}>
           "Thank you, <strong>[Customer Name]</strong>, for shopping at <strong>{shop?.name || 'Shop Name'}</strong>. Bill No: <strong>INV-1024</strong>. Amount: Rs.<strong>1250.00</strong>. Visit again!"
         </p>
-        <div style={{ display: 'flex', gap: '1.5rem', marginTop: '0.75rem', fontSize: '0.76rem', color: '#64748b', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '1.5rem', marginTop: '0.75rem', fontSize: '0.76rem', color: '#746D75', flexWrap: 'wrap' }}>
           <span>✓ Branch name dynamically formatted</span>
           <span>✓ Customer phone absent = Gracefully skipped</span>
           <span>✓ Billing & payment 100% resilient to SMS gateway delays</span>
@@ -776,13 +776,13 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
       </div>
 
       {/* SMS History Section */}
-      <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem' }}>
+      <div style={{ borderTop: '1px solid #E8E3E8', paddingTop: '1.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
-            <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#1e293b' }}>
+            <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#302A31' }}>
               SMS Delivery History
             </h4>
-            <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+            <span style={{ fontSize: '0.8rem', color: '#746D75' }}>
               {historyTotal} records
             </span>
           </div>
@@ -800,7 +800,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
               style={{
                 padding: '0.45rem 0.75rem',
                 borderRadius: '6px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #DDD6DE',
                 fontSize: '0.84rem',
                 minWidth: '220px',
               }}
@@ -815,7 +815,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
               style={{
                 padding: '0.45rem 0.75rem',
                 borderRadius: '6px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #DDD6DE',
                 fontSize: '0.84rem',
                 background: '#ffffff',
               }}
@@ -840,10 +840,10 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
         </div>
 
         {/* History Table */}
-        <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+        <div style={{ overflowX: 'auto', border: '1px solid #E8E3E8', borderRadius: '8px' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem', textAlign: 'left' }}>
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 600 }}>
+              <tr style={{ background: '#FAF9FA', borderBottom: '1px solid #E8E3E8', color: '#746D75', fontWeight: 600 }}>
                 <th style={{ padding: '0.75rem 1rem' }}>Invoice No</th>
                 <th style={{ padding: '0.75rem 1rem' }}>Customer</th>
                 <th style={{ padding: '0.75rem 1rem' }}>Mobile Number</th>
@@ -857,13 +857,13 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
             <tbody>
               {historyLoading ? (
                 <tr>
-                  <td colSpan={8} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
+                  <td colSpan={8} style={{ padding: '2rem', textAlign: 'center', color: '#746D75' }}>
                     Loading SMS history...
                   </td>
                 </tr>
               ) : history.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
+                  <td colSpan={8} style={{ padding: '2.5rem', textAlign: 'center', color: '#746D75' }}>
                     No SMS messages found matching your filter criteria.
                   </td>
                 </tr>
@@ -878,20 +878,20 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                   const col = statusColors[row.status] || statusColors.pending;
 
                   return (
-                    <tr key={row.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#1e293b' }}>
+                    <tr key={row.id} style={{ borderBottom: '1px solid #F4F0F4' }}>
+                      <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#302A31' }}>
                         {row.invoiceNumber || '—'}
                       </td>
-                      <td style={{ padding: '0.75rem 1rem', color: '#334155' }}>
+                      <td style={{ padding: '0.75rem 1rem', color: '#302A31' }}>
                         <div>{row.customerName || 'Valued Customer'}</div>
                         {row.customerId && (
-                          <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>ID: {row.customerId.slice(-6)}</div>
+                          <div style={{ fontSize: '0.72rem', color: '#A29AA3' }}>ID: {row.customerId.slice(-6)}</div>
                         )}
                       </td>
-                      <td style={{ padding: '0.75rem 1rem', fontFamily: 'monospace', color: '#0f172a' }}>
+                      <td style={{ padding: '0.75rem 1rem', fontFamily: 'monospace', color: '#302A31' }}>
                         +91 {row.mobileNumber}
                       </td>
-                      <td style={{ padding: '0.75rem 1rem', color: '#475569' }}>
+                      <td style={{ padding: '0.75rem 1rem', color: '#746D75' }}>
                         {row.branchName || row.branchCode || 'Main'}
                       </td>
                       <td style={{ padding: '0.75rem 1rem' }}>
@@ -942,7 +942,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                           </div>
                         )}
                       </td>
-                      <td style={{ padding: '0.75rem 1rem', color: '#64748b', fontSize: '0.78rem' }}>
+                      <td style={{ padding: '0.75rem 1rem', color: '#746D75', fontSize: '0.78rem' }}>
                         {formatDate(row.sentAt || row.createdAt)}
                       </td>
                       <td style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>
@@ -965,7 +965,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                             {retryingId === row.id ? 'Retrying...' : 'Retry'}
                           </button>
                         ) : (
-                          <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>—</span>
+                          <span style={{ color: '#A29AA3', fontSize: '0.8rem' }}>—</span>
                         )}
                       </td>
                     </tr>
@@ -977,7 +977,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
         </div>
 
         {/* Pagination Controls */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', fontSize: '0.82rem', color: '#64748b' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', fontSize: '0.82rem', color: '#746D75' }}>
           <div>
             Page {page + 1} of {Math.max(1, Math.ceil(historyTotal / limit))}
           </div>
@@ -1029,20 +1029,20 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#1e293b' }}>
+              <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#302A31' }}>
                 Gateway Audit Response
               </h4>
               <button
                 type="button"
                 onClick={() => setViewingResponse(null)}
-                style={{ background: 'transparent', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#64748b' }}
+                style={{ background: 'transparent', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#746D75' }}
               >
                 ✕
               </button>
             </div>
             <pre
               style={{
-                background: '#0f172a',
+                background: '#302A31',
                 color: '#38bdf8',
                 padding: '1rem',
                 borderRadius: '6px',
@@ -1092,13 +1092,13 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#1e293b' }}>
+              <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#302A31' }}>
                 📱 Send Test SMS
               </h4>
               <button
                 type="button"
                 onClick={() => setShowTestModal(false)}
-                style={{ background: 'transparent', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#64748b' }}
+                style={{ background: 'transparent', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#746D75' }}
               >
                 ✕
               </button>
@@ -1106,11 +1106,11 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
 
             <form onSubmit={handleSendTestSms}>
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#302A31', marginBottom: '0.4rem' }}>
                   Indian Mobile Number *
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center' }}>
-                  <span style={{ padding: '0.55rem 0.75rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRight: 'none', borderRadius: '6px 0 0 6px', fontSize: '0.88rem', color: '#475569', fontWeight: 600 }}>
+                  <span style={{ padding: '0.55rem 0.75rem', background: '#F4F0F4', border: '1px solid #DDD6DE', borderRight: 'none', borderRadius: '6px 0 0 6px', fontSize: '0.88rem', color: '#746D75', fontWeight: 600 }}>
                     +91
                   </span>
                   <input
@@ -1123,19 +1123,19 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                     style={{
                       flex: 1,
                       padding: '0.55rem 0.75rem',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #DDD6DE',
                       borderRadius: '0 6px 6px 0',
                       fontSize: '0.88rem',
                     }}
                   />
                 </div>
-                <span style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
+                <span style={{ fontSize: '0.74rem', color: '#746D75', marginTop: '0.25rem', display: 'block' }}>
                   Must be 10 digits starting with 6, 7, 8, or 9
                 </span>
               </div>
 
               <div style={{ marginBottom: '1.25rem' }}>
-                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#302A31', marginBottom: '0.4rem' }}>
                   Message Text (Optional)
                 </label>
                 <textarea
@@ -1147,7 +1147,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                   style={{
                     width: '100%',
                     padding: '0.55rem 0.75rem',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '6px',
                     fontSize: '0.85rem',
                     boxSizing: 'border-box',
@@ -1189,7 +1189,7 @@ export function SmsSettingsSection({ user, shop, showToast }: SmsSettingsSection
                     border: 'none',
                     fontWeight: 600,
                     fontSize: '0.86rem',
-                    background: '#6d4aff',
+                    background: '#49364A',
                     color: '#ffffff',
                     cursor: isSendingTest || testPhone.length < 10 ? 'not-allowed' : 'pointer',
                   }}

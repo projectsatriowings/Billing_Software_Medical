@@ -30,8 +30,8 @@ const PROVIDER_METADATA: Record<TerminalProvider, { label: string; desc: string;
   pinelabs: { label: 'Pine Labs Plutus', desc: 'Plutus Cloud API (Sale 4001)', color: '#0d6832', bg: '#e7f7ed' },
   hdfc: { label: 'HDFC Bank POS', desc: 'SmartHub Vyapar / Merchant ECR', color: '#004c8f', bg: '#e8f2fc' },
   icici: { label: 'ICICI Bank POS', desc: 'IMS Merchant Services ECR', color: '#a83232', bg: '#fcedec' },
-  verifone: { label: 'Verifone Point / ECR', desc: 'Engage & Point terminals (P400, V200)', color: '#134e4a', bg: '#e6fffa' },
-  standalone: { label: 'Standalone EDC Machine', desc: 'Cashier manual RRN & slip confirmation', color: '#475569', bg: '#f1f5f9' },
+  verifone: { label: 'Verifone Point / ECR', desc: 'Engage & Point terminals (P400, V200)', color: '#49364A', bg: '#e6fffa' },
+  standalone: { label: 'Standalone EDC Machine', desc: 'Cashier manual RRN & slip confirmation', color: '#746D75', bg: '#F4F0F4' },
   mock: { label: 'Sandbox Mock Terminal', desc: 'Software simulator for testing & demo', color: '#6d28d9', bg: '#f5f3ff' },
 };
 
@@ -262,7 +262,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
       }}>
         <div>
           <div style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><CreditCardIcon size={16} style={{ color: '#6366f1' }} /> Card Payment Mode in POS Checkout</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><CreditCardIcon size={16} style={{ color: '#49364A' }} /> Card Payment Mode in POS Checkout</span>
             {payMethodsEnabled.includes('card') && (
               <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', background: '#dcfce7', color: '#166534', borderRadius: '12px' }}>
                 Active in POS
@@ -290,7 +290,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
               borderRadius: '8px',
               border: 'none',
               cursor: 'pointer',
-              background: payMethodsEnabled.includes('card') ? '#ef4444' : '#6d4aff',
+              background: payMethodsEnabled.includes('card') ? '#ef4444' : '#49364A',
               color: '#ffffff',
             }}
           >
@@ -344,11 +344,11 @@ export const TerminalManagementTab: React.FC<Props> = ({
               padding: '8px 16px',
               fontSize: '0.86rem',
               fontWeight: 700,
-              background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+              background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
               color: '#ffffff',
               border: 'none',
               borderRadius: '8px',
-              boxShadow: '0 4px 12px rgba(109, 74, 255, 0.25)',
+              boxShadow: '0 4px 12px rgba(234, 229, 234, 0.25)',
               cursor: 'pointer',
             }}
           >
@@ -365,7 +365,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
         </div>
       ) : filteredTerminals.length === 0 ? (
         <div style={{
-          border: '2px dashed #e2e8f0',
+          border: '2px dashed #E8E3E8',
           borderRadius: '16px',
           padding: '2.5rem 1.5rem',
           textAlign: 'center',
@@ -405,7 +405,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => openAddModal('standalone')}
-              style={{ padding: '7px 14px', fontSize: '0.82rem', fontWeight: 700, background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', borderRadius: '8px', cursor: 'pointer' }}
+              style={{ padding: '7px 14px', fontSize: '0.82rem', fontWeight: 700, background: '#F4F0F4', color: '#302A31', border: '1px solid #DDD6DE', borderRadius: '8px', cursor: 'pointer' }}
             >
               + Standalone EDC
             </button>
@@ -430,7 +430,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
                 key={t.id}
                 style={{
                   background: '#ffffff',
-                  border: t.active ? '1.5px solid #e2e8f0' : '1.5px dashed #cbd5e1',
+                  border: t.active ? '1.5px solid #E8E3E8' : '1.5px dashed #DDD6DE',
                   borderRadius: '14px',
                   padding: '1.25rem',
                   boxShadow: '0 4px 14px rgba(0,0,0,0.03)',
@@ -485,7 +485,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
                           cursor: 'pointer',
                           fontSize: '0.75rem',
                           fontWeight: 700,
-                          color: t.active ? '#16a34a' : '#64748b',
+                          color: t.active ? '#16a34a' : '#746D75',
                         }}
                       >
                         {t.active ? 'Active' : 'Inactive'}
@@ -499,7 +499,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
                   </h5>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.85rem' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><MapPinIcon size={12} style={{ color: '#6366f1' }} /> {t.branchName || 'Main Branch'}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><MapPinIcon size={12} style={{ color: '#49364A' }} /> {t.branchName || 'Main Branch'}</span>
                     <span>•</span>
                     <strong style={{ color: 'var(--primary)' }}>
                       {t.counter ? `Counter: ${t.counter}` : 'All Counters (Default)'}
@@ -508,35 +508,35 @@ export const TerminalManagementTab: React.FC<Props> = ({
 
                   {/* Mode & Config Pill */}
                   <div style={{
-                    background: '#f8fafc',
+                    background: '#FAF9FA',
                     borderRadius: '8px',
                     padding: '8px 10px',
                     fontSize: '0.76rem',
-                    color: '#334155',
+                    color: '#302A31',
                     marginBottom: '0.85rem',
                     display: 'grid',
                     gridTemplateColumns: 'repeat(2, 1fr)',
                     gap: '4px 10px',
                   }}>
                     <div>
-                      <span style={{ color: '#64748b' }}>Mode: </span>
+                      <span style={{ color: '#746D75' }}>Mode: </span>
                       <strong>{t.connectionMode === 'integrated' ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><ZapIcon size={12} style={{ color: '#eab308' }} /> Integrated</span> : <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><Edit2Icon size={12} style={{ color: '#f59e0b' }} /> Standalone</span>}</strong>
                     </div>
                     {t.terminalId && (
                       <div>
-                        <span style={{ color: '#64748b' }}>TID: </span>
+                        <span style={{ color: '#746D75' }}>TID: </span>
                         <span style={{ fontFamily: 'monospace' }}>{t.terminalId}</span>
                       </div>
                     )}
                     {t.merchantId && (
                       <div>
-                        <span style={{ color: '#64748b' }}>MID: </span>
+                        <span style={{ color: '#746D75' }}>MID: </span>
                         <span style={{ fontFamily: 'monospace' }}>{t.merchantId}</span>
                       </div>
                     )}
                     {t.ipAddress && (
                       <div>
-                        <span style={{ color: '#64748b' }}>IP: </span>
+                        <span style={{ color: '#746D75' }}>IP: </span>
                         <span style={{ fontFamily: 'monospace' }}>{t.ipAddress}:{t.port || 8080}</span>
                       </div>
                     )}
@@ -565,7 +565,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   paddingTop: '0.75rem',
-                  borderTop: '1px solid #f1f5f9',
+                  borderTop: '1px solid #F4F0F4',
                   marginTop: '0.5rem',
                 }}>
                   <button
@@ -576,10 +576,10 @@ export const TerminalManagementTab: React.FC<Props> = ({
                       padding: '5px 10px',
                       fontSize: '0.75rem',
                       fontWeight: 700,
-                      background: '#f8fafc',
-                      border: '1px solid #cbd5e1',
+                      background: '#FAF9FA',
+                      border: '1px solid #DDD6DE',
                       borderRadius: '6px',
-                      color: '#334155',
+                      color: '#302A31',
                       cursor: 'pointer',
                     }}
                   >
@@ -596,7 +596,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
                         fontWeight: 700,
                         background: '#eef2ff',
                         color: 'var(--primary)',
-                        border: '1px solid #e0e7ff',
+                        border: '1px solid #EAE5EA',
                         borderRadius: '6px',
                         cursor: 'pointer',
                       }}
@@ -632,7 +632,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(15, 23, 42, 0.65)',
+          background: 'rgba(48, 42, 49, 0.65)',
           backdropFilter: 'blur(4px)',
           zIndex: 9999,
           display: 'flex',
@@ -650,7 +650,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
             boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
             padding: '1.5rem',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', borderBottom: '1px solid #F4F0F4', paddingBottom: '0.75rem' }}>
               <div>
                 <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)' }}>
                   {editingId ? 'Edit Card Terminal' : 'Add New Card Terminal'}
@@ -662,7 +662,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: '#64748b' }}
+                style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: '#746D75' }}
               >
                 ✕
               </button>
@@ -825,14 +825,14 @@ export const TerminalManagementTab: React.FC<Props> = ({
 
               {/* Integrated-only parameters */}
               {form.connectionMode === 'integrated' && (
-                <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '10px', marginBottom: '1rem', border: '1px solid #e2e8f0' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', marginBottom: '8px' }}>
+                <div style={{ background: '#FAF9FA', padding: '12px', borderRadius: '10px', marginBottom: '1rem', border: '1px solid #E8E3E8' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#302A31', marginBottom: '8px' }}>
                     Network & API Credentials (Encrypted with AES-256)
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '8px', marginBottom: '8px' }}>
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginBottom: '2px' }}>
+                      <label style={{ display: 'block', fontSize: '0.72rem', color: '#746D75', marginBottom: '2px' }}>
                         Local LAN IP (For ECR / Wi-Fi)
                       </label>
                       <input
@@ -840,11 +840,11 @@ export const TerminalManagementTab: React.FC<Props> = ({
                         placeholder="192.168.1.50"
                         value={form.ipAddress}
                         onChange={(e) => setForm({ ...form, ipAddress: e.target.value })}
-                        style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.8rem' }}
+                        style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #DDD6DE', fontSize: '0.8rem' }}
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginBottom: '2px' }}>
+                      <label style={{ display: 'block', fontSize: '0.72rem', color: '#746D75', marginBottom: '2px' }}>
                         Port
                       </label>
                       <input
@@ -852,13 +852,13 @@ export const TerminalManagementTab: React.FC<Props> = ({
                         placeholder="8080"
                         value={form.port}
                         onChange={(e) => setForm({ ...form, port: e.target.value })}
-                        style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.8rem' }}
+                        style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #DDD6DE', fontSize: '0.8rem' }}
                       />
                     </div>
                   </div>
 
                   <div style={{ marginBottom: '8px' }}>
-                    <label style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginBottom: '2px' }}>
+                    <label style={{ display: 'block', fontSize: '0.72rem', color: '#746D75', marginBottom: '2px' }}>
                       Auth Token / API Key {editingId && '(Leave blank to keep current)'}
                     </label>
                     <input
@@ -866,12 +866,12 @@ export const TerminalManagementTab: React.FC<Props> = ({
                       placeholder="••••••••••••••••"
                       value={form.authToken}
                       onChange={(e) => setForm({ ...form, authToken: e.target.value })}
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.8rem' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #DDD6DE', fontSize: '0.8rem' }}
                     />
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginBottom: '2px' }}>
+                    <label style={{ display: 'block', fontSize: '0.72rem', color: '#746D75', marginBottom: '2px' }}>
                       Secret Key / Master Key {editingId && '(Leave blank to keep current)'}
                     </label>
                     <input
@@ -879,7 +879,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
                       placeholder="••••••••••••••••"
                       value={form.secretKey}
                       onChange={(e) => setForm({ ...form, secretKey: e.target.value })}
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.8rem' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #DDD6DE', fontSize: '0.8rem' }}
                     />
                   </div>
                 </div>
@@ -890,7 +890,7 @@ export const TerminalManagementTab: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  style={{ padding: '8px 16px', fontSize: '0.85rem', fontWeight: 600, background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '8px', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', fontSize: '0.85rem', fontWeight: 600, background: '#F4F0F4', border: '1px solid #DDD6DE', borderRadius: '8px', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -901,12 +901,12 @@ export const TerminalManagementTab: React.FC<Props> = ({
                     padding: '8px 20px',
                     fontSize: '0.85rem',
                     fontWeight: 700,
-                    background: 'linear-gradient(135deg, #6d4aff 0%, #5b3ee0 100%)',
+                    background: 'linear-gradient(135deg, #49364A 0%, #5b3ee0 100%)',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
                     cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(109, 74, 255, 0.25)',
+                    boxShadow: '0 4px 12px rgba(234, 229, 234, 0.25)',
                   }}
                 >
                   {isSaving ? 'Saving...' : editingId ? 'Update Terminal' : 'Save Terminal'}

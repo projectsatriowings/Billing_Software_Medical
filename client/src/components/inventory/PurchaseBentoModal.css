@@ -9,7 +9,7 @@
 .pbm-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(48, 42, 49, 0.55);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   display: flex;
@@ -27,24 +27,24 @@
 }
 
 .pbm-modal-container {
-  background: #f8fafc;
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  background: #FAF9FA;
+  border: 1px solid rgba(232, 227, 232, 0.9);
   border-radius: 20px;
   width: 96%;
   max-width: 1140px;
   max-height: 94vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 20px 45px -10px rgba(48, 42, 49, 0.22), 0 4px 12px rgba(48, 42, 49, 0.05);
   overflow: hidden;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #1e1b4b;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #49364A;
 }
 
 /* ── 2. BENTO MODAL HEADER ── */
 .pbm-header {
   background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #E8E3E8;
   padding: 1rem 1.4rem;
   display: flex;
   align-items: center;
@@ -60,7 +60,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #6d4aff 0%, #8b5cf6 50%, #10b981 100%);
+  background: linear-gradient(90deg, #49364A 0%, #DDD6DE 50%, #10b981 100%);
 }
 
 .pbm-header-left {
@@ -73,20 +73,20 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
-  color: #6d4aff;
+  background: linear-gradient(135deg, #f5f3ff 0%, #EAE5EA 100%);
+  color: #49364A;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid #ddd6fe;
-  box-shadow: 0 3px 10px rgba(109, 74, 255, 0.15);
+  box-shadow: 0 3px 10px rgba(234, 229, 234, 0.15);
   flex-shrink: 0;
 }
 
 .pbm-header-title {
   font-size: 1.22rem;
   font-weight: 800;
-  color: #0f172a;
+  color: #302A31;
   margin: 0;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -94,7 +94,7 @@
 
 .pbm-header-sub {
   font-size: 0.78rem;
-  color: #64748b;
+  color: #746D75;
   margin: 0.2rem 0 0 0;
   font-weight: 500;
 }
@@ -103,9 +103,9 @@
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E8E3E8;
   background: #ffffff;
-  color: #64748b;
+  color: #746D75;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -114,9 +114,9 @@
 }
 
 .pbm-btn-close:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-  border-color: #cbd5e1;
+  background: #F4F0F4;
+  color: #302A31;
+  border-color: #DDD6DE;
 }
 
 /* ── 3. MODAL BODY & BENTO GRID ── */
@@ -132,10 +132,10 @@
 /* Base Bento Tile (Rectangle Card) */
 .pbm-bento-tile {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E8E3E8;
   border-radius: 16px;
   padding: 1.1rem 1.25rem;
-  box-shadow: 0 4px 16px -2px rgba(49, 46, 129, 0.03), 0 1px 3px rgba(15, 23, 42, 0.02);
+  box-shadow: 0 4px 16px -2px rgba(49, 46, 129, 0.03), 0 1px 3px rgba(48, 42, 49, 0.02);
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -149,11 +149,11 @@
   gap: 0.5rem;
   font-size: 0.76rem;
   font-weight: 800;
-  color: #64748b;
+  color: #746D75;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding-bottom: 0.35rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #F4F0F4;
 }
 
 /* Grid for Supplier & Invoice Credentials */
@@ -175,7 +175,7 @@
   justify-content: space-between;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #334155;
+  color: #302A31;
 }
 
 .pbm-input,
@@ -183,9 +183,9 @@
   height: 38px;
   padding: 0 0.85rem;
   border-radius: 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #DDD6DE;
   background: #ffffff;
-  color: #0f172a;
+  color: #302A31;
   font-size: 0.82rem;
   font-weight: 500;
   font-family: inherit;
@@ -197,8 +197,8 @@
 
 .pbm-input:focus,
 .pbm-select:focus {
-  border-color: #6d4aff;
-  box-shadow: 0 0 0 3px rgba(109, 74, 255, 0.12);
+  border-color: #49364A;
+  box-shadow: 0 0 0 3px rgba(234, 229, 234, 0.12);
 }
 
 .pbm-input-error {
@@ -215,8 +215,8 @@
   gap: 0.75rem;
   padding: 0.75rem 1rem;
   border-radius: 12px;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
+  background: #FAF9FA;
+  border: 1px dashed #DDD6DE;
 }
 
 .pbm-attach-left {
@@ -324,16 +324,16 @@
   font-size: 0.76rem;
   font-weight: 700;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  border: 1px solid #DDD6DE;
+  color: #302A31;
   cursor: pointer;
   transition: all 0.15s ease;
   font-family: inherit;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(48, 42, 49, 0.04);
 }
 
 .pbm-pill-btn:hover {
-  background: #f8fafc;
+  background: #FAF9FA;
   transform: translateY(-1px);
 }
 
@@ -355,7 +355,7 @@
 /* ── 5. PURCHASE LINES BENTO CARD ── */
 .pbm-lines-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E8E3E8;
   border-radius: 16px;
   padding: 1.1rem 1.25rem;
   box-shadow: 0 4px 16px -2px rgba(49, 46, 129, 0.03);
@@ -379,7 +379,7 @@
 }
 
 .pbm-table-wrap {
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E8E3E8;
   border-radius: 12px;
   overflow-x: auto;
   background: #ffffff;
@@ -393,26 +393,26 @@
 }
 
 .pbm-data-table th {
-  background: #f8fafc;
-  color: #475569;
+  background: #FAF9FA;
+  color: #746D75;
   font-weight: 700;
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.65rem 0.85rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #E8E3E8;
   white-space: nowrap;
 }
 
 .pbm-data-table td {
   padding: 0.55rem 0.85rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #F4F0F4;
   vertical-align: middle;
-  color: #334155;
+  color: #302A31;
 }
 
 .pbm-data-table tr:hover td {
-  background-color: #faf9ff;
+  background-color: #F4F0F4;
 }
 
 .pbm-btn-remove-line {
@@ -448,7 +448,7 @@
 
 .pbm-payment-tile {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E8E3E8;
   border-radius: 16px;
   padding: 1.1rem 1.25rem;
   display: flex;
@@ -458,7 +458,7 @@
 
 .pbm-summary-tile {
   background: linear-gradient(145deg, #ffffff 0%, #faf8ff 60%, #f4f0ff 100%);
-  border: 1px solid #ede9fe;
+  border: 1px solid #EAE5EA;
   border-radius: 16px;
   padding: 1.1rem 1.25rem;
   display: flex;
@@ -472,7 +472,7 @@
   justify-content: space-between;
   align-items: center;
   font-size: 0.82rem;
-  color: #64748b;
+  color: #746D75;
   margin-bottom: 0.35rem;
 }
 
@@ -481,21 +481,21 @@
   border: 1px solid #ddd6fe;
   border-radius: 12px;
   padding: 0.85rem 1.1rem;
-  box-shadow: 0 4px 14px rgba(109, 74, 255, 0.08);
+  box-shadow: 0 4px 14px rgba(234, 229, 234, 0.08);
   margin-top: 0.5rem;
 }
 
 .pbm-grand-total-val {
   font-size: 1.55rem;
   font-weight: 800;
-  color: #1e1b4b;
+  color: #49364A;
   line-height: 1.1;
 }
 
 /* ── 7. FOOTER ACTION BAR ── */
 .pbm-footer {
   background: #ffffff;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #E8E3E8;
   padding: 0.95rem 1.4rem;
   display: flex;
   align-items: center;
@@ -547,20 +547,20 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, #6d4aff 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%);
   color: #ffffff;
   border: 1px solid #5b21b6;
   border-radius: 10px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(109, 74, 255, 0.25);
+  box-shadow: 0 4px 12px rgba(234, 229, 234, 0.25);
   transition: all 0.2s ease;
   font-family: inherit;
 }
 
 .pbm-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #5b21b6 0%, #6d4aff 100%);
-  box-shadow: 0 6px 16px rgba(109, 74, 255, 0.35);
+  background: linear-gradient(135deg, #382A39 0%, #49364A 100%);
+  box-shadow: 0 6px 16px rgba(234, 229, 234, 0.35);
   transform: translateY(-1px);
 }
 
@@ -569,4 +569,97 @@
   cursor: not-allowed;
   box-shadow: none;
 }
+
+/* ── 9. OCR SCANNER WORKFLOW ── */
+.pbm-ocr-dropzone {
+  border: 2px dashed #c4b5fd;
+  background: linear-gradient(180deg, #faf8ff 0%, #f5f3ff 100%);
+  border-radius: 16px;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pbm-ocr-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.pbm-ocr-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pbm-ocr-secondary-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.pbm-ocr-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.pbm-ocr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.pbm-ocr-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.pbm-ocr-table td {
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.pbm-ocr-badge-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.pbm-ocr-badge-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
 

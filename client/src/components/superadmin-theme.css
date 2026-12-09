@@ -1,94 +1,92 @@
 /* ==========================================================================
-   SUPER ADMIN GLOBAL THEME: DEEP PLUM (#49364A)
-   Scoped strictly under .theme-super-admin and body.theme-super-admin
-   to avoid any leakage to Store Manager (#653B4B) or Cashier (#0F766E).
-
-   User-Specified Palette:
-   - Primary:          #49364A
-   - Hover:            #604B61
-   - Active / Dark:    #352638
-   - Light Background: #F3EDF3
-   - Light Accent:     #E9DFE9
-   - Border:           #D8CBD8
+   ATRIOWINGS PHARMACY ERP — AQUA + SOFT TEAL LIGHT THEME (OWNER / SUPER ADMIN)
+   Light-Only Healthcare Design System (#FFFFFF + #EAE5EA + #49364A)
    ========================================================================== */
 
 body.theme-super-admin,
 .theme-super-admin {
-  --primary: #3B1E36;
-  --primary-hover: #4E2C48;
-  --primary-active: #2D1429;
-  --primary-soft: #F5EDF4;
-  --primary-light: #F8F3F7;
-  --primary-accent: #EADFE8;
-  --primary-glow: rgba(59, 30, 54, 0.35);
-  --primary-grad: linear-gradient(135deg, #4E2C48 0%, #3B1E36 100%);
+  --navy: #49364A;
+  --primary: #49364A;
+  --primary-hover: #382A39;
+  --primary-active: #382A39;
+  --primary-soft: #EAE5EA;
+  --primary-light: #EAE5EA;
+  --primary-accent: #DDD6DE;
+  --primary-glow: rgba(73, 54, 74, 0.22);
+  --primary-grad: #49364A;
 
-  --sidebar: #1F1620;
-  --sidebar-active: #49364A;
-  --sidebar-hover: rgba(73, 54, 74, 0.32);
+  --sidebar: #FFFFFF;
+  --sidebar-bg: #FFFFFF;
+  --sidebar-text: #746D75;
+  --sidebar-active: #EAE5EA;
+  --sidebar-hover: #F4F0F4;
 
   --deep-purple: #49364A;
-  --deep-purple-hover: #604B61;
-  --accent-purple: #604B61;
-  --accent-purple-light: #F3EDF3;
+  --deep-purple-hover: #382A39;
+  --accent-purple: #DDD6DE;
+  --accent-purple-light: #EAE5EA;
 
-  --border: #D8CBD8;
-  --border-light: #E9DFE9;
+  --border: #E8E3E8;
+  --border-light: #F0ECF0;
   --border-focus: #49364A;
-  --ring: #604B61;
+  --ring: #49364A;
 
-  --text-main: #1D151F;
+  --text-main: #302A31;
+  --text-primary: #302A31;
+  --text-secondary: #746D75;
   --text-on-primary: #FFFFFF;
 
   --notif-primary: #49364A;
-  --notif-primary-hover: #604B61;
-  --notif-primary-active: #352638;
-  --notif-primary-soft: #F3EDF3;
-  --notif-primary-border: #D8CBD8;
+  --notif-primary-hover: #382A39;
+  --notif-primary-active: #382A39;
+  --notif-primary-soft: #EAE5EA;
+  --notif-primary-border: #E8E3E8;
 
   --dc-accent: #49364A;
-  --dc-accent-soft: #F3EDF3;
-  --dc-accent-border: #D8CBD8;
-  --dc-accent-text: #49364A;
+  --dc-accent-soft: #EAE5EA;
+  --dc-accent-border: #E8E3E8;
+  --dc-accent-text: #382A39;
 
-  --tag-chip-bg: #F3EDF3;
-  --tag-chip-text: #49364A;
-  --promo-green-tint: #F3EDF3;
-  --promo-green-text: #49364A;
+  --tag-chip-bg: #EAE5EA;
+  --tag-chip-text: #382A39;
+  --promo-green-tint: #E8F6EF;
+  --promo-green-text: #16865F;
   --filter-ring-color: #49364A;
-  --bg-main: #FAF8FA;
-  --bg-card-hover: #F8F4F8;
+  --bg-main: #F8F7F8;
+  --app-bg: #F8F7F8;
+  --bg-card-hover: #F4F0F4;
 
-  --shadow-sm: 0 1px 3px 0 rgba(73, 54, 74, 0.06), 0 1px 2px -1px rgba(73, 54, 74, 0.04);
-  --shadow-md: 0 4px 10px -2px rgba(73, 54, 74, 0.1), 0 2px 4px -2px rgba(73, 54, 74, 0.05);
-  --shadow-lg: 0 12px 24px -4px rgba(73, 54, 74, 0.15), 0 4px 6px -2px rgba(73, 54, 74, 0.06);
-  --shadow-xl: 0 20px 35px -5px rgba(73, 54, 74, 0.2), 0 8px 10px -6px rgba(73, 54, 74, 0.08);
+  --shadow-sm: 0 2px 10px rgba(73, 54, 74, 0.04);
+  --shadow-md: 0 6px 20px rgba(73, 54, 74, 0.08);
+  --shadow-lg: 0 12px 35px rgba(73, 54, 74, 0.10);
+  --shadow-xl: 0 16px 40px rgba(73, 54, 74, 0.12);
 
   color-scheme: light;
 }
 
 /* --------------------------------------------------------------------------
-   1. SUPER ADMIN SIDEBAR NAVIGATION
+   1. PURE WHITE SIDEBAR NAVIGATION (#FFFFFF) + SOFT AQUA ACTIVE (#EAE5EA)
    -------------------------------------------------------------------------- */
 .theme-super-admin .app-sidebar,
 body.theme-super-admin .app-sidebar {
-  background: linear-gradient(180deg, #1F1620 0%, #352638 45%, #1F1620 100%) !important;
-  border-right: 1px solid rgba(216, 203, 216, 0.15) !important;
-  box-shadow: 4px 0 24px rgba(31, 22, 32, 0.35) !important;
+  background: #FFFFFF !important;
+  border-right: 1px solid #F0ECF0 !important;
+  box-shadow: 0 2px 10px rgba(73, 54, 74, 0.04) !important;
+  color: #746D75 !important;
 }
 
 .theme-super-admin .sidebar-brand-icon,
 body.theme-super-admin .sidebar-brand-icon {
-  background: #49364A !important;
-  box-shadow: 0 4px 14px rgba(73, 54, 74, 0.4) !important;
-  color: #FFFFFF !important;
+  background: #EAE5EA !important;
+  box-shadow: none !important;
+  color: #382A39 !important;
 }
 
 .theme-super-admin .sales-module-brand-icon,
 body.theme-super-admin .sales-module-brand-icon {
   background: transparent !important;
   box-shadow: none !important;
-  color: #3B1E36 !important;
+  color: #382A39 !important;
 }
 
 .theme-super-admin .sidebar-user-avatar,
@@ -97,81 +95,117 @@ body.theme-super-admin .sidebar-user-avatar,
 body.theme-super-admin .sidebar-user-card .sidebar-user-avatar,
 .theme-super-admin .app-sidebar.icon-only .sidebar-user-avatar,
 body.theme-super-admin .app-sidebar.icon-only .sidebar-user-avatar {
-  background: #49364A !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 2px 8px rgba(73, 54, 74, 0.45) !important;
+  background: #EAE5EA !important;
+  color: #49364A !important;
+  box-shadow: none !important;
+}
+
+.theme-super-admin .sidebar-nav-item,
+body.theme-super-admin .sidebar-nav-item {
+  color: #746D75 !important;
+}
+
+.theme-super-admin .sidebar-nav-item .nav-icon,
+body.theme-super-admin .sidebar-nav-item .nav-icon {
+  color: #89818B !important;
 }
 
 .theme-super-admin .sidebar-nav-item.active,
-body.theme-super-admin .sidebar-nav-item.active,
+body.theme-super-admin .sidebar-nav-item.active {
+  background: #EAE5EA !important;
+  border-color: #DDD6DE !important;
+  box-shadow: none !important;
+  color: #49364A !important;
+}
+
 .theme-super-admin .sidebar-nav-item.has-active-child,
 body.theme-super-admin .sidebar-nav-item.has-active-child {
-  background: #49364A !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
-  box-shadow: 0 2px 8px rgba(73, 54, 74, 0.45) !important;
-  color: #FFFFFF !important;
+  background: #EAE5EA !important;
+  border-color: #DDD6DE !important;
+  box-shadow: none !important;
+  color: #49364A !important;
+}
+
+.theme-super-admin .sidebar-nav-item.active .nav-text,
+body.theme-super-admin .sidebar-nav-item.active .nav-text {
+  color: #49364A !important;
+}
+
+.theme-super-admin .sidebar-nav-item.active .nav-icon,
+body.theme-super-admin .sidebar-nav-item.active .nav-icon {
+  color: #49364A !important;
 }
 
 .theme-super-admin .sidebar-nav-item.open-highlight,
 body.theme-super-admin .sidebar-nav-item.open-highlight {
-  background: rgba(73, 54, 74, 0.35) !important;
-  border-color: rgba(255, 255, 255, 0.15) !important;
-  color: #FFFFFF !important;
+  background: #F4F0F4 !important;
+  border-color: #E8E3E8 !important;
+  color: #49364A !important;
 }
 
 .theme-super-admin .sidebar-nav-item.active .nav-count-badge,
 body.theme-super-admin .sidebar-nav-item.active .nav-count-badge {
-  color: #49364A !important;
-  background: #FFFFFF !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15) !important;
+  color: #FFFFFF !important;
+  background: #49364A !important;
+  box-shadow: none !important;
 }
 
 .theme-super-admin .sidebar-nav-item:hover:not(.active),
 body.theme-super-admin .sidebar-nav-item:hover:not(.active) {
-  background: rgba(73, 54, 74, 0.32) !important;
-  color: #FFFFFF !important;
+  background: #F7F4F7 !important;
+  color: #49364A !important;
 }
 
 .theme-super-admin .sidebar-store-btn,
-.theme-super-admin .sidebar-store-icon-tile,
 .theme-super-admin .app-sidebar.icon-only .sidebar-store-btn,
 body.theme-super-admin .sidebar-store-btn,
-body.theme-super-admin .sidebar-store-icon-tile,
 body.theme-super-admin .app-sidebar.icon-only .sidebar-store-btn {
-  background: linear-gradient(135deg, #604B61 0%, #49364A 100%) !important;
-  box-shadow: 0 2px 8px rgba(73, 54, 74, 0.35) !important;
+  background: #F4F0F4 !important;
+  border-color: #E8E3E8 !important;
+  color: #302A31 !important;
+  box-shadow: none !important;
+}
+
+.theme-super-admin .sidebar-store-icon-tile,
+body.theme-super-admin .sidebar-store-icon-tile {
+  background: #EAE5EA !important;
+  color: #382A39 !important;
+  box-shadow: none !important;
 }
 
 .theme-super-admin .sidebar-store-badge,
 body.theme-super-admin .sidebar-store-badge {
-  background: rgba(73, 54, 74, 0.45) !important;
-  border-color: rgba(216, 203, 216, 0.3) !important;
-  color: #FFFFFF !important;
+  background: #EAE5EA !important;
+  border-color: #E8E3E8 !important;
+  color: #382A39 !important;
 }
 
 .theme-super-admin .sidebar-collapse-toggle:hover,
 body.theme-super-admin .sidebar-collapse-toggle:hover {
-  background: rgba(73, 54, 74, 0.4) !important;
-  color: #FFFFFF !important;
+  background: #EAE5EA !important;
+  color: #382A39 !important;
 }
 
 .theme-super-admin .sidebar-submenu-item.active,
 body.theme-super-admin .sidebar-submenu-item.active {
-  background: rgba(73, 54, 74, 0.35) !important;
-  color: #FFFFFF !important;
-  border-left: 2px solid #604B61 !important;
+  background: #EAE5EA !important;
+  color: #382A39 !important;
+  border-left: 2px solid #382A39 !important;
 }
 
 .theme-super-admin .sidebar-brand-subtitle,
-body.theme-super-admin .sidebar-brand-subtitle,
+body.theme-super-admin .sidebar-brand-subtitle {
+  color: #382A39 !important;
+}
+
 .theme-super-admin .sidebar-store-chevron,
 body.theme-super-admin .sidebar-store-chevron {
-  color: #D8CBD8 !important;
+  color: #746D75 !important;
 }
 
 .theme-super-admin .sidebar-nav-item .nav-icon .wholesale-nav-icon,
 body.theme-super-admin .sidebar-nav-item .nav-icon .wholesale-nav-icon {
-  filter: brightness(0) invert(1) drop-shadow(0 0 0.3px #ffffff) !important;
+  filter: none !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -201,22 +235,22 @@ body.theme-super-admin .header-today-pill .today-pill-icon {
 
 .theme-super-admin .top-notification-btn:hover,
 body.theme-super-admin .top-notification-btn:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-color: #49364A !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .bento-notif-open-full-btn,
 body.theme-super-admin .bento-notif-open-full-btn {
-  background: #F3EDF3 !important;
-  border-color: #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border-color: #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .bento-notif-role-badge.admin,
 body.theme-super-admin .bento-notif-role-badge.admin {
-  background: #F3EDF3 !important;
-  border-color: #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border-color: #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -233,8 +267,8 @@ body.theme-super-admin .top-branch-selector-pill .top-branch-icon,
 body.theme-super-admin svg.top-branch-icon,
 .theme-super-admin .branch-switcher-store-icon,
 body.theme-super-admin .branch-switcher-store-icon {
-  color: #3B1E36 !important;
-  stroke: #3B1E36 !important;
+  color: #49364A !important;
+  stroke: #49364A !important;
 }
 
 /* Hover State */
@@ -244,8 +278,8 @@ body.theme-super-admin .top-branch-selector-pill:hover .top-branch-icon,
 body.theme-super-admin .top-branch-icon:hover,
 .theme-super-admin .branch-switcher-trigger:hover .branch-switcher-store-icon,
 body.theme-super-admin .branch-switcher-trigger:hover .branch-switcher-store-icon {
-  color: #3B1E36 !important;
-  stroke: #3B1E36 !important;
+  color: #49364A !important;
+  stroke: #49364A !important;
 }
 
 /* Focus State */
@@ -257,13 +291,13 @@ body.theme-super-admin .top-branch-icon:focus,
 body.theme-super-admin .top-branch-select:focus,
 .theme-super-admin .branch-switcher-trigger:focus .branch-switcher-store-icon,
 body.theme-super-admin .branch-switcher-trigger:focus .branch-switcher-store-icon {
-  color: #3B1E36 !important;
-  stroke: #3B1E36 !important;
+  color: #49364A !important;
+  stroke: #49364A !important;
 }
 
 .theme-super-admin .top-branch-select:focus,
 body.theme-super-admin .top-branch-select:focus {
-  outline: 2px solid #3B1E36 !important;
+  outline: 2px solid #49364A !important;
   outline-offset: 2px !important;
 }
 
@@ -276,8 +310,8 @@ body.theme-super-admin .top-branch-icon:active,
 body.theme-super-admin .branch-switcher-trigger:active .branch-switcher-store-icon,
 .theme-super-admin .branch-switcher-trigger.is-open .branch-switcher-store-icon,
 body.theme-super-admin .branch-switcher-trigger.is-open .branch-switcher-store-icon {
-  color: #3B1E36 !important;
-  stroke: #3B1E36 !important;
+  color: #49364A !important;
+  stroke: #49364A !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -326,7 +360,7 @@ body.theme-super-admin .cust-primary-btn,
 body.theme-super-admin .supp-primary-btn,
 body.theme-super-admin .btn-wholesale-primary {
   background: #49364A !important;
-  border: 1px solid #352638 !important;
+  border: 1px solid #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.35) !important;
 }
@@ -361,8 +395,9 @@ body.theme-super-admin .stock-transfer-btn-details-dispatch:hover,
 body.theme-super-admin .stock-transfer-btn-confirm-dispatch:hover,
 body.theme-super-admin .pbm-btn-primary:hover,
 body.theme-super-admin .srb-btn-primary:hover {
-  background: #604B61 !important;
-  border-color: #352638 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
+  border-color: #49364A !important;
   box-shadow: 0 6px 18px rgba(73, 54, 74, 0.45) !important;
   transform: translateY(-1px) !important;
 }
@@ -379,7 +414,7 @@ body.theme-super-admin .btn-dash-primary:active,
 body.theme-super-admin .complete-sale-btn:active,
 body.theme-super-admin .stock-transfer-btn-create:active,
 body.theme-super-admin .stock-transfer-btn-dispatch:active {
-  background: #352638 !important;
+  background: #49364A !important;
   transform: translateY(0) !important;
   box-shadow: 0 2px 6px rgba(73, 54, 74, 0.35) !important;
 }
@@ -396,7 +431,7 @@ body.theme-super-admin .stock-transfer-btn-dispatch:focus-visible {
 
 .theme-super-admin .btn-dash-action:hover,
 body.theme-super-admin .btn-dash-action:hover {
-  border-color: #604B61 !important;
+  border-color: #DDD6DE !important;
   color: #49364A !important;
 }
 
@@ -411,9 +446,9 @@ body.theme-super-admin .link-action-btn:hover {
 .theme-super-admin .bento-quick-btn:hover,
 body.theme-super-admin .quick-action-pill:hover,
 body.theme-super-admin .bento-quick-btn:hover {
-  border-color: #604B61 !important;
+  border-color: #DDD6DE !important;
   color: #49364A !important;
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -421,15 +456,15 @@ body.theme-super-admin .bento-quick-btn:hover {
    -------------------------------------------------------------------------- */
 .theme-super-admin .today-kpi-card.purple-highlight,
 body.theme-super-admin .today-kpi-card.purple-highlight {
-  background: linear-gradient(135deg, #604B61 0%, #49364A 55%, #352638 100%) !important;
-  border: 1px solid #352638 !important;
+  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 55%, #49364A 100%) !important;
+  border: 1px solid #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.32), 0 2px 4px rgba(73, 54, 74, 0.18) !important;
 }
 
 .theme-super-admin .today-kpi-card.purple-highlight:hover,
 body.theme-super-admin .today-kpi-card.purple-highlight:hover {
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   box-shadow: 0 8px 22px rgba(73, 54, 74, 0.42), 0 3px 6px rgba(73, 54, 74, 0.24) !important;
 }
 
@@ -472,15 +507,15 @@ body.theme-super-admin .chart-filter-pill.active {
 /* NO RETAIL BILLS YET TODAY NOTIFICATION CARD */
 body.theme-super-admin .today-empty-alert-banner,
 .theme-super-admin .today-empty-alert-banner {
-  background: linear-gradient(135deg, #FAF4FA 0%, #F3EDF3 100%) !important;
-  border: 1px solid #D8CBD8 !important;
+  background: linear-gradient(135deg, #F4F0F4 0%, #EAE5EA 100%) !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
 }
 
 body.theme-super-admin .today-empty-alert-banner strong,
 .theme-super-admin .today-empty-alert-banner strong {
-  color: #352638 !important;
+  color: #49364A !important;
 }
 
 body.theme-super-admin .empty-alert-content,
@@ -498,21 +533,22 @@ body.theme-super-admin .btn-empty-start,
 .theme-super-admin .btn-empty-start {
   background: #49364A !important;
   color: #FFFFFF !important;
-  border: 1px solid #352638 !important;
+  border: 1px solid #49364A !important;
   box-shadow: 0 2px 8px rgba(73, 54, 74, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
 }
 
 body.theme-super-admin .btn-empty-start:hover,
 .theme-super-admin .btn-empty-start:hover {
-  background: #604B61 !important;
-  border-color: #352638 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
+  border-color: #49364A !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
   transform: translateY(-1px) !important;
 }
 
 body.theme-super-admin .btn-empty-start:active,
 .theme-super-admin .btn-empty-start:active {
-  background: #352638 !important;
+  background: #49364A !important;
   transform: translateY(0) !important;
   box-shadow: 0 1px 4px rgba(73, 54, 74, 0.3) !important;
 }
@@ -537,8 +573,8 @@ body.theme-super-admin .bento-pos-badge .bento-badge-icon svg {
 
 .theme-super-admin .bento-loyalty-pill.active,
 body.theme-super-admin .bento-loyalty-pill.active {
-  background: #F3EDF3 !important;
-  border: 1.2px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1.2px solid #E8E3E8 !important;
   color: #49364A !important;
   box-shadow: 0 1px 4px rgba(73, 54, 74, 0.15) !important;
 }
@@ -557,7 +593,7 @@ body.theme-super-admin .bento-loyalty-pill.active svg {
 
 .theme-super-admin .bento-cfd-pill:hover,
 body.theme-super-admin .bento-cfd-pill:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-color: #49364A !important;
   color: #49364A !important;
 }
@@ -565,8 +601,8 @@ body.theme-super-admin .bento-cfd-pill:hover {
 /* 5.2 Billing Terminal Header, Icon Box & Action Buttons */
 .theme-super-admin .terminal-icon-box,
 body.theme-super-admin .terminal-icon-box {
-  background: #F3EDF3 !important;
-  border: 1.5px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1.5px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -579,20 +615,21 @@ body.theme-super-admin .terminal-icon-box svg {
 .theme-super-admin .bento-exchange-btn,
 body.theme-super-admin .bento-exchange-btn {
   background: #49364A !important;
-  border: 1px solid #352638 !important;
+  border: 1px solid #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 2px 6px rgba(73, 54, 74, 0.3) !important;
 }
 
 .theme-super-admin .bento-exchange-btn:hover,
 body.theme-super-admin .bento-exchange-btn:hover {
-  background: #604B61 !important;
-  border-color: #352638 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
+  border-color: #49364A !important;
 }
 
 .theme-super-admin .bento-hold-cart-btn:hover,
 body.theme-super-admin .bento-hold-cart-btn:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-color: #49364A !important;
   color: #49364A !important;
 }
@@ -617,28 +654,29 @@ body.theme-super-admin .empty-cart-ping {
 .theme-super-admin .bento-start-add-btn,
 body.theme-super-admin .bento-start-add-btn {
   background: #49364A !important;
-  border: 1px solid #352638 !important;
+  border: 1px solid #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.25) !important;
 }
 
 .theme-super-admin .bento-start-add-btn:hover,
 body.theme-super-admin .bento-start-add-btn:hover {
-  background: #604B61 !important;
-  border-color: #352638 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
+  border-color: #49364A !important;
 }
 
 /* 5.4 Cart Rows & Stepper */
 .theme-super-admin .bento-cart-cat-badge,
 body.theme-super-admin .bento-cart-cat-badge {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .bento-qty-btn:hover:not(:disabled),
 body.theme-super-admin .bento-qty-btn:hover:not(:disabled) {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
@@ -646,38 +684,38 @@ body.theme-super-admin .bento-qty-btn:hover:not(:disabled) {
 .theme-super-admin .bento-disc-pill.active,
 body.theme-super-admin .bento-disc-pill.active {
   background: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 2px 6px rgba(73, 54, 74, 0.3) !important;
 }
 
 .theme-super-admin .bento-disc-pill:hover:not(.active),
 body.theme-super-admin .bento-disc-pill:hover:not(.active) {
-  background: #F3EDF3 !important;
-  border-color: #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border-color: #E8E3E8 !important;
   color: #49364A !important;
 }
 
 /* 5.6 Customer Details Box & Browse Button */
 .theme-super-admin .bento-cust-browse-btn,
 body.theme-super-admin .bento-cust-browse-btn {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .bento-cust-browse-btn:hover,
 body.theme-super-admin .bento-cust-browse-btn:hover {
   background: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
 }
 
 .theme-super-admin .bento-cust-prefix,
 body.theme-super-admin .bento-cust-prefix {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border-color: #D8CBD8 !important;
+  border-color: #E8E3E8 !important;
 }
 
 .theme-super-admin .bento-billing-customer-box input:focus,
@@ -690,21 +728,21 @@ body.theme-super-admin .bento-billing-customer-box input:focus {
 .theme-super-admin .bento-pay-mode-btn.active,
 body.theme-super-admin .bento-pay-mode-btn.active {
   background: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 2px 6px rgba(73, 54, 74, 0.3) !important;
 }
 
 .theme-super-admin .bento-pay-mode-btn:hover:not(.active):not(:disabled),
 body.theme-super-admin .bento-pay-mode-btn:hover:not(.active):not(:disabled) {
-  background: #F3EDF3 !important;
-  border-color: #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border-color: #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .bento-tender-exact-btn:hover,
 body.theme-super-admin .bento-tender-exact-btn:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-color: #49364A !important;
   color: #49364A !important;
 }
@@ -713,8 +751,8 @@ body.theme-super-admin .bento-tender-exact-btn:hover {
 .theme-super-admin .split-quick-half-btn,
 body.theme-super-admin .split-fill-btn,
 body.theme-super-admin .split-quick-half-btn {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -724,14 +762,14 @@ body.theme-super-admin .split-fill-btn:hover,
 body.theme-super-admin .split-quick-half-btn:hover {
   background: #49364A !important;
   color: #FFFFFF !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
 }
 
 .theme-super-admin .tender-icon-box,
 .theme-super-admin .split-icon-box,
 body.theme-super-admin .tender-icon-box,
 body.theme-super-admin .split-icon-box {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
@@ -742,14 +780,15 @@ body.theme-super-admin .bento-checkout-btn {
   background-color: #49364A !important;
   background-image: none !important;
   color: #FFFFFF !important;
-  border: 1px solid #352638 !important;
+  border: 1px solid #49364A !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.3) !important;
 }
 
 .theme-super-admin .bento-checkout-btn:hover:not(:disabled),
 body.theme-super-admin .bento-checkout-btn:hover:not(:disabled) {
-  background: #604B61 !important;
-  border-color: #352638 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
+  border-color: #49364A !important;
   box-shadow: 0 6px 18px rgba(73, 54, 74, 0.4) !important;
 }
 
@@ -772,40 +811,41 @@ body.theme-super-admin .scanner-input:focus {
 body.theme-super-admin .bento-trigger-scan-btn {
   background: #49364A !important;
   color: #FFFFFF !important;
-  border: 1px solid #352638 !important;
+  border: 1px solid #49364A !important;
 }
 
 .theme-super-admin .bento-trigger-scan-btn:hover,
 body.theme-super-admin .bento-trigger-scan-btn:hover {
-  background: #604B61 !important;
-  border-color: #352638 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
+  border-color: #49364A !important;
 }
 
 .theme-super-admin .bento-mobile-scanner-btn,
 body.theme-super-admin .bento-mobile-scanner-btn {
   background: #FFFFFF !important;
-  border: 1.5px solid #D8CBD8 !important;
+  border: 1.5px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .bento-mobile-scanner-btn:hover,
 body.theme-super-admin .bento-mobile-scanner-btn:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-color: #49364A !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .bento-find-product-btn,
 body.theme-super-admin .bento-find-product-btn {
-  background: #F3EDF3 !important;
-  border: 1.5px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1.5px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .bento-find-product-btn:hover,
 body.theme-super-admin .bento-find-product-btn:hover {
   background: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.25) !important;
 }
@@ -813,7 +853,7 @@ body.theme-super-admin .bento-find-product-btn:hover {
 /* 5.10 Register Card (#1 Live Synced) */
 .theme-super-admin .bento-icon-circle.purple,
 body.theme-super-admin .bento-icon-circle.purple {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
@@ -826,14 +866,14 @@ body.theme-super-admin .bento-icon-circle.purple svg {
 .theme-super-admin .bento-action-tile:hover:not(:disabled),
 body.theme-super-admin .bento-action-tile:hover:not(:disabled) {
   border-color: #49364A !important;
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.15) !important;
 }
 
 .theme-super-admin .bento-tile-icon,
 body.theme-super-admin .bento-tile-icon {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -846,7 +886,7 @@ body.theme-super-admin .bento-tile-icon svg {
 .theme-super-admin .bento-action-tile:hover:not(:disabled) .bento-tile-icon,
 body.theme-super-admin .bento-action-tile:hover:not(:disabled) .bento-tile-icon {
   background: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
 }
 
@@ -866,7 +906,7 @@ body.theme-super-admin .bento-drawer-cat-pill:hover {
 .theme-super-admin .bento-drawer-cat-pill.active,
 body.theme-super-admin .bento-drawer-cat-pill.active {
   background: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 2px 8px rgba(73, 54, 74, 0.3) !important;
 }
@@ -891,8 +931,8 @@ body.theme-super-admin .bento-product-tile.keyboard-selected {
 
 .theme-super-admin .bento-tile-cat,
 body.theme-super-admin .bento-tile-cat {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -900,13 +940,14 @@ body.theme-super-admin .bento-tile-cat {
 body.theme-super-admin .bento-quick-add-btn {
   background: #49364A !important;
   color: #FFFFFF !important;
-  border: 1px solid #352638 !important;
+  border: 1px solid #49364A !important;
   box-shadow: 0 2px 6px rgba(73, 54, 74, 0.25) !important;
 }
 
 .theme-super-admin .bento-quick-add-btn:hover:not(:disabled),
 body.theme-super-admin .bento-quick-add-btn:hover:not(:disabled) {
-  background: #604B61 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
 }
 
 .theme-super-admin .tile-stepper-btn.plus,
@@ -935,8 +976,8 @@ body.theme-super-admin .ws-step-circle.active {
 
 .theme-super-admin .btn-new-wholesale-customer,
 body.theme-super-admin .btn-new-wholesale-customer {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -955,27 +996,28 @@ body.theme-super-admin .wholesale-customer-select:focus {
 .theme-super-admin .wholesale-save-btn,
 body.theme-super-admin .wholesale-save-btn {
   background: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
 }
 
 .theme-super-admin .wholesale-save-btn:hover,
 body.theme-super-admin .wholesale-save-btn:hover {
-  background: #604B61 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
 }
 
 /* Wholesale Tax Invoice Summary - WH Series Badge */
 .theme-super-admin .ws-series-badge,
 body.theme-super-admin .ws-series-badge {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 /* Wholesale Step 3 - Payment Terms & Settlement Buttons */
 .theme-super-admin .ws-payment-mode-btn.active,
 body.theme-super-admin .ws-payment-mode-btn.active {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border: 2px solid #49364A !important;
   color: #49364A !important;
 }
@@ -988,21 +1030,21 @@ body.theme-super-admin .ws-payment-mode-btn.active svg {
 
 .theme-super-admin .ws-payment-mode-btn.active:hover,
 body.theme-super-admin .ws-payment-mode-btn.active:hover {
-  background: #E9DFE9 !important;
-  border-color: #352638 !important;
-  color: #352638 !important;
+  background: #EAE5EA !important;
+  border-color: #49364A !important;
+  color: #49364A !important;
 }
 
 .theme-super-admin .ws-payment-mode-btn.active:hover svg,
 body.theme-super-admin .ws-payment-mode-btn.active:hover svg {
-  color: #352638 !important;
-  stroke: #352638 !important;
+  color: #49364A !important;
+  stroke: #49364A !important;
 }
 
 .theme-super-admin .ws-payment-mode-btn:not(.active):hover,
 body.theme-super-admin .ws-payment-mode-btn:not(.active):hover {
-  background: #F3EDF3 !important;
-  border-color: #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border-color: #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -1025,14 +1067,14 @@ body.theme-super-admin .cat-pill.active {
 
 .theme-super-admin .cat-pill:hover:not(.active),
 body.theme-super-admin .cat-pill:hover:not(.active) {
-  background: #F3EDF3 !important;
-  border-color: #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border-color: #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .product-action-btn:hover,
 body.theme-super-admin .product-action-btn:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-color: #49364A !important;
   color: #49364A !important;
 }
@@ -1046,7 +1088,7 @@ body.theme-super-admin .product-action-btn:hover {
 body.theme-super-admin .btn-stock-adjustment,
 body.theme-super-admin .btn-stock-adjust-deep-plum {
   background: #49364A !important;
-  border: 1px solid #352638 !important;
+  border: 1px solid #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 2px 6px rgba(73, 54, 74, 0.25) !important;
 }
@@ -1055,7 +1097,7 @@ body.theme-super-admin .btn-stock-adjust-deep-plum {
 .theme-super-admin .btn-stock-adjust-deep-plum:hover,
 body.theme-super-admin .btn-stock-adjustment:hover,
 body.theme-super-admin .btn-stock-adjust-deep-plum:hover {
-  background: #604B61 !important;
+  background: #382A39 !important;
   border-color: #49364A !important;
   color: #FFFFFF !important;
 }
@@ -1064,8 +1106,8 @@ body.theme-super-admin .btn-stock-adjust-deep-plum:hover {
 .theme-super-admin .btn-stock-adjust-deep-plum:active,
 body.theme-super-admin .btn-stock-adjustment:active,
 body.theme-super-admin .btn-stock-adjust-deep-plum:active {
-  background: #352638 !important;
-  border-color: #271A2A !important;
+  background: #49364A !important;
+  border-color: #0F3530 !important;
   color: #FFFFFF !important;
 }
 
@@ -1100,9 +1142,9 @@ body.theme-super-admin .cat-icon-badge.blue,
 body.theme-super-admin .cat-icon-badge.amber,
 .theme-super-admin .cat-bento-icon-box,
 body.theme-super-admin .cat-bento-icon-box {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .kpi-sub-badge,
@@ -1117,9 +1159,9 @@ body.theme-super-admin .cat-badge-live-sync,
 body.theme-super-admin .cat-count-badge,
 .theme-super-admin .cat-hint-pill,
 body.theme-super-admin .cat-hint-pill {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .live-indicator-dot,
@@ -1133,7 +1175,7 @@ body.theme-super-admin .live-indicator-dot {
 body.theme-super-admin .cat-btn-primary,
 .theme-super-admin .cat-submit-btn,
 body.theme-super-admin .cat-submit-btn {
-  background: linear-gradient(135deg, #604B61 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
   color: #FFFFFF !important;
   border: none !important;
   box-shadow: 0 3px 10px rgba(73, 54, 74, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
@@ -1143,7 +1185,7 @@ body.theme-super-admin .cat-submit-btn {
 body.theme-super-admin .cat-btn-primary:hover,
 .theme-super-admin .cat-submit-btn:hover,
 body.theme-super-admin .cat-submit-btn:hover {
-  background: linear-gradient(135deg, #49364A 0%, #352638 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%) !important;
   box-shadow: 0 6px 18px rgba(73, 54, 74, 0.45) !important;
   transform: translateY(-2px) !important;
 }
@@ -1151,29 +1193,29 @@ body.theme-super-admin .cat-submit-btn:hover {
 .theme-super-admin .cat-btn-outline,
 body.theme-super-admin .cat-btn-outline {
   background: #FFFFFF !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .cat-btn-outline:hover,
 body.theme-super-admin .cat-btn-outline:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-color: #49364A !important;
-  color: #352638 !important;
+  color: #49364A !important;
 }
 
 .theme-super-admin .cat-guide-link-btn,
 body.theme-super-admin .cat-guide-link-btn {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .cat-guide-link-btn:hover,
 body.theme-super-admin .cat-guide-link-btn:hover {
-  background: #E9DFE9 !important;
+  background: #EAE5EA !important;
   border-color: #49364A !important;
-  color: #352638 !important;
+  color: #49364A !important;
 }
 
 /* Category KPI Numbers & Texts in Deep Plum */
@@ -1190,14 +1232,14 @@ body.theme-super-admin .cat-kpi-num.text-amber {
 
 .theme-super-admin .cat-kpi-title,
 body.theme-super-admin .cat-kpi-title {
-  color: #604B61 !important;
+  color: #746D75 !important;
 }
 
 .theme-super-admin .cat-card-heading,
 body.theme-super-admin .cat-card-heading,
 .theme-super-admin .cat-table-title,
 body.theme-super-admin .cat-table-title {
-  color: #2D1822 !important;
+  color: #302A31 !important;
 }
 
 .theme-super-admin .cat-card-subheading,
@@ -1208,7 +1250,7 @@ body.theme-super-admin .cat-bento-subtitle,
 body.theme-super-admin .cat-kpi-footer,
 .theme-super-admin .cat-form-hint,
 body.theme-super-admin .cat-form-hint {
-  color: #645565 !important;
+  color: #46746e !important;
 }
 
 .theme-super-admin .cat-form-label,
@@ -1227,7 +1269,7 @@ body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-main:hover,
 body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-sub:hover,
 .theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-active:hover,
 body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-active:hover {
-  border-color: #604B61 !important;
+  border-color: #DDD6DE !important;
   box-shadow: 0 10px 25px -5px rgba(73, 54, 74, 0.2) !important;
 }
 
@@ -1243,14 +1285,14 @@ body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-sub.active-filter,
 body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-active.active-filter {
   border-color: #49364A !important;
   box-shadow: 0 10px 25px -5px rgba(73, 54, 74, 0.25), 0 0 0 2px rgba(73, 54, 74, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-  background: linear-gradient(180deg, #FFFFFF 0%, #FAF6FA 50%, #F3EDF3 100%) !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAF9FA 50%, #EAE5EA 100%) !important;
 }
 
 /* Taxonomy Guide Card in Deep Plum */
 .theme-super-admin .cat-bento-card.cat-guide-card,
 body.theme-super-admin .cat-bento-card.cat-guide-card {
-  background: linear-gradient(145deg, #FFFFFF 0%, #FAF6FA 45%, #F3EDF3 100%) !important;
-  border-color: #D8CBD8 !important;
+  background: linear-gradient(145deg, #FFFFFF 0%, #FAF9FA 45%, #EAE5EA 100%) !important;
+  border-color: #E8E3E8 !important;
 }
 
 .theme-super-admin .cat-guide-dot,
@@ -1268,25 +1310,25 @@ body.theme-super-admin .cat-guide-dot.purple {
 
 .theme-super-admin .cat-guide-item,
 body.theme-super-admin .cat-guide-item {
-  border-color: #EDE4ED !important;
+  border-color: #E4EDEC !important;
 }
 
 .theme-super-admin .cat-guide-item:hover,
 body.theme-super-admin .cat-guide-item:hover {
-  border-color: #D8CBD8 !important;
+  border-color: #E8E3E8 !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.1) !important;
 }
 
 .theme-super-admin .cat-guide-item strong,
 body.theme-super-admin .cat-guide-item strong {
-  color: #2D1822 !important;
+  color: #302A31 !important;
 }
 
 /* Table Toolbar, Filter Tabs & Search in Deep Plum */
 .theme-super-admin .cat-segmented-tabs,
 body.theme-super-admin .cat-segmented-tabs {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .cat-segmented-slider,
@@ -1303,7 +1345,7 @@ body.theme-super-admin .cat-segment-btn.active {
 
 .theme-super-admin .cat-segment-btn,
 body.theme-super-admin .cat-segment-btn {
-  color: #645565 !important;
+  color: #46746e !important;
 }
 
 .theme-super-admin .cat-segment-btn:hover:not(.active),
@@ -1348,7 +1390,7 @@ body.theme-super-admin .skeleton-line,
 body.theme-super-admin .skeleton-row,
 .theme-super-admin .skeleton-card,
 body.theme-super-admin .skeleton-card {
-  background: #E9DFE9 !important;
+  background: #EAE5EA !important;
 }
 
 /* Bento KPI Stat Cards & Selection Glow for Super Admin */
@@ -1360,7 +1402,7 @@ body.theme-super-admin .cat-bento-kpi-card.active-filter {
 
 .theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-total:hover,
 body.theme-super-admin .cat-bento-kpi-card.bento-cat-kpi-total:hover {
-  border-color: #604B61 !important;
+  border-color: #DDD6DE !important;
   box-shadow: 0 10px 25px -5px rgba(73, 54, 74, 0.2) !important;
 }
 
@@ -1378,7 +1420,7 @@ body.theme-super-admin .cat-bento-kpi-card:hover .cat-kpi-arrow {
 
 .theme-super-admin .table-empty-icon-wrap,
 body.theme-super-admin .table-empty-icon-wrap {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
@@ -1391,7 +1433,7 @@ body.theme-super-admin .stock-transfer-btn-dispatch,
 body.theme-super-admin .stock-transfer-btn-details-dispatch,
 body.theme-super-admin .stock-transfer-btn-confirm-dispatch {
   background: #49364A !important;
-  border: 1px solid #352638 !important;
+  border: 1px solid #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 2px 6px rgba(73, 54, 74, 0.3) !important;
 }
@@ -1404,8 +1446,9 @@ body.theme-super-admin .stock-transfer-btn-create:hover,
 body.theme-super-admin .stock-transfer-btn-dispatch:hover,
 body.theme-super-admin .stock-transfer-btn-details-dispatch:hover,
 body.theme-super-admin .stock-transfer-btn-confirm-dispatch:hover {
-  background: #604B61 !important;
-  border-color: #352638 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
+  border-color: #49364A !important;
 }
 
 .theme-super-admin .step-circle.active,
@@ -1417,14 +1460,14 @@ body.theme-super-admin .step-circle.active {
 
 .theme-super-admin .srb-header::before,
 body.theme-super-admin .srb-header::before {
-  background: linear-gradient(90deg, #49364A 0%, #604B61 50%, #10b981 100%) !important;
+  background: linear-gradient(90deg, #49364A 0%, #DDD6DE 50%, #10b981 100%) !important;
 }
 
 .theme-super-admin .srb-header-icon-box,
 body.theme-super-admin .srb-header-icon-box {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border-color: #D8CBD8 !important;
+  border-color: #E8E3E8 !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -1432,9 +1475,9 @@ body.theme-super-admin .srb-header-icon-box {
    -------------------------------------------------------------------------- */
 .theme-super-admin .sales-modal-icon-badge,
 body.theme-super-admin .sales-modal-icon-badge {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .sales-metric-pill.active,
@@ -1456,8 +1499,8 @@ body.theme-super-admin .promo-tab-btn.active {
 
 .theme-super-admin .promo-tag-badge,
 body.theme-super-admin .promo-tag-badge {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -1471,14 +1514,14 @@ body.theme-super-admin .customer-kpi-card.purple:hover {
 
 .theme-super-admin .kpi-icon-box.purple,
 body.theme-super-admin .kpi-icon-box.purple {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border-color: #D8CBD8 !important;
+  border-color: #E8E3E8 !important;
 }
 
 .theme-super-admin .cust-dir-card-header,
 body.theme-super-admin .cust-dir-card-header {
-  background: linear-gradient(135deg, #1F1620 0%, #352638 50%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #49364A 50%, #49364A 100%) !important;
 }
 
 .theme-super-admin .cust-primary-btn,
@@ -1487,14 +1530,15 @@ body.theme-super-admin .cust-primary-btn,
 body.theme-super-admin .supp-primary-btn {
   background: #49364A !important;
   color: #FFFFFF !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
 }
 
 .theme-super-admin .cust-primary-btn:hover,
 .theme-super-admin .supp-primary-btn:hover,
 body.theme-super-admin .cust-primary-btn:hover,
 body.theme-super-admin .supp-primary-btn:hover {
-  background: #604B61 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -1502,9 +1546,9 @@ body.theme-super-admin .supp-primary-btn:hover {
    -------------------------------------------------------------------------- */
 .theme-super-admin .expense-modal-icon-badge,
 body.theme-super-admin .expense-modal-icon-badge {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .expense-calc-pill-val,
@@ -1514,7 +1558,7 @@ body.theme-super-admin .expense-calc-pill-val {
 
 body.theme-super-admin .btn-record-expense:hover,
 .theme-super-admin .btn-record-expense:hover {
-  background: linear-gradient(135deg, #49364A 0%, #382939 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   box-shadow: 0 6px 18px rgba(73, 54, 74, 0.45) !important;
 }
 
@@ -1528,8 +1572,8 @@ body.theme-super-admin .expense-preset-btn.active,
 
 body.theme-super-admin .expense-preset-btn:hover:not(.active),
 .theme-super-admin .expense-preset-btn:hover:not(.active) {
-  background: #F5EFF5 !important;
-  border-color: #E8E2E6 !important;
+  background: #F4F0F4 !important;
+  border-color: #F4F0F4 !important;
   color: #49364A !important;
 }
 
@@ -1570,7 +1614,7 @@ body.theme-super-admin .sidebar-action-row-btn.active:hover,
 body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:hover,
 .theme-super-admin .app-sidebar .sidebar-action-row-btn.active:hover,
 body.theme-super-admin .app-sidebar .sidebar-action-row-btn.active:hover {
-  background: #3D2C3E !important;
+  background: #49364A !important;
   color: #FFFFFF !important;
 }
 
@@ -1578,7 +1622,7 @@ body.theme-super-admin .app-sidebar .sidebar-action-row-btn.active:hover {
 body.theme-super-admin .sidebar-action-row-btn.active:active,
 .theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:active,
 body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn.active:active {
-  background: #302333 !important;
+  background: #49364A !important;
   color: #FFFFFF !important;
 }
 
@@ -1607,9 +1651,9 @@ body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn:hover:not(
 body.theme-super-admin .app-sidebar.icon-only .sidebar-action-row-btn[title]:hover::after,
 .theme-super-admin .app-sidebar.icon-only .sidebar-nav-item[title]:hover::after,
 body.theme-super-admin .app-sidebar.icon-only .sidebar-nav-item[title]:hover::after {
-  background: #352638 !important;
+  background: #49364A !important;
   color: #FFFFFF !important;
-  border: 1px solid rgba(216, 203, 216, 0.3) !important;
+  border: 1px solid rgba(221, 214, 222, 0.3) !important;
   box-shadow: 0 8px 24px rgba(73, 54, 74, 0.45) !important;
 }
 
@@ -1622,8 +1666,8 @@ body.theme-super-admin .settings-profile-tab.active {
 
 .theme-super-admin .role-badge-superadmin,
 body.theme-super-admin .role-badge-superadmin {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -1634,9 +1678,9 @@ body.theme-super-admin .role-badge-superadmin {
 .theme-super-admin .invoices-bento-table thead th,
 body.theme-super-admin .table thead th,
 body.theme-super-admin .invoices-bento-table thead th {
-  background: #F3EDF3 !important;
-  color: #1D151F !important;
-  border-bottom: 1.5px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  color: #302A31 !important;
+  border-bottom: 1.5px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .pagination-item.active,
@@ -1687,11 +1731,11 @@ body.theme-super-admin input[type="checkbox"]:checked {
 .theme-super-admin .notif-page-wrapper,
 body.theme-super-admin .notif-page-wrapper {
   --notif-primary: #49364A;
-  --notif-primary-hover: #604B61;
-  --notif-primary-soft: #F3EDF3;
-  --notif-ring: #604B61;
-  --notif-border: #D8CBD8;
-  --notif-sidebar: #1F1620;
+  --notif-primary-hover: #DDD6DE;
+  --notif-primary-soft: #EAE5EA;
+  --notif-ring: #DDD6DE;
+  --notif-border: #E8E3E8;
+  --notif-sidebar: #49364A;
 }
 
 .theme-super-admin .notif-kpi-card:hover,
@@ -1709,13 +1753,13 @@ body.theme-super-admin .notif-card-item:hover {
 /* 16.1 Header Command Card */
 .theme-super-admin .notif-page-header-card::before,
 body.theme-super-admin .notif-page-header-card::before {
-  background: linear-gradient(90deg, #352638 0%, #49364A 50%, #604B61 100%) !important;
+  background: linear-gradient(90deg, #49364A 0%, #49364A 50%, #DDD6DE 100%) !important;
 }
 
 .theme-super-admin .notif-header-icon-box,
 body.theme-super-admin .notif-header-icon-box {
-  background: #F3EDF3 !important;
-  border: 1.5px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1.5px solid #E8E3E8 !important;
   color: #49364A !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.12) !important;
 }
@@ -1735,22 +1779,22 @@ body.theme-super-admin .notif-unread-badge-pill {
 
 .theme-super-admin .notif-role-tag,
 body.theme-super-admin .notif-role-tag {
-  background: #F3EDF3 !important;
-  border: 1.5px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1.5px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .notif-btn-refresh,
 body.theme-super-admin .notif-btn-refresh {
   background: #FFFFFF !important;
-  border: 1.5px solid #D8CBD8 !important;
-  color: #1F1620 !important;
+  border: 1.5px solid #E8E3E8 !important;
+  color: #49364A !important;
   box-shadow: 0 1px 3px rgba(73, 54, 74, 0.04) !important;
 }
 
 .theme-super-admin .notif-btn-refresh:hover,
 body.theme-super-admin .notif-btn-refresh:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-color: #49364A !important;
   color: #49364A !important;
   transform: translateY(-1px) !important;
@@ -1759,15 +1803,15 @@ body.theme-super-admin .notif-btn-refresh:hover {
 .theme-super-admin .notif-btn-mark-all,
 body.theme-super-admin .notif-btn-mark-all {
   background: #49364A !important;
-  border: 1.5px solid #352638 !important;
+  border: 1.5px solid #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.3) !important;
 }
 
 .theme-super-admin .notif-btn-mark-all:hover,
 body.theme-super-admin .notif-btn-mark-all:hover {
-  background: #604B61 !important;
-  border-color: #352638 !important;
+  background: #382A39 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 6px 18px rgba(73, 54, 74, 0.4) !important;
   transform: translateY(-2px) !important;
@@ -1801,9 +1845,9 @@ body.theme-super-admin .notif-kpi-hero-icon svg {
 
 .theme-super-admin .notif-kpi-icon.all,
 body.theme-super-admin .notif-kpi-icon.all {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .notif-kpi-icon.all svg,
@@ -1816,22 +1860,22 @@ body.theme-super-admin .notif-kpi-icon.all svg {
 .theme-super-admin .notif-tab-btn,
 body.theme-super-admin .notif-tab-btn {
   background: #FFFFFF !important;
-  border: 1.5px solid #D8CBD8 !important;
+  border: 1.5px solid #E8E3E8 !important;
   color: #5C584E !important;
 }
 
 .theme-super-admin .notif-tab-btn:hover,
 body.theme-super-admin .notif-tab-btn:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
   border-color: #49364A !important;
 }
 
 .theme-super-admin .notif-tab-btn .notif-tab-count,
 body.theme-super-admin .notif-tab-btn .notif-tab-count {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .notif-tab-btn.active,
@@ -1839,7 +1883,7 @@ body.theme-super-admin .notif-tab-btn.active,
 .theme-super-admin .notif-filter-tab.active,
 body.theme-super-admin .notif-filter-tab.active {
   background: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.3) !important;
 }
@@ -1854,7 +1898,7 @@ body.theme-super-admin .notif-tab-btn.active .notif-tab-count {
 .theme-super-admin .notif-search-box,
 body.theme-super-admin .notif-search-box {
   background: #FFFFFF !important;
-  border: 1.5px solid #D8CBD8 !important;
+  border: 1.5px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .notif-search-box:focus-within,
@@ -1867,8 +1911,8 @@ body.theme-super-admin .notif-search-box:focus-within {
 .theme-super-admin .notif-unread-only-toggle,
 body.theme-super-admin .notif-unread-only-toggle {
   background: #FFFFFF !important;
-  border: 1.5px solid #D8CBD8 !important;
-  color: #1F1620 !important;
+  border: 1.5px solid #E8E3E8 !important;
+  color: #49364A !important;
 }
 
 .theme-super-admin .notif-unread-only-toggle input,
@@ -1896,9 +1940,9 @@ body.theme-super-admin .notif-unread-dot {
 
 .theme-super-admin .notif-card-icon-pill.close,
 body.theme-super-admin .notif-card-icon-pill.close {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .notif-card-icon-pill.close svg,
@@ -1909,15 +1953,15 @@ body.theme-super-admin .notif-card-icon-pill.close svg {
 
 .theme-super-admin .notif-card-status-pill.close,
 body.theme-super-admin .notif-card-status-pill.close {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .notif-branch-badge,
 body.theme-super-admin .notif-branch-badge {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -1929,9 +1973,9 @@ body.theme-super-admin .notif-branch-badge svg {
 
 .theme-super-admin .notif-counter-badge,
 body.theme-super-admin .notif-counter-badge {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
-  color: #1F1620 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
+  color: #49364A !important;
 }
 
 .theme-super-admin .notif-timestamp svg,
@@ -1948,8 +1992,8 @@ body.theme-super-admin .notif-metric-value.drawer {
 .theme-super-admin .notif-nav-action-btn,
 body.theme-super-admin .notif-nav-action-btn {
   color: #49364A !important;
-  background: #F3EDF3 !important;
-  border: 1.5px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1.5px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .notif-nav-action-btn svg,
@@ -1962,7 +2006,7 @@ body.theme-super-admin .notif-nav-action-btn svg {
 body.theme-super-admin .notif-nav-action-btn:hover {
   background: #49364A !important;
   color: #FFFFFF !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   transform: translateY(-1px) !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.25) !important;
 }
@@ -1976,21 +2020,21 @@ body.theme-super-admin .notif-nav-action-btn:hover svg {
 .theme-super-admin .notif-dismiss-btn,
 body.theme-super-admin .notif-dismiss-btn {
   background: #FFFFFF !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .notif-dismiss-btn:hover,
 body.theme-super-admin .notif-dismiss-btn:hover {
-  background: #F3EDF3 !important;
-  color: #352638 !important;
+  background: #EAE5EA !important;
+  color: #49364A !important;
   border-color: #49364A !important;
 }
 
 .theme-super-admin .notif-empty-icon,
 body.theme-super-admin .notif-empty-icon {
-  background: #F3EDF3 !important;
-  border: 1.5px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1.5px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -2003,8 +2047,8 @@ body.theme-super-admin .notif-empty-icon svg {
 /* 16.5 Top Bar Notification Popover Dropdown */
 .theme-super-admin .bento-notif-icon-bubble,
 body.theme-super-admin .bento-notif-icon-bubble {
-  background: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -2044,7 +2088,7 @@ body.theme-super-admin .bento-notif-card.shift-close {
 
 .theme-super-admin .bento-notif-card-icon.shift-close-icon,
 body.theme-super-admin .bento-notif-card-icon.shift-close-icon {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
@@ -2055,7 +2099,7 @@ body.theme-super-admin .bento-notif-card-icon.shift-close-icon svg {
 
 .theme-super-admin .bento-notif-action-btn:hover,
 body.theme-super-admin .bento-notif-action-btn:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-color: #49364A !important;
   color: #49364A !important;
 }
@@ -2063,13 +2107,14 @@ body.theme-super-admin .bento-notif-action-btn:hover {
 .theme-super-admin .bento-notif-action-btn.primary,
 body.theme-super-admin .bento-notif-action-btn.primary {
   background: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
 }
 
 .theme-super-admin .bento-notif-action-btn.primary:hover,
 body.theme-super-admin .bento-notif-action-btn.primary:hover {
-  background: #604B61 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
 }
 
 .theme-super-admin .bento-notif-branch-badge svg,
@@ -2086,87 +2131,88 @@ body.theme-super-admin .bento-notif-stat-box.drawer .bento-notif-stat-val {
 .theme-super-admin .bento-notif-status-pill.pos,
 body.theme-super-admin .bento-notif-status-pill.live,
 body.theme-super-admin .bento-notif-status-pill.pos {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 /* --------------------------------------------------------------------------
    17. COMPREHENSIVE INLINE STYLE & PURPLE COLOR TOKEN CATCH-ALLS
    Strictly overrides any remaining hardcoded violet/purple/indigo inline styles
    -------------------------------------------------------------------------- */
-body.theme-super-admin button[style*="#6d4aff"],
-body.theme-super-admin button[style*="#4f46e5"],
-body.theme-super-admin button[style*="#6366f1"],
-body.theme-super-admin button[style*="#8b5cf6"],
-body.theme-super-admin button[style*="#a855f7"],
-body.theme-super-admin button[style*="#7c3aed"],
-body.theme-super-admin button[style*="#4338ca"],
+body.theme-super-admin button[style*="#49364A"],
+body.theme-super-admin button[style*="#49364A"],
+body.theme-super-admin button[style*="#49364A"],
+body.theme-super-admin button[style*="#DDD6DE"],
+body.theme-super-admin button[style*="#DDD6DE"],
+body.theme-super-admin button[style*="#49364A"],
+body.theme-super-admin button[style*="#49364A"],
 body.theme-super-admin button[style*="#3730a3"],
 body.theme-super-admin button[style*="#6d28d9"],
-body.theme-super-admin button[style*="#5B3BE8"],
-body.theme-super-admin button[style*="#5b3be8"],
-body.theme-super-admin button[style*="#5b4cf5"],
+body.theme-super-admin button[style*="#49364A"],
+body.theme-super-admin button[style*="#49364A"],
+body.theme-super-admin button[style*="#49364A"],
 body.theme-super-admin button[style*="#482bc2"],
 body.theme-super-admin button[style*="#4a2fc4"],
-body.theme-super-admin a[style*="#6d4aff"],
-body.theme-super-admin a[style*="#4f46e5"],
-body.theme-super-admin a[style*="#6366f1"],
-body.theme-super-admin a[style*="#5B3BE8"],
-body.theme-super-admin a[style*="#5b3be8"],
-.theme-super-admin button[style*="#6d4aff"],
-.theme-super-admin button[style*="#4f46e5"],
-.theme-super-admin button[style*="#6366f1"],
-.theme-super-admin button[style*="#8b5cf6"],
-.theme-super-admin button[style*="#a855f7"],
-.theme-super-admin button[style*="#7c3aed"],
-.theme-super-admin button[style*="#4338ca"],
+body.theme-super-admin a[style*="#49364A"],
+body.theme-super-admin a[style*="#49364A"],
+body.theme-super-admin a[style*="#49364A"],
+body.theme-super-admin a[style*="#49364A"],
+body.theme-super-admin a[style*="#49364A"],
+.theme-super-admin button[style*="#49364A"],
+.theme-super-admin button[style*="#49364A"],
+.theme-super-admin button[style*="#49364A"],
+.theme-super-admin button[style*="#DDD6DE"],
+.theme-super-admin button[style*="#DDD6DE"],
+.theme-super-admin button[style*="#49364A"],
+.theme-super-admin button[style*="#49364A"],
 .theme-super-admin button[style*="#3730a3"],
 .theme-super-admin button[style*="#6d28d9"],
-.theme-super-admin button[style*="#5B3BE8"],
-.theme-super-admin button[style*="#5b3be8"],
-.theme-super-admin button[style*="#5b4cf5"],
+.theme-super-admin button[style*="#49364A"],
+.theme-super-admin button[style*="#49364A"],
+.theme-super-admin button[style*="#49364A"],
 .theme-super-admin button[style*="#482bc2"],
 .theme-super-admin button[style*="#4a2fc4"],
-.theme-super-admin a[style*="#6d4aff"],
-.theme-super-admin a[style*="#4f46e5"],
-.theme-super-admin a[style*="#6366f1"],
-.theme-super-admin a[style*="#5B3BE8"],
-.theme-super-admin a[style*="#5b3be8"] {
+.theme-super-admin a[style*="#49364A"],
+.theme-super-admin a[style*="#49364A"],
+.theme-super-admin a[style*="#49364A"],
+.theme-super-admin a[style*="#49364A"],
+.theme-super-admin a[style*="#49364A"] {
   background: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
 }
 
-body.theme-super-admin button[style*="#6d4aff"]:hover,
-body.theme-super-admin button[style*="#4f46e5"]:hover,
-body.theme-super-admin button[style*="#6366f1"]:hover,
-body.theme-super-admin button[style*="#8b5cf6"]:hover,
-body.theme-super-admin button[style*="#a855f7"]:hover,
-body.theme-super-admin button[style*="#7c3aed"]:hover,
-body.theme-super-admin button[style*="#4338ca"]:hover,
-body.theme-super-admin button[style*="#5B3BE8"]:hover,
-body.theme-super-admin button[style*="#5b3be8"]:hover,
-body.theme-super-admin button[style*="#5b4cf5"]:hover,
+body.theme-super-admin button[style*="#49364A"]:hover,
+body.theme-super-admin button[style*="#49364A"]:hover,
+body.theme-super-admin button[style*="#49364A"]:hover,
+body.theme-super-admin button[style*="#DDD6DE"]:hover,
+body.theme-super-admin button[style*="#DDD6DE"]:hover,
+body.theme-super-admin button[style*="#49364A"]:hover,
+body.theme-super-admin button[style*="#49364A"]:hover,
+body.theme-super-admin button[style*="#49364A"]:hover,
+body.theme-super-admin button[style*="#49364A"]:hover,
+body.theme-super-admin button[style*="#49364A"]:hover,
 body.theme-super-admin button[style*="#482bc2"]:hover,
-.theme-super-admin button[style*="#6d4aff"]:hover,
-.theme-super-admin button[style*="#4f46e5"]:hover,
-.theme-super-admin button[style*="#6366f1"]:hover,
-.theme-super-admin button[style*="#8b5cf6"]:hover,
-.theme-super-admin button[style*="#a855f7"]:hover,
-.theme-super-admin button[style*="#7c3aed"]:hover,
-.theme-super-admin button[style*="#4338ca"]:hover,
-.theme-super-admin button[style*="#5B3BE8"]:hover,
-.theme-super-admin button[style*="#5b3be8"]:hover,
-.theme-super-admin button[style*="#5b4cf5"]:hover,
+.theme-super-admin button[style*="#49364A"]:hover,
+.theme-super-admin button[style*="#49364A"]:hover,
+.theme-super-admin button[style*="#49364A"]:hover,
+.theme-super-admin button[style*="#DDD6DE"]:hover,
+.theme-super-admin button[style*="#DDD6DE"]:hover,
+.theme-super-admin button[style*="#49364A"]:hover,
+.theme-super-admin button[style*="#49364A"]:hover,
+.theme-super-admin button[style*="#49364A"]:hover,
+.theme-super-admin button[style*="#49364A"]:hover,
+.theme-super-admin button[style*="#49364A"]:hover,
 .theme-super-admin button[style*="#482bc2"]:hover {
-  background: #604B61 !important;
-  border-color: #352638 !important;
+  background: #382A39 !important;
+  color: #FFFFFF !important;
+  border-color: #49364A !important;
 }
 
 /* Light Purple / Indigo Container Overrides (Hex and RGB) */
 body.theme-super-admin [style*="background: #eef2ff"],
-body.theme-super-admin [style*="background: #ede9fe"],
+body.theme-super-admin [style*="background: #EAE5EA"],
 body.theme-super-admin [style*="background: #f5f3ff"],
 body.theme-super-admin [style*="background: #f3e8ff"],
 body.theme-super-admin [style*="background: #faf5ff"],
@@ -2175,14 +2221,14 @@ body.theme-super-admin [style*="background: #fae8ff"],
 body.theme-super-admin [style*="background: #f3f0ff"],
 body.theme-super-admin [style*="background: #efebff"],
 body.theme-super-admin [style*="background: #f4f1ff"],
-body.theme-super-admin [style*="background: #e0e7ff"],
+body.theme-super-admin [style*="background: #EAE5EA"],
 body.theme-super-admin [style*="background: rgb(238, 242, 255)"],
 body.theme-super-admin [style*="background: rgb(245, 243, 255)"],
 body.theme-super-admin [style*="background: rgb(243, 232, 255)"],
 body.theme-super-admin [style*="background: rgb(237, 233, 254)"],
 body.theme-super-admin [style*="background: rgb(224, 231, 255)"],
 body.theme-super-admin [style*="background-color: #eef2ff"],
-body.theme-super-admin [style*="background-color: #ede9fe"],
+body.theme-super-admin [style*="background-color: #EAE5EA"],
 body.theme-super-admin [style*="background-color: #f5f3ff"],
 body.theme-super-admin [style*="background-color: #f3e8ff"],
 body.theme-super-admin [style*="background-color: #faf5ff"],
@@ -2191,14 +2237,14 @@ body.theme-super-admin [style*="background-color: #fae8ff"],
 body.theme-super-admin [style*="background-color: #f3f0ff"],
 body.theme-super-admin [style*="background-color: #efebff"],
 body.theme-super-admin [style*="background-color: #f4f1ff"],
-body.theme-super-admin [style*="background-color: #e0e7ff"],
+body.theme-super-admin [style*="background-color: #EAE5EA"],
 body.theme-super-admin [style*="background-color: rgb(238, 242, 255)"],
 body.theme-super-admin [style*="background-color: rgb(245, 243, 255)"],
 body.theme-super-admin [style*="background-color: rgb(243, 232, 255)"],
 body.theme-super-admin [style*="background-color: rgb(237, 233, 254)"],
 body.theme-super-admin [style*="background-color: rgb(224, 231, 255)"],
 .theme-super-admin [style*="background: #eef2ff"],
-.theme-super-admin [style*="background: #ede9fe"],
+.theme-super-admin [style*="background: #EAE5EA"],
 .theme-super-admin [style*="background: #f5f3ff"],
 .theme-super-admin [style*="background: #f3e8ff"],
 .theme-super-admin [style*="background: #faf5ff"],
@@ -2207,14 +2253,14 @@ body.theme-super-admin [style*="background-color: rgb(224, 231, 255)"],
 .theme-super-admin [style*="background: #f3f0ff"],
 .theme-super-admin [style*="background: #efebff"],
 .theme-super-admin [style*="background: #f4f1ff"],
-.theme-super-admin [style*="background: #e0e7ff"],
+.theme-super-admin [style*="background: #EAE5EA"],
 .theme-super-admin [style*="background: rgb(238, 242, 255)"],
 .theme-super-admin [style*="background: rgb(245, 243, 255)"],
 .theme-super-admin [style*="background: rgb(243, 232, 255)"],
 .theme-super-admin [style*="background: rgb(237, 233, 254)"],
 .theme-super-admin [style*="background: rgb(224, 231, 255)"],
 .theme-super-admin [style*="background-color: #eef2ff"],
-.theme-super-admin [style*="background-color: #ede9fe"],
+.theme-super-admin [style*="background-color: #EAE5EA"],
 .theme-super-admin [style*="background-color: #f5f3ff"],
 .theme-super-admin [style*="background-color: #f3e8ff"],
 .theme-super-admin [style*="background-color: #faf5ff"],
@@ -2223,244 +2269,244 @@ body.theme-super-admin [style*="background-color: rgb(224, 231, 255)"],
 .theme-super-admin [style*="background-color: #f3f0ff"],
 .theme-super-admin [style*="background-color: #efebff"],
 .theme-super-admin [style*="background-color: #f4f1ff"],
-.theme-super-admin [style*="background-color: #e0e7ff"],
+.theme-super-admin [style*="background-color: #EAE5EA"],
 .theme-super-admin [style*="background-color: rgb(238, 242, 255)"],
 .theme-super-admin [style*="background-color: rgb(245, 243, 255)"],
 .theme-super-admin [style*="background-color: rgb(243, 232, 255)"],
 .theme-super-admin [style*="background-color: rgb(237, 233, 254)"],
 .theme-super-admin [style*="background-color: rgb(224, 231, 255)"] {
-  background: #F3EDF3 !important;
-  border-color: #D8CBD8 !important;
+  background: #EAE5EA !important;
+  border-color: #E8E3E8 !important;
 }
 
 /* Primary Purple / Indigo Background Overrides (Hex and RGB) */
-body.theme-super-admin [style*="background: #6366f1"],
-body.theme-super-admin [style*="background: #4f46e5"],
-body.theme-super-admin [style*="background: #4338ca"],
-body.theme-super-admin [style*="background: #6d4aff"],
-body.theme-super-admin [style*="background: #8b5cf6"],
-body.theme-super-admin [style*="background: #a855f7"],
-body.theme-super-admin [style*="background: #7c3aed"],
-body.theme-super-admin [style*="background: #5B3BE8"],
-body.theme-super-admin [style*="background: #5b3be8"],
-body.theme-super-admin [style*="background: #5b4cf5"],
-body.theme-super-admin [style*="background-color: #6366f1"],
-body.theme-super-admin [style*="background-color: #4f46e5"],
-body.theme-super-admin [style*="background-color: #4338ca"],
-body.theme-super-admin [style*="background-color: #6d4aff"],
-body.theme-super-admin [style*="background-color: #8b5cf6"],
-body.theme-super-admin [style*="background-color: #a855f7"],
-body.theme-super-admin [style*="background-color: #7c3aed"],
-body.theme-super-admin [style*="background-color: #5B3BE8"],
-body.theme-super-admin [style*="background-color: #5b3be8"],
-body.theme-super-admin [style*="background-color: #5b4cf5"],
-.theme-super-admin [style*="background: #6366f1"],
-.theme-super-admin [style*="background: #4f46e5"],
-.theme-super-admin [style*="background: #4338ca"],
-.theme-super-admin [style*="background: #6d4aff"],
-.theme-super-admin [style*="background: #8b5cf6"],
-.theme-super-admin [style*="background: #a855f7"],
-.theme-super-admin [style*="background: #7c3aed"],
-.theme-super-admin [style*="background: #5B3BE8"],
-.theme-super-admin [style*="background: #5b3be8"],
-.theme-super-admin [style*="background: #5b4cf5"],
-.theme-super-admin [style*="background-color: #6366f1"],
-.theme-super-admin [style*="background-color: #4f46e5"],
-.theme-super-admin [style*="background-color: #4338ca"],
-.theme-super-admin [style*="background-color: #6d4aff"],
-.theme-super-admin [style*="background-color: #8b5cf6"],
-.theme-super-admin [style*="background-color: #a855f7"],
-.theme-super-admin [style*="background-color: #7c3aed"],
-.theme-super-admin [style*="background-color: #5B3BE8"],
-.theme-super-admin [style*="background-color: #5b3be8"],
-.theme-super-admin [style*="background-color: #5b4cf5"] {
+body.theme-super-admin [style*="background: #49364A"],
+body.theme-super-admin [style*="background: #49364A"],
+body.theme-super-admin [style*="background: #49364A"],
+body.theme-super-admin [style*="background: #49364A"],
+body.theme-super-admin [style*="background: #DDD6DE"],
+body.theme-super-admin [style*="background: #DDD6DE"],
+body.theme-super-admin [style*="background: #49364A"],
+body.theme-super-admin [style*="background: #49364A"],
+body.theme-super-admin [style*="background: #49364A"],
+body.theme-super-admin [style*="background: #49364A"],
+body.theme-super-admin [style*="background-color: #49364A"],
+body.theme-super-admin [style*="background-color: #49364A"],
+body.theme-super-admin [style*="background-color: #49364A"],
+body.theme-super-admin [style*="background-color: #49364A"],
+body.theme-super-admin [style*="background-color: #DDD6DE"],
+body.theme-super-admin [style*="background-color: #DDD6DE"],
+body.theme-super-admin [style*="background-color: #49364A"],
+body.theme-super-admin [style*="background-color: #49364A"],
+body.theme-super-admin [style*="background-color: #49364A"],
+body.theme-super-admin [style*="background-color: #49364A"],
+.theme-super-admin [style*="background: #49364A"],
+.theme-super-admin [style*="background: #49364A"],
+.theme-super-admin [style*="background: #49364A"],
+.theme-super-admin [style*="background: #49364A"],
+.theme-super-admin [style*="background: #DDD6DE"],
+.theme-super-admin [style*="background: #DDD6DE"],
+.theme-super-admin [style*="background: #49364A"],
+.theme-super-admin [style*="background: #49364A"],
+.theme-super-admin [style*="background: #49364A"],
+.theme-super-admin [style*="background: #49364A"],
+.theme-super-admin [style*="background-color: #49364A"],
+.theme-super-admin [style*="background-color: #49364A"],
+.theme-super-admin [style*="background-color: #49364A"],
+.theme-super-admin [style*="background-color: #49364A"],
+.theme-super-admin [style*="background-color: #DDD6DE"],
+.theme-super-admin [style*="background-color: #DDD6DE"],
+.theme-super-admin [style*="background-color: #49364A"],
+.theme-super-admin [style*="background-color: #49364A"],
+.theme-super-admin [style*="background-color: #49364A"],
+.theme-super-admin [style*="background-color: #49364A"] {
   background: #49364A !important;
   color: #FFFFFF !important;
 }
 
 /* Text and Icon Colors (Hex and RGB) */
-body.theme-super-admin [style*="color: #6366f1"],
-body.theme-super-admin [style*="color: #4f46e5"],
-body.theme-super-admin [style*="color: #4338ca"],
-body.theme-super-admin [style*="color: #6d4aff"],
-body.theme-super-admin [style*="color: #8b5cf6"],
-body.theme-super-admin [style*="color: #a855f7"],
-body.theme-super-admin [style*="color: #7c3aed"],
+body.theme-super-admin [style*="color: #49364A"],
+body.theme-super-admin [style*="color: #49364A"],
+body.theme-super-admin [style*="color: #49364A"],
+body.theme-super-admin [style*="color: #49364A"],
+body.theme-super-admin [style*="color: #DDD6DE"],
+body.theme-super-admin [style*="color: #DDD6DE"],
+body.theme-super-admin [style*="color: #49364A"],
 body.theme-super-admin [style*="color: #5b21b6"],
 body.theme-super-admin [style*="color: #6d28d9"],
-body.theme-super-admin [style*="color: #5B3BE8"],
-body.theme-super-admin [style*="color: #5b3be8"],
-body.theme-super-admin [style*="color: #5b4cf5"],
+body.theme-super-admin [style*="color: #49364A"],
+body.theme-super-admin [style*="color: #49364A"],
+body.theme-super-admin [style*="color: #49364A"],
 body.theme-super-admin [style*="color: #482bc2"],
 body.theme-super-admin [style*="color: #4a2fc4"],
-body.theme-super-admin [style*="color: rgb(99, 102, 241)"],
+body.theme-super-admin [style*="color: rgb(85, 170, 165)"],
 body.theme-super-admin [style*="color: rgb(79, 70, 229)"],
-body.theme-super-admin [style*="color: rgb(109, 74, 255)"],
+body.theme-super-admin [style*="color: rgb(85, 170, 165)"],
 body.theme-super-admin [style*="color: rgb(67, 56, 202)"],
 body.theme-super-admin [style*="color: rgb(124, 58, 237)"],
 body.theme-super-admin [style*="color: rgb(139, 92, 246)"],
 body.theme-super-admin [style*="color: rgb(168, 85, 247)"],
-body.theme-super-admin [style*="color: rgb(91, 59, 232)"],
-.theme-super-admin [style*="color: #6366f1"],
-.theme-super-admin [style*="color: #4f46e5"],
-.theme-super-admin [style*="color: #4338ca"],
-.theme-super-admin [style*="color: #6d4aff"],
-.theme-super-admin [style*="color: #8b5cf6"],
-.theme-super-admin [style*="color: #a855f7"],
-.theme-super-admin [style*="color: #7c3aed"],
+body.theme-super-admin [style*="color: rgb(85, 170, 165)"],
+.theme-super-admin [style*="color: #49364A"],
+.theme-super-admin [style*="color: #49364A"],
+.theme-super-admin [style*="color: #49364A"],
+.theme-super-admin [style*="color: #49364A"],
+.theme-super-admin [style*="color: #DDD6DE"],
+.theme-super-admin [style*="color: #DDD6DE"],
+.theme-super-admin [style*="color: #49364A"],
 .theme-super-admin [style*="color: #5b21b6"],
 .theme-super-admin [style*="color: #6d28d9"],
-.theme-super-admin [style*="color: #5B3BE8"],
-.theme-super-admin [style*="color: #5b3be8"],
-.theme-super-admin [style*="color: #5b4cf5"],
+.theme-super-admin [style*="color: #49364A"],
+.theme-super-admin [style*="color: #49364A"],
+.theme-super-admin [style*="color: #49364A"],
 .theme-super-admin [style*="color: #482bc2"],
 .theme-super-admin [style*="color: #4a2fc4"],
-.theme-super-admin [style*="color: rgb(99, 102, 241)"],
+.theme-super-admin [style*="color: rgb(85, 170, 165)"],
 .theme-super-admin [style*="color: rgb(79, 70, 229)"],
-.theme-super-admin [style*="color: rgb(109, 74, 255)"],
+.theme-super-admin [style*="color: rgb(85, 170, 165)"],
 .theme-super-admin [style*="color: rgb(67, 56, 202)"],
 .theme-super-admin [style*="color: rgb(124, 58, 237)"],
 .theme-super-admin [style*="color: rgb(139, 92, 246)"],
 .theme-super-admin [style*="color: rgb(168, 85, 247)"],
-.theme-super-admin [style*="color: rgb(91, 59, 232)"] {
+.theme-super-admin [style*="color: rgb(85, 170, 165)"] {
   color: #49364A !important;
 }
 
 /* SVG Strokes & Fills */
-body.theme-super-admin svg[stroke="#6366f1"],
-body.theme-super-admin svg[stroke="#4f46e5"],
-body.theme-super-admin svg[stroke="#4338ca"],
-body.theme-super-admin svg[stroke="#6d4aff"],
-body.theme-super-admin svg[stroke="#8b5cf6"],
-body.theme-super-admin svg[stroke="#a855f7"],
-body.theme-super-admin svg[stroke="#7c3aed"],
-body.theme-super-admin svg[stroke="#5B3BE8"],
-body.theme-super-admin svg[stroke="#5b3be8"],
-body.theme-super-admin svg[stroke="#5b4cf5"],
-body.theme-super-admin path[stroke="#6366f1"],
-body.theme-super-admin path[stroke="#4f46e5"],
-body.theme-super-admin path[stroke="#4338ca"],
-body.theme-super-admin path[stroke="#6d4aff"],
-body.theme-super-admin path[stroke="#5B3BE8"],
-body.theme-super-admin path[stroke="#5b3be8"],
-.theme-super-admin svg[stroke="#6366f1"],
-.theme-super-admin svg[stroke="#4f46e5"],
-.theme-super-admin svg[stroke="#4338ca"],
-.theme-super-admin svg[stroke="#6d4aff"],
-.theme-super-admin svg[stroke="#8b5cf6"],
-.theme-super-admin svg[stroke="#a855f7"],
-.theme-super-admin svg[stroke="#7c3aed"],
-.theme-super-admin svg[stroke="#5B3BE8"],
-.theme-super-admin svg[stroke="#5b3be8"],
-.theme-super-admin svg[stroke="#5b4cf5"],
-.theme-super-admin path[stroke="#6366f1"],
-.theme-super-admin path[stroke="#4f46e5"],
-.theme-super-admin path[stroke="#4338ca"],
-.theme-super-admin path[stroke="#6d4aff"],
-.theme-super-admin path[stroke="#5B3BE8"],
-.theme-super-admin path[stroke="#5b3be8"] {
+body.theme-super-admin svg[stroke="#49364A"],
+body.theme-super-admin svg[stroke="#49364A"],
+body.theme-super-admin svg[stroke="#49364A"],
+body.theme-super-admin svg[stroke="#49364A"],
+body.theme-super-admin svg[stroke="#DDD6DE"],
+body.theme-super-admin svg[stroke="#DDD6DE"],
+body.theme-super-admin svg[stroke="#49364A"],
+body.theme-super-admin svg[stroke="#49364A"],
+body.theme-super-admin svg[stroke="#49364A"],
+body.theme-super-admin svg[stroke="#49364A"],
+body.theme-super-admin path[stroke="#49364A"],
+body.theme-super-admin path[stroke="#49364A"],
+body.theme-super-admin path[stroke="#49364A"],
+body.theme-super-admin path[stroke="#49364A"],
+body.theme-super-admin path[stroke="#49364A"],
+body.theme-super-admin path[stroke="#49364A"],
+.theme-super-admin svg[stroke="#49364A"],
+.theme-super-admin svg[stroke="#49364A"],
+.theme-super-admin svg[stroke="#49364A"],
+.theme-super-admin svg[stroke="#49364A"],
+.theme-super-admin svg[stroke="#DDD6DE"],
+.theme-super-admin svg[stroke="#DDD6DE"],
+.theme-super-admin svg[stroke="#49364A"],
+.theme-super-admin svg[stroke="#49364A"],
+.theme-super-admin svg[stroke="#49364A"],
+.theme-super-admin svg[stroke="#49364A"],
+.theme-super-admin path[stroke="#49364A"],
+.theme-super-admin path[stroke="#49364A"],
+.theme-super-admin path[stroke="#49364A"],
+.theme-super-admin path[stroke="#49364A"],
+.theme-super-admin path[stroke="#49364A"],
+.theme-super-admin path[stroke="#49364A"] {
   stroke: #49364A !important;
 }
 
-body.theme-super-admin svg[fill="#6366f1"],
-body.theme-super-admin svg[fill="#4f46e5"],
-body.theme-super-admin svg[fill="#4338ca"],
-body.theme-super-admin svg[fill="#6d4aff"],
-body.theme-super-admin svg[fill="#8b5cf6"],
-body.theme-super-admin svg[fill="#a855f7"],
-body.theme-super-admin svg[fill="#7c3aed"],
-body.theme-super-admin svg[fill="#5B3BE8"],
-body.theme-super-admin svg[fill="#5b3be8"],
-body.theme-super-admin svg[fill="#5b4cf5"],
-body.theme-super-admin path[fill="#6366f1"],
-body.theme-super-admin path[fill="#4f46e5"],
-body.theme-super-admin path[fill="#4338ca"],
-body.theme-super-admin path[fill="#6d4aff"],
-body.theme-super-admin path[fill="#5B3BE8"],
-body.theme-super-admin path[fill="#5b3be8"],
-.theme-super-admin svg[fill="#6366f1"],
-.theme-super-admin svg[fill="#4f46e5"],
-.theme-super-admin svg[fill="#4338ca"],
-.theme-super-admin svg[fill="#6d4aff"],
-.theme-super-admin svg[fill="#8b5cf6"],
-.theme-super-admin svg[fill="#a855f7"],
-.theme-super-admin svg[fill="#7c3aed"],
-.theme-super-admin svg[fill="#5B3BE8"],
-.theme-super-admin svg[fill="#5b3be8"],
-.theme-super-admin svg[fill="#5b4cf5"],
-.theme-super-admin path[fill="#6366f1"],
-.theme-super-admin path[fill="#4f46e5"],
-.theme-super-admin path[fill="#4338ca"],
-.theme-super-admin path[fill="#6d4aff"],
-.theme-super-admin path[fill="#5B3BE8"],
-.theme-super-admin path[fill="#5b3be8"] {
+body.theme-super-admin svg[fill="#49364A"],
+body.theme-super-admin svg[fill="#49364A"],
+body.theme-super-admin svg[fill="#49364A"],
+body.theme-super-admin svg[fill="#49364A"],
+body.theme-super-admin svg[fill="#DDD6DE"],
+body.theme-super-admin svg[fill="#DDD6DE"],
+body.theme-super-admin svg[fill="#49364A"],
+body.theme-super-admin svg[fill="#49364A"],
+body.theme-super-admin svg[fill="#49364A"],
+body.theme-super-admin svg[fill="#49364A"],
+body.theme-super-admin path[fill="#49364A"],
+body.theme-super-admin path[fill="#49364A"],
+body.theme-super-admin path[fill="#49364A"],
+body.theme-super-admin path[fill="#49364A"],
+body.theme-super-admin path[fill="#49364A"],
+body.theme-super-admin path[fill="#49364A"],
+.theme-super-admin svg[fill="#49364A"],
+.theme-super-admin svg[fill="#49364A"],
+.theme-super-admin svg[fill="#49364A"],
+.theme-super-admin svg[fill="#49364A"],
+.theme-super-admin svg[fill="#DDD6DE"],
+.theme-super-admin svg[fill="#DDD6DE"],
+.theme-super-admin svg[fill="#49364A"],
+.theme-super-admin svg[fill="#49364A"],
+.theme-super-admin svg[fill="#49364A"],
+.theme-super-admin svg[fill="#49364A"],
+.theme-super-admin path[fill="#49364A"],
+.theme-super-admin path[fill="#49364A"],
+.theme-super-admin path[fill="#49364A"],
+.theme-super-admin path[fill="#49364A"],
+.theme-super-admin path[fill="#49364A"],
+.theme-super-admin path[fill="#49364A"] {
   fill: #49364A !important;
 }
 
 /* Borders */
-body.theme-super-admin [style*="border-color: #6366f1"],
-body.theme-super-admin [style*="border-color: #4f46e5"],
-body.theme-super-admin [style*="border-color: #4338ca"],
-body.theme-super-admin [style*="border-color: #6d4aff"],
-body.theme-super-admin [style*="border-color: #8b5cf6"],
-body.theme-super-admin [style*="border-color: #a855f7"],
-body.theme-super-admin [style*="border-color: #7c3aed"],
-body.theme-super-admin [style*="border-color: #5B3BE8"],
-body.theme-super-admin [style*="border-color: #5b3be8"],
-body.theme-super-admin [style*="border-color: #5b4cf5"],
-body.theme-super-admin [style*="border: 1px solid #6366f1"],
-body.theme-super-admin [style*="border: 1.5px solid #6366f1"],
-body.theme-super-admin [style*="border: 2px solid #6366f1"],
-body.theme-super-admin [style*="border: 1px solid #4f46e5"],
-body.theme-super-admin [style*="border: 1px solid #6d4aff"],
-body.theme-super-admin [style*="border: 1px solid #5B3BE8"],
-body.theme-super-admin [style*="border: 1px solid #5b3be8"],
-.theme-super-admin [style*="border-color: #6366f1"],
-.theme-super-admin [style*="border-color: #4f46e5"],
-.theme-super-admin [style*="border-color: #4338ca"],
-.theme-super-admin [style*="border-color: #6d4aff"],
-.theme-super-admin [style*="border-color: #8b5cf6"],
-.theme-super-admin [style*="border-color: #a855f7"],
-.theme-super-admin [style*="border-color: #7c3aed"],
-.theme-super-admin [style*="border-color: #5B3BE8"],
-.theme-super-admin [style*="border-color: #5b3be8"],
-.theme-super-admin [style*="border-color: #5b4cf5"],
-.theme-super-admin [style*="border: 1px solid #6366f1"],
-.theme-super-admin [style*="border: 1.5px solid #6366f1"],
-.theme-super-admin [style*="border: 2px solid #6366f1"],
-.theme-super-admin [style*="border: 1px solid #4f46e5"],
-.theme-super-admin [style*="border: 1px solid #6d4aff"],
-.theme-super-admin [style*="border: 1px solid #5B3BE8"],
-.theme-super-admin [style*="border: 1px solid #5b3be8"] {
+body.theme-super-admin [style*="border-color: #49364A"],
+body.theme-super-admin [style*="border-color: #49364A"],
+body.theme-super-admin [style*="border-color: #49364A"],
+body.theme-super-admin [style*="border-color: #49364A"],
+body.theme-super-admin [style*="border-color: #DDD6DE"],
+body.theme-super-admin [style*="border-color: #DDD6DE"],
+body.theme-super-admin [style*="border-color: #49364A"],
+body.theme-super-admin [style*="border-color: #49364A"],
+body.theme-super-admin [style*="border-color: #49364A"],
+body.theme-super-admin [style*="border-color: #49364A"],
+body.theme-super-admin [style*="border: 1px solid #49364A"],
+body.theme-super-admin [style*="border: 1.5px solid #49364A"],
+body.theme-super-admin [style*="border: 2px solid #49364A"],
+body.theme-super-admin [style*="border: 1px solid #49364A"],
+body.theme-super-admin [style*="border: 1px solid #49364A"],
+body.theme-super-admin [style*="border: 1px solid #49364A"],
+body.theme-super-admin [style*="border: 1px solid #49364A"],
+.theme-super-admin [style*="border-color: #49364A"],
+.theme-super-admin [style*="border-color: #49364A"],
+.theme-super-admin [style*="border-color: #49364A"],
+.theme-super-admin [style*="border-color: #49364A"],
+.theme-super-admin [style*="border-color: #DDD6DE"],
+.theme-super-admin [style*="border-color: #DDD6DE"],
+.theme-super-admin [style*="border-color: #49364A"],
+.theme-super-admin [style*="border-color: #49364A"],
+.theme-super-admin [style*="border-color: #49364A"],
+.theme-super-admin [style*="border-color: #49364A"],
+.theme-super-admin [style*="border: 1px solid #49364A"],
+.theme-super-admin [style*="border: 1.5px solid #49364A"],
+.theme-super-admin [style*="border: 2px solid #49364A"],
+.theme-super-admin [style*="border: 1px solid #49364A"],
+.theme-super-admin [style*="border: 1px solid #49364A"],
+.theme-super-admin [style*="border: 1px solid #49364A"],
+.theme-super-admin [style*="border: 1px solid #49364A"] {
   border-color: #49364A !important;
 }
 
 /* Light Borders */
-body.theme-super-admin [style*="border-color: #c7d2fe"],
+body.theme-super-admin [style*="border-color: #DDD6DE"],
 body.theme-super-admin [style*="border-color: #ddd6fe"],
-body.theme-super-admin [style*="border-color: #ede9fe"],
-body.theme-super-admin [style*="border-color: #e0e7ff"],
+body.theme-super-admin [style*="border-color: #EAE5EA"],
+body.theme-super-admin [style*="border-color: #EAE5EA"],
 body.theme-super-admin [style*="border-color: #cfc6ff"],
 body.theme-super-admin [style*="border-color: #c4b5fd"],
-body.theme-super-admin [style*="border: 1px solid #c7d2fe"],
+body.theme-super-admin [style*="border: 1px solid #DDD6DE"],
 body.theme-super-admin [style*="border: 1px solid #ddd6fe"],
-body.theme-super-admin [style*="border: 1px solid #ede9fe"],
-body.theme-super-admin [style*="border: 1px solid #e0e7ff"],
+body.theme-super-admin [style*="border: 1px solid #EAE5EA"],
+body.theme-super-admin [style*="border: 1px solid #EAE5EA"],
 body.theme-super-admin [style*="border: 1px solid #cfc6ff"],
 body.theme-super-admin [style*="border: 1px solid #c4b5fd"],
-.theme-super-admin [style*="border-color: #c7d2fe"],
+.theme-super-admin [style*="border-color: #DDD6DE"],
 .theme-super-admin [style*="border-color: #ddd6fe"],
-.theme-super-admin [style*="border-color: #ede9fe"],
-.theme-super-admin [style*="border-color: #e0e7ff"],
+.theme-super-admin [style*="border-color: #EAE5EA"],
+.theme-super-admin [style*="border-color: #EAE5EA"],
 .theme-super-admin [style*="border-color: #cfc6ff"],
 .theme-super-admin [style*="border-color: #c4b5fd"],
-.theme-super-admin [style*="border: 1px solid #c7d2fe"],
+.theme-super-admin [style*="border: 1px solid #DDD6DE"],
 .theme-super-admin [style*="border: 1px solid #ddd6fe"],
-.theme-super-admin [style*="border: 1px solid #ede9fe"],
-.theme-super-admin [style*="border: 1px solid #e0e7ff"],
+.theme-super-admin [style*="border: 1px solid #EAE5EA"],
+.theme-super-admin [style*="border: 1px solid #EAE5EA"],
 .theme-super-admin [style*="border: 1px solid #cfc6ff"],
 .theme-super-admin [style*="border: 1px solid #c4b5fd"] {
-  border-color: #D8CBD8 !important;
+  border-color: #E8E3E8 !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -2470,15 +2516,15 @@ body.theme-super-admin [style*="border: 1px solid #c4b5fd"],
 /* Top Bar Icons & Tiles */
 .theme-super-admin .top-stock-transfer-icon-tile,
 body.theme-super-admin .top-stock-transfer-icon-tile {
-  background: linear-gradient(135deg, #604B61 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
   color: #FFFFFF !important;
 }
 
 .theme-super-admin .top-pos-badge-icon.counter,
 body.theme-super-admin .top-pos-badge-icon.counter {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .top-pos-badge-icon.counter svg,
@@ -2497,48 +2543,49 @@ body.theme-super-admin .top-product-movement-info-icon:hover {
 .theme-super-admin .badge-purple,
 body.theme-super-admin .badge-blue,
 body.theme-super-admin .badge-purple {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 /* User Management System */
 .theme-super-admin .um-btn-primary,
 body.theme-super-admin .um-btn-primary {
   background-color: #49364A !important;
-  border-color: #352638 !important;
+  border-color: #49364A !important;
   color: #FFFFFF !important;
 }
 
 .theme-super-admin .um-btn-primary:hover:not(:disabled),
 body.theme-super-admin .um-btn-primary:hover:not(:disabled) {
-  background-color: #604B61 !important;
-  border-color: #352638 !important;
+  background-color: #382A39 !important;
+  color: #FFFFFF !important;
+  border-color: #49364A !important;
 }
 
 .theme-super-admin .um-btn-secondary:hover:not(:disabled),
 body.theme-super-admin .um-btn-secondary:hover:not(:disabled) {
-  border-color: #D8CBD8 !important;
-  background-color: #F3EDF3 !important;
+  border-color: #E8E3E8 !important;
+  background-color: #EAE5EA !important;
 }
 
 .theme-super-admin .um-btn-purple-tint,
 body.theme-super-admin .um-btn-purple-tint {
-  background-color: #F3EDF3 !important;
-  border-color: #D8CBD8 !important;
+  background-color: #EAE5EA !important;
+  border-color: #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .um-btn-purple-tint:hover,
 body.theme-super-admin .um-btn-purple-tint:hover {
-  background-color: #E9DFE9 !important;
+  background-color: #EAE5EA !important;
   border-color: #49364A !important;
-  color: #352638 !important;
+  color: #49364A !important;
 }
 
 .theme-super-admin .um-stat-icon-tile.purple,
 body.theme-super-admin .um-stat-icon-tile.purple {
-  background-color: #F3EDF3 !important;
+  background-color: #EAE5EA !important;
   color: #49364A !important;
 }
 
@@ -2554,7 +2601,7 @@ body.theme-super-admin .um-tab-btn.active::after {
 
 .theme-super-admin .um-tab-btn.active .um-tab-badge,
 body.theme-super-admin .um-tab-btn.active .um-tab-badge {
-  background-color: #F3EDF3 !important;
+  background-color: #EAE5EA !important;
   color: #49364A !important;
 }
 
@@ -2572,7 +2619,7 @@ body.theme-super-admin .um-form-input:focus {
 body.theme-super-admin .um-avatar-circle.purple,
 .theme-super-admin .um-avatar-circle,
 body.theme-super-admin .um-avatar-circle {
-  background-color: #F3EDF3 !important;
+  background-color: #EAE5EA !important;
   color: #49364A !important;
 }
 
@@ -2587,7 +2634,7 @@ body.theme-super-admin .um-user-handle {
 body.theme-super-admin .um-action-btn:hover,
 body.theme-super-admin .um-action-btn.view:hover,
 body.theme-super-admin .um-action-btn.manager:hover {
-  background-color: #F3EDF3 !important;
+  background-color: #EAE5EA !important;
   border-color: #49364A !important;
   color: #49364A !important;
   box-shadow: 0 2px 6px rgba(73, 54, 74, 0.15) !important;
@@ -2600,25 +2647,25 @@ body.theme-super-admin .um-action-btn:focus-visible {
 
 .theme-super-admin .um-btn-action:hover,
 body.theme-super-admin .um-btn-action:hover {
-  border-color: #D8CBD8 !important;
+  border-color: #E8E3E8 !important;
 }
 
 .theme-super-admin .um-suggestion-btn,
 body.theme-super-admin .um-suggestion-btn {
-  background-color: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background-color: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .um-suggestion-btn:hover,
 body.theme-super-admin .um-suggestion-btn:hover {
-  background-color: #E9DFE9 !important;
+  background-color: #EAE5EA !important;
 }
 
 .theme-super-admin .um-pick-existing-panel,
 body.theme-super-admin .um-pick-existing-panel {
-  background-color: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background-color: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .um-pick-existing-panel .panel-title,
@@ -2628,8 +2675,8 @@ body.theme-super-admin .um-pick-existing-panel .panel-title {
 
 .theme-super-admin .um-temp-password-box,
 body.theme-super-admin .um-temp-password-box {
-  background-color: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background-color: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .um-temp-password-box .temp-password-val,
@@ -2639,8 +2686,8 @@ body.theme-super-admin .um-temp-password-box .temp-password-val {
 
 .theme-super-admin .um-branch-badge.assigned,
 body.theme-super-admin .um-branch-badge.assigned {
-  background-color: #F3EDF3 !important;
-  border-color: #D8CBD8 !important;
+  background-color: #EAE5EA !important;
+  border-color: #E8E3E8 !important;
   color: #49364A !important;
 }
 
@@ -2648,52 +2695,52 @@ body.theme-super-admin .um-branch-badge.assigned {
 .theme-super-admin .um-table-role-pill.superadmin,
 body.theme-super-admin .um-role-badge.superadmin,
 body.theme-super-admin .um-table-role-pill.superadmin {
-  background-color: #F3EDF3 !important;
-  border: 1px solid #D8CBD8 !important;
+  background-color: #EAE5EA !important;
+  border: 1px solid #E8E3E8 !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .um-role-card.selected,
 body.theme-super-admin .um-role-card.selected {
   border-color: #49364A !important;
-  background-color: #F3EDF3 !important;
+  background-color: #EAE5EA !important;
 }
 
 .theme-super-admin .um-permission-item.checked,
 body.theme-super-admin .um-permission-item.checked {
   border-color: #49364A !important;
-  background-color: #F3EDF3 !important;
+  background-color: #EAE5EA !important;
 }
 
 /* Branch Switcher */
 .theme-super-admin .branch-switcher-trigger,
 body.theme-super-admin .branch-switcher-trigger {
-  border: 1px solid #352638 !important;
-  background: linear-gradient(135deg, #604B61 0%, #49364A 100%) !important;
+  border: 1px solid #49364A !important;
+  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
   color: #FFFFFF !important;
 }
 
 .theme-super-admin .branch-switcher-trigger:hover,
 body.theme-super-admin .branch-switcher-trigger:hover {
-  background: linear-gradient(135deg, #49364A 0%, #352638 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%) !important;
 }
 
 .theme-super-admin .branch-switcher-pill,
 body.theme-super-admin .branch-switcher-pill {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .branch-switcher-option:hover,
 body.theme-super-admin .branch-switcher-option:hover {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-left-color: #49364A !important;
 }
 
 .theme-super-admin .branch-switcher-option.is-selected,
 body.theme-super-admin .branch-switcher-option.is-selected {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   border-left-color: #49364A !important;
 }
 
@@ -2719,40 +2766,40 @@ body.theme-super-admin .branch-switcher-manage-btn {
 
 .theme-super-admin .branch-switcher-manage-btn:hover,
 body.theme-super-admin .branch-switcher-manage-btn:hover {
-  color: #352638 !important;
-  background: #F3EDF3 !important;
+  color: #49364A !important;
+  background: #EAE5EA !important;
 }
 
 /* Stock Report Bento View */
 .theme-super-admin .srb-header-icon-box,
 body.theme-super-admin .srb-header-icon-box {
-  background: linear-gradient(135deg, #F3EDF3 0%, #E9DFE9 100%) !important;
+  background: linear-gradient(135deg, #EAE5EA 0%, #EAE5EA 100%) !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .srb-pulse-badge,
 body.theme-super-admin .srb-pulse-badge {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .srb-metric-tile.violet,
 body.theme-super-admin .srb-metric-tile.violet {
-  background: linear-gradient(145deg, #F3EDF3 0%, #FFFFFF 80%) !important;
-  border: 1px solid #D8CBD8 !important;
+  background: linear-gradient(145deg, #EAE5EA 0%, #FFFFFF 80%) !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .srb-tile-icon-box.purple,
 body.theme-super-admin .srb-tile-icon-box.purple {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .srb-tile-pill.purple,
 body.theme-super-admin .srb-tile-pill.purple {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .srb-tile-big-num.purple,
@@ -2762,19 +2809,19 @@ body.theme-super-admin .srb-tile-big-num.purple {
 
 .theme-super-admin .srb-icon-squircle.purple,
 body.theme-super-admin .srb-icon-squircle.purple {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .srb-micro-pill.sku,
 body.theme-super-admin .srb-micro-pill.sku {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .srb-pillar-col:hover .srb-pillar-fill,
 body.theme-super-admin .srb-pillar-col:hover .srb-pillar-fill {
-  background: linear-gradient(180deg, #604B61 0%, #49364A 100%) !important;
+  background: linear-gradient(180deg, #DDD6DE 0%, #49364A 100%) !important;
 }
 
 .theme-super-admin .srb-card-accent-bar.purple,
@@ -2785,12 +2832,12 @@ body.theme-super-admin .srb-card-accent-bar.purple {
 /* Purchase Bento Modal */
 .theme-super-admin .pbm-accent-bar,
 body.theme-super-admin .pbm-accent-bar {
-  background: linear-gradient(90deg, #49364A 0%, #604B61 50%, #10b981 100%) !important;
+  background: linear-gradient(90deg, #49364A 0%, #DDD6DE 50%, #10b981 100%) !important;
 }
 
 .theme-super-admin .pbm-icon-box,
 body.theme-super-admin .pbm-icon-box {
-  background: linear-gradient(135deg, #F3EDF3 0%, #E9DFE9 100%) !important;
+  background: linear-gradient(135deg, #EAE5EA 0%, #EAE5EA 100%) !important;
   color: #49364A !important;
 }
 
@@ -2804,25 +2851,25 @@ body.theme-super-admin .pbm-input:focus {
 
 .theme-super-admin .pbm-pill-btn.purple,
 body.theme-super-admin .pbm-pill-btn.purple {
-  border-color: #D8CBD8 !important;
-  background: #F3EDF3 !important;
+  border-color: #E8E3E8 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .pbm-summary-card,
 body.theme-super-admin .pbm-summary-card {
-  border: 1px solid #D8CBD8 !important;
+  border: 1px solid #E8E3E8 !important;
 }
 
 .theme-super-admin .pbm-btn-primary,
 body.theme-super-admin .pbm-btn-primary {
-  background: linear-gradient(135deg, #604B61 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.25) !important;
 }
 
 .theme-super-admin .pbm-btn-primary:hover:not(:disabled),
 body.theme-super-admin .pbm-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #49364A 0%, #352638 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #49364A 100%) !important;
 }
 
 /* Customer Directory & Loyalty Config */
@@ -2839,24 +2886,24 @@ body.theme-super-admin .customer-kpi-card.purple:hover {
 
 .theme-super-admin .drawer-btn.primary,
 body.theme-super-admin .drawer-btn.primary {
-  background: linear-gradient(135deg, #604B61 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
   color: #FFFFFF !important;
 }
 
 .theme-super-admin .loyalty-config-pane.purple-pane,
 body.theme-super-admin .loyalty-config-pane.purple-pane {
-  border-color: #D8CBD8 !important;
+  border-color: #E8E3E8 !important;
 }
 
 .theme-super-admin .loyalty-config-pane.purple-pane .pane-header,
 body.theme-super-admin .loyalty-config-pane.purple-pane .pane-header {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
 }
 
 .theme-super-admin .loyalty-live-preview-box.purple,
 body.theme-super-admin .loyalty-live-preview-box.purple {
-  background: linear-gradient(135deg, #F3EDF3 0%, #FFFFFF 100%) !important;
-  border-color: #D8CBD8 !important;
+  background: linear-gradient(135deg, #EAE5EA 0%, #FFFFFF 100%) !important;
+  border-color: #E8E3E8 !important;
 }
 
 .theme-super-admin .preview-pill-stat.purple,
@@ -2873,26 +2920,26 @@ body.theme-super-admin .supplier-kpi-card.selected {
 
 .theme-super-admin .btn-action-more.active,
 body.theme-super-admin .btn-action-more.active {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
-  border-color: #D8CBD8 !important;
+  border-color: #E8E3E8 !important;
 }
 
 .theme-super-admin .supplier-digital-card,
 body.theme-super-admin .supplier-digital-card {
-  background: linear-gradient(135deg, #1F1620 0%, #352638 60%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #49364A 60%, #49364A 100%) !important;
 }
 
 /* Return Reports */
 .theme-super-admin .returns-header-icon-box,
 body.theme-super-admin .returns-header-icon-box {
-  background: linear-gradient(135deg, #F3EDF3 0%, #E9DFE9 100%) !important;
+  background: linear-gradient(135deg, #EAE5EA 0%, #EAE5EA 100%) !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .returns-tab-pill.active,
 body.theme-super-admin .returns-tab-pill.active {
-  background: linear-gradient(135deg, #F3EDF3 0%, #E9DFE9 100%) !important;
+  background: linear-gradient(135deg, #EAE5EA 0%, #EAE5EA 100%) !important;
   color: #49364A !important;
   box-shadow: inset 0 0 0 1px rgba(73, 54, 74, 0.3) !important;
 }
@@ -2905,19 +2952,19 @@ body.theme-super-admin .returns-tab-pill.active .tab-badge-num {
 
 .theme-super-admin .returns-kpi-card.purple,
 body.theme-super-admin .returns-kpi-card.purple {
-  border-color: #D8CBD8 !important;
-  background: linear-gradient(180deg, #FFFFFF 0%, #F3EDF3 100%) !important;
+  border-color: #E8E3E8 !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #EAE5EA 100%) !important;
 }
 
 .theme-super-admin .returns-kpi-card.purple .returns-kpi-icon,
 body.theme-super-admin .returns-kpi-card.purple .returns-kpi-icon {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
 .theme-super-admin .badge-pill.bill-count,
 body.theme-super-admin .badge-pill.bill-count {
-  background: #F3EDF3 !important;
+  background: #EAE5EA !important;
   color: #49364A !important;
 }
 
@@ -2929,26 +2976,26 @@ body.theme-super-admin .promo-page-wrapper,
 div.app-container.theme-super-admin .promo-page-wrapper,
 div.app-container.theme-super-admin .promo-root {
   --primary: #49364A !important;
-  --primary-hover: #604B61 !important;
-  --primary-grad: linear-gradient(135deg, #604B61 0%, #49364A 100%) !important;
-  --primary-soft: #F3EDF3 !important;
-  --primary-border: #DDD1DD !important;
+  --primary-hover: #382A39 !important;
+  --primary-grad: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  --primary-soft: #EAE5EA !important;
+  --primary-border: #EAE5EA !important;
   --primary-glow: rgba(73, 54, 74, 0.25) !important;
   --page-bg: transparent !important;
   --promo-bg-page: transparent !important;
-  --card-border: #DDD1DD !important;
-  --promo-border: #DDD1DD !important;
-  --promo-border-input: #DDD1DD !important;
-  --promo-border-divider: #DDD1DD !important;
-  --promo-border-dashed: #C9B6C9 !important;
-  --tag-chip-bg: #F3EDF3 !important;
+  --card-border: #EAE5EA !important;
+  --promo-border: #EAE5EA !important;
+  --promo-border-input: #EAE5EA !important;
+  --promo-border-divider: #EAE5EA !important;
+  --promo-border-dashed: #B0CFCB !important;
+  --tag-chip-bg: #EAE5EA !important;
   --tag-chip-text: #49364A !important;
-  --tag-chip-border: #DDD1DD !important;
+  --tag-chip-border: #EAE5EA !important;
   --promo-green: #49364A !important;
-  --promo-green-hover: #604B61 !important;
-  --promo-green-tint: #F3EDF3 !important;
+  --promo-green-hover: #DDD6DE !important;
+  --promo-green-tint: #EAE5EA !important;
   --promo-green-text: #49364A !important;
-  --promo-bg-chip: #F3EDF3 !important;
+  --promo-bg-chip: #EAE5EA !important;
 }
 
 .theme-super-admin .promo-page-wrapper,

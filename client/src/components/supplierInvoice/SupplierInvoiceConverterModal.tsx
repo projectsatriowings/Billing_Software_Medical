@@ -184,9 +184,11 @@ export function SupplierInvoiceConverterModal({
       setJobId(uploadRes.jobId);
       setCapabilities(uploadRes.capabilities);
       setExtractingProgress(
-        uploadRes.capabilities.aiConfigured
-          ? 'Preprocessing image, running OCR & Gemini Vision understanding...'
-          : 'Preprocessing image, running local OCR & table extraction...'
+        uploadRes.capabilities.cloudOcrProvider === 'google-cloud-vision'
+          ? 'Scanning invoice with Google Cloud Vision OCR & extracting table...'
+          : uploadRes.capabilities.aiConfigured
+            ? 'Preprocessing image, running OCR & Gemini Vision understanding...'
+            : 'Preprocessing image, running local OCR & table extraction...'
       );
 
       const extractPayload = {
@@ -562,7 +564,7 @@ export function SupplierInvoiceConverterModal({
   };
 
   return (
-    <div className="modal-overlay" style={{ zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.72)', backdropFilter: 'blur(4px)' }}>
+    <div className="modal-overlay" style={{ zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(48, 42, 49, 0.72)', backdropFilter: 'blur(4px)' }}>
       <div
         className="card"
         style={{
@@ -733,11 +735,11 @@ export function SupplierInvoiceConverterModal({
                     )}
                   </div>
 
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 0.5rem', color: file ? '#15803d' : '#1e293b' }}>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 0.5rem', color: file ? '#15803d' : '#302A31' }}>
                     {file ? file.name : 'Drop supplier invoice here'}
                   </h3>
 
-                  <p style={{ fontSize: '0.86rem', color: '#64748b', margin: '0 0 1.25rem', maxWidth: '420px', marginLeft: 'auto', marginRight: 'auto' }}>
+                  <p style={{ fontSize: '0.86rem', color: '#746D75', margin: '0 0 1.25rem', maxWidth: '420px', marginLeft: 'auto', marginRight: 'auto' }}>
                     {file
                       ? `Ready to extract (${(file.size / 1024).toFixed(1)} KB). Click browse to select a different file.`
                       : 'Drag and drop your scanned invoice or digital PDF file, or browse from computer'}
@@ -749,20 +751,20 @@ export function SupplierInvoiceConverterModal({
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.65rem', marginTop: '1.25rem' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '6px', background: '#e2e8f0', color: '#475569' }}>PDF</span>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '6px', background: '#e2e8f0', color: '#475569' }}>JPG</span>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '6px', background: '#e2e8f0', color: '#475569' }}>JPEG</span>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '6px', background: '#e2e8f0', color: '#475569' }}>PNG</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '6px', background: '#E8E3E8', color: '#746D75' }}>PDF</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '6px', background: '#E8E3E8', color: '#746D75' }}>JPG</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '6px', background: '#E8E3E8', color: '#746D75' }}>JPEG</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '6px', background: '#E8E3E8', color: '#746D75' }}>PNG</span>
                   </div>
                 </div>
 
                 {/* File Preview Card (if image) */}
                 {filePreviewUrl && (
-                  <div style={{ padding: '1rem', background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <img src={filePreviewUrl} alt="Invoice Preview" style={{ width: '70px', height: '70px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                  <div style={{ padding: '1rem', background: '#ffffff', borderRadius: '14px', border: '1px solid #E8E3E8', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <img src={filePreviewUrl} alt="Invoice Preview" style={{ width: '70px', height: '70px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #DDD6DE' }} />
                     <div>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1e293b' }}>Visual Image Preview</div>
-                      <div style={{ fontSize: '0.8rem', color: '#64748b' }}>OCR engine will recognize text positions, table alignment, and values automatically.</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#302A31' }}>Visual Image Preview</div>
+                      <div style={{ fontSize: '0.8rem', color: '#746D75' }}>OCR engine will recognize text positions, table alignment, and values automatically.</div>
                     </div>
                   </div>
                 )}
@@ -770,12 +772,12 @@ export function SupplierInvoiceConverterModal({
 
               {/* Right Column: Supplier Selection & Guidelines */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem', border: '1px solid #e2e8f0' }}>
+                <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem', border: '1px solid #E8E3E8' }}>
                   <h4 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 0.85rem', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                     <span>Supplier Party (Optional)</span>
                   </h4>
-                  <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '0 0 0.85rem' }}>
+                  <p style={{ fontSize: '0.82rem', color: '#746D75', margin: '0 0 0.85rem' }}>
                     Select an existing supplier to automatically apply saved column mappings, or let the engine auto-detect from the invoice header.
                   </p>
 
@@ -806,15 +808,15 @@ export function SupplierInvoiceConverterModal({
                   <h4 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 0.65rem', color: 'var(--text-main)' }}>
                     Exact 4-Column Product Template
                   </h4>
-                  <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '0 0 0.85rem' }}>
+                  <p style={{ fontSize: '0.82rem', color: '#746D75', margin: '0 0 0.85rem' }}>
                     Regardless of supplier invoice layout, output always produces our exact product import template:
                   </p>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem', fontSize: '0.78rem' }}>
-                    <div style={{ padding: '0.35rem 0.55rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #e2e8f0', color: '#334155', fontWeight: 600 }}>1. Product Name</div>
-                    <div style={{ padding: '0.35rem 0.55rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #e2e8f0', color: '#334155', fontWeight: 600 }}>2. Size</div>
-                    <div style={{ padding: '0.35rem 0.55rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #e2e8f0', color: '#334155', fontWeight: 600 }}>3. Cost</div>
-                    <div style={{ padding: '0.35rem 0.55rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #e2e8f0', color: '#334155', fontWeight: 600 }}>4. Stock</div>
+                    <div style={{ padding: '0.35rem 0.55rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #E8E3E8', color: '#302A31', fontWeight: 600 }}>1. Product Name</div>
+                    <div style={{ padding: '0.35rem 0.55rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #E8E3E8', color: '#302A31', fontWeight: 600 }}>2. Size</div>
+                    <div style={{ padding: '0.35rem 0.55rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #E8E3E8', color: '#302A31', fontWeight: 600 }}>3. Cost</div>
+                    <div style={{ padding: '0.35rem 0.55rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #E8E3E8', color: '#302A31', fontWeight: 600 }}>4. Stock</div>
                   </div>
                 </div>
 
@@ -826,7 +828,7 @@ export function SupplierInvoiceConverterModal({
                   onClick={handleStartExtraction}
                   style={{
                     padding: '0.9rem 1.5rem',
-                    background: file ? 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)' : '#cbd5e1',
+                    background: file ? 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)' : '#DDD6DE',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '12px',
@@ -875,7 +877,7 @@ export function SupplierInvoiceConverterModal({
               <p style={{ fontSize: '0.92rem', color: 'var(--primary)', fontWeight: 600, margin: '0 0 1rem' }}>
                 {extractingProgress}
               </p>
-              <p style={{ fontSize: '0.82rem', color: '#64748b', maxWidth: '460px', textAlign: 'center', margin: 0 }}>
+              <p style={{ fontSize: '0.82rem', color: '#746D75', maxWidth: '460px', textAlign: 'center', margin: 0 }}>
                 Extracting items, identifying tables, calculating purchase costs, and cross-referencing your existing product catalog without external paid APIs.
               </p>
             </div>
@@ -887,42 +889,42 @@ export function SupplierInvoiceConverterModal({
           {step === 'review' && (
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
               {/* Review Top Banner: Metadata & Financial Reconciliation */}
-              <div style={{ padding: '1rem 1.5rem', background: '#ffffff', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+              <div style={{ padding: '1rem 1.5rem', background: '#ffffff', borderBottom: '1px solid #E8E3E8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Supplier</div>
-                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1e293b' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase' }}>Supplier</div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#302A31' }}>
                       {metadata.supplierName || 'Unspecified Supplier'}
                     </div>
                   </div>
 
                   {metadata.supplierGstin && (
                     <div>
-                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Supplier GSTIN</div>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#334155', fontFamily: 'monospace' }}>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase' }}>Supplier GSTIN</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#302A31', fontFamily: 'monospace' }}>
                         {metadata.supplierGstin}
                       </div>
                     </div>
                   )}
 
                   <div>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Invoice No & Date</div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#334155' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase' }}>Invoice No & Date</div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#302A31' }}>
                       {metadata.invoiceNumber || 'N/A'} {metadata.invoiceDate ? `· ${metadata.invoiceDate}` : ''}
                     </div>
                   </div>
 
                   {/* Financial Match / Discrepancy Indicator */}
-                  <div style={{ padding: '0.45rem 0.85rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div style={{ padding: '0.45rem 0.85rem', background: '#FAF9FA', borderRadius: '10px', border: '1px solid #E8E3E8', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <div>
-                      <span style={{ fontSize: '0.7rem', color: '#64748b', display: 'block' }}>Invoice Total</span>
-                      <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1e293b' }}>
+                      <span style={{ fontSize: '0.7rem', color: '#746D75', display: 'block' }}>Invoice Total</span>
+                      <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#302A31' }}>
                         {metadata.totalAmount != null ? `₹${metadata.totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : 'N/A'}
                       </span>
                     </div>
-                    <span style={{ color: '#cbd5e1' }}>|</span>
+                    <span style={{ color: '#DDD6DE' }}>|</span>
                     <div>
-                      <span style={{ fontSize: '0.7rem', color: '#64748b', display: 'block' }}>Items Total</span>
+                      <span style={{ fontSize: '0.7rem', color: '#746D75', display: 'block' }}>Items Total</span>
                       <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--primary)' }}>
                         ₹{totalExtractedCost.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
@@ -950,9 +952,9 @@ export function SupplierInvoiceConverterModal({
                       gap: '0.35rem',
                       padding: '0.45rem 0.75rem',
                       borderRadius: '8px',
-                      background: showPreviewPane ? 'var(--primary-light)' : '#f1f5f9',
-                      border: showPreviewPane ? '1px solid var(--border-light)' : '1px solid #cbd5e1',
-                      color: showPreviewPane ? 'var(--primary)' : '#334155',
+                      background: showPreviewPane ? 'var(--primary-light)' : '#F4F0F4',
+                      border: showPreviewPane ? '1px solid var(--border-light)' : '1px solid #DDD6DE',
+                      color: showPreviewPane ? 'var(--primary)' : '#302A31',
                       fontWeight: 600,
                       fontSize: '0.8rem',
                       cursor: 'pointer',
@@ -970,9 +972,9 @@ export function SupplierInvoiceConverterModal({
                       gap: '0.45rem',
                       padding: '0.45rem 0.85rem',
                       borderRadius: '8px',
-                      background: showMappingDrawer ? 'var(--primary-light)' : '#f1f5f9',
-                      border: showMappingDrawer ? '1px solid var(--border-light)' : '1px solid #cbd5e1',
-                      color: showMappingDrawer ? 'var(--primary)' : '#334155',
+                      background: showMappingDrawer ? 'var(--primary-light)' : '#F4F0F4',
+                      border: showMappingDrawer ? '1px solid var(--border-light)' : '1px solid #DDD6DE',
+                      color: showMappingDrawer ? 'var(--primary)' : '#302A31',
                       fontWeight: 600,
                       fontSize: '0.82rem',
                       cursor: 'pointer',
@@ -991,9 +993,9 @@ export function SupplierInvoiceConverterModal({
                       gap: '0.45rem',
                       padding: '0.45rem 0.85rem',
                       borderRadius: '8px',
-                      background: '#f1f5f9',
-                      border: '1px solid #cbd5e1',
-                      color: '#334155',
+                      background: '#F4F0F4',
+                      border: '1px solid #DDD6DE',
+                      color: '#302A31',
                       fontWeight: 600,
                       fontSize: '0.82rem',
                       cursor: 'pointer',
@@ -1015,7 +1017,7 @@ export function SupplierInvoiceConverterModal({
                         gap: '0.4rem',
                         padding: '0.45rem 0.95rem',
                         borderRadius: '8px',
-                        background: products.length === 0 ? '#94a3b8' : 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
+                        background: products.length === 0 ? '#A29AA3' : 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
                         color: '#ffffff',
                         border: 'none',
                         fontWeight: 700,
@@ -1038,9 +1040,9 @@ export function SupplierInvoiceConverterModal({
                       gap: '0.4rem',
                       padding: '0.45rem 0.85rem',
                       borderRadius: '8px',
-                      background: '#f1f5f9',
-                      color: '#334155',
-                      border: '1px solid #cbd5e1',
+                      background: '#F4F0F4',
+                      color: '#302A31',
+                      border: '1px solid #DDD6DE',
                       fontWeight: 600,
                       fontSize: '0.8rem',
                       cursor: isImportingDirect || products.length === 0 ? 'not-allowed' : 'pointer',
@@ -1061,7 +1063,7 @@ export function SupplierInvoiceConverterModal({
                       gap: '0.45rem',
                       padding: '0.45rem 1.15rem',
                       borderRadius: '8px',
-                      background: products.length === 0 ? '#94a3b8' : 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
+                      background: products.length === 0 ? '#A29AA3' : 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
                       color: '#ffffff',
                       border: 'none',
                       fontWeight: 700,
@@ -1135,7 +1137,7 @@ export function SupplierInvoiceConverterModal({
                     <button
                       type="button"
                       onClick={() => setDownloadError(null)}
-                      style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '1rem', padding: '0 0.25rem' }}
+                      style={{ background: 'none', border: 'none', color: '#746D75', cursor: 'pointer', fontSize: '1rem', padding: '0 0.25rem' }}
                       title="Dismiss"
                     >
                       ✕
@@ -1154,9 +1156,9 @@ export function SupplierInvoiceConverterModal({
 
               {/* Collapsible Column Mapping Drawer */}
               {showMappingDrawer && (
-                <div style={{ padding: '1rem 1.5rem', background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
+                <div style={{ padding: '1rem 1.5rem', background: '#FAF9FA', borderBottom: '2px solid #E8E3E8' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1e293b' }}>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#302A31' }}>
                       Configure Supplier Invoice Column Mapping
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -1170,7 +1172,7 @@ export function SupplierInvoiceConverterModal({
                       <button
                         type="button"
                         onClick={handleReparse}
-                        style={{ padding: '0.35rem 0.75rem', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
+                        style={{ padding: '0.35rem 0.75rem', background: '#ffffff', border: '1px solid #DDD6DE', borderRadius: '6px', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
                       >
                         Re-parse with Mapping
                       </button>
@@ -1190,7 +1192,7 @@ export function SupplierInvoiceConverterModal({
                       { key: 'totalCol', label: 'Total Amount' },
                     ].map(({ key, label }) => (
                       <div key={key}>
-                        <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                        <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', display: 'block', marginBottom: '3px' }}>
                           {label}
                         </label>
                         <select
@@ -1217,7 +1219,7 @@ export function SupplierInvoiceConverterModal({
               )}
 
               {/* Invoice Analysis Dashboard & Selling Price Intelligence */}
-              <div style={{ padding: '0.55rem 1.5rem', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', fontSize: '0.78rem', color: '#475569' }}>
+              <div style={{ padding: '0.55rem 1.5rem', background: '#FAF9FA', borderBottom: '1px solid #E8E3E8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', fontSize: '0.78rem', color: '#746D75' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
                   <span>Pages: <strong>{pageCount}</strong></span>
                   <span>·</span>
@@ -1240,7 +1242,7 @@ export function SupplierInvoiceConverterModal({
                   <select
                     value={pricingMode}
                     onChange={(e) => setPricingMode(e.target.value as 'markup' | 'margin')}
-                    style={{ padding: '0.25rem 0.45rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.76rem' }}
+                    style={{ padding: '0.25rem 0.45rem', borderRadius: '6px', border: '1px solid #DDD6DE', fontSize: '0.76rem' }}
                   >
                     <option value="markup">Markup %</option>
                     <option value="margin">Margin %</option>
@@ -1251,7 +1253,7 @@ export function SupplierInvoiceConverterModal({
                     max="999"
                     value={pricingPct}
                     onChange={(e) => setPricingPct(e.target.value)}
-                    style={{ width: '58px', padding: '0.25rem 0.4rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.76rem', textAlign: 'right' }}
+                    style={{ width: '58px', padding: '0.25rem 0.4rem', borderRadius: '6px', border: '1px solid #DDD6DE', fontSize: '0.76rem', textAlign: 'right' }}
                   />
                   <button
                     type="button"
@@ -1278,7 +1280,7 @@ export function SupplierInvoiceConverterModal({
                 <div style={{ flex: 1, overflow: 'auto', background: '#ffffff' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
                   <thead>
-                    <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', color: '#475569', textAlign: 'left', position: 'sticky', top: 0, zIndex: 10 }}>
+                    <tr style={{ background: '#FAF9FA', borderBottom: '2px solid #E8E3E8', color: '#746D75', textAlign: 'left', position: 'sticky', top: 0, zIndex: 10 }}>
                       <th style={{ padding: '0.65rem 0.75rem', width: '38px', textAlign: 'center' }}>#</th>
                       <th style={{ padding: '0.65rem 0.75rem', minWidth: '240px' }}>Product Name <span style={{ color: '#ef4444' }}>*</span></th>
                       {showHsnColumn && <th style={{ padding: '0.65rem 0.75rem', width: '105px' }}>HSN</th>}
@@ -1292,14 +1294,14 @@ export function SupplierInvoiceConverterModal({
                   <tbody>
                     {products.length === 0 ? (
                       <tr>
-                        <td colSpan={showHsnColumn ? 8 : 7} style={{ padding: '3.5rem 1.5rem', textAlign: 'center', color: '#64748b' }}>
+                        <td colSpan={showHsnColumn ? 8 : 7} style={{ padding: '3.5rem 1.5rem', textAlign: 'center', color: '#746D75' }}>
                           <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '52px', height: '52px', borderRadius: '50%', background: '#fef2f2', color: '#ef4444', marginBottom: '0.85rem' }}>
                             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                           </div>
-                          <div style={{ fontWeight: 700, color: '#1e293b', fontSize: '1rem', marginBottom: '0.35rem' }}>
+                          <div style={{ fontWeight: 700, color: '#302A31', fontSize: '1rem', marginBottom: '0.35rem' }}>
                             No product rows detected
                           </div>
-                          <p style={{ margin: '0 auto 1.25rem', maxWidth: '440px', fontSize: '0.84rem', color: '#64748b', lineHeight: 1.5 }}>
+                          <p style={{ margin: '0 auto 1.25rem', maxWidth: '440px', fontSize: '0.84rem', color: '#746D75', lineHeight: 1.5 }}>
                             We could not automatically detect line items from the uploaded invoice. You can add product rows manually or adjust the column mapping.
                           </p>
                           <button
@@ -1334,11 +1336,11 @@ export function SupplierInvoiceConverterModal({
                             key={p.id}
                             onClick={() => setSelectedRowIdx(idx)}
                             style={{
-                              borderBottom: '1px solid #f1f5f9',
+                              borderBottom: '1px solid #F4F0F4',
                               background: selectedRowIdx === idx ? 'var(--primary-light)' : idx % 2 === 0 ? '#ffffff' : '#fafafa',
                             }}
                           >
-                            <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.78rem' }}>
+                            <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center', color: '#A29AA3', fontSize: '0.78rem' }}>
                               {idx + 1}
                             </td>
 
@@ -1353,10 +1355,10 @@ export function SupplierInvoiceConverterModal({
                                   width: '100%',
                                   padding: '0.35rem 0.55rem',
                                   borderRadius: '6px',
-                                  border: '1px solid #cbd5e1',
+                                  border: '1px solid #DDD6DE',
                                   fontSize: '0.84rem',
                                   fontWeight: 600,
-                                  color: '#1e293b',
+                                  color: '#302A31',
                                 }}
                               />
                             </td>
@@ -1373,7 +1375,7 @@ export function SupplierInvoiceConverterModal({
                                     width: '100%',
                                     padding: '0.35rem 0.45rem',
                                     borderRadius: '6px',
-                                    border: '1px solid #cbd5e1',
+                                    border: '1px solid #DDD6DE',
                                     fontSize: '0.84rem',
                                     textAlign: 'center',
                                   }}
@@ -1392,7 +1394,7 @@ export function SupplierInvoiceConverterModal({
                                   width: '100%',
                                   padding: '0.35rem 0.45rem',
                                   borderRadius: '6px',
-                                  border: '1px solid #cbd5e1',
+                                  border: '1px solid #DDD6DE',
                                   fontSize: '0.84rem',
                                   textAlign: 'center',
                                 }}
@@ -1410,7 +1412,7 @@ export function SupplierInvoiceConverterModal({
                                   width: '100%',
                                   padding: '0.35rem 0.55rem',
                                   borderRadius: '6px',
-                                  border: isCpMissing ? '1.5px solid #f59e0b' : '1px solid #cbd5e1',
+                                  border: isCpMissing ? '1.5px solid #f59e0b' : '1px solid #DDD6DE',
                                   background: isCpMissing ? '#fffbeb' : '#ffffff',
                                   fontSize: '0.84rem',
                                   textAlign: 'right',
@@ -1430,7 +1432,7 @@ export function SupplierInvoiceConverterModal({
                                   width: '100%',
                                   padding: '0.35rem 0.45rem',
                                   borderRadius: '6px',
-                                  border: '1px solid #cbd5e1',
+                                  border: '1px solid #DDD6DE',
                                   fontSize: '0.84rem',
                                   textAlign: 'right',
                                   fontWeight: 600,
@@ -1469,7 +1471,7 @@ export function SupplierInvoiceConverterModal({
                                   <select
                                     value={p.matchedItemId || ''}
                                     onChange={(e) => handleSelectMatch(idx, e.target.value)}
-                                    style={{ fontSize: '0.72rem', padding: '0.2rem', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                                    style={{ fontSize: '0.72rem', padding: '0.2rem', borderRadius: '4px', border: '1px solid #DDD6DE' }}
                                   >
                                     <option value="">+ New Catalog Item</option>
                                     {p.matchCandidates.map((c) => (
@@ -1490,7 +1492,7 @@ export function SupplierInvoiceConverterModal({
                                 style={{
                                   background: 'transparent',
                                   border: 'none',
-                                  color: '#94a3b8',
+                                  color: '#A29AA3',
                                   cursor: 'pointer',
                                   padding: '0.2rem',
                                   borderRadius: '4px',
@@ -1535,7 +1537,7 @@ export function SupplierInvoiceConverterModal({
               <h3 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 0.5rem', color: 'var(--text-main)' }}>
                 Excel File Ready!
               </h3>
-              <p style={{ fontSize: '0.9rem', color: '#475569', margin: '0 0 1.5rem', textAlign: 'center', maxWidth: '480px' }}>
+              <p style={{ fontSize: '0.9rem', color: '#746D75', margin: '0 0 1.5rem', textAlign: 'center', maxWidth: '480px' }}>
                 Your supplier invoice was converted into the exact 4-column product import template (Product Name, Size, Cost, Stock).
               </p>
 
@@ -1544,7 +1546,7 @@ export function SupplierInvoiceConverterModal({
                 style={{
                   background: '#ffffff',
                   borderRadius: '14px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #E8E3E8',
                   padding: '1.25rem 1.75rem',
                   display: 'flex',
                   alignItems: 'center',
@@ -1557,8 +1559,8 @@ export function SupplierInvoiceConverterModal({
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M8 13h8"></path><path d="M8 17h8"></path><path d="M14 9v12"></path></svg>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#1e293b' }}>{downloadFilename}</div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                  <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#302A31' }}>{downloadFilename}</div>
+                  <div style={{ fontSize: '0.8rem', color: '#746D75' }}>
                     {products.length} products · 4 Template Columns (Product Name, Size, Cost, Stock) · Ready for Product Import
                   </div>
                 </div>
@@ -1572,11 +1574,11 @@ export function SupplierInvoiceConverterModal({
                   style={{
                     padding: '0.75rem 1.4rem',
                     background: '#ffffff',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #DDD6DE',
                     borderRadius: '10px',
                     fontWeight: 600,
                     fontSize: '0.88rem',
-                    color: '#1e293b',
+                    color: '#302A31',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.45rem',
@@ -1622,7 +1624,7 @@ export function SupplierInvoiceConverterModal({
                     padding: '0.75rem 1.25rem',
                     background: 'transparent',
                     border: 'none',
-                    color: '#64748b',
+                    color: '#746D75',
                     fontSize: '0.86rem',
                     cursor: 'pointer',
                   }}
@@ -1641,7 +1643,7 @@ export function SupplierInvoiceConverterModal({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.72)',
+            background: 'rgba(48, 42, 49, 0.72)',
             zIndex: 10050,
             display: 'flex',
             alignItems: 'center',
@@ -1666,13 +1668,13 @@ export function SupplierInvoiceConverterModal({
               <button
                 type="button"
                 onClick={() => setShowInlineLogin(false)}
-                style={{ background: 'none', border: 'none', fontSize: '1.25rem', color: '#64748b', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', fontSize: '1.25rem', color: '#746D75', cursor: 'pointer' }}
               >
                 ✕
               </button>
             </div>
 
-            <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0 1.25rem' }}>
+            <p style={{ fontSize: '0.85rem', color: '#746D75', margin: '0 0 1.25rem' }}>
               Your session timed out. Sign in below to resume your download without losing your invoice corrections.
             </p>
 
@@ -1684,7 +1686,7 @@ export function SupplierInvoiceConverterModal({
 
             <form onSubmit={handleInlineLogin}>
               <div style={{ marginBottom: '0.85rem' }}>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#302A31', marginBottom: '0.35rem' }}>
                   Username or Email
                 </label>
                 <input
@@ -1693,12 +1695,12 @@ export function SupplierInvoiceConverterModal({
                   onChange={(e) => setInlineLoginIdentifier(e.target.value)}
                   required
                   placeholder="Username or email"
-                  style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem' }}
+                  style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #DDD6DE', fontSize: '0.9rem' }}
                 />
               </div>
 
               <div style={{ marginBottom: '1.25rem' }}>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#302A31', marginBottom: '0.35rem' }}>
                   Password
                 </label>
                 <input
@@ -1707,7 +1709,7 @@ export function SupplierInvoiceConverterModal({
                   onChange={(e) => setInlineLoginPassword(e.target.value)}
                   required
                   placeholder="Enter password"
-                  style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem' }}
+                  style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #DDD6DE', fontSize: '0.9rem' }}
                 />
               </div>
 
@@ -1715,7 +1717,7 @@ export function SupplierInvoiceConverterModal({
                 <button
                   type="button"
                   onClick={() => setShowInlineLogin(false)}
-                  style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, color: '#475569', cursor: 'pointer' }}
+                  style={{ padding: '0.5rem 1rem', background: '#F4F0F4', border: '1px solid #DDD6DE', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, color: '#746D75', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>

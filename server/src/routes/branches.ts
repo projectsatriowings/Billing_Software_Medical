@@ -5,6 +5,7 @@ import { newId } from '../security.ts';
 import { j, type Queryable } from '../db/index.ts';
 import type { Branch, BranchInput } from '../../../shared/types.ts';
 import { getOwnerEmailForTenant, enqueueDeletionAlertEmail } from '../services/mailer.ts';
+import { assertPlanLimit } from '../services/subscriptionService.ts';
 
 const parseCounters = (v: any): string[] => {
   if (Array.isArray(v)) return v.map(String);
@@ -211,6 +212,13 @@ r.post('/api/branches', requirePerm('settings'), async (ctx) => {
     ? Array.from(new Set(b.counters.map((c: any) => V.str(c, 'Counter', { required: true, max: 30 }).trim().toUpperCase())))
     : ['COUNTER-1'];
 
+  const branchCountRow = await ctx.db.one<{ cnt: number }>(
+    'SELECT count(*)::int AS cnt FROM branches WHERE tenant_id = ? AND deleted_at IS NULL',
+    [tenantId],
+  );
+  await assertPlanLimit(ctx.masterDb, tenantId, 'maxBranches', Number(branchCountRow?.cnt ?? 0), 1);
+  await assertPlanLimit(ctx.masterDb, tenantId, 'maxCounters', 0, countersList.length);
+
   // Check duplicate branch code within tenant
   const existing = await ctx.db.one('SELECT id FROM branches WHERE tenant_id = ? AND code = ?', [tenantId, code]);
   if (existing) throw conflict(`Branch with code "${code}" already exists in this company.`, 'DUPLICATE_BRANCH');
@@ -330,6 +338,7 @@ r.post('/api/branches', requirePerm('settings'), async (ctx) => {
         if (counters.length === 0) {
           throw bad('A branch must have at least one counter.', 'VALIDATION');
         }
+        await assertPlanLimit(ctx.masterDb, tenantId, 'maxCounters', 0, counters.length);
       }
 
       const curManagerId = cur.managerId ?? cur.manager_id ?? null;

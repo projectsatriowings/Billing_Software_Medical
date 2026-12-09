@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Crown } from 'lucide-react';
 import './userManagement.css';
+import { isUnlimitedPlanLimit, type CustomerSubscriptionView } from '../../../../shared/plans.ts';
 import {
+  triggerPlanUpgradePrompt,
   fetchUserManagementSummary,
   fetchManagers,
   checkUsernameAvailability,
@@ -233,10 +236,12 @@ interface ToastMessage {
 
 interface UserManagementViewProps {
   isStoreManagerEnabled?: boolean;
+  subscription?: CustomerSubscriptionView | null;
 }
 
 export const UserManagementView: React.FC<UserManagementViewProps> = ({
   isStoreManagerEnabled: propStoreManagerEnabled,
+  subscription,
 }) => {
   const isStoreManagerEnabled = useMemo(() => {
     if (propStoreManagerEnabled !== undefined) return propStoreManagerEnabled;
@@ -348,6 +353,61 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   const displayCountersTotal = counters.length > 0 ? computedCounterTotal : summary.counters.total;
   const displayCountersActive = counters.length > 0 ? computedCounterActive : summary.counters.active;
   const displayCounterBranches = counters.length > 0 ? computedCounterBranches : summary.counters.branches;
+
+  // Plan capacity state for role creation buttons (Store Manager, Cashier, Counter)
+  const planCode = subscription?.planCode || 'STANDARD';
+  const planDisplayName = subscription?.planName || planCode;
+  const maxManagersLimit = Number(subscription?.effectiveLimits?.maxManagers ?? 0);
+  const maxCashiersLimit = Number(subscription?.effectiveLimits?.maxCashiers ?? 0);
+  const maxCountersLimit = Number(subscription?.effectiveLimits?.maxCounters ?? 0);
+
+  const isManagerLimitReached =
+    !loading &&
+    maxManagersLimit > 0 &&
+    !isUnlimitedPlanLimit('maxManagers', maxManagersLimit) &&
+    displayManagersTotal >= maxManagersLimit;
+
+  const isCashierLimitReached =
+    !loading &&
+    maxCashiersLimit > 0 &&
+    !isUnlimitedPlanLimit('maxCashiers', maxCashiersLimit) &&
+    displayCashiersTotal >= maxCashiersLimit;
+
+  const nonMgrCounters = useMemo(
+    () => counters.filter((c) => !String(c.code || '').toUpperCase().endsWith('-MGR')),
+    [counters],
+  );
+  const countersUsedForButton = useMemo(() => {
+    if (cntBranchFilter !== 'ALL') {
+      return nonMgrCounters.filter((c) => c.branch.id === cntBranchFilter).length;
+    }
+    if (branches.length > 0) {
+      return Math.min(...branches.map((b) => nonMgrCounters.filter((c) => c.branch.id === b.id).length));
+    }
+    return nonMgrCounters.length;
+  }, [nonMgrCounters, cntBranchFilter, branches]);
+
+  const isCounterLimitReached =
+    !loading &&
+    maxCountersLimit > 0 &&
+    !isUnlimitedPlanLimit('maxCounters', maxCountersLimit) &&
+    countersUsedForButton >= maxCountersLimit;
+
+  const promptRoleUpgrade = (
+    limitKey: 'maxManagers' | 'maxCashiers' | 'maxCounters',
+    current: number,
+    limit: number,
+    message: string,
+  ) => {
+    triggerPlanUpgradePrompt({
+      code: 'PLAN_LIMIT_EXCEEDED',
+      limitKey,
+      current,
+      limit,
+      planCode,
+      message,
+    });
+  };
 
   // Toast
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -501,6 +561,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   // DRAWER STATE (Add / Edit Manager)
   // --------------------------------------------------------------------------
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const drawerMouseDownOnOverlayRef = useRef(false);
   const [editingManager, setEditingManager] = useState<StoreManager | null>(null);
   const [drawerPreselectedBranchId, setDrawerPreselectedBranchId] = useState<string | null>(null);
 
@@ -1325,34 +1386,91 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
             <p>Manage cashiers and billing counters.</p>
           </div>
           <div className="um-header-actions">
-            <button
-              type="button"
-              className="um-btn-base um-btn-primary"
-              onClick={openAddCashierDrawer}
-              aria-label="Add cashier"
-            >
-              <Icons.UserPlus />
-              <span>Add cashier</span>
-            </button>
-            <button
-              type="button"
-              className="um-btn-base um-btn-secondary"
-              onClick={openCreateCounterModal}
-              aria-label="Add counter"
-            >
-              <Icons.Monitor />
-              <span>Add counter</span>
-            </button>
-            {isStoreManagerEnabled && (
+            {isCashierLimitReached ? (
+              <button
+                type="button"
+                className="um-btn-base um-btn-upgrade-primary"
+                onClick={() =>
+                  promptRoleUpgrade(
+                    'maxCashiers',
+                    displayCashiersTotal,
+                    maxCashiersLimit,
+                    `Cashier limit reached (${displayCashiersTotal}/${maxCashiersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more cashiers.`,
+                  )
+                }
+                aria-label="Add cashier (Upgrade Plan)"
+              >
+                <Crown size={16} strokeWidth={2.2} style={{ color: '#fbbf24', flexShrink: 0 }} />
+                <span>Add cashier (Upgrade Plan)</span>
+              </button>
+            ) : (
               <button
                 type="button"
                 className="um-btn-base um-btn-primary"
-                onClick={() => openAddManagerDrawer()}
-                aria-label="Add store manager"
+                onClick={openAddCashierDrawer}
+                aria-label="Add cashier"
               >
                 <Icons.UserPlus />
-                <span>Add store manager</span>
+                <span>Add cashier</span>
               </button>
+            )}
+            {isCounterLimitReached ? (
+              <button
+                type="button"
+                className="um-btn-base um-btn-upgrade-secondary"
+                onClick={() =>
+                  promptRoleUpgrade(
+                    'maxCounters',
+                    countersUsedForButton,
+                    maxCountersLimit,
+                    `Counter limit reached (${countersUsedForButton}/${maxCountersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more counters.`,
+                  )
+                }
+                aria-label="Add counter (Upgrade Plan)"
+              >
+                <Crown size={16} strokeWidth={2.2} style={{ color: '#d97706', flexShrink: 0 }} />
+                <span>Add counter (Upgrade Plan)</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="um-btn-base um-btn-secondary"
+                onClick={openCreateCounterModal}
+                aria-label="Add counter"
+              >
+                <Icons.Monitor />
+                <span>Add counter</span>
+              </button>
+            )}
+            {isStoreManagerEnabled && (
+              isManagerLimitReached ? (
+                <button
+                  type="button"
+                  className="um-btn-base um-btn-upgrade-primary"
+                  onClick={() =>
+                    promptRoleUpgrade(
+                      'maxManagers',
+                      displayManagersTotal,
+                      maxManagersLimit,
+                      `Store Manager limit reached (${displayManagersTotal}/${maxManagersLimit} on ${planDisplayName}). Please upgrade your plan to add more store managers.`,
+                    )
+                  }
+                  aria-label="Add store manager (Upgrade Plan)"
+                >
+                  <Crown size={16} strokeWidth={2.2} style={{ color: '#fbbf24', flexShrink: 0 }} />
+                  <span>Add store manager (Upgrade Plan)</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="um-btn-base um-btn-primary"
+                  onClick={() => openAddManagerDrawer()}
+                  aria-label="Add store manager"
+                >
+                  <Icons.UserPlus />
+                  <span>Add store manager</span>
+                </button>
+              )
             )}
           </div>
         </header>
@@ -1573,7 +1691,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
                           {/* Last Sign-in */}
                           <td>
-                            <span style={{ color: '#5F5B76' }}>{formatDate(mgr.lastLoginAt)}</span>
+                            <span style={{ color: '#746D75' }}>{formatDate(mgr.lastLoginAt)}</span>
                           </td>
 
                           {/* Actions */}
@@ -1693,15 +1811,34 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                 <option value="DISABLED">Inactive</option>
               </select>
 
-              <button
-                type="button"
-                className="um-btn-base um-btn-primary"
-                onClick={openAddCashierDrawer}
-                style={{ marginLeft: 'auto' }}
-              >
-                <Icons.UserPlus />
-                <span>Add cashier</span>
-              </button>
+              {isCashierLimitReached ? (
+                <button
+                  type="button"
+                  className="um-btn-base um-btn-upgrade-primary"
+                  onClick={() =>
+                    promptRoleUpgrade(
+                      'maxCashiers',
+                      displayCashiersTotal,
+                      maxCashiersLimit,
+                      `Cashier limit reached (${displayCashiersTotal}/${maxCashiersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more cashiers.`,
+                    )
+                  }
+                  style={{ marginLeft: 'auto' }}
+                >
+                  <Crown size={16} strokeWidth={2.2} style={{ color: '#fbbf24', flexShrink: 0 }} />
+                  <span>Add cashier (Upgrade Plan)</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="um-btn-base um-btn-primary"
+                  onClick={openAddCashierDrawer}
+                  style={{ marginLeft: 'auto' }}
+                >
+                  <Icons.UserPlus />
+                  <span>Add cashier</span>
+                </button>
+              )}
             </div>
 
             <div className="um-table-container">
@@ -1768,7 +1905,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
                           {/* Last Sign-in */}
                           <td>
-                            <span style={{ color: '#5F5B76' }}>{formatDate(csh.lastLoginAt)}</span>
+                            <span style={{ color: '#746D75' }}>{formatDate(csh.lastLoginAt)}</span>
                           </td>
 
                           {/* Actions */}
@@ -1886,15 +2023,34 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                 <option value="DISABLED">Disabled</option>
               </select>
 
-              <button
-                type="button"
-                className="um-btn-base um-btn-primary"
-                onClick={openCreateCounterModal}
-                style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <Icons.Monitor />
-                <span>Add counter</span>
-              </button>
+              {isCounterLimitReached ? (
+                <button
+                  type="button"
+                  className="um-btn-base um-btn-upgrade-primary"
+                  onClick={() =>
+                    promptRoleUpgrade(
+                      'maxCounters',
+                      countersUsedForButton,
+                      maxCountersLimit,
+                      `Counter limit reached (${countersUsedForButton}/${maxCountersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more counters.`,
+                    )
+                  }
+                  style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                >
+                  <Crown size={16} strokeWidth={2.2} style={{ color: '#fbbf24', flexShrink: 0 }} />
+                  <span>Add counter (Upgrade Plan)</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="um-btn-base um-btn-primary"
+                  onClick={openCreateCounterModal}
+                  style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Icons.Monitor />
+                  <span>Add counter</span>
+                </button>
+              )}
             </div>
 
             <div className="um-table-container">
@@ -1914,15 +2070,34 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                         <div className="um-empty-state">
                           <h3 className="um-empty-title">No counters found</h3>
                           <p className="um-empty-sub">Create your checkout counters to start billing.</p>
-                          <button
-                            type="button"
-                            className="um-btn-base um-btn-primary"
-                            onClick={openCreateCounterModal}
-                            style={{ marginTop: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                          >
-                            <Icons.Monitor />
-                            <span>Create counter</span>
-                          </button>
+                          {isCounterLimitReached ? (
+                            <button
+                              type="button"
+                              className="um-btn-base um-btn-upgrade-primary"
+                              onClick={() =>
+                                promptRoleUpgrade(
+                                  'maxCounters',
+                                  countersUsedForButton,
+                                  maxCountersLimit,
+                                  `Counter limit reached (${countersUsedForButton}/${maxCountersLimit} per branch on ${planDisplayName}). Please upgrade your plan to add more counters.`,
+                                )
+                              }
+                              style={{ marginTop: '12px', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                            >
+                              <Crown size={16} strokeWidth={2.2} style={{ color: '#fbbf24', flexShrink: 0 }} />
+                              <span>Create counter (Upgrade Plan)</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="um-btn-base um-btn-primary"
+                              onClick={openCreateCounterModal}
+                              style={{ marginTop: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                            >
+                              <Icons.Monitor />
+                              <span>Create counter</span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -2053,8 +2228,13 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
           <div
             className="um-drawer-overlay"
             role="presentation"
+            onMouseDown={(e) => {
+              drawerMouseDownOnOverlayRef.current = e.target === e.currentTarget;
+            }}
             onClick={(e) => {
-              if (e.target === e.currentTarget) handleCloseDrawer();
+              const startedOnOverlay = drawerMouseDownOnOverlayRef.current;
+              drawerMouseDownOnOverlayRef.current = false;
+              if (startedOnOverlay && e.target === e.currentTarget) handleCloseDrawer();
             }}
           >
             <div
@@ -2121,6 +2301,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     type="text"
                     className="um-form-input"
                     placeholder="e.g. Anitha Kumar"
+                    autoComplete="off"
                     value={formName}
                     onChange={(e) => {
                       setFormName(e.target.value);
@@ -2141,7 +2322,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   {/* Username */}
                   <div className="um-form-group">
                     <label className="um-form-label" htmlFor="um-mgr-username">
-                      <span>Username {Boolean(formEmail.trim()) && <span style={{ color: '#5F5B76', fontWeight: 400 }}>(optional)</span>}</span>
+                      <span>Username {Boolean(formEmail.trim()) && <span style={{ color: '#746D75', fontWeight: 400 }}>(optional)</span>}</span>
                     </label>
                     <div className="um-input-prefix-wrap">
                       <span className="um-input-prefix">@</span>
@@ -2192,7 +2373,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   {/* Email ID */}
                   <div className="um-form-group">
                     <label className="um-form-label" htmlFor="um-mgr-email">
-                      <span>Email ID {Boolean(formUsername.trim()) && <span style={{ color: '#5F5B76', fontWeight: 400 }}>(optional)</span>}</span>
+                      <span>Email ID {Boolean(formUsername.trim()) && <span style={{ color: '#746D75', fontWeight: 400 }}>(optional)</span>}</span>
                     </label>
                     <input
                       id="um-mgr-email"
@@ -2470,7 +2651,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   </button>
                 </div>
                 {resetModalData.managerEmail && (
-                  <p style={{ fontSize: '13px', color: '#5F5B76' }}>
+                  <p style={{ fontSize: '13px', color: '#746D75' }}>
                     Sign-in instructions have also been queued for <strong>{resetModalData.managerEmail}</strong>.
                   </p>
                 )}
@@ -2536,8 +2717,13 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
           <div
             className="um-drawer-overlay"
             role="presentation"
+            onMouseDown={(e) => {
+              drawerMouseDownOnOverlayRef.current = e.target === e.currentTarget;
+            }}
             onClick={(e) => {
-              if (e.target === e.currentTarget) setCashierDrawer((c) => ({ ...c, open: false }));
+              const startedOnOverlay = drawerMouseDownOnOverlayRef.current;
+              drawerMouseDownOnOverlayRef.current = false;
+              if (startedOnOverlay && e.target === e.currentTarget) setCashierDrawer((c) => ({ ...c, open: false }));
             }}
           >
             <div className="um-drawer" role="dialog" aria-modal="true" aria-labelledby="csh-drawer-title">
@@ -2573,6 +2759,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     type="text"
                     className="um-form-input"
                     placeholder="e.g. Lakshmi Prakash"
+                    autoComplete="off"
                     value={cashierDrawer.name}
                     onChange={(e) => setCashierDrawer({ ...cashierDrawer, name: e.target.value })}
                     required
@@ -2590,7 +2777,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   {/* Username */}
                   <div className="um-form-group">
                     <label className="um-form-label" htmlFor="um-csh-username">
-                      <span>Username {Boolean(cashierDrawer.email.trim()) && <span style={{ color: '#5F5B76', fontWeight: 400 }}>(optional)</span>}</span>
+                      <span>Username {Boolean(cashierDrawer.email.trim()) && <span style={{ color: '#746D75', fontWeight: 400 }}>(optional)</span>}</span>
                     </label>
                     <div className="um-input-prefix-wrap">
                       <span className="um-input-prefix">@</span>
@@ -2625,13 +2812,14 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   {/* Email */}
                   <div className="um-form-group">
                     <label className="um-form-label" htmlFor="um-csh-email">
-                      <span>Email ID {Boolean(cashierDrawer.username.trim()) && <span style={{ color: '#5F5B76', fontWeight: 400 }}>(optional)</span>}</span>
+                      <span>Email ID {Boolean(cashierDrawer.username.trim()) && <span style={{ color: '#746D75', fontWeight: 400 }}>(optional)</span>}</span>
                     </label>
                     <input
                       id="um-csh-email"
                       type="email"
                       className="um-form-input"
                       placeholder="name@yourstore.com"
+                      autoComplete="off"
                       value={cashierDrawer.email}
                       onChange={(e) => setCashierDrawer({ ...cashierDrawer, email: e.target.value })}
                     />
@@ -2888,23 +3076,23 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
               </div>
               <div className="um-modal-body">
                 <div>
-                  <span style={{ fontSize: '12px', color: '#5F5B76', fontWeight: 600 }}>CODE</span>
+                  <span style={{ fontSize: '12px', color: '#746D75', fontWeight: 600 }}>CODE</span>
                   <div><span className="um-mono-chip">{viewCounterModal.counter.code}</span></div>
                 </div>
                 <div>
-                  <span style={{ fontSize: '12px', color: '#5F5B76', fontWeight: 600 }}>BRANCH</span>
+                  <span style={{ fontSize: '12px', color: '#746D75', fontWeight: 600 }}>BRANCH</span>
                   <div style={{ fontWeight: 600 }}>
                     {viewCounterModal.counter.branch.name} ({viewCounterModal.counter.branch.code})
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: '12px', color: '#5F5B76', fontWeight: 600 }}>LOGIN USERNAME</span>
+                  <span style={{ fontSize: '12px', color: '#746D75', fontWeight: 600 }}>LOGIN USERNAME</span>
                   <div className="um-user-handle" style={{ fontSize: '14px' }}>
                     {viewCounterModal.counter.loginUsername ? `@${viewCounterModal.counter.loginUsername}` : '—'}
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: '12px', color: '#5F5B76', fontWeight: 600 }}>BRANCH MANAGER</span>
+                  <span style={{ fontSize: '12px', color: '#746D75', fontWeight: 600 }}>BRANCH MANAGER</span>
                   <div>
                     {viewCounterModal.counter.manager ? (
                       <span style={{ fontWeight: 600 }}>{viewCounterModal.counter.manager.name}</span>
@@ -2914,7 +3102,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: '12px', color: '#5F5B76', fontWeight: 600 }}>STATUS</span>
+                  <span style={{ fontSize: '12px', color: '#746D75', fontWeight: 600 }}>STATUS</span>
                   <div>
                     <span className={`um-status-pill ${viewCounterModal.counter.status.toLowerCase()}`}>
                       <span className="um-status-dot" />

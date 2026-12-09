@@ -29,6 +29,7 @@ import type {
 import { preprocessInvoiceBuffer } from './services/image-preprocessor.ts';
 import {
   GoogleDocumentAiOcrProvider,
+  GoogleVisionCloudOcrProvider,
   LocalTesseractOcrProvider,
   type OcrExtractionOutput,
 } from './services/document-ocr.ts';
@@ -55,13 +56,19 @@ function cleanupExpiredTempFiles() {
 }
 
 export function getProcessingCapabilities(): ProcessingCapabilities {
+  const gVision = new GoogleVisionCloudOcrProvider();
   const docAi = new GoogleDocumentAiOcrProvider();
   const gemini = new GeminiVisionExtractor();
+  const cloudOcrProvider = gVision.isConfigured()
+    ? 'google-cloud-vision'
+    : docAi.isConfigured()
+      ? 'google-document-ai'
+      : 'none';
   return {
     localPreprocessing: true,
     localOcrEngine: 'tesseract.js+pdf-parse',
-    cloudOcrProvider: docAi.isConfigured() ? 'google-document-ai' : 'none',
-    cloudOcrConfigured: docAi.isConfigured(),
+    cloudOcrProvider,
+    cloudOcrConfigured: gVision.isConfigured() || docAi.isConfigured(),
     aiProvider: gemini.isConfigured() ? 'gemini-vision' : 'none',
     aiConfigured: gemini.isConfigured(),
   };
@@ -278,6 +285,7 @@ export async function runExtractionJob(
     [opts.jobId]
   );
 
+  const gVision = new GoogleVisionCloudOcrProvider();
   const docAi = new GoogleDocumentAiOcrProvider();
   const localOcr = new LocalTesseractOcrProvider();
   const gemini = new GeminiVisionExtractor();
@@ -292,10 +300,19 @@ export async function runExtractionJob(
     averageConfidence: null,
   };
 
-  // For digital PDFs or when Cloud/Local OCR is needed (skip slow Tesseract on images if Gemini Vision is configured)
-  const shouldRunOcrFirst = docAi.isConfigured() || pre.fileType !== 'image' || !gemini.isConfigured();
+  // Prefer Google Cloud Vision OCR for Image-to-Excel & PDFs whenever Service Account JSON is configured
+  const hasCloudOcr = gVision.isConfigured() || docAi.isConfigured();
+  const shouldRunOcrFirst = hasCloudOcr || pre.fileType !== 'image' || !gemini.isConfigured();
   if (shouldRunOcrFirst) {
-    if (docAi.isConfigured()) {
+    if (gVision.isConfigured()) {
+      try {
+        ocrResult = await gVision.extract(pre.originalBuffer, fileName, pre.mimeType);
+      } catch {
+        ocrResult = docAi.isConfigured()
+          ? await docAi.extract(pre.processedBuffer, fileName, pre.mimeType)
+          : await localOcr.extract(pre.processedBuffer, fileName, pre.mimeType);
+      }
+    } else if (docAi.isConfigured()) {
       try {
         ocrResult = await docAi.extract(pre.processedBuffer, fileName, pre.mimeType);
       } catch {

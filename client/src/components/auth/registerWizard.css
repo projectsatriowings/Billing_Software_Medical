@@ -1,0 +1,417 @@
+.plum-reg-page {
+  min-height: 100vh;
+  background: linear-gradient(160deg, #faf8fc 0%, #f3edf6 58%, #ece4f1 100%);
+  color: #1f1420;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.plum-reg-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: linear-gradient(135deg, #2b152a 0%, #3b1e36 55%, #492848 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.85rem 2.25rem;
+  color: #ffffff;
+  box-shadow: 0 6px 24px rgba(38, 20, 39, 0.22);
+}
+
+.plum-reg-topbar-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.plum-reg-shell {
+  max-width: 1180px;
+  width: 100%;
+  margin: 2.25rem auto 3.5rem;
+  padding: 0 2rem;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: start;
+  box-sizing: border-box;
+}
+
+.plum-reg-sidebar {
+  background: linear-gradient(170deg, #321833 0%, #241125 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: 1.65rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  color: #ffffff;
+  box-shadow: 0 20px 44px rgba(38, 20, 39, 0.22);
+  position: sticky;
+  top: 5rem;
+}
+
+.plum-reg-sidebar-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f3e7f5;
+  margin-bottom: 0.6rem;
+}
+
+.plum-reg-step-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.72rem 0.85rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  transition: all 0.18s ease;
+  user-select: none;
+}
+
+.plum-reg-step-item.active {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+}
+
+.plum-reg-step-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  color: #e6d7e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.plum-reg-step-item.active .plum-reg-step-circle {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #321833;
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.28);
+}
+
+.plum-reg-step-item.completed .plum-reg-step-circle {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #34d399;
+  color: #34d399;
+}
+
+.plum-reg-privacy-box {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  margin-top: 0.25rem;
+}
+
+.plum-reg-main {
+  background: #ffffff;
+  border: 1px solid #e6dce8;
+  border-radius: 22px;
+  padding: 2rem 2.35rem;
+  box-shadow: 0 20px 50px rgba(45, 25, 46, 0.08), 0 4px 12px rgba(15, 23, 42, 0.03);
+  box-sizing: border-box;
+}
+
+.plum-reg-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.28rem 0.8rem;
+  border-radius: 999px;
+  background: #f6eef7;
+  border: 1px solid #e4d4e7;
+  color: #4a284b;
+  font-size: 0.74rem;
+  font-weight: 700;
+  margin-bottom: 0.7rem;
+}
+
+.plum-reg-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 1.2rem;
+}
+
+.plum-reg-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1rem;
+}
+
+.plum-reg-field-label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: #2b152a;
+  margin-bottom: 0.35rem;
+}
+
+.plum-reg-input {
+  background: #faf8fb;
+  border: 1.5px solid #dcd0de;
+  color: #1a0f1b;
+  padding: 0.68rem 0.9rem;
+  border-radius: 11px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.plum-reg-input:focus {
+  background: #ffffff;
+  border-color: #49364a;
+  box-shadow: 0 0 0 3px rgba(73, 54, 74, 0.14);
+  outline: none;
+}
+
+.plum-reg-trial-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.78rem 1rem;
+  border-radius: 12px;
+  border: 1.5px solid #e3d6e5;
+  background: #fcfafc;
+  cursor: pointer;
+  margin-top: 1rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.plum-reg-trial-box.checked {
+  border-color: #49364a;
+  background: #f9f4fa;
+}
+
+.plum-reg-no-card-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: #efe6f0;
+  color: #4a284b;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Subscription Plan Panel (opens when Trial is unchecked) */
+.plum-reg-plan-panel {
+  margin-top: 1rem;
+  padding: 1.05rem 1.15rem;
+  border-radius: 15px;
+  border: 1.5px solid #e2d4e4;
+  background: #fcfafd;
+}
+
+.plum-reg-plan-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.plum-reg-cycle-toggle {
+  display: inline-flex;
+  background: #f1e9f2;
+  border: 1px solid #dccbe0;
+  border-radius: 999px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.plum-reg-cycle-btn {
+  border: none;
+  background: transparent;
+  color: #4a284b;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.plum-reg-cycle-btn.active {
+  background: #3a203b;
+  color: #ffffff;
+}
+
+.plum-reg-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.plum-reg-plan-card {
+  text-align: left;
+  border: 1.5px solid #dfd3e1;
+  border-radius: 13px;
+  padding: 0.85rem 0.95rem;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.plum-reg-plan-card:hover {
+  border-color: #9e6b9f;
+  background: #fcf8fc;
+}
+
+.plum-reg-plan-card.active {
+  border-color: #3a203b;
+  border-width: 2px;
+  background: #faf5fb;
+  box-shadow: 0 6px 16px rgba(58, 32, 59, 0.1);
+}
+
+.plum-reg-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.plum-reg-plan-name {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #261427;
+}
+
+.plum-reg-plan-tag {
+  font-size: 0.64rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #efe6f0;
+  color: #4a284b;
+}
+
+.plum-reg-plan-card.active .plum-reg-plan-tag {
+  background: #2b152a;
+  color: #ffffff;
+}
+
+.plum-reg-pro-stores {
+  margin-top: 0.85rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e2d4e4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.plum-reg-pro-store-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.plum-reg-pro-store-btn {
+  text-align: left;
+  border: 1.5px solid #dcd0de;
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  background: #ffffff;
+  color: #261427;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.plum-reg-pro-store-btn.active {
+  border-color: #321833;
+  background: #321833;
+  color: #ffffff;
+}
+
+.plum-reg-optional-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.95rem;
+  background: none;
+  border: none;
+  padding: 0.25rem 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #4a284b;
+  cursor: pointer;
+}
+
+.plum-reg-next-btn,
+.plum-reg-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: linear-gradient(135deg, #4b2a4b 0%, #2d162e 100%);
+  color: #ffffff;
+  border: none;
+  padding: 0.8rem 1.65rem;
+  border-radius: 9999px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(45, 22, 46, 0.26);
+}
+
+.plum-reg-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 960px) {
+  .plum-reg-shell {
+    grid-template-columns: 1fr;
+    margin: 1.25rem auto 2.5rem;
+    padding: 0 1rem;
+  }
+  .plum-reg-sidebar {
+    position: static;
+  }
+  .plum-reg-plan-grid {
+    grid-template-columns: 1fr;
+  }
+  .plum-reg-main {
+    padding: 1.5rem 1.25rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .plum-reg-grid-2,
+  .plum-reg-grid-3,
+  .plum-reg-pro-store-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -31,11 +31,11 @@ export function formatRupees(paise: number = 0): string {
 
 function getAvatarColor(name: string): { bg: string; text: string; border: string } {
   const colors = [
-    { bg: '#eef2ff', text: '#4f46e5', border: '#c7d2fe' }, // Indigo
+    { bg: '#eef2ff', text: '#49364A', border: '#DDD6DE' }, // Indigo
     { bg: '#ecfdf5', text: '#059669', border: '#a7f3d0' }, // Emerald
     { bg: '#fdf4ff', text: '#9333ea', border: '#f0abfc' }, // Purple
     { bg: '#fff7ed', text: '#ea580c', border: '#fed7aa' }, // Orange
-    { bg: '#f0fdfa', text: '#0d9488', border: '#99f6e4' }, // Teal
+    { bg: '#F4F0F4', text: '#49364A', border: '#DDD6DE' }, // Teal
     { bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe' }, // Blue
   ];
   let hash = 0;
@@ -680,7 +680,7 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
 
           <div className="search-and-sort-group">
             <div className="supplier-search-input-wrap">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A29AA3" strokeWidth="2.2">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
@@ -904,7 +904,7 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
           {filteredSuppliers.length === 0 && (
             <div className="supplier-empty-state">
               <div className="empty-icon-box">
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#A29AA3" strokeWidth="1.8">
                   <rect x="1" y="3" width="15" height="13"></rect>
                   <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
                   <circle cx="5.5" cy="18.5" r="2.5"></circle>
@@ -1124,7 +1124,7 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                   <td colSpan={4}>
                     <div className="supplier-empty-state">
                       <div className="empty-icon-box">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#A29AA3" strokeWidth="1.8">
                           <rect x="1" y="3" width="15" height="13"></rect>
                           <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
                           <circle cx="5.5" cy="18.5" r="2.5"></circle>
@@ -1346,7 +1346,7 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
                                 <button
                                   type="button"
                                   className="btn-reorder-mini"
-                                  style={{ marginTop: '4px', padding: '3px 8px', fontSize: '0.72rem', background: '#e0e7ff', color: '#4338ca', border: '1px solid #c7d2fe', borderRadius: '5px', cursor: 'pointer', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                                  style={{ marginTop: '4px', padding: '3px 8px', fontSize: '0.72rem', background: '#EAE5EA', color: '#382A39', border: '1px solid #DDD6DE', borderRadius: '5px', cursor: 'pointer', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     onRepeatPurchase(pur);
@@ -1617,29 +1617,29 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
             <div style={{ padding: '1.5rem' }}>
               <div
                 style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: '#FAF9FA',
+                  border: '1px solid #E8E3E8',
                   borderRadius: '10px',
                   padding: '1rem',
                   marginBottom: '1rem',
                 }}
               >
-                <div style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a' }}>
+                <div style={{ fontWeight: 700, fontSize: '1rem', color: '#302A31' }}>
                   {supplierToDelete.name}
                 </div>
                 {supplierToDelete.phone && (
-                  <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '4px' }}>
                     📞 {supplierToDelete.phone}
                   </div>
                 )}
                 {supplierToDelete.gstin && (
-                  <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
                     🏛️ GSTIN: {supplierToDelete.gstin}
                   </div>
                 )}
               </div>
 
-              <p style={{ fontSize: '0.875rem', color: '#475569', lineHeight: 1.5, margin: 0 }}>
+              <p style={{ fontSize: '0.875rem', color: '#746D75', lineHeight: 1.5, margin: 0 }}>
                 Are you sure you want to permanently delete this supplier? This action will remove the supplier record from the database.
               </p>
 
@@ -1682,7 +1682,7 @@ export const SupplierDirectory: React.FC<SupplierDirectoryProps> = ({
             <div
               style={{
                 padding: '1rem 1.5rem',
-                borderTop: '1px solid #f1f5f9',
+                borderTop: '1px solid #F4F0F4',
                 background: '#fafafa',
                 display: 'flex',
                 justifyContent: 'flex-end',

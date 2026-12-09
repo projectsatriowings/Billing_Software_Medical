@@ -14,27 +14,27 @@ body:has(.cfd-root) {
 
 .cfd-root,
 .cfd-root * {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   box-sizing: border-box;
 }
 
 .cfd-root {
-  --primary: #0F766E;
-  --primary-hover: #115E59;
-  --primary-soft: #E6F4F3;
-  --ring: #14B8A6;
-  --sidebar: #0F2D2E;
+  --primary: #49364A;
+  --primary-hover: #382A39;
+  --primary-soft: #EAE5EA;
+  --ring: #49364A;
+  --sidebar: #49364A;
   --surface: #ffffff;
-  --bg: #f8fafc;
-  --border: #e2e8f0;
-  --text-muted: #475569;
+  --bg: #FAF9FA;
+  --border: #E8E3E8;
+  --text-muted: #746D75;
 
   height: 100vh;
   max-height: 100vh;
   width: 100vw;
   max-width: 100vw;
-  background: var(--bg, #f8fafc);
-  color: var(--sidebar, #0F2D2E);
+  background: var(--bg, #FAF9FA);
+  color: var(--sidebar, #49364A);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -47,7 +47,7 @@ body:has(.cfd-root) {
 
 /* Tabular Numerals across CFD for clean price alignment without dotty monospace */
 .cfd-num {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-variant-numeric: tabular-nums !important;
   font-feature-settings: 'tnum' 1, 'cv05' 1 !important;
   letter-spacing: -0.01em;
@@ -56,7 +56,7 @@ body:has(.cfd-root) {
 /* ================= TOP ACCENT GRADIENT BAR ================= */
 .cfd-top-accent-bar {
   height: 3px;
-  background: linear-gradient(90deg, #0F2D2E 0%, #0F766E 50%, #14B8A6 100%);
+  background: linear-gradient(90deg, #49364A 0%, #49364A 50%, #49364A 100%);
   width: 100%;
   flex-shrink: 0;
 }
@@ -66,16 +66,16 @@ body:has(.cfd-root) {
   height: 48px;
   min-height: 48px;
   max-height: 48px;
-  background: var(--bg, #f8fafc) !important;
-  background-color: var(--bg, #f8fafc) !important;
+  background: var(--bg, #FAF9FA) !important;
+  background-color: var(--bg, #FAF9FA) !important;
   backdrop-filter: blur(12px);
-  border-bottom: 1.5px solid var(--border, #e2e8f0) !important;
+  border-bottom: 1.5px solid var(--border, #E8E3E8) !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 1.25rem;
   z-index: 50;
-  box-shadow: 0 2px 8px rgba(15, 45, 46, 0.04);
+  box-shadow: 0 2px 8px rgba(48, 42, 49, 0.04);
   flex-shrink: 0;
 }
 
@@ -89,12 +89,12 @@ body:has(.cfd-root) {
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: linear-gradient(135deg, var(--sidebar, #0F2D2E) 0%, var(--primary, #0F766E) 100%);
+  background: linear-gradient(135deg, var(--sidebar, #49364A) 0%, var(--primary, #49364A) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  box-shadow: 0 3px 8px rgba(15, 118, 110, 0.22);
+  box-shadow: 0 3px 8px rgba(73, 54, 74, 0.22);
   flex-shrink: 0;
 }
 
@@ -111,7 +111,7 @@ body:has(.cfd-root) {
 .cfd-store-title {
   font-size: 1rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   margin: 0;
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -119,7 +119,7 @@ body:has(.cfd-root) {
 
 .cfd-store-sub {
   font-size: 0.68rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   margin-top: 1px;
   display: flex;
   align-items: center;
@@ -127,13 +127,13 @@ body:has(.cfd-root) {
 }
 
 .cfd-gst-pill {
-  background: var(--primary-soft, #E6F4F3);
-  color: var(--primary, #0F766E);
+  background: var(--primary-soft, #EAE5EA);
+  color: var(--primary, #49364A);
   font-size: 0.62rem;
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 9999px;
-  border: 1px solid rgba(20, 184, 166, 0.35);
+  border: 1px solid rgba(73, 54, 74, 0.35);
 }
 
 .cfd-header-right {
@@ -146,9 +146,9 @@ body:has(.cfd-root) {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: var(--primary-soft, #E6F4F3);
-  border: 1px solid rgba(20, 184, 166, 0.35);
-  color: var(--primary, #0F766E);
+  background: var(--primary-soft, #EAE5EA);
+  border: 1px solid rgba(73, 54, 74, 0.35);
+  color: var(--primary, #49364A);
   font-size: 0.72rem;
   font-weight: 700;
   padding: 0.25rem 0.6rem;
@@ -159,8 +159,8 @@ body:has(.cfd-root) {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ring, #14B8A6);
-  box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.25);
+  background: var(--ring, #49364A);
+  box-shadow: 0 0 0 2px rgba(73, 54, 74, 0.25);
   animation: cfdPulse 2s infinite ease-in-out;
 }
 
@@ -183,13 +183,13 @@ body:has(.cfd-root) {
   align-items: center;
   gap: 0.35rem;
   background: var(--surface, #ffffff);
-  border: 1.5px solid var(--border, #e2e8f0);
+  border: 1.5px solid var(--border, #E8E3E8);
   padding: 0.25rem 0.65rem;
   border-radius: 8px;
   font-size: 0.74rem;
   font-weight: 700;
-  color: var(--sidebar, #0F2D2E);
-  box-shadow: 0 1px 2px rgba(15, 45, 46, 0.03);
+  color: var(--sidebar, #49364A);
+  box-shadow: 0 1px 2px rgba(48, 42, 49, 0.03);
 }
 
 .cfd-fullscreen-btn {
@@ -197,8 +197,8 @@ body:has(.cfd-root) {
   height: 30px;
   border-radius: 8px;
   background: var(--surface, #ffffff);
-  border: 1.5px solid var(--border, #e2e8f0);
-  color: var(--sidebar, #0F2D2E);
+  border: 1.5px solid var(--border, #E8E3E8);
+  color: var(--sidebar, #49364A);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -207,9 +207,9 @@ body:has(.cfd-root) {
 }
 
 .cfd-fullscreen-btn:hover {
-  background: var(--primary-soft, #E6F4F3);
-  color: var(--primary, #0F766E);
-  border-color: var(--primary, #0F766E);
+  background: var(--primary-soft, #EAE5EA);
+  color: var(--primary, #49364A);
+  border-color: var(--primary, #49364A);
 }
 
 /* ================= MAIN TWO-COLUMN LAYOUT ================= */
@@ -241,11 +241,11 @@ body:has(.cfd-root) {
 /* ================= LEFT COLUMN: CART CARD ================= */
 .cfd-cart-card {
   background: var(--surface, #ffffff);
-  border: 1.5px solid var(--border, #e2e8f0);
+  border: 1.5px solid var(--border, #E8E3E8);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 4px 16px -2px rgba(15, 45, 46, 0.05);
+  box-shadow: 0 4px 16px -2px rgba(48, 42, 49, 0.05);
   overflow: hidden;
   height: 100%;
   min-height: 0;
@@ -264,7 +264,7 @@ body:has(.cfd-root) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1.5px solid var(--border, #e2e8f0);
+  border-bottom: 1.5px solid var(--border, #E8E3E8);
   background: var(--surface, #ffffff);
   flex-shrink: 0;
 }
@@ -279,9 +279,9 @@ body:has(.cfd-root) {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: var(--primary-soft, #E6F4F3);
-  color: var(--primary, #0F766E);
-  border: 1px solid rgba(20, 184, 166, 0.35);
+  background: var(--primary-soft, #EAE5EA);
+  color: var(--primary, #49364A);
+  border: 1px solid rgba(73, 54, 74, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -292,13 +292,13 @@ body:has(.cfd-root) {
   margin: 0;
   font-size: 0.95rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   letter-spacing: -0.01em;
 }
 
 .cfd-card-subheading {
   font-size: 0.7rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   margin-top: 1px;
 }
 
@@ -306,9 +306,9 @@ body:has(.cfd-root) {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: var(--primary-soft, #E6F4F3);
-  color: var(--primary, #0F766E);
-  border: 1px solid rgba(20, 184, 166, 0.35);
+  background: var(--primary-soft, #EAE5EA);
+  color: var(--primary, #49364A);
+  border: 1px solid rgba(73, 54, 74, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -319,13 +319,13 @@ body:has(.cfd-root) {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   letter-spacing: -0.01em;
 }
 
 .cfd-card-subheading {
   font-size: 0.76rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   margin-top: 1px;
 }
 
@@ -340,9 +340,9 @@ body:has(.cfd-root) {
 }
 
 .cfd-state-badge.billing {
-  background: var(--primary-soft, #E6F4F3);
-  color: var(--primary, #0F766E);
-  border: 1px solid rgba(20, 184, 166, 0.35);
+  background: var(--primary-soft, #EAE5EA);
+  color: var(--primary, #49364A);
+  border: 1px solid rgba(73, 54, 74, 0.35);
 }
 
 .cfd-state-badge.payment {
@@ -352,16 +352,16 @@ body:has(.cfd-root) {
 }
 
 .cfd-state-badge.completed {
-  background: var(--primary-soft, #E6F4F3);
-  color: var(--primary, #0F766E);
-  border: 1px solid #14B8A6;
+  background: var(--primary-soft, #EAE5EA);
+  color: var(--primary, #49364A);
+  border: 1px solid #49364A;
 }
 
 /* ================= CATEGORY BREAKDOWN STRIP ================= */
 .cfd-cat-strip {
   padding: 0.6rem 1.4rem;
   background: rgba(232, 225, 213, 0.4);
-  border-bottom: 1.5px solid var(--border, #e2e8f0);
+  border-bottom: 1.5px solid var(--border, #E8E3E8);
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -372,7 +372,7 @@ body:has(.cfd-root) {
 .cfd-cat-label {
   font-size: 0.7rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   flex-shrink: 0;
@@ -389,12 +389,12 @@ body:has(.cfd-root) {
   align-items: center;
   gap: 0.45rem;
   background: #ffffff;
-  border: 1px solid var(--border, #e2e8f0);
+  border: 1px solid var(--border, #E8E3E8);
   padding: 0.28rem 0.7rem;
   border-radius: 9999px;
   font-size: 0.75rem;
-  color: var(--sidebar, #0F2D2E);
-  box-shadow: 0 1px 2px rgba(15, 45, 46, 0.04);
+  color: var(--sidebar, #49364A);
+  box-shadow: 0 1px 2px rgba(48, 42, 49, 0.04);
 }
 
 .cfd-cat-icon-wrap {
@@ -403,28 +403,28 @@ body:has(.cfd-root) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--primary, #0F766E);
+  color: var(--primary, #49364A);
   flex-shrink: 0;
 }
 
 .cfd-cat-name {
   font-weight: 700;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
 }
 
 .cfd-cat-count {
   font-size: 0.7rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
 }
 
 .cfd-cat-total {
   font-size: 0.75rem;
   font-weight: 800;
-  color: var(--primary, #0F766E);
-  background: var(--primary-soft, #E6F4F3);
+  color: var(--primary, #49364A);
+  background: var(--primary-soft, #EAE5EA);
   padding: 2px 7px;
   border-radius: 5px;
-  border: 1px solid rgba(20, 184, 166, 0.25);
+  border: 1px solid rgba(73, 54, 74, 0.25);
 }
 
 /* ================= ITEMS TABLE ================= */
@@ -447,21 +447,21 @@ body:has(.cfd-root) {
   text-align: left;
   font-size: 0.72rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  border-bottom: 1.5px solid var(--border, #e2e8f0);
+  border-bottom: 1.5px solid var(--border, #E8E3E8);
   z-index: 10;
 }
 
 .cfd-item-table td {
   padding: 0.55rem 0.85rem;
-  border-bottom: 1px solid rgba(226, 232, 240, 0.45);
+  border-bottom: 1px solid rgba(232, 227, 232, 0.45);
   vertical-align: middle;
 }
 
 .cfd-item-table tbody tr:hover {
-  background: rgba(230, 244, 243, 0.35);
+  background: rgba(221, 214, 222, 0.35);
 }
 
 .cfd-item-table tbody tr.new-item-pulse {
@@ -470,7 +470,7 @@ body:has(.cfd-root) {
 
 @keyframes cfdRowFade {
   0% {
-    background: #E6F4F3;
+    background: #EAE5EA;
   }
 
   100% {
@@ -481,7 +481,7 @@ body:has(.cfd-root) {
 .cfd-item-title {
   font-size: 0.88rem;
   font-weight: 700;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   line-height: 1.3;
 }
 
@@ -497,8 +497,8 @@ body:has(.cfd-root) {
   align-items: center;
   gap: 0.35rem;
   background: rgba(232, 225, 213, 0.45);
-  border: 1px solid var(--border, #e2e8f0);
-  color: var(--sidebar, #0F2D2E);
+  border: 1px solid var(--border, #E8E3E8);
+  color: var(--sidebar, #49364A);
   font-size: 0.72rem;
   font-weight: 650;
   padding: 0.15rem 0.55rem;
@@ -508,16 +508,16 @@ body:has(.cfd-root) {
 .cfd-tag-badge svg {
   width: 12px;
   height: 12px;
-  color: var(--primary, #0F766E);
+  color: var(--primary, #49364A);
   flex-shrink: 0;
 }
 
 .cfd-tag-savings {
   display: inline-flex;
   align-items: center;
-  background: var(--primary-soft, #E6F4F3);
-  color: var(--primary, #0F766E);
-  border: 1px solid rgba(20, 184, 166, 0.4);
+  background: var(--primary-soft, #EAE5EA);
+  color: var(--primary, #49364A);
+  border: 1px solid rgba(73, 54, 74, 0.4);
   font-size: 0.72rem;
   font-weight: 800;
   padding: 0.15rem 0.55rem;
@@ -529,8 +529,8 @@ body:has(.cfd-root) {
   align-items: center;
   justify-content: center;
   background: #ffffff;
-  border: 1.5px solid var(--border, #e2e8f0);
-  color: var(--sidebar, #0F2D2E);
+  border: 1.5px solid var(--border, #E8E3E8);
+  color: var(--sidebar, #49364A);
   font-size: 0.82rem;
   font-weight: 700;
   padding: 0.25rem 0.65rem;
@@ -540,20 +540,20 @@ body:has(.cfd-root) {
 
 .cfd-mrp-strike,
 .cfd-mrp-val {
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none !important;
 }
 
 .cfd-rate-text {
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   font-size: 0.92rem;
   font-weight: 700;
 }
 
 .cfd-line-total {
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   font-size: 1.02rem;
   font-weight: 800;
 }
@@ -573,27 +573,27 @@ body:has(.cfd-root) {
   width: 76px;
   height: 76px;
   border-radius: 20px;
-  background: linear-gradient(135deg, var(--primary-soft, #E6F4F3) 0%, #CCECE8 100%);
-  border: 1.5px solid rgba(20, 184, 166, 0.4);
+  background: linear-gradient(135deg, var(--primary-soft, #EAE5EA) 0%, #CCECE8 100%);
+  border: 1.5px solid rgba(73, 54, 74, 0.4);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--primary, #0F766E);
+  color: var(--primary, #49364A);
   margin-bottom: 1.25rem;
-  box-shadow: 0 8px 24px rgba(15, 118, 110, 0.18);
+  box-shadow: 0 8px 24px rgba(73, 54, 74, 0.18);
 }
 
 .cfd-empty-title {
   margin: 0 0 0.4rem 0;
   font-size: 1.5rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
 }
 
 .cfd-empty-sub {
   margin: 0 0 1.75rem 0;
   font-size: 0.88rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   max-width: 420px;
   line-height: 1.5;
 }
@@ -608,7 +608,7 @@ body:has(.cfd-root) {
 
 .cfd-perk-card {
   background: rgba(255, 255, 255, 0.85);
-  border: 1.5px solid var(--border, #e2e8f0);
+  border: 1.5px solid var(--border, #E8E3E8);
   border-radius: 12px;
   padding: 0.85rem 0.75rem;
   display: flex;
@@ -621,12 +621,12 @@ body:has(.cfd-root) {
 .cfd-perk-card strong {
   font-size: 0.82rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
 }
 
 .cfd-perk-card span {
   font-size: 0.72rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   line-height: 1.35;
 }
 
@@ -644,10 +644,10 @@ body:has(.cfd-root) {
 /* 1. ORDER SUMMARY CARD */
 .cfd-summary-card {
   background: var(--surface, #ffffff);
-  border: 1.5px solid var(--border, #e2e8f0);
+  border: 1.5px solid var(--border, #E8E3E8);
   border-radius: 14px;
   padding: 0.65rem 0.85rem;
-  box-shadow: 0 4px 16px -2px rgba(15, 45, 46, 0.05);
+  box-shadow: 0 4px 16px -2px rgba(48, 42, 49, 0.05);
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -659,13 +659,13 @@ body:has(.cfd-root) {
   align-items: center;
   justify-content: space-between;
   padding-bottom: 0.35rem;
-  border-bottom: 1.5px solid var(--border, #e2e8f0);
+  border-bottom: 1.5px solid var(--border, #E8E3E8);
 }
 
 .cfd-summary-title {
   font-size: 0.88rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   letter-spacing: -0.01em;
 }
 
@@ -680,7 +680,7 @@ body:has(.cfd-root) {
   align-items: center;
   justify-content: space-between;
   font-size: 0.78rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   line-height: 1.25;
 }
 
@@ -689,15 +689,15 @@ body:has(.cfd-root) {
   align-items: center;
   gap: 0.35rem;
   font-weight: 600;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
 }
 
 .cfd-calc-icon-circle {
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  background: var(--primary-soft, #E6F4F3);
-  color: var(--primary, #0F766E);
+  background: var(--primary-soft, #EAE5EA);
+  color: var(--primary, #49364A);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -706,14 +706,14 @@ body:has(.cfd-root) {
 
 .cfd-calc-val {
   font-weight: 750;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   font-size: 0.82rem;
 }
 
 /* GST Box */
 .cfd-gst-pill-box {
   background: rgba(232, 225, 213, 0.35);
-  border: 1.5px solid var(--border, #e2e8f0);
+  border: 1.5px solid var(--border, #E8E3E8);
   border-radius: 8px;
   padding: 0.3rem 0.55rem;
   display: flex;
@@ -726,20 +726,20 @@ body:has(.cfd-root) {
   align-items: center;
   justify-content: space-between;
   font-size: 0.78rem;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   font-weight: 750;
 }
 
 .cfd-gst-sub {
   font-size: 0.68rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   font-weight: 600;
 }
 
 /* SAVINGS CELEBRATION BANNER */
 .cfd-savings-box {
-  background: linear-gradient(135deg, var(--primary-soft, #E6F4F3) 0%, #D8F2EF 100%);
-  border: 1.5px solid rgba(20, 184, 166, 0.45);
+  background: linear-gradient(135deg, var(--primary-soft, #EAE5EA) 0%, #D8F2EF 100%);
+  border: 1.5px solid rgba(73, 54, 74, 0.45);
   border-radius: 8px;
   padding: 0.3rem 0.6rem;
   display: flex;
@@ -752,7 +752,7 @@ body:has(.cfd-root) {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: var(--primary, #0F766E);
+  color: var(--primary, #49364A);
   font-size: 0.78rem;
   font-weight: 750;
 }
@@ -761,31 +761,31 @@ body:has(.cfd-root) {
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  background: var(--primary, #0F766E);
+  background: var(--primary, #49364A);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 1px 4px rgba(15, 118, 110, 0.2);
+  box-shadow: 0 1px 4px rgba(73, 54, 74, 0.2);
 }
 
 .cfd-savings-val {
   font-size: 0.92rem;
   font-weight: 800;
-  color: var(--primary, #0F766E);
+  color: var(--primary, #49364A);
 }
 
 /* GRAND TOTAL PAYOUT CARD (HIGH-END CASHIER SLATE & TEAL) */
 .cfd-root .cfd-grand-card {
-  background: linear-gradient(135deg, var(--sidebar, #0F2D2E) 0%, #153E3F 100%);
-  border: 1.5px solid rgba(20, 184, 166, 0.4);
+  background: linear-gradient(135deg, var(--sidebar, #49364A) 0%, #153E3F 100%);
+  border: 1.5px solid rgba(73, 54, 74, 0.4);
   border-radius: 10px;
   padding: 0.55rem 0.85rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 4px 14px -2px rgba(15, 45, 46, 0.25);
+  box-shadow: 0 4px 14px -2px rgba(48, 42, 49, 0.25);
   color: #ffffff;
 }
 
@@ -796,7 +796,7 @@ body:has(.cfd-root) {
 }
 
 .cfd-root .cfd-grand-title {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 0.88rem;
   font-weight: 750;
   color: #ffffff;
@@ -805,30 +805,30 @@ body:has(.cfd-root) {
 }
 
 .cfd-root .cfd-grand-sub {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 0.68rem;
   font-weight: 500;
-  color: #99F6E4;
+  color: #DDD6DE;
   margin-top: 1px;
 }
 
 .cfd-root .cfd-grand-amount {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 1.55rem !important;
   font-weight: 800 !important;
-  color: #2DD4BF !important;
+  color: #DDD6DE !important;
   letter-spacing: -0.02em !important;
   font-variant-numeric: tabular-nums !important;
-  text-shadow: 0 2px 8px rgba(45, 212, 191, 0.25) !important;
+  text-shadow: 0 2px 8px rgba(73, 54, 74, 0.25) !important;
 }
 
 /* ================= 2. INTERACTIVE PAYMENT & HUB ================= */
 .cfd-hub-card {
   background: var(--surface, #ffffff);
-  border: 1.5px solid var(--border, #e2e8f0);
+  border: 1.5px solid var(--border, #E8E3E8);
   border-radius: 14px;
   padding: 0.55rem 0.85rem;
-  box-shadow: 0 4px 16px -2px rgba(15, 45, 46, 0.05);
+  box-shadow: 0 4px 16px -2px rgba(48, 42, 49, 0.05);
   flex: 1;
   min-height: 0;
   display: flex;
@@ -852,9 +852,9 @@ body:has(.cfd-root) {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background: var(--primary-soft, #E6F4F3);
-  border: 1px solid rgba(20, 184, 166, 0.4);
-  color: var(--primary, #0F766E);
+  background: var(--primary-soft, #EAE5EA);
+  border: 1px solid rgba(73, 54, 74, 0.4);
+  color: var(--primary, #49364A);
   font-size: 0.68rem;
   font-weight: 800;
   padding: 0.18rem 0.55rem;
@@ -864,14 +864,14 @@ body:has(.cfd-root) {
 .cfd-upi-title {
   font-size: 0.9rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   margin: 0;
   line-height: 1.2;
 }
 
 .cfd-upi-sub {
   font-size: 0.66rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   margin: 0;
 }
 
@@ -879,8 +879,8 @@ body:has(.cfd-root) {
   background: #ffffff;
   padding: 0.35rem;
   border-radius: 10px;
-  border: 1.5px solid var(--border, #e2e8f0);
-  box-shadow: 0 3px 10px rgba(15, 45, 46, 0.06);
+  border: 1.5px solid var(--border, #E8E3E8);
+  box-shadow: 0 3px 10px rgba(48, 42, 49, 0.06);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -896,9 +896,9 @@ body:has(.cfd-root) {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background: var(--primary-soft, #E6F4F3);
-  border: 1.5px solid rgba(20, 184, 166, 0.45);
-  color: var(--primary, #0F766E);
+  background: var(--primary-soft, #EAE5EA);
+  border: 1.5px solid rgba(73, 54, 74, 0.45);
+  color: var(--primary, #49364A);
   font-size: 0.78rem;
   padding: 0.22rem 0.65rem;
   border-radius: 7px;
@@ -906,26 +906,26 @@ body:has(.cfd-root) {
 
 .cfd-vpa-pill {
   font-size: 0.66rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   margin-top: 1px;
 }
 
 .cfd-vpa-pill strong {
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
 }
 
 /* Split Payment Tender Styling */
 .cfd-split-upi-badge {
-  background: var(--primary-soft, #E6F4F3);
-  color: var(--primary, #0F766E);
-  border: 1.5px solid rgba(20, 184, 166, 0.45);
+  background: var(--primary-soft, #EAE5EA);
+  color: var(--primary, #49364A);
+  border: 1.5px solid rgba(73, 54, 74, 0.45);
 }
 
 .cfd-split-tenders-box {
   width: 100%;
   max-width: 260px;
   background: rgba(255, 255, 255, 0.92);
-  border: 1.5px solid var(--border, #e2e8f0);
+  border: 1.5px solid var(--border, #E8E3E8);
   border-radius: 8px;
   padding: 0.35rem 0.6rem;
   display: flex;
@@ -938,12 +938,12 @@ body:has(.cfd-root) {
   align-items: center;
   justify-content: space-between;
   font-size: 0.74rem;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
 }
 
 .cfd-split-tender-line.highlight-upi {
   padding-bottom: 0.2rem;
-  border-bottom: 1px dashed var(--border, #e2e8f0);
+  border-bottom: 1px dashed var(--border, #E8E3E8);
 }
 
 .cfd-tender-name {
@@ -961,8 +961,8 @@ body:has(.cfd-root) {
 }
 
 .cfd-tender-dot.upi-dot {
-  background: #0F766E;
-  box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.3);
+  background: #49364A;
+  box-shadow: 0 0 0 2px rgba(73, 54, 74, 0.3);
 }
 
 .cfd-tender-dot.other-dot {
@@ -972,11 +972,11 @@ body:has(.cfd-root) {
 .cfd-tender-val {
   font-size: 0.82rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
 }
 
 .cfd-split-tender-line.highlight-upi .cfd-tender-val {
-  color: var(--primary, #0F766E);
+  color: var(--primary, #49364A);
 }
 
 /* B) COMPLETED INVOICE STATE */
@@ -993,32 +993,32 @@ body:has(.cfd-root) {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--primary-soft, #E6F4F3);
-  border: 2px solid var(--ring, #14B8A6);
-  color: var(--primary, #0F766E);
+  background: var(--primary-soft, #EAE5EA);
+  border: 2px solid var(--ring, #49364A);
+  color: var(--primary, #49364A);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.18);
+  box-shadow: 0 4px 14px rgba(73, 54, 74, 0.18);
 }
 
 .cfd-success-heading {
   font-size: 1.1rem;
   font-weight: 850;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   margin: 0;
 }
 
 .cfd-success-sub {
   font-size: 0.74rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   margin: 0;
 }
 
 .cfd-invoice-chip {
   background: var(--surface, #ffffff);
-  border: 1.5px solid var(--border, #e2e8f0);
-  color: var(--sidebar, #0F2D2E);
+  border: 1.5px solid var(--border, #E8E3E8);
+  color: var(--sidebar, #49364A);
   font-size: 0.74rem;
   font-weight: 800;
   padding: 0.25rem 0.75rem;
@@ -1028,8 +1028,8 @@ body:has(.cfd-root) {
 .cfd-change-banner {
   width: 100%;
   max-width: 270px;
-  background: var(--primary-soft, #E6F4F3);
-  border: 1.5px solid rgba(20, 184, 166, 0.45);
+  background: var(--primary-soft, #EAE5EA);
+  border: 1.5px solid rgba(73, 54, 74, 0.45);
   border-radius: 9px;
   padding: 0.5rem 0.85rem;
   display: flex;
@@ -1040,13 +1040,13 @@ body:has(.cfd-root) {
 .cfd-change-label {
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
 }
 
 .cfd-change-val {
   font-size: 1.1rem;
   font-weight: 850;
-  color: var(--primary, #0F766E);
+  color: var(--primary, #49364A);
 }
 
 /* C) IDLE / CASHIER SCANNING HUB */
@@ -1058,8 +1058,8 @@ body:has(.cfd-root) {
 }
 
 .cfd-loyalty-promo {
-  background: linear-gradient(135deg, rgba(230, 244, 243, 0.6) 0%, rgba(204, 236, 232, 0.35) 100%);
-  border: 1.5px solid rgba(20, 184, 166, 0.35);
+  background: linear-gradient(135deg, rgba(221, 214, 222, 0.6) 0%, rgba(221, 214, 222, 0.35) 100%);
+  border: 1.5px solid rgba(73, 54, 74, 0.35);
   border-radius: 10px;
   padding: 0.55rem 0.75rem;
   display: flex;
@@ -1071,9 +1071,9 @@ body:has(.cfd-root) {
   width: 26px;
   height: 26px;
   border-radius: 7px;
-  background: var(--primary-soft, #E6F4F3);
-  border: 1px solid rgba(20, 184, 166, 0.35);
-  color: var(--primary, #0F766E);
+  background: var(--primary-soft, #EAE5EA);
+  border: 1px solid rgba(73, 54, 74, 0.35);
+  color: var(--primary, #49364A);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1089,12 +1089,12 @@ body:has(.cfd-root) {
 .cfd-promo-title {
   font-size: 0.78rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
 }
 
 .cfd-promo-desc {
   font-size: 0.68rem;
-  color: var(--primary, #0F766E);
+  color: var(--primary, #49364A);
   margin-top: 1px;
   line-height: 1.3;
   font-weight: 550;
@@ -1109,7 +1109,7 @@ body:has(.cfd-root) {
 .cfd-badges-title {
   font-size: 0.66rem;
   font-weight: 800;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1122,7 +1122,7 @@ body:has(.cfd-root) {
 
 .cfd-badge-item {
   background: rgba(255, 255, 255, 0.85);
-  border: 1.5px solid var(--border, #e2e8f0);
+  border: 1.5px solid var(--border, #E8E3E8);
   border-radius: 8px;
   padding: 0.35rem 0.25rem;
   display: flex;
@@ -1132,13 +1132,13 @@ body:has(.cfd-root) {
   gap: 0.2rem;
   font-size: 0.66rem;
   font-weight: 700;
-  color: var(--sidebar, #0F2D2E);
+  color: var(--sidebar, #49364A);
 }
 
 .cfd-badge-item svg {
   width: 14px;
   height: 14px;
-  color: var(--primary, #0F766E);
+  color: var(--primary, #49364A);
 }
 
 .cfd-assurance-tag {
@@ -1147,7 +1147,7 @@ body:has(.cfd-root) {
   justify-content: center;
   gap: 0.3rem;
   font-size: 0.68rem;
-  color: var(--text-muted, #475569);
+  color: var(--text-muted, #746D75);
   margin-top: 0.15rem;
   font-weight: 600;
 }
@@ -1155,5 +1155,5 @@ body:has(.cfd-root) {
 .cfd-assurance-tag svg {
   width: 12px;
   height: 12px;
-  color: var(--primary, #0F766E);
+  color: var(--primary, #49364A);
 }

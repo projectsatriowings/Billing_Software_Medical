@@ -5,6 +5,8 @@ import { bad, conflict, notFound, V, type Router } from '../http.ts';
 import { generateTemporaryPassword, hashPassword, newId, passwordProblem } from '../security.ts';
 import { parseEmail } from '../shopFields.ts';
 import { j } from '../db/index.ts';
+import { removeUserFromDirectory, syncUserToDirectory } from '../db/tenantManager.ts';
+import { assertPlanLimit } from '../services/subscriptionService.ts';
 
 const view = (u: any) => {
   const parseAllowed = (v: any): string[] | null => {
@@ -58,6 +60,24 @@ export function registerUsers(r: Router) {
       if (role !== 'cashier') {
         throw bad('Store Managers can only create Cashier accounts.', 'FORBIDDEN_ROLE');
       }
+    }
+
+    if (role === 'manager') {
+      const mgrRow = await ctx.db.one<{ cnt: number }>(
+        "SELECT count(*)::int AS cnt FROM users WHERE tenant_id = ? AND role IN ('manager', 'store_manager') AND deleted_at IS NULL",
+        [ctx.user!.tenantId],
+      );
+      await assertPlanLimit(ctx.masterDb, ctx.user!.tenantId, 'maxManagers', Number(mgrRow?.cnt ?? 0), 1);
+    } else if (role === 'cashier') {
+      const loc = V.optStr(b.assignedLocation, 'Assigned location', 50) || (isManager ? (ctx.user!.assignedLocation || 'MAIN') : 'MAIN');
+      const cashRow = await ctx.db.one<{ cnt: number }>(
+        `SELECT count(*)::int AS cnt FROM users
+         WHERE tenant_id = ? AND role = 'cashier' AND deleted_at IS NULL
+           AND (UPPER(COALESCE(assigned_location, 'MAIN')) = UPPER(?)
+                OR branch_id IN (SELECT id FROM branches WHERE tenant_id = ? AND UPPER(code) = UPPER(?) AND deleted_at IS NULL))`,
+        [ctx.user!.tenantId, loc, ctx.user!.tenantId, loc],
+      );
+      await assertPlanLimit(ctx.masterDb, ctx.user!.tenantId, 'maxCashiers', Number(cashRow?.cnt ?? 0), 1);
     }
 
     let id: string;
@@ -117,6 +137,14 @@ export function registerUsers(r: Router) {
       }
       throw e;
     }
+    await syncUserToDirectory(ctx.masterDb, {
+      tenantId: ctx.user!.tenantId,
+      userId: id,
+      email,
+      employeeCode: id,
+      role,
+      active: true,
+    });
     return view(await ctx.db.one(`SELECT * FROM users WHERE id = ?`, [id]));
   });
 
@@ -166,7 +194,17 @@ export function registerUsers(r: Router) {
       );
       const action = t.active && !active ? 'user.deactivate' : !t.active && active ? 'user.activate' : role !== t.role ? 'user.role_change' : 'user.update';
       await audit(q, ctx, { action, entity: 'user', entityId: t.id, detail: { before: { name: t.name, role: t.role, active: t.active }, after: { name, role, active, assignedLocation, assignedCounter } } });
-      return view(await q.one(`SELECT * FROM users WHERE id = ?`, [t.id]));
+      const updated = await q.one(`SELECT * FROM users WHERE id = ?`, [t.id]);
+      await syncUserToDirectory(ctx.masterDb, {
+        tenantId,
+        userId: t.id,
+        email: updated.email,
+        username: updated.username,
+        employeeCode: t.id,
+        role: updated.role,
+        active: Boolean(updated.active),
+      });
+      return view(updated);
     });
   });
 
@@ -213,6 +251,7 @@ export function registerUsers(r: Router) {
       await q.exec('DELETE FROM users WHERE id = ? AND tenant_id = ?', [target.id, tenantId]);
       await audit(q, ctx, { action: 'user.delete', entity: 'user', entityId: target.id, detail: { name: target.name, email: target.email, role: target.role } });
     });
+    await removeUserFromDirectory(ctx.masterDb, tenantId, target.id);
 
     return { ok: true, deleted: target.id };
   });

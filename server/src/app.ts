@@ -8,6 +8,8 @@ import { registerShop } from './routes/shop.ts';
 import { registerUsers } from './routes/users.ts';
 import { registerItems } from './routes/items.ts';
 import { registerItemsBulk } from './routes/itemsBulk.ts';
+import { registerProductSettings } from './routes/productSettings.ts';
+import { registerStockImport } from './routes/stockImport.ts';
 import { registerCategories } from './routes/categories.ts';
 import { registerParties } from './routes/parties.ts';
 import { registerInvoices } from './routes/invoices.ts';
@@ -37,12 +39,17 @@ import { registerSms } from './routes/sms.ts';
 import { registerExchanges } from './routes/exchanges.ts';
 import { registerDayClosing } from './routes/dayClosing.ts';
 import { registerSupplierInvoices } from './routes/supplierInvoices.ts';
+import { registerSupplierOrders } from './routes/supplierOrders.ts';
 import { registerInvoiceConverter } from './modules/invoice-converter/invoice.routes.ts';
 import { registerModuleManagement } from './routes/moduleManagement.ts';
 import { registerDeveloper } from './routes/developer.ts';
 import { registerVariants } from './routes/variants.ts';
 import { registerTailoring } from './routes/tailoring.ts';
 import { registerTemporarySales } from './routes/temporarySales.ts';
+import { registerSubscriptions } from './routes/subscriptions.ts';
+import { registerTenantBilling } from './routes/tenantBilling.ts';
+import { registerWholesale } from './routes/wholesale.ts';
+import { getTenantDb } from './db/tenantManager.ts';
 
 /** Every module adds one `registerXxx(r)` line here. Nothing else in the server needs to change. */
 export function buildRouter(tokens: { secret: string; ttlSeconds: number }): Router {
@@ -53,6 +60,8 @@ export function buildRouter(tokens: { secret: string; ttlSeconds: number }): Rou
   registerUsers(r);
   registerItems(r);
   registerItemsBulk(r);
+  registerProductSettings(r);
+  registerStockImport(r);
   registerCategories(r);
   registerParties(r);
   registerCreditNotes(r);
@@ -83,17 +92,33 @@ export function buildRouter(tokens: { secret: string; ttlSeconds: number }): Rou
   registerExchanges(r);
   registerDayClosing(r);
   registerSupplierInvoices(r);
+  registerSupplierOrders(r);
   registerVariants(r);
   registerTailoring(r);
   registerTemporarySales(r);
   registerDeveloper(r, tokens);
   registerModuleManagement(r, tokens);
+  registerSubscriptions(r);
+  registerTenantBilling(r);
+  registerWholesale(r);
   return r;
 }
 
 const SEVEN_DAYS = 60 * 60 * 24 * 7;
 
-export function createApp(db: DB, opts: { secret: string; ttlSeconds?: number; staticDir?: string; log?: boolean }): http.RequestListener {
+export function createApp(
+  db: DB,
+  opts: { secret: string; ttlSeconds?: number; staticDir?: string; log?: boolean; masterDb?: DB },
+): http.RequestListener {
   const router = buildRouter({ secret: opts.secret, ttlSeconds: opts.ttlSeconds ?? SEVEN_DAYS });
-  return createHandler({ db, router, authenticate: makeAuthenticator(opts.secret), staticDir: opts.staticDir, log: opts.log });
+  const masterDb = opts.masterDb ?? db;
+  return createHandler({
+    db,
+    masterDb,
+    resolveTenantDb: (tenantId, mDb) => getTenantDb(tenantId, mDb),
+    router,
+    authenticate: makeAuthenticator(opts.secret),
+    staticDir: opts.staticDir,
+    log: opts.log,
+  });
 }

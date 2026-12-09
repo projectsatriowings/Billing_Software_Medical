@@ -28,7 +28,7 @@ export function InvoicePreviewPane({
         display: 'flex',
         flexDirection: 'column',
         height: '100%',
-        background: '#f1f5f9',
+        background: '#F4F0F4',
         borderRight: '1px solid var(--border)',
         minHeight: 0,
       }}
@@ -53,18 +53,18 @@ export function InvoicePreviewPane({
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.2) * 10) / 10))}
-            style={{ padding: '0.25rem 0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '0.75rem', cursor: 'pointer' }}
+            style={{ padding: '0.25rem 0.5rem', borderRadius: '6px', border: '1px solid #DDD6DE', background: '#fff', fontSize: '0.75rem', cursor: 'pointer' }}
             title="Zoom Out"
           >
             −
           </button>
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, minWidth: '42px', textAlign: 'center', color: '#475569' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, minWidth: '42px', textAlign: 'center', color: '#746D75' }}>
             {Math.round(zoom * 100)}%
           </span>
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(2.5, Math.round((z + 0.2) * 10) / 10))}
-            style={{ padding: '0.25rem 0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '0.75rem', cursor: 'pointer' }}
+            style={{ padding: '0.25rem 0.5rem', borderRadius: '6px', border: '1px solid #DDD6DE', background: '#fff', fontSize: '0.75rem', cursor: 'pointer' }}
             title="Zoom In"
           >
             +
@@ -72,7 +72,7 @@ export function InvoicePreviewPane({
           <button
             type="button"
             onClick={() => setRotation((r) => (r + 90) % 360)}
-            style={{ padding: '0.25rem 0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '0.75rem', cursor: 'pointer' }}
+            style={{ padding: '0.25rem 0.55rem', borderRadius: '6px', border: '1px solid #DDD6DE', background: '#fff', fontSize: '0.75rem', cursor: 'pointer' }}
             title="Rotate 90°"
           >
             ↻
@@ -83,18 +83,18 @@ export function InvoicePreviewPane({
                 type="button"
                 disabled={currentPage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                style={{ padding: '0.2rem 0.45rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '0.72rem', cursor: currentPage <= 1 ? 'not-allowed' : 'pointer' }}
+                style={{ padding: '0.2rem 0.45rem', borderRadius: '6px', border: '1px solid #DDD6DE', background: '#fff', fontSize: '0.72rem', cursor: currentPage <= 1 ? 'not-allowed' : 'pointer' }}
               >
                 ‹
               </button>
-              <span style={{ fontSize: '0.72rem', color: '#475569' }}>
+              <span style={{ fontSize: '0.72rem', color: '#746D75' }}>
                 {currentPage}/{pageCount}
               </span>
               <button
                 type="button"
                 disabled={currentPage >= pageCount}
                 onClick={() => setCurrentPage((p) => Math.min(pageCount, p + 1))}
-                style={{ padding: '0.2rem 0.45rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '0.72rem', cursor: currentPage >= pageCount ? 'not-allowed' : 'pointer' }}
+                style={{ padding: '0.2rem 0.45rem', borderRadius: '6px', border: '1px solid #DDD6DE', background: '#fff', fontSize: '0.72rem', cursor: currentPage >= pageCount ? 'not-allowed' : 'pointer' }}
               >
                 ›
               </button>
@@ -142,7 +142,7 @@ export function InvoicePreviewPane({
             style={{ width: '100%', height: '100%', minHeight: '420px', border: 'none', borderRadius: '8px', background: '#fff' }}
           />
         ) : (
-          <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', fontSize: '0.84rem' }}>
+          <div style={{ padding: '2rem', textAlign: 'center', color: '#746D75', fontSize: '0.84rem' }}>
             Preview unavailable for this file.
           </div>
         )}

@@ -39,9 +39,9 @@ test('Frontend role theme & system bars: verify App.tsx role-based colors and tr
 
   // Verify applyRoleSystemBars helper
   assert.ok(app.includes('export const applyRoleSystemBars ='), 'Must export applyRoleSystemBars helper');
-  assert.ok(app.includes('#FAF8FA'), 'Super Admin color #FAF8FA must be defined');
-  assert.ok(app.includes('#EFE7EB'), 'Store Manager color #EFE7EB must be defined');
-  assert.ok(app.includes('#0F2D2E'), 'Default/Cashier color #0F2D2E must be defined');
+  assert.ok(app.includes('#F8F7F8'), 'Super Admin light background #F8F7F8 must be defined');
+  assert.ok(app.includes('#F4F0F4'), 'Store Manager soft plum #F4F0F4 must be defined');
+  assert.ok(app.includes('#382A39'), 'Default/Cashier plum accent #382A39 must be defined');
 
   // Verify Super Admin logic
   assert.ok(app.includes("r === 'owner' || r === 'admin' || r === 'super_admin'"), 'Must handle all Super Admin role variants');
