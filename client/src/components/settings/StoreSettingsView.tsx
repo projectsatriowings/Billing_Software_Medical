@@ -164,10 +164,10 @@ export function StoreSettingsView({
     }
   };
 
-  const [paperFormat, setPaperFormat] = useState<'thermal80' | 'thermal58'>('thermal80');
+  const [paperFormat, setPaperFormat] = useState<'a4' | 'thermal80' | 'thermal58'>('thermal80');
   const [receiptShowTaxBreakup, setReceiptShowTaxBreakup] = useState(true);
   const [receiptShowHsn, setReceiptShowHsn] = useState(true);
-  const [receiptFooterNote, setReceiptFooterNote] = useState('Thank you for shopping with us! Visit again.');
+  const [receiptFooterNote, setReceiptFooterNote] = useState('Thank you. Get well soon.');
 
   // Initialize from Shop prop
   useEffect(() => {
@@ -422,7 +422,7 @@ export function StoreSettingsView({
                   className="form-input"
                   required
                   disabled={!isEditable}
-                  placeholder="e.g. Modern Retail Store"
+                  placeholder="e.g. City Medical & Pharmacy"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
@@ -502,7 +502,7 @@ export function StoreSettingsView({
                   type="email"
                   className="form-input"
                   disabled={!isEditable}
-                  placeholder="owner@supermarket.com"
+                  placeholder="owner@pharmacy.com"
                   value={ownerEmail}
                   onChange={(e) => setOwnerEmail(e.target.value)}
                 />
@@ -621,8 +621,9 @@ export function StoreSettingsView({
                   value={paperFormat}
                   onChange={(e) => setPaperFormat(e.target.value as any)}
                 >
-                  <option value="thermal80">80mm Standard POS Thermal (Recommended)</option>
-                  <option value="thermal58">58mm Compact Bluetooth Thermal Printer</option>
+                  <option value="thermal80">80mm Standard POS Thermal</option>
+                  <option value="thermal58">58mm Compact Thermal Printer</option>
+                  <option value="a4">A4 Pharmacy Invoice</option>
                 </select>
                 <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
                   Controls auto-formatting of columns, item names, and tax tables on receipt printers.
@@ -783,10 +784,10 @@ export function StoreSettingsView({
               <span style={{ fontSize: '1.75rem', lineHeight: 1 }}>🧾</span>
               <div>
                 <strong style={{ fontSize: '1rem', color: '#302A31' }}>
-                  Retail POS Invoice Profile
+                  Pharmacy Invoice &amp; Receipt Profile
                 </strong>
                 <p style={{ margin: '0.25rem 0 0', fontSize: '0.82rem', color: '#746D75', maxWidth: '680px' }}>
-                  Configure legal entity details, tax details, sequential invoice series, and print layout for <strong>Retail POS (Thermal Receipts)</strong>.
+                  Configure pharmacy details, Drug Licence number, tax details, bank details, and print format for <strong>A4 Pharmacy Invoices &amp; Thermal Receipts</strong>.
                 </p>
               </div>
             </div>
@@ -806,13 +807,13 @@ export function StoreSettingsView({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #F4F0F4' }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span>🛒</span> Retail POS Receipt Profile
+                    Pharmacy Invoice &amp; Receipt Settings
                     <span style={{ fontSize: '0.72rem', background: '#dcfce7', color: '#15803d', padding: '2px 8px', borderRadius: '12px', fontWeight: 600 }}>
-                      Fast Thermal Receipt
+                      A4 &amp; Thermal
                     </span>
                   </h3>
                   <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#746D75' }}>
-                    Used for high-speed counter billing, barcode scanning, and thermal slip printers.
+                    Used across A4 pharmacy invoices, thermal receipts, and printable PDF bills.
                   </p>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -846,7 +847,7 @@ export function StoreSettingsView({
                         retail: { ...prev.retail, displayName: val },
                       }));
                     }}
-                    placeholder="e.g. Shree Krishna Supermarket"
+                    placeholder="e.g. City Pharmacy"
                     disabled={!isEditable}
                   />
                 </div>
@@ -866,14 +867,14 @@ export function StoreSettingsView({
                         retail: { ...prev.retail, legalName: val },
                       }));
                     }}
-                    placeholder="e.g. Shree Krishna Retail Enterprises Pvt Ltd"
+                    placeholder="Legal entity name"
                     disabled={!isEditable}
                   />
                 </div>
 
                 <div>
                   <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
-                    Retail Business Logo URL
+                    Pharmacy Logo URL
                   </label>
                   <input
                     type="url"
@@ -886,14 +887,34 @@ export function StoreSettingsView({
                         retail: { ...prev.retail, logoUrl: val || null },
                       }));
                     }}
-                    placeholder="https://example.com/retail-logo.png"
+                    placeholder="https://example.com/pharmacy-logo.png"
                     disabled={!isEditable}
                   />
                 </div>
 
                 <div>
                   <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
-                    Retail GSTIN
+                    Drug Licence Number
+                  </label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={invoiceProfiles.retail.drugLicenceNo || ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setInvoiceProfiles((prev) => ({
+                        ...prev,
+                        retail: { ...prev.retail, drugLicenceNo: val },
+                      }));
+                    }}
+                    placeholder="e.g. TN/Z02/20/01109"
+                    disabled={!isEditable}
+                  />
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
+                    Pharmacy GSTIN (Optional)
                   </label>
                   <input
                     type="text"
@@ -939,7 +960,7 @@ export function StoreSettingsView({
 
                 <div>
                   <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
-                    Thermal Paper Format
+                    Default Invoice Paper Format
                   </label>
                   <select
                     className="form-input"
@@ -955,12 +976,13 @@ export function StoreSettingsView({
                   >
                     <option value="thermal80">Thermal 80mm (Standard 3-inch roll)</option>
                     <option value="thermal58">Thermal 58mm (Compact 2-inch roll)</option>
+                    <option value="a4">A4 Pharmacy Invoice (Standard A4)</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
-                    Retail Store Phone
+                    Pharmacy Contact Phone
                   </label>
                   <input
                     type="text"
@@ -973,14 +995,14 @@ export function StoreSettingsView({
                         retail: { ...prev.retail, phone: val },
                       }));
                     }}
-                    placeholder="Store contact number"
+                    placeholder="Pharmacy contact number"
                     disabled={!isEditable}
                   />
                 </div>
 
                 <div>
                   <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
-                    Retail Store Email
+                    Pharmacy Email Address
                   </label>
                   <input
                     type="email"
@@ -993,16 +1015,16 @@ export function StoreSettingsView({
                         retail: { ...prev.retail, email: val },
                       }));
                     }}
-                    placeholder="e.g. retail@supermarket.com"
+                    placeholder="e.g. pharmacy@example.com"
                     disabled={!isEditable}
                   />
                 </div>
               </div>
 
-              {/* Retail Store Address */}
+              {/* Pharmacy Address */}
               <div style={{ marginTop: '1.25rem' }}>
                 <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
-                  Retail Store Address <span style={{ color: '#ef4444' }}>*</span>
+                  Complete Pharmacy Address <span style={{ color: '#ef4444' }}>*</span>
                 </label>
                 <textarea
                   className="form-input"
@@ -1122,11 +1144,34 @@ export function StoreSettingsView({
                           ...prev,
                           retail: {
                             ...prev.retail,
-                            bankDetails: { ...(prev.retail.bankDetails || { bankName: '', accountNo: '', branchName: '' }), ifscCode: val },
+                            bankDetails: { ...(prev.retail.bankDetails || { bankName: '', accountNo: '', branchName: '', ifscCode: '' }), ifscCode: val },
                           },
                         }));
                       }}
                       placeholder="e.g. SBIN0001234"
+                      disabled={!isEditable}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#475569', display: 'block', marginBottom: '0.25rem' }}>
+                      Account Holder Name
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={invoiceProfiles.retail.bankDetails?.accountHolder || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setInvoiceProfiles((prev) => ({
+                          ...prev,
+                          retail: {
+                            ...prev.retail,
+                            bankDetails: { ...(prev.retail.bankDetails || { bankName: '', accountNo: '', branchName: '', ifscCode: '' }), accountHolder: val },
+                          },
+                        }));
+                      }}
+                      placeholder="Account holder name"
                       disabled={!isEditable}
                     />
                   </div>
@@ -1135,12 +1180,12 @@ export function StoreSettingsView({
 
               <div style={{ marginTop: '1.25rem' }}>
                 <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', display: 'block', marginBottom: '0.35rem' }}>
-                  Receipt Footer Thank You Note / Terms
+                  Invoice Footer Note / Terms
                 </label>
                 <textarea
                   className="form-input"
                   rows={2}
-                  value={invoiceProfiles.retail.terms || 'Goods once sold will not be taken back or exchanged. Thank you!'}
+                  value={invoiceProfiles.retail.terms || 'Medicines once sold will not be taken back or exchanged. Thank you!'}
                   onChange={(e) => {
                     const val = e.target.value;
                     setInvoiceProfiles((prev) => ({
@@ -1148,7 +1193,7 @@ export function StoreSettingsView({
                       retail: { ...prev.retail, terms: val },
                     }));
                   }}
-                  placeholder="e.g. Thank you for shopping with us! Visit again."
+                  placeholder="e.g. Thank you. Get well soon."
                   disabled={!isEditable}
                   style={{ resize: 'vertical' }}
                 />

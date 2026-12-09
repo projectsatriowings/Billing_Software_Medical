@@ -2842,6 +2842,13 @@ export const MIGRATIONS: Migration[] = [
     ],
   },
   {
+    version: 99,
+    statements: [
+      `ALTER TABLE invoice_lines ADD COLUMN IF NOT EXISTS expiry TEXT`,
+      `ALTER TABLE invoice_lines ADD COLUMN IF NOT EXISTS meta JSONB DEFAULT '{}'::jsonb`,
+    ],
+  },
+  {
     version: 20261206,
     statements: [
       // 1. Extend tenants with SaaS control-plane & Neon provisioning metadata

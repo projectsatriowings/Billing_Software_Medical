@@ -101,6 +101,7 @@ export interface InvoiceProfileBankDetails {
   accountNo: string;
   branchName: string;
   ifscCode: string;
+  accountHolder?: string;
 }
 
 export interface InvoiceProfile {
@@ -109,6 +110,7 @@ export interface InvoiceProfile {
   legalName?: string | null;
   logoUrl?: string | null;
   gstin?: string | null;
+  drugLicenceNo?: string | null;
   phone?: string | null;
   email?: string | null;
   address?: string | null;
@@ -132,6 +134,7 @@ export const DEFAULT_INVOICE_PROFILES: InvoiceProfiles = {
     legalName: '',
     logoUrl: null,
     gstin: '',
+    drugLicenceNo: '',
     phone: '',
     email: '',
     address: '',
@@ -143,8 +146,9 @@ export const DEFAULT_INVOICE_PROFILES: InvoiceProfiles = {
       accountNo: '',
       branchName: '',
       ifscCode: '',
+      accountHolder: '',
     },
-    terms: 'Goods once sold will not be taken back or exchanged. Thank you!',
+    terms: 'Medicines once sold will not be taken back or exchanged. Thank you!',
     jurisdiction: '',
   },
   wholesale: {

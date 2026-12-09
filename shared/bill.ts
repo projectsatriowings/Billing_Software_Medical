@@ -6,6 +6,10 @@ export interface PrintableLine {
   name: string;
   hsn?: string | null;
   unit?: string | null;
+  pack?: string | null;
+  company?: string | null;
+  schedule?: string | null;
+  rack?: string | null;
   qtyMilli: number;
   priceMinor: number;
   mrpMinor?: number | null;
@@ -19,10 +23,6 @@ export interface PrintableLine {
   serialNo?: string | null;
   batchNo?: string | null;
   expiry?: string | null;
-  pack?: string | null;
-  company?: string | null;
-  schedule?: string | null;
-  rack?: string | null;
 }
 export interface PrintableWholesaleMeta {
   invoiceType?: 'retail' | 'wholesale';
@@ -55,23 +55,38 @@ export interface PrintableBill {
   invoiceType?: 'retail' | 'wholesale';
   status?: string;
   dateText: string; // already formatted, e.g. 16 Oct 2026, 11:45
+  printedAtText?: string | null;
+  cashierName?: string | null;
+  counterName?: string | null;
+  remarks?: string | null;
   shop: {
     name: string;
     address?: string | null;
     phone?: string | null;
     email?: string | null;
-    gstin?: string | null;
+    drugLicenceNo?: string | null;
     drugLicenseNo?: string | null;
     businessType?: string | null;
+    gstin?: string | null;
+    stateCode?: string | null;
     stateName?: string | null;
     upiId?: string | null;
     logoUrl?: string | null;
     gstEnabled?: boolean;
+    bankDetails?: {
+      bankName?: string | null;
+      accountNo?: string | null;
+      branchName?: string | null;
+      ifscCode?: string | null;
+      accountHolder?: string | null;
+      upiId?: string | null;
+    } | null;
   };
   doctorName?: string | null;
   billerName?: string | null;
   customer?: {
     name?: string | null;
+    gender?: string | null;
     phone?: string | null;
     gstin?: string | null;
     address?: string | null;
@@ -79,11 +94,14 @@ export interface PrintableBill {
     contactPerson?: string | null;
     stateCode?: string | null;
     stateName?: string | null;
+    doctorName?: string | null;
+    prescriptionNo?: string | null;
   } | null;
   lines: PrintableLine[];
   totals: {
     subtotalMinor: number; discountMinor: number; taxableMinor: number; cgstMinor: number; sgstMinor: number; igstMinor: number;
     roundOffMinor: number; totalMinor: number; paidMinor: number; balanceMinor: number;
+    paymentStatus?: string;
   };
   payments: { method: string; amountMinor: number }[];
   tender?: { cashReceivedMinor: number; changeReturnedMinor: number } | null;
@@ -196,51 +214,100 @@ export function splitProductIntoTwoLines(name: string, maxPerLine = 18): { line1
   return { line1, line2 };
 }
 
+function pharmacyLogoMarkup(logoUrl?: string | null): string {
+  if (logoUrl) {
+    return `<img src="${esc(logoUrl)}" class="ph-logo-img" alt="Logo" />`;
+  }
+  return `<svg class="ph-logo-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect x="2" y="2" width="44" height="44" rx="4" stroke="#000" stroke-width="2" fill="#fff"/>
+    <path d="M20 11h8v9h9v8h-9v9h-8v-9h-9v-8h9v-9z" fill="#000"/>
+  </svg>`;
+}
+
+function getInvoiceDocType(bill: PrintableBill): string {
+  if (bill.kind === 'credit_note') return 'CREDIT NOTE';
+  const totalTax = bill.totals.cgstMinor + bill.totals.sgstMinor + bill.totals.igstMinor;
+  const isTaxInvoice = bill.shop.gstEnabled !== false && (totalTax > 0 || Boolean(bill.shop.gstin));
+  return isTaxInvoice ? 'TAX INVOICE' : 'BILL OF SUPPLY';
+}
+
+function getDiscountPctText(l: PrintableLine): string {
+  const grossMinor = Math.round((l.priceMinor * l.qtyMilli) / 1000);
+  if (l.discountMinor > 0 && grossMinor > 0) {
+    const pct = (l.discountMinor / grossMinor) * 100;
+    return `${pct.toFixed(1).replace(/\.0$/, '')}%`;
+  }
+  return '-';
+}
+
+function getPaymentStatusLabel(bill: PrintableBill): string {
+  if (bill.totals.paymentStatus) return bill.totals.paymentStatus.toUpperCase();
+  if (bill.totals.balanceMinor <= 0) return 'PAID';
+  return bill.totals.paidMinor > 0 ? 'PARTIAL' : 'UNPAID';
+}
+
+function getParsedPatient(bill: PrintableBill) {
+  const rawName = (bill.customer?.name || '').trim();
+  const prescribedMatch = rawName.match(/\[Prescribed by:\s*([^\]]+)\]/i);
+  const cleanName = rawName.replace(/\s*\[Prescribed by:[^\]]*\]/gi, '').trim();
+  const doctorName = (bill.customer?.doctorName || (prescribedMatch ? prescribedMatch[1].trim() : '') || '').trim();
+  const gender = (bill.customer?.gender || '').trim();
+  const address = (bill.customer?.address || '').trim();
+  const phone = (bill.customer?.phone || '').trim();
+  const prescriptionNo = (bill.customer?.prescriptionNo || '').trim();
+  return {
+    name: cleanName,
+    gender,
+    address,
+    phone,
+    doctorName,
+    prescriptionNo,
+  };
+}
+
+function hasConfiguredBankDetails(bill: PrintableBill): boolean {
+  const bd = bill.shop.bankDetails;
+  const upi = (bd?.upiId || bill.shop.upiId || '').trim();
+  return Boolean(
+    bd?.bankName?.trim() ||
+    bd?.accountNo?.trim() ||
+    bd?.ifscCode?.trim() ||
+    bd?.accountHolder?.trim() ||
+    upi
+  );
+}
+
 function thermalCopy(bill: PrintableBill, tpl: PrintTemplate, L: Record<string, string>, copyLabel: string, opts: RenderOpts): string {
-  const isCn = bill.kind === 'credit_note';
-  const title = isCn ? (L.credit_note || 'CREDIT NOTE') : (L.invoice || 'TAX INVOICE');
+  const title = getInvoiceDocType(bill);
   const isCancelled = bill.status === 'cancelled';
   const t = bill.totals;
+  const totalTax = t.cgstMinor + t.sgstMinor + t.igstMinor;
+  const patient = getParsedPatient(bill);
 
-  // Extract special custom fields if present
-  const loyaltyField = bill.customFields.find((f) => f.label.toLowerCase().includes('loyalty'));
   const counterField = bill.customFields.find((f) => f.label.toLowerCase().includes('counter'));
-  const otherCustom = bill.customFields.filter((f) => f !== loyaltyField && f !== counterField && f.value);
+  const loyaltyField = bill.customFields.find((f) => f.label.toLowerCase().includes('loyalty'));
+  const posCounter = (bill.counterName || counterField?.value || '').trim();
+  const otherCustom = bill.customFields.filter(
+    (f) => f !== counterField && !f.label.toLowerCase().includes('loyalty') && f.value
+  );
 
-  // Totals calculations
   const itemCount = bill.lines.length;
   const totalQty = bill.lines.reduce((acc, l) => acc + (l.qtyMilli / 1000), 0);
 
-  // Calculate total savings including MRP savings
-  let mrpSavingsMinor = 0;
-  for (const l of bill.lines) {
-    const lineMrp = (l.mrpMinor && l.mrpMinor > 0) ? l.mrpMinor : Math.max(l.priceMinor, Math.ceil((l.priceMinor * 1.15) / 100) * 100);
-    if (lineMrp > l.priceMinor) {
-      mrpSavingsMinor += Math.round(((lineMrp - l.priceMinor) * l.qtyMilli) / 1000);
-    }
-  }
-  const totalSavingsMinor = t.discountMinor + mrpSavingsMinor;
-
-  // Items table rows: NAME (2 lines), QTY, MRP, STORE PRICE, TOTAL PRICE
   const itemRows = bill.lines
     .map((l, idx) => {
+      const lineMrp = (l.mrpMinor && l.mrpMinor > 0) ? l.mrpMinor : l.priceMinor;
       const metaParts: string[] = [];
-      if (l.pack) metaParts.push(esc(l.pack));
+      if (l.pack || l.unit) metaParts.push(`Pk:${esc(l.pack || l.unit)}`);
       if (l.company) metaParts.push(esc(l.company));
-      if (l.batchNo) metaParts.push(`B: ${esc(l.batchNo)}`);
-      if (l.expiry) metaParts.push(`Exp: ${esc(l.expiry)}`);
-      if (l.schedule) metaParts.push(`Sch: ${esc(l.schedule)}`);
-      if (l.hsn) metaParts.push(`HSN: ${esc(l.hsn)}`);
-      if (tpl.showDiscount && l.discountMinor > 0) metaParts.push(`Disc: -₹${money(l.discountMinor)}`);
+      if (l.schedule) metaParts.push(`Sch:${esc(l.schedule)}`);
+      if (l.batchNo) metaParts.push(`B:${esc(l.batchNo)}`);
+      if (l.expiry) metaParts.push(`Exp:${esc(l.expiry)}`);
+      if (l.hsn) metaParts.push(`HSN:${esc(l.hsn)}`);
+      const discPct = getDiscountPctText(l);
+      if (discPct !== '-') metaParts.push(`Dis:${discPct}`);
+      else if (tpl.showDiscount && l.discountMinor > 0) metaParts.push(`Disc: -₹${money(l.discountMinor)}`);
       if (l.serialNo) metaParts.push(`SN: ${esc(l.serialNo)}`);
-
-      const lineMrp = (l.mrpMinor && l.mrpMinor > 0) ? l.mrpMinor : Math.max(l.priceMinor, Math.ceil((l.priceMinor * 1.15) / 100) * 100);
-      const qtyStr = `${fmtQty(l.qtyMilli)}`;
-      const mrpStr = `${money(lineMrp)}`;
-      const storePriceStr = `${money(l.priceMinor)}`;
-      const gstRate = l.taxRateBp ? bpToPct(l.taxRateBp) : '0';
-      const gstStr = `${gstRate}%`;
-      const totalPriceStr = `${money(l.totalMinor)}`;
 
       return `
         <tr class="th-item-tr">
@@ -253,16 +320,15 @@ function thermalCopy(bill: PrintableBill, tpl: PrintTemplate, L: Record<string, 
               </div>
             </div>
           </td>
-          <td class="col-qty">${qtyStr}</td>
-          <td class="col-mrp">${mrpStr}</td>
-          <td class="col-store">${storePriceStr}</td>
-          <td class="col-total">${totalPriceStr}</td>
+          <td class="col-qty">${fmtQty(l.qtyMilli)}</td>
+          <td class="col-mrp">${money(lineMrp)}</td>
+          <td class="col-store">${money(l.priceMinor)}</td>
+          <td class="col-total">${money(l.totalMinor)}</td>
         </tr>
       `;
     })
     .join('');
 
-  // Payment Breakdown
   const paymentRows = bill.payments
     .filter((p) => p.amountMinor > 0)
     .map((p) => {
@@ -271,86 +337,77 @@ function thermalCopy(bill: PrintableBill, tpl: PrintTemplate, L: Record<string, 
     })
     .join('');
 
+  const patientDisplay = patient.name
+    ? `${esc(patient.name)}${patient.gender ? ` (${esc(patient.gender.toUpperCase())})` : ''}`
+    : (patient.phone ? 'Walk-in Patient' : '-');
+  const payStatus = getPaymentStatusLabel(bill);
+  const remarksText = (bill.remarks || bill.note || '').trim();
+  const bd = bill.shop.bankDetails;
+  const showBank = hasConfiguredBankDetails(bill);
+  const upiVal = (bd?.upiId || bill.shop.upiId || '').trim();
+
   return `<section class="copy th-bill">
   ${isCancelled ? `<div class="stamp">${L.cancelled}</div>` : ''}
 
-  <!-- SARAVANA STORE STYLE BRANDING HEADER -->
   <div class="th-brand">
     <div class="th-brand-row">
-      <div class="th-logo-box">
-        ${bill.shop.logoUrl ? `<img src="${esc(bill.shop.logoUrl)}" class="th-logo-img" alt="Logo" />` : `
-          <svg class="th-logo-svg" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="2" y="2" width="48" height="48" rx="6" stroke="#000" stroke-width="2.2" fill="#fff"/>
-            <rect x="22.5" y="9" width="7" height="22" rx="1.5" fill="#000"/>
-            <rect x="15" y="16.5" width="22" height="7" rx="1.5" fill="#000"/>
-            <rect x="5.5" y="37" width="41" height="9.5" rx="2" fill="#000"/>
-            <text x="26" y="44" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif" font-size="6.2" font-weight="900" fill="#fff" text-anchor="middle" letter-spacing="0.5">PHARMACY</text>
-          </svg>
-        `}
-      </div>
+      <div class="th-logo-box">${pharmacyLogoMarkup(bill.shop.logoUrl)}</div>
       <div class="th-brand-details">
         <div class="shop-name">${esc(bill.shop.name)}</div>
-        <div class="shop-tagline">${esc(tpl.header || 'Pharmacy & Medical Store')}</div>
-        <div class="shop-branch">${esc(bill.shop.name)} ${counterField ? `(${esc(counterField.value)})` : ''}</div>
+        ${bill.shop.address ? `<div class="c shop-addr">${esc(bill.shop.address)}</div>` : ''}
+        <div class="c shop-contact">
+          ${bill.shop.phone ? `<span>Contact: ${esc(bill.shop.phone)}</span>` : ''}
+          ${bill.shop.phone && bill.shop.email ? `<span class="dot-sep">|</span>` : ''}
+          ${bill.shop.email ? `<span>${esc(bill.shop.email)}</span>` : ''}
+        </div>
+        <div class="c shop-contact">
+          ${(bill.shop.drugLicenceNo || bill.shop.drugLicenseNo) ? `<span>Drug Lic: <b>${esc(bill.shop.drugLicenceNo || bill.shop.drugLicenseNo)}</b></span>` : ''}
+          ${(bill.shop.drugLicenceNo || bill.shop.drugLicenseNo) && bill.shop.gstEnabled !== false && bill.shop.gstin ? `<span class="dot-sep">|</span>` : ''}
+          ${bill.shop.gstEnabled !== false && bill.shop.gstin ? `<span>GSTIN: <b>${esc(bill.shop.gstin)}</b></span>` : ''}
+        </div>
       </div>
     </div>
-    ${bill.shop.address ? `<div class="c shop-addr">${esc(bill.shop.address)}</div>` : ''}
-    <div class="c shop-contact">
-      ${bill.shop.phone ? `<span>${L.phone}: ${esc(bill.shop.phone)}</span>` : ''}
-      ${bill.shop.phone && bill.shop.gstin ? `<span class="dot-sep">•</span>` : ''}
-      ${bill.shop.gstin ? `<span>${L.gstin}: <b>${esc(bill.shop.gstin)}</b></span>` : ''}
-    </div>
-    ${bill.shop.drugLicenseNo ? `<div class="c shop-contact"><span>DL No: <b>${esc(bill.shop.drugLicenseNo)}</b></span></div>` : ''}
   </div>
 
   <div class="th-divider"></div>
 
-  <!-- TITLE BADGE -->
   <div class="th-title-wrap">
-    <span class="th-title-badge">${title.toUpperCase()}</span>
+    <span class="th-title-badge">${esc(title)}</span>
     ${copyLabel ? `<span class="th-copy-label">(${esc(copyLabel)})</span>` : ''}
   </div>
 
-  <!-- BILL METADATA (SARAVANA STORES COMPACT 2-COLUMN ARRANGEMENT) -->
   <div class="th-meta-grid">
     <div class="rw">
-      <span>${L.billNo}: <b>#${esc(bill.number)}</b></span>
+      <span>Invoice No: <b>${esc(bill.number)}</b></span>
       <span>${esc(bill.dateText)}</span>
     </div>
     <div class="rw sm">
-      <span>${counterField ? `POS: <b>${esc(counterField.value)}</b>` : 'POS Billing'}</span>
-      <span>${bill.linkedNumber ? `${L.against}: #${esc(bill.linkedNumber)}` : 'Cashier Counter'}</span>
+      <span>POS: <b>${esc(posCounter || '-')}</b></span>
+      <span>${bill.linkedNumber ? `Against: #${esc(bill.linkedNumber)}` : (bill.cashierName ? `By: ${esc(bill.cashierName)}` : '')}</span>
     </div>
     ${otherCustom.map((c) => `<div class="rw sm"><span>${esc(c.label)}:</span><span>${esc(c.value)}</span></div>`).join('')}
   </div>
 
-  <!-- PATIENT & DOCTOR CARD (IF PRESENT) -->
-  ${(() => {
-    const rawName = bill.customer?.name || '';
-    const rxMatch = rawName.match(/\[Prescribed by:\s*([^\]]+)\]/i);
-    const cleanPatient = rawName.replace(/\s*\[Prescribed by:[^\]]+\]/i, '').trim();
-    const docName = bill.doctorName || (rxMatch ? rxMatch[1].trim() : '');
-    if (!cleanPatient && !bill.customer?.phone && !docName) return '';
-    return `
-      <div class="th-cust-card">
-        <div class="rw">
-          <span>Patient: <b>${esc(cleanPatient || 'Walk-in Patient')}</b></span>
-          ${bill.customer?.phone ? `<span>Ph: <b>${esc(bill.customer.phone)}</b></span>` : ''}
-        </div>
-        ${docName ? `<div class="rw sm"><span>Doctor: <b>${esc(docName)}</b></span></div>` : ''}
-        ${bill.customer?.gstin ? `<div class="rw sm"><span>${L.gstin}:</span><span>${esc(bill.customer.gstin)}</span></div>` : ''}
-        ${loyaltyField ? `<div class="rw sm th-loyalty-row"><span>${esc(loyaltyField.label)}:</span><span><b>${esc(loyaltyField.value)}</b></span></div>` : ''}
-      </div>
-    `;
-  })()}
+  <div class="th-cust-card">
+    <div class="rw">
+      <span>Patient: <b>${patientDisplay}</b></span>
+      <span>Ph: <b>${esc(patient.phone || '-')}</b></span>
+    </div>
+    ${patient.address ? `<div class="rw sm"><span>Address:</span><span>${esc(patient.address)}</span></div>` : ''}
+    <div class="rw sm">
+      <span>Doctor: <b>${esc(patient.doctorName || bill.doctorName || '-')}</b></span>
+      ${patient.prescriptionNo ? `<span>Rx No: <b>${esc(patient.prescriptionNo)}</b></span>` : '<span></span>'}
+    </div>
+    ${bill.customer?.gstin ? `<div class="rw sm"><span>GSTIN:</span><span>${esc(bill.customer.gstin)}</span></div>` : ''}
+    ${loyaltyField ? `<div class="rw sm th-loyalty-row"><span>${esc(loyaltyField.label)}:</span><span><b>${esc(loyaltyField.value)}</b></span></div>` : ''}
+  </div>
 
   <div class="th-divider"></div>
 
-  <!-- ITEMS TABLE: NAME, QTY, MRP, RATE, GST, TOTAL PRICE -->
   <table class="th-bill-table">
     <thead>
       <tr>
-        <th class="col-name">NAME</th>
+        <th class="col-name">DESCRIPTION</th>
         <th class="col-qty">QTY</th>
         <th class="col-mrp">MRP</th>
         <th class="col-store">RATE</th>
@@ -362,66 +419,51 @@ function thermalCopy(bill: PrintableBill, tpl: PrintTemplate, L: Record<string, 
     </tbody>
   </table>
 
-  <!-- ITEM COUNT & QTY SUMMARY -->
   <div class="th-divider-sub"></div>
   <div class="rw th-item-summary">
-    <span>Total Quantity: <b>${totalQty % 1 === 0 ? totalQty.toFixed(2) : totalQty.toFixed(3)}</b></span>
-    <span>Total Items: <b>${itemCount}</b></span>
+    <span>Products: <b>${itemCount}</b></span>
+    <span>Total Qty: <b>${totalQty % 1 === 0 ? totalQty.toFixed(0) : totalQty.toFixed(2)}</b></span>
   </div>
   <div class="th-divider"></div>
 
-  <!-- FINANCIAL TOTALS & TAX -->
   <div class="th-totals-box">
-    ${t.discountMinor > 0 ? `
-      <div class="rw"><span>${L.subtotal}</span><span>₹${money(t.subtotalMinor)}</span></div>
-      <div class="rw th-savings-line"><span>${L.discount}</span><span>-₹${money(t.discountMinor)}</span></div>
-    ` : ''}
-    ${t.roundOffMinor !== 0 ? `
-      <div class="rw sm"><span>${L.roundOff}</span><span>${t.roundOffMinor > 0 ? '+' : '-'}₹${money(Math.abs(t.roundOffMinor))}</span></div>
-    ` : ''}
-
-    <!-- NET VALUE (SARAVANA STORES STYLE) -->
+    <div class="rw sm"><span>Subtotal</span><span>₹${money(t.subtotalMinor)}</span></div>
+    ${t.discountMinor > 0 ? `<div class="rw sm"><span>Discount</span><span>-₹${money(t.discountMinor)}</span></div>` : ''}
+    ${bill.shop.gstEnabled !== false && totalTax > 0 ? `<div class="rw sm"><span>Tax (GST)</span><span>₹${money(totalTax)}</span></div>` : ''}
+    ${t.roundOffMinor !== 0 ? `<div class="rw sm"><span>Round Off</span><span>${t.roundOffMinor > 0 ? '+' : '-'}₹${money(Math.abs(t.roundOffMinor))}</span></div>` : ''}
     <div class="th-net-value-wrap">
       <span class="th-eoe">E.&O.E.</span>
       <div class="th-net-value">
-        <span class="th-net-label">Net Value</span>
+        <span class="th-net-label">TO PAY</span>
         <span class="th-net-amount">₹${money(t.totalMinor)}</span>
       </div>
     </div>
-
-    ${totalSavingsMinor > 0 ? `
-      <div class="th-savings-callout">
-        🎉 YOU SAVED ₹${money(totalSavingsMinor)} ON THIS BILL!
-      </div>
-    ` : ''}
   </div>
 
-  <!-- PAYMENTS & TENDER CASH SECTION -->
   <div class="th-payment-section">
-    <div class="rw th-tender-head">
-      <span>TenderType</span>
-      <span>Amount</span>
-    </div>
-    ${paymentRows}
+    ${paymentRows ? `<div class="rw th-tender-head"><span>Payment Mode</span><span>Amount</span></div>${paymentRows}` : ''}
     ${bill.tender && bill.tender.cashReceivedMinor > 0 ? `
       <div class="th-tender-details">
         <div class="rw"><span>${L.cashReceived}:</span><b>₹${money(bill.tender.cashReceivedMinor)}</b></div>
-        <div class="rw b th-change-row"><span>${L.changeReturn}:</span><span>₹${money(bill.tender.changeReturnedMinor)}</span></div>
+        <div class="rw b"><span>${L.changeReturn}:</span><span>₹${money(bill.tender.changeReturnedMinor)}</span></div>
       </div>
     ` : ''}
-    ${t.balanceMinor > 0 ? `
-      <div class="th-due-banner">
-        <div class="rw b">
-          <span>⚠️ ${L.balance.toUpperCase()}:</span>
-          <span>₹${money(t.balanceMinor)}</span>
-        </div>
-      </div>
-    ` : `
-      <div class="th-settled-badge">✓ PAYMENT SETTLED IN FULL</div>
-    `}
+    <div class="rw sm" style="margin-top:3px"><span>Paid / Balance Due</span><b>₹${money(t.paidMinor)} / ₹${money(t.balanceMinor)}</b></div>
+    <div class="th-status-line">STATUS: <b>${esc(payStatus)}</b></div>
   </div>
 
-  <!-- QR CODE -->
+  ${remarksText ? `<div class="th-remarks-box"><b>Remarks:</b> ${esc(remarksText)}</div>` : ''}
+
+  ${showBank ? `
+    <div class="th-bank-box">
+      <div class="b xs">BANK DETAILS</div>
+      ${bd?.bankName ? `<div class="xs">Bank: ${esc(bd.bankName)}${bd.branchName ? ` (${esc(bd.branchName)})` : ''}</div>` : ''}
+      ${bd?.accountNo ? `<div class="xs">A/C: ${esc(bd.accountNo)}${bd.ifscCode ? ` · IFSC: ${esc(bd.ifscCode)}` : ''}</div>` : (bd?.ifscCode ? `<div class="xs">IFSC: ${esc(bd.ifscCode)}</div>` : '')}
+      ${bd?.accountHolder ? `<div class="xs">Holder: ${esc(bd.accountHolder)}</div>` : ''}
+      ${upiVal ? `<div class="xs">UPI: ${esc(upiVal)}</div>` : ''}
+    </div>
+  ` : ''}
+
   ${opts.qrSvg ? `
     <div class="th-qr-wrap">
       <div class="qr">${opts.qrSvg}</div>
@@ -431,91 +473,199 @@ function thermalCopy(bill: PrintableBill, tpl: PrintTemplate, L: Record<string, 
 
   <div class="th-divider-double"></div>
 
-  <!-- FOOTER -->
   <div class="th-footer">
-    <div class="c xs foot-important">Important : Kindly keep a photo/photo copy of the Bill for future Use</div>
-    <div class="c b foot-thanks">${esc(tpl.footer || L.thanks)}</div>
-    ${bill.shop.phone ? `<div class="c xs foot-phone">Toll Free / Helpdesk: ${esc(bill.shop.phone)}</div>` : ''}
-    <div class="c xs foot-system">${bill.shop.gstEnabled !== false && (t.cgstMinor + t.sgstMinor + t.igstMinor > 0) ? '*** Computer Generated GST Invoice ***' : '*** Computer Generated Retail Invoice ***'}</div>
+    ${tpl.terms ? `<div class="c xs foot-important">${esc(tpl.terms)}</div>` : ''}
+    <div class="c xs foot-system">Printed: ${esc(bill.printedAtText || bill.dateText)}</div>
+    <div class="c xs foot-thanks">${esc(tpl.footer || 'Pharmacy Billing System')}</div>
     ${opts.duplicate ? `<div class="c b dup">${L.duplicate}</div>` : ''}
   </div>
 </section>`;
 }
 
 function a4Copy(bill: PrintableBill, tpl: PrintTemplate, L: Record<string, string>, copyLabel: string, opts: RenderOpts): string {
-  const title = bill.kind === 'credit_note' ? L.credit_note : L.invoice;
+  const title = getInvoiceDocType(bill);
   const t = bill.totals;
-  const showTaxCols = tpl.showTaxBreakup;
-  const head = `<tr><th>#</th><th class="l">Item Description</th><th>Qty</th><th>MRP</th><th>Price</th>${tpl.showDiscount ? '<th>Disc</th>' : ''}<th>Taxable</th>${showTaxCols ? '<th>GST</th>' : ''}<th>Total</th></tr>`;
-  const body = bill.lines
-    .map(
-      (l, i) => {
-        const lineMrp = (l.mrpMinor && l.mrpMinor > 0) ? l.mrpMinor : Math.max(l.priceMinor, Math.ceil((l.priceMinor * 1.15) / 100) * 100);
-        return `<tr><td>${i + 1}</td><td class="l">${esc(shortProductName(l.name, 45))}${l.serialNo ? `<div class="xs">SN ${esc(l.serialNo)}</div>` : ''}${l.batchNo ? `<div class="xs">Batch ${esc(l.batchNo)}</div>` : ''}</td><td>${fmtQty(l.qtyMilli)}${tpl.showUnit && l.unit ? ' ' + esc(l.unit) : ''}</td><td>₹${money(lineMrp)}</td><td>₹${money(l.priceMinor)}</td>${tpl.showDiscount ? `<td>${l.discountMinor ? '₹' + money(l.discountMinor) : ''}</td>` : ''}<td>₹${money(l.taxableMinor)}</td>${showTaxCols ? `<td>${bpToPct(l.taxRateBp)}%</td>` : ''}<td><b>₹${money(l.totalMinor)}</b></td></tr>`;
-      }
-    )
+  const totalTax = t.cgstMinor + t.sgstMinor + t.igstMinor;
+  const patient = getParsedPatient(bill);
+  const counterField = bill.customFields.find((f) => f.label.toLowerCase().includes('counter'));
+  const posRightText = [
+    bill.counterName || counterField?.value || '',
+    bill.shop.stateCode && bill.shop.stateName ? `${bill.shop.stateCode} - ${bill.shop.stateName}` : (bill.placeState || ''),
+  ].filter(Boolean).join(' · ');
+
+  const totalQty = bill.lines.reduce((acc, l) => acc + (l.qtyMilli / 1000), 0);
+  const totalQtyStr = totalQty % 1 === 0 ? String(totalQty) : totalQty.toFixed(2);
+  const payStatus = getPaymentStatusLabel(bill);
+  const remarksText = (bill.remarks || bill.note || '').trim();
+  const bd = bill.shop.bankDetails;
+  const showBank = hasConfiguredBankDetails(bill);
+  const upiVal = (bd?.upiId || bill.shop.upiId || '').trim();
+
+  const itemRows = bill.lines
+    .map((l, i) => {
+      const lineMrp = (l.mrpMinor && l.mrpMinor > 0) ? l.mrpMinor : l.priceMinor;
+      return `<tr>
+        <td class="c">${i + 1}</td>
+        <td class="l">${esc(l.name ? l.name.trim() : '')}</td>
+        <td class="c">${esc(l.pack || l.unit || '-')}</td>
+        <td class="l">${esc(l.company || '-')}</td>
+        <td class="c">${esc(l.schedule || '-')}</td>
+        <td class="c">${esc(l.rack || '-')}</td>
+        <td class="c">${esc(l.hsn || '-')}</td>
+        <td class="c">${esc(l.batchNo || '-')}</td>
+        <td class="c">${esc(l.expiry || '-')}</td>
+        <td class="c">${fmtQty(l.qtyMilli)}</td>
+        <td class="r">${money(lineMrp)}</td>
+        <td class="r">${money(l.priceMinor)}</td>
+        <td class="c">${getDiscountPctText(l)}</td>
+        <td class="r b">${money(l.totalMinor)}</td>
+      </tr>`;
+    })
     .join('');
+
+  const minRows = 9;
+  const padCount = Math.max(0, minRows - bill.lines.length);
+  const padRows = Array.from({ length: padCount }, () =>
+    `<tr class="ph-pad-row"><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`
+  ).join('');
+
+  const patientDisplay = patient.name
+    ? `${esc(patient.name)}${patient.gender ? ` ( ${esc(patient.gender.toUpperCase())} )` : ''}`
+    : (patient.phone ? 'Walk-in Patient' : '-');
+  const activeCopyText = copyLabel ? copyLabel.toUpperCase() : 'ORIGINAL / DUPLICATE / TRIPLICATE';
   const br = taxBreakup(bill);
-  const brRows = br
-    .map(([bp, e]) => `<tr><td>${bpToPct(bp)}%</td><td>₹${money(e.taxable)}</td>${bill.intra ? `<td>₹${money(e.cgst)}</td><td>₹${money(e.sgst)}</td>` : `<td>₹${money(e.igst)}</td>`}</tr>`)
-    .join('');
-  const custom = bill.customFields.filter((f) => f.value).map((f) => `<div><span class="mu">${esc(f.label)}:</span> ${esc(f.value)}</div>`).join('');
-  const pays = bill.payments.filter((p) => p.amountMinor > 0).map((p) => `<div class="rw"><span>${esc(L[p.method] ?? p.method)}</span><span>₹${money(p.amountMinor)}</span></div>`).join('');
-  return `<section class="copy a4">
+
+  return `<section class="copy ph-a4">
   ${bill.status === 'cancelled' ? `<div class="stamp">${L.cancelled}</div>` : ''}
-  <div class="top">
-    <div class="top-brand">
-      <div class="th-logo-box" style="width:52px;height:52px;margin-right:14px;border:1.5px solid #000;border-radius:4px;display:flex;align-items:center;justify-content:center;">
-        ${bill.shop.logoUrl ? `<img src="${esc(bill.shop.logoUrl)}" class="th-logo-img" alt="Logo" style="width:100%;height:100%;object-fit:contain;" />` : `
-          <svg class="th-logo-svg" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;">
-            <rect x="2" y="2" width="48" height="48" rx="4" stroke="#000" stroke-width="2.2" fill="#fff"/>
-            <path d="M26 8C21.5 13.5 15 18 15 25C15 30.5 19.5 35 26 35C20.5 31.5 19.5 26 23 21C24.5 18.5 26 13.5 26 8Z" fill="#000"/>
-            <path d="M26 12C28.8 16.5 33.5 19.5 33.5 25C33.5 29.5 30.5 32.5 26 35C30 31.5 30.5 26 28.5 21.8C27.5 19 26 15.5 26 12Z" fill="#000"/>
-            <path d="M26 17C24.8 20.2 23.5 23 24 26C24.5 28 26 29 26 30.5C26 29 27 27.5 26.8 25.5C26.5 23 26.2 20 26 17Z" fill="#fff"/>
-            <rect x="5.5" y="37" width="41" height="9.5" rx="2" fill="#000"/>
-            <text x="26" y="44" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif" font-size="6" font-weight="900" fill="#fff" text-anchor="middle" letter-spacing="0.4">SUPER STORE</text>
-          </svg>
-        `}
+
+  <!-- TOP HEADER -->
+  <div class="ph-header">
+    <div class="ph-type-logo-col">
+      <div class="ph-doc-type">${esc(title)}</div>
+      <div class="ph-logo-wrap">${pharmacyLogoMarkup(bill.shop.logoUrl)}</div>
+    </div>
+
+    <div class="ph-shop-col">
+      <div class="ph-shop-name">${esc(bill.shop.name)}</div>
+      <div class="ph-shop-addr">${esc(bill.shop.address || '-')}</div>
+      <table class="ph-shop-meta">
+        <tr><td class="lbl">CONTACT</td><td>${esc(bill.shop.phone || '-')}</td></tr>
+        <tr><td class="lbl">EMAIL ID</td><td>${esc(bill.shop.email || '-')}</td></tr>
+        <tr><td class="lbl">DRUG LIC</td><td>${esc(bill.shop.drugLicenceNo || '-')}</td></tr>
+        ${bill.shop.gstEnabled !== false && bill.shop.gstin ? `<tr><td class="lbl">GSTIN</td><td>${esc(bill.shop.gstin)}</td></tr>` : ''}
+      </table>
+    </div>
+
+    <div class="ph-patient-col">
+      <div class="ph-inv-top">
+        <span class="ph-inv-no">${esc(bill.number)}</span>
+        <span class="ph-inv-date">${esc(bill.dateText)}</span>
       </div>
+      <table class="ph-patient-table">
+        <tr><td class="lbl">PATIENT</td><td colspan="2"><b>${patientDisplay}</b></td></tr>
+        <tr><td class="lbl">ADDRESS</td><td colspan="2">${esc(patient.address || '-')}</td></tr>
+        <tr>
+          <td class="lbl">CONTACT</td>
+          <td>${esc(patient.phone || '-')}</td>
+          <td class="r">${posRightText ? `<b>POS</b> &nbsp; ${esc(posRightText.toUpperCase())}` : ''}</td>
+        </tr>
+        <tr>
+          <td class="lbl">DOCTOR</td>
+          <td colspan="2">${esc(patient.doctorName || '-')}${patient.prescriptionNo ? ` &nbsp; | &nbsp; <b>Rx:</b> ${esc(patient.prescriptionNo)}` : ''}</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- MEDICINE ITEM TABLE -->
+  <table class="ph-items-table">
+    <thead>
+      <tr>
+        <th style="width:3%">#</th>
+        <th class="l" style="width:19%">DESCRIPTION</th>
+        <th style="width:5.5%">PACK</th>
+        <th class="l" style="width:8.5%">COMP</th>
+        <th style="width:4%">SCH</th>
+        <th style="width:5%">RACK</th>
+        <th style="width:6.5%">HSN</th>
+        <th style="width:8%">BATCH</th>
+        <th style="width:6%">EXP</th>
+        <th style="width:4.5%">QTY</th>
+        <th class="r" style="width:7.5%">MRP</th>
+        <th class="r" style="width:7.5%">RATE</th>
+        <th style="width:5.5%">DIS %</th>
+        <th class="r" style="width:9.5%">AMT</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${itemRows}
+      ${padRows}
+    </tbody>
+  </table>
+
+  <!-- BOTTOM SUMMARY GRID -->
+  <div class="ph-bottom-grid">
+    <div class="ph-remarks-col">
       <div>
-        <div class="shop">${esc(bill.shop.name)}</div>
-        <div class="sm">${esc(bill.shop.address ?? '')}</div>
-        <div class="sm">${bill.shop.phone ? `${L.phone}: ${esc(bill.shop.phone)}` : ''}${bill.shop.gstin ? ` · ${L.gstin}: ${esc(bill.shop.gstin)}` : ''}${bill.shop.stateName ? ` · ${esc(bill.shop.stateName)}` : ''}</div>
-        ${tpl.header ? `<div class="sm">${esc(tpl.header)}</div>` : ''}
+        <div class="ph-remarks-head">
+          <span>REMARKS</span>
+          <span>E&amp;OE</span>
+        </div>
+        <div class="ph-remarks-body">
+          ${remarksText ? esc(remarksText) : '-'}
+          ${tpl.terms ? `<div class="ph-terms-note">${esc(tpl.terms)}</div>` : ''}
+        </div>
+      </div>
+      <div class="ph-prod-qty">
+        PRODUCTS: <b>${bill.lines.length}</b>, TOTAL QTY: <b>${totalQtyStr}</b>
       </div>
     </div>
-    <div class="meta"><div class="ttl">${title}</div><div class="sm">${esc(copyLabel)}</div>
-    <div><span class="mu">${L.billNo}:</span> <b>${esc(bill.number)}</b></div><div><span class="mu">${L.date}:</span> ${esc(bill.dateText)}</div>
-    ${bill.linkedNumber ? `<div><span class="mu">${L.against}:</span> ${esc(bill.linkedNumber)}</div>` : ''}${custom}</div>
-  </div>
-  <div class="party"><div class="mu">${L.customer}</div><div><b>${esc(bill.customer?.name || '—')}</b></div>
-  <div class="sm">${bill.customer?.phone ? `${L.phone}: ${esc(bill.customer.phone)}` : ''}${bill.customer?.gstin ? ` · ${L.gstin}: ${esc(bill.customer.gstin)}` : ''}</div></div>
-  <table class="items"><thead>${head}</thead><tbody>${body}</tbody></table>
-  <div class="bottom">
-    <div class="left">
-      ${tpl.showTaxBreakup && br.length && (bill.shop.gstEnabled !== false) && (t.cgstMinor + t.sgstMinor + t.igstMinor > 0) ? `<table class="tx"><thead><tr><th>${L.gst}</th><th>${L.taxable}</th>${bill.intra ? `<th>${L.cgst}</th><th>${L.sgst}</th>` : `<th>${L.igst}</th>`}</tr></thead><tbody>${brRows}</tbody></table>` : ''}
-      ${opts.qrSvg ? `<div class="qr">${opts.qrSvg}<div class="sm">${esc(opts.qrCaption ?? '')}</div></div>` : ''}
-    </div>
-    <div class="right">
-      <div class="rw"><span>${L.subtotal}</span><span>₹${money(t.subtotalMinor)}</span></div>
-      ${t.discountMinor > 0 ? `<div class="rw"><span>${L.discount}</span><span>-₹${money(t.discountMinor)}</span></div>` : ''}
-      ${(bill.shop.gstEnabled !== false) && (t.cgstMinor + t.sgstMinor + t.igstMinor > 0) ? `
-        <div class="rw"><span>${L.taxable}</span><span>₹${money(t.taxableMinor)}</span></div>
-        ${bill.intra ? `<div class="rw"><span>${L.cgst}</span><span>₹${money(t.cgstMinor)}</span></div><div class="rw"><span>${L.sgst}</span><span>₹${money(t.sgstMinor)}</span></div>` : `<div class="rw"><span>${L.igst}</span><span>₹${money(t.igstMinor)}</span></div>`}
+
+    <div class="ph-bank-col">
+      ${showBank ? `
+        <div class="ph-bank-title">BANK DETAIL</div>
+        <div class="ph-bank-sub">${esc([bd?.bankName, bd?.branchName].filter(Boolean).join(', ') || '-')}</div>
+        <table class="ph-bank-table">
+          <tr><td class="lbl">IFSC</td><td>${esc(bd?.ifscCode || '-')}</td></tr>
+          <tr><td class="lbl">A/C No</td><td>${esc(bd?.accountNo || '-')}</td></tr>
+          <tr><td class="lbl">Holder</td><td>${esc(bd?.accountHolder || '-')}</td></tr>
+          <tr><td class="lbl">UPI ID</td><td><b>${esc(upiVal || '-')}</b></td></tr>
+        </table>
       ` : ''}
-      ${t.roundOffMinor !== 0 ? `<div class="rw"><span>${L.roundOff}</span><span>${t.roundOffMinor > 0 ? '+' : '-'}${money(Math.abs(t.roundOffMinor))}</span></div>` : ''}
-      <div class="rw tot"><span>${L.total}</span><span>₹${money(t.totalMinor)}</span></div>
-      ${pays}
-      ${bill.tender && bill.tender.cashReceivedMinor > 0 ? `
-        <div class="rw"><span>${L.cashReceived}:</span><span>₹${money(bill.tender.cashReceivedMinor)}</span></div>
-        <div class="rw b"><span>${L.changeReturn}:</span><span>₹${money(bill.tender.changeReturnedMinor)}</span></div>
-      ` : ''}
-      ${t.balanceMinor > 0 ? `<div class="rw b"><span>${L.balance}</span><span>₹${money(t.balanceMinor)}</span></div>` : ''}
+      ${opts.qrSvg ? `<div class="ph-a4-qr">${opts.qrSvg}</div>` : ''}
+    </div>
+
+    <div class="ph-sign-col">
+      <div class="ph-sign-space"></div>
+      <div class="ph-sign-label">AUTH SIGN</div>
+    </div>
+
+    <div class="ph-totals-col">
+      <table class="ph-totals-table">
+        <tr><td>SUBTOTAL</td><td class="r">${money(t.subtotalMinor)}</td></tr>
+        ${t.discountMinor > 0 ? `<tr><td>DISCOUNT</td><td class="r">-${money(t.discountMinor)}</td></tr>` : ''}
+        ${bill.shop.gstEnabled !== false && totalTax > 0 ? `
+          ${bill.intra ? `
+            <tr><td>CGST${br.length === 1 ? ` (${bpToPct(br[0][0] / 2)}%)` : ''}</td><td class="r">${money(t.cgstMinor)}</td></tr>
+            <tr><td>SGST${br.length === 1 ? ` (${bpToPct(br[0][0] / 2)}%)` : ''}</td><td class="r">${money(t.sgstMinor)}</td></tr>
+          ` : `
+            <tr><td>IGST</td><td class="r">${money(t.igstMinor)}</td></tr>
+          `}
+        ` : ''}
+        <tr><td>ROUND OFF</td><td class="r">${t.roundOffMinor >= 0 ? '' : '-'}${money(Math.abs(t.roundOffMinor))}</td></tr>
+        <tr class="ph-topay-row"><td>TO PAY</td><td class="r">Rs ${money(t.totalMinor)}</td></tr>
+        <tr class="ph-paiddue-row"><td>PAID/DUE</td><td class="r">${money(t.paidMinor)}/${money(t.balanceMinor)}</td></tr>
+        <tr class="ph-status-row"><td>STATUS</td><td class="r">${esc(payStatus)}</td></tr>
+      </table>
     </div>
   </div>
-  ${tpl.terms ? `<div class="terms">${esc(tpl.terms)}</div>` : ''}
-  <div class="foot">${esc(tpl.footer || L.thanks)}</div>
-  ${opts.duplicate ? `<div class="c b dup">${L.duplicate}</div>` : ''}
+
+  <!-- FOOTER STRIP -->
+  <div class="ph-footer">
+    <span>${esc(activeCopyText)}</span>
+    <span>${bill.cashierName ? `MADE BY <b>${esc(bill.cashierName.toUpperCase())}</b>` : 'PRINTED'} at <b>${esc(bill.printedAtText || bill.dateText)}</b></span>
+    <span>${esc(tpl.footer || 'Pharmacy Billing System')}</span>
+  </div>
 </section>`;
 }
 
@@ -786,124 +936,180 @@ const CSS = (paper: PrintTemplate['paper']) => {
     const fs = paper === 'thermal58' ? 10 : 11;
     return `${page}${base}
 @media screen {
-  body { background:#cbd5e1; padding:24px 12px; display:flex; flex-direction:column; align-items:center; min-height:100vh }
-  .copy { width:${w === '58mm' ? '72mm' : '110mm'}!important; max-width:96vw!important; background:#ffffff; box-shadow:0 10px 25px -5px rgba(0,0,0,0.15), 0 8px 10px -6px rgba(0,0,0,0.1); padding:18px 18px!important; border-radius:6px; margin:0 auto 24px auto!important; border:1px solid #94a3b8 }
+  body { background:#e2e8f0; padding:18px 10px; display:flex; flex-direction:column; align-items:center; min-height:100vh }
+  .copy { width:${w === '58mm' ? '66mm' : '100mm'}!important; max-width:96vw!important; background:#ffffff; box-shadow:0 6px 20px rgba(0,0,0,0.12); padding:14px 14px!important; border-radius:4px; margin:0 auto 20px auto!important; border:1px solid #94a3b8 }
 }
 @media print {
   body { background:#fff; padding:0 }
-  .copy { width:${w === '58mm' ? '56mm' : '80mm'}!important; box-shadow:none!important; border-radius:0!important; padding:2mm 1mm!important; margin:0 auto!important; border:none!important }
+  .copy { width:${w === '58mm' ? '56mm' : '78mm'}!important; box-shadow:none!important; border-radius:0!important; padding:2mm 1mm!important; margin:0 auto!important; border:none!important }
 }
 .copy{margin:0 auto;font-size:${fs}px;line-height:1.35;page-break-after:always;position:relative;font-variant-numeric:tabular-nums}.copy:last-child{page-break-after:auto}
-.c{text-align:center}.sm{font-size:${fs - 1}px}.xs{font-size:${fs - 2}px;color:#333}.b{font-weight:700}
+.c{text-align:center}.sm{font-size:${fs - 1}px}.xs{font-size:${fs - 2}px;color:#222}.b{font-weight:700}
 .rw{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.rw>span:last-child,.rw>b:last-child{text-align:right;white-space:nowrap}
 
-/* Thermal Bill Components */
+/* Pharmacy Thermal Receipt Components (Black & White Print-Friendly) */
 .th-brand{text-align:center;margin-bottom:4px}
 .th-brand-row{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin-bottom:3px}
-.th-logo-box{width:46px;height:46px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
-.th-logo-svg{width:100%;height:100%;display:block}
-.th-logo-img{width:100%;height:100%;object-fit:contain}
+.th-logo-box{width:40px;height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.ph-logo-svg,.ph-logo-img{width:100%;height:100%;object-fit:contain;display:block}
 .th-brand-details{width:100%;text-align:center;min-width:0}
-.shop-name{font-size:${fs + 2.5}px;font-weight:900;letter-spacing:0.3px;text-transform:uppercase;color:#000;line-height:1.15;margin-bottom:1px}
-.shop-tagline{font-size:${fs - 2}px;font-weight:700;color:#333;letter-spacing:0.2px;text-transform:capitalize}
-.shop-branch{font-size:${fs - 2.2}px;font-weight:700;color:#444;text-transform:uppercase}
-.shop-addr{font-size:${fs - 1.2}px;color:#222;line-height:1.2;margin-top:2px}
-.shop-contact{font-size:${fs - 1.2}px;color:#333;margin-top:1px}
-.dot-sep{margin:0 4px;color:#666}
+.shop-name{font-size:${fs + 2.5}px;font-weight:900;letter-spacing:0.3px;text-transform:uppercase;color:#000;line-height:1.15;margin-bottom:2px}
+.shop-addr{font-size:${fs - 1.2}px;color:#111;line-height:1.25;margin-top:2px;word-break:break-word}
+.shop-contact{font-size:${fs - 1.5}px;color:#111;margin-top:2px;word-break:break-word}
+.dot-sep{margin:0 4px;color:#444}
 
 .th-divider{border-top:1px dashed #000;margin:5px 0}
 .th-divider-sub{border-top:1px dashed #666;margin:3px 0}
-.th-divider-double{border-top:2px dashed #000;margin:6px 0}
+.th-divider-double{border-top:1.5px solid #000;margin:6px 0}
 
 .th-title-wrap{text-align:center;margin:3px 0}
-.th-title-badge{display:inline-block;border:1.5px solid #000;padding:1px 10px;font-size:${fs - 0.5}px;font-weight:800;letter-spacing:1px;border-radius:2px}
-.th-copy-label{font-size:${fs - 1.5}px;margin-left:4px;color:#555}
+.th-title-badge{display:inline-block;border:1.5px solid #000;padding:1px 10px;font-size:${fs - 0.5}px;font-weight:800;letter-spacing:0.8px}
+.th-copy-label{font-size:${fs - 1.5}px;margin-left:4px;color:#222}
 
 .th-meta-grid{font-size:${fs - 0.5}px;line-height:1.35;margin:3px 0}
-.th-cust-card{background:#f8fafc;border:1px dashed #64748b;border-radius:4px;padding:4px 6px;margin:4px 0;font-size:${fs - 0.5}px}
-.th-loyalty-row{color:#000;margin-top:2px}
+.th-cust-card{border:1px solid #000;padding:4px 6px;margin:4px 0;font-size:${fs - 0.8}px;line-height:1.3}
 
-/* Product Table: NAME, QTY, MRP, RATE, GST, TOTAL PRICE */
+/* Medicine Table */
 .th-bill-table{width:100%;border-collapse:collapse;margin:4px 0;table-layout:fixed;font-variant-numeric:tabular-nums}
-.th-bill-table thead th{border-bottom:1px dashed #444;padding:3px 2px;font-size:${fs - 1.8}px;font-weight:800;letter-spacing:0.1px;color:#000;line-height:1.2}
-.th-bill-table thead th.col-name{text-align:left;width:44%}
-.th-bill-table thead th.col-qty{text-align:center;width:9%}
-.th-bill-table thead th.col-mrp{text-align:left;width:15%}
-.th-bill-table thead th.col-store{text-align:left;width:15%}
+.th-bill-table thead th{border-bottom:1px solid #000;border-top:1px solid #000;padding:3px 2px;font-size:${fs - 2}px;font-weight:800;color:#000;line-height:1.2}
+.th-bill-table thead th.col-name{text-align:left;width:43%}
+.th-bill-table thead th.col-qty{text-align:center;width:10%}
+.th-bill-table thead th.col-mrp{text-align:right;width:15%}
+.th-bill-table thead th.col-store{text-align:right;width:15%}
 .th-bill-table thead th.col-total{text-align:right;width:17%}
 
-.th-bill-table tbody td{vertical-align:top;padding:4px 2px;border-bottom:1px dashed #e2e8f0}
+.th-bill-table tbody td{vertical-align:top;padding:3.5px 2px;border-bottom:1px dashed #bbb}
 .th-bill-table tbody tr:last-child td{border-bottom:none}
 
 .th-bill-table td.col-name{text-align:left;word-break:break-word;overflow-wrap:break-word}
 .th-item-name{display:flex;align-items:flex-start;gap:3px;min-width:0}
-.th-idx{font-weight:800;color:#000;line-height:1.25;flex-shrink:0;font-size:${fs}px}
+.th-idx{font-weight:800;color:#000;line-height:1.25;flex-shrink:0;font-size:${fs - 0.5}px}
 .th-name-text{flex:1;min-width:0}
-.th-name-title{font-size:${fs}px;font-weight:700;color:#000;line-height:1.25;white-space:normal;word-break:break-word;overflow-wrap:break-word}
-.name-meta{font-size:${fs - 2.2}px;color:#555;margin-top:1px;font-weight:normal;line-height:1.2;white-space:normal;word-break:break-word}
-.name-l1,.name-l2{white-space:normal;overflow:visible;text-overflow:clip}
+.th-name-title{font-size:${fs - 0.5}px;font-weight:700;color:#000;line-height:1.25;white-space:normal;word-break:break-word;overflow-wrap:break-word}
+.name-meta{font-size:${fs - 2.4}px;color:#222;margin-top:1px;font-weight:normal;line-height:1.2;white-space:normal;word-break:break-word}
 
-.th-bill-table td.col-qty{text-align:center;font-size:${fs}px;color:#111;line-height:1.25;padding-top:4px}
-.th-bill-table td.col-mrp{text-align:left;font-size:${fs}px;color:#444;line-height:1.25;padding-top:4px}
-.th-bill-table td.col-store{text-align:left;font-size:${fs}px;color:#111;font-weight:600;line-height:1.25;padding-top:4px}
-.th-bill-table td.col-gst{text-align:right;font-size:${fs - 0.5}px;color:#222;font-weight:600;line-height:1.25;padding-top:4px;padding-right:3px}
-.th-bill-table td.col-total{text-align:right;font-size:${fs}px;font-weight:700;color:#000;line-height:1.25;padding-top:4px}
+.th-bill-table td.col-qty{text-align:center;font-size:${fs - 0.5}px;color:#000;line-height:1.25;padding-top:3.5px}
+.th-bill-table td.col-mrp{text-align:right;font-size:${fs - 0.8}px;color:#222;line-height:1.25;padding-top:3.5px}
+.th-bill-table td.col-store{text-align:right;font-size:${fs - 0.5}px;color:#000;font-weight:600;line-height:1.25;padding-top:3.5px}
+.th-bill-table td.col-total{text-align:right;font-size:${fs - 0.5}px;font-weight:700;color:#000;line-height:1.25;padding-top:3.5px}
 
-.th-item-summary{font-size:${fs - 0.8}px;color:#111;margin:3px 0}
+.th-item-summary{font-size:${fs - 0.8}px;color:#000;margin:3px 0}
 
 /* Totals */
 .th-totals-box{margin-top:4px;font-size:${fs}px}
-.th-savings-line{color:#49364A;font-weight:600}
-.th-net-value-wrap{display:flex;justify-content:space-between;align-items:center;border-top:2px dashed #000;border-bottom:2px solid #000;padding:4px 0;margin:5px 0}
+.th-net-value-wrap{display:flex;justify-content:space-between;align-items:center;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:4px 0;margin:4px 0}
 .th-eoe{font-size:${fs - 1.5}px;font-weight:800;letter-spacing:0.5px}
 .th-net-value{display:flex;align-items:baseline;gap:6px}
-.th-net-label{font-size:${fs + 1.5}px;font-weight:800;letter-spacing:0.5px}
-.th-net-amount{font-size:${fs + 4}px;font-weight:900;letter-spacing:0.5px}
-.th-savings-callout{text-align:center;font-size:${fs - 1}px;font-weight:800;color:#49364A;border:1px dashed #49364A;background:#F4F0F4;padding:3px 6px;border-radius:4px;margin:4px 0}
+.th-net-label{font-size:${fs + 1}px;font-weight:800;letter-spacing:0.4px}
+.th-net-amount{font-size:${fs + 3.5}px;font-weight:900}
 
 /* Tender & Payment */
 .th-payment-section{margin-top:4px;font-size:${fs}px}
-.th-tender-head{font-weight:800;font-size:${fs - 1}px;border-bottom:1px dashed #aaa;padding-bottom:1px;margin-bottom:2px}
-.th-tender-details{background:#FAF9FA;border:1px solid #DDD6DE;border-radius:4px;padding:3px 6px;margin:4px 0;font-size:${fs - 0.5}px}
+.th-tender-head{font-weight:800;font-size:${fs - 1.2}px;border-bottom:1px dashed #666;padding-bottom:1px;margin-bottom:2px}
+.th-tender-details{border:1px solid #000;padding:3px 5px;margin:4px 0;font-size:${fs - 0.8}px}
+.th-status-line{text-align:center;font-size:${fs - 1.2}px;border:1px solid #000;padding:2px 4px;margin:4px 0;letter-spacing:0.4px}
+.th-remarks-box{border-top:1px dashed #666;padding-top:3px;margin-top:4px;font-size:${fs - 1.5}px;word-break:break-word}
+.th-bank-box{border-top:1px dashed #666;padding-top:3px;margin-top:4px;line-height:1.25;word-break:break-word}
+.th-savings-line{color:#49364A;font-weight:600}
+.th-savings-callout{text-align:center;font-size:${fs - 1}px;font-weight:800;color:#49364A;border:1px dashed #49364A;background:#F4F0F4;padding:3px 6px;border-radius:4px;margin:4px 0}
 .th-change-row{color:#49364A;border-top:1px dashed #DDD6DE;padding-top:2px;margin-top:2px;font-size:${fs + 0.5}px}
 .th-due-banner{background:#fef2f2;border:1.5px solid #D64C4C;border-radius:4px;padding:3px 6px;margin:4px 0;color:#D64C4C;font-size:${fs + 0.5}px}
 .th-settled-badge{text-align:center;font-size:${fs - 1.5}px;font-weight:700;color:#49364A;margin:4px 0 14px 0;letter-spacing:0.5px}
 
 .th-qr-wrap{text-align:center;margin:6px 0}
-.th-qr-wrap .qr svg{width:30mm;height:30mm}
-.th-qr-caption{font-size:${fs - 1.5}px;font-weight:700;color:#111;margin-top:2px}
+.th-qr-wrap .qr svg{width:26mm;height:26mm}
+.th-qr-caption{font-size:${fs - 1.5}px;font-weight:700;color:#000;margin-top:2px}
 
 .th-footer{margin-top:4px}
-.foot-important{font-size:${fs - 2.2}px;color:#333;margin-bottom:2px}
-.foot-thanks{font-size:${fs}px;margin-bottom:2px}
-.foot-phone{font-size:${fs - 2}px;color:#444;margin-bottom:2px}
-.foot-system{font-size:${fs - 2.5}px;color:#666}
+.foot-important{font-size:${fs - 2.2}px;color:#111;margin-bottom:2px}
+.foot-thanks{font-size:${fs - 1.5}px;font-weight:700;margin-top:2px}
+.foot-system{font-size:${fs - 2.2}px;color:#222}
 
 .dup{margin-top:4px;border:1px solid #000;padding:2px}
-.stamp{position:absolute;top:25%;left:10%;transform:rotate(-20deg);font-size:24px;font-weight:900;color:#dc2626;opacity:.4;border:3px solid #dc2626;padding:4px 12px}`;
+.stamp{position:absolute;top:25%;left:10%;transform:rotate(-20deg);font-size:24px;font-weight:900;color:#000;opacity:.35;border:3px solid #000;padding:4px 12px}`;
   }
 
   return `${page}${base}
 @media screen {
-  body { background:#f1f5f9; padding:24px 12px; display:flex; flex-direction:column; align-items:center; min-height:100vh }
-  .copy.a4 { width:100%!important; max-width:210mm!important; min-height:297mm; background:#ffffff; box-shadow:0 8px 30px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.06); padding:16mm 18mm!important; border-radius:4px; margin:0 auto 24px auto!important }
+  body { background:#e2e8f0; padding:20px 12px; display:flex; flex-direction:column; align-items:center; min-height:100vh }
+  .copy.a4, .copy.ph-a4 { width:100%!important; max-width:210mm!important; min-height:297mm; background:#ffffff; box-shadow:0 8px 28px rgba(0,0,0,0.12); padding:10mm 10mm!important; margin:0 auto 24px auto!important }
 }
 @media print {
+  @page { size: ${paper === 'a5' ? 'A5 portrait; margin: 6mm;' : 'A4 portrait; margin: 8mm;'} }
   body { background:#fff; padding:0 }
-  .copy.a4 { width:100%!important; max-width:none!important; min-height:auto!important; box-shadow:none!important; border-radius:0!important; padding:0!important; margin:0!important }
+  .copy.a4, .copy.ph-a4 { width:100%!important; max-width:none!important; min-height:auto!important; box-shadow:none!important; border-radius:0!important; padding:0!important; margin:0!important }
 }
-.copy{font-size:12px;line-height:1.4;page-break-after:always;position:relative}.copy:last-child{page-break-after:auto}
+.copy{font-size:11px;line-height:1.35;page-break-after:always;position:relative;font-variant-numeric:tabular-nums}.copy:last-child{page-break-after:auto}
+.c{text-align:center!important}.l{text-align:left!important}.r{text-align:right!important}.b{font-weight:700}
+
+/* Pharmacy A4 Invoice Layout */
+.ph-a4{width:100%;max-width:210mm;background:#fff;border:1.5px solid #000;box-sizing:border-box;font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;font-size:10px;color:#000;display:flex;flex-direction:column}
+.ph-header{display:flex;border-bottom:1.5px solid #000;align-items:stretch}
+.ph-type-logo-col{width:16%;min-width:105px;border-right:1px solid #000;display:flex;flex-direction:column}
+.ph-doc-type{font-size:11px;font-weight:800;text-align:center;padding:5px 4px;border-bottom:1px solid #000;letter-spacing:0.3px;text-transform:uppercase}
+.ph-logo-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:6px;min-height:66px}
+.ph-logo-img,.ph-logo-svg{max-width:64px;max-height:64px;object-fit:contain;display:block}
+.ph-shop-col{width:41%;padding:6px 8px;border-right:1px solid #000;display:flex;flex-direction:column;justify-content:flex-start}
+.ph-shop-name{font-size:13.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:3px;line-height:1.15}
+.ph-shop-addr{font-size:9px;color:#111;line-height:1.25;margin-bottom:4px;word-break:break-word}
+.ph-shop-meta{width:100%;border-collapse:collapse;font-size:9px}
+.ph-shop-meta td{padding:1px 0;vertical-align:top}
+.ph-shop-meta td.lbl{width:66px;font-weight:700;color:#111}
+.ph-patient-col{width:43%;display:flex;flex-direction:column}
+.ph-inv-top{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-bottom:1px solid #000;font-size:12px;font-weight:800}
+.ph-inv-date{font-size:10.5px;font-weight:700}
+.ph-patient-table{width:100%;border-collapse:collapse;font-size:9.5px;flex:1}
+.ph-patient-table td{padding:3px 8px;vertical-align:top}
+.ph-patient-table td.lbl{width:64px;font-weight:700;color:#111}
+
+/* Medicine Items Table (14 Columns) */
+.ph-items-table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.ph-items-table thead{display:table-header-group}
+.ph-items-table th{border-bottom:1.5px solid #000;border-right:1px solid #000;padding:4px 3px;font-size:8.5px;font-weight:800;text-align:center;background:#fff;text-transform:uppercase;white-space:nowrap}
+.ph-items-table th:last-child{border-right:none}
+.ph-items-table td{border-right:1px solid #000;padding:3.5px 3px;font-size:9px;vertical-align:top;word-break:break-word;overflow-wrap:break-word}
+.ph-items-table td:last-child{border-right:none}
+.ph-items-table tr{break-inside:avoid}
+.ph-pad-row td{height:18px}
+
+/* Bottom Grid */
+.ph-bottom-grid{display:flex;border-top:1.5px solid #000;border-bottom:1.5px solid #000;align-items:stretch}
+.ph-remarks-col{width:31%;border-right:1px solid #000;padding:6px 8px;display:flex;flex-direction:column;justify-content:space-between;font-size:9.5px}
+.ph-remarks-head{display:flex;justify-content:space-between;font-weight:800;margin-bottom:4px}
+.ph-remarks-body{font-size:9px;color:#111;line-height:1.3;word-break:break-word}
+.ph-terms-note{margin-top:6px;font-size:8px;color:#333;border-top:1px dashed #999;padding-top:4px}
+.ph-prod-qty{margin-top:10px;font-size:9.5px;padding-top:4px}
+.ph-bank-col{width:31%;border-right:1px solid #000;padding:6px 8px;font-size:9px;display:flex;flex-direction:column;justify-content:flex-start}
+.ph-bank-title{font-weight:800;font-size:9.5px;margin-bottom:3px}
+.ph-bank-sub{font-size:9px;margin-bottom:3px;word-break:break-word}
+.ph-bank-table{width:100%;border-collapse:collapse;font-size:9px}
+.ph-bank-table td{padding:1.5px 0;vertical-align:top;word-break:break-word}
+.ph-bank-table td.lbl{width:52px;font-weight:700}
+.ph-a4-qr{margin-top:6px;text-align:center}
+.ph-a4-qr svg{width:70px;height:70px}
+.ph-sign-col{width:14%;border-right:1px solid #000;display:flex;flex-direction:column;justify-content:flex-end}
+.ph-sign-space{flex:1;min-height:48px;border-bottom:1px solid #000}
+.ph-sign-label{text-align:center;font-size:9px;font-weight:700;padding:4px 2px}
+.ph-totals-col{width:24%;display:flex;flex-direction:column}
+.ph-totals-table{width:100%;border-collapse:collapse;font-size:9.5px;height:100%;font-variant-numeric:tabular-nums}
+.ph-totals-table td{padding:3.5px 8px}
+.ph-topay-row td{border-top:1.5px solid #000;border-bottom:1px solid #000;font-size:11.5px;font-weight:800;padding:5px 8px}
+.ph-paiddue-row td,.ph-status-row td{font-size:9.5px;font-weight:700}
+
+.ph-footer{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;font-size:9px;gap:8px}
+
+/* Shared A4 styles kept for Payment Receipts & Purchase Vouchers */
 .top{display:flex;justify-content:space-between;gap:24px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:10px}
 .top-brand{display:flex;align-items:center;text-align:left}
-.shop{font-size:20px;font-weight:700}.sm{font-size:11px;color:#333}.xs{font-size:10px;color:#555}.mu{color:#666}.b{font-weight:700}
+.shop{font-size:20px;font-weight:700}.sm{font-size:11px;color:#333}.xs{font-size:10px;color:#555}.mu{color:#666}
 .meta{text-align:right}.ttl{font-size:20px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}.party{margin:8px 0 12px;padding:8px 10px;background:#f4f4f4;border-radius:4px}
-table{border-collapse:collapse;width:100%}table.items th{background:#111;color:#fff;font-weight:600;padding:6px 6px;font-size:11px;text-align:right}table.items td{padding:6px;border-bottom:1px solid #ddd;text-align:right;vertical-align:top}.l{text-align:left!important}
+table.items{border-collapse:collapse;width:100%}table.items th{background:#111;color:#fff;font-weight:600;padding:6px 6px;font-size:11px;text-align:right}table.items td{padding:6px;border-bottom:1px solid #ddd;text-align:right;vertical-align:top}
 .bottom{display:flex;justify-content:space-between;gap:24px;margin-top:14px;align-items:flex-start}.left{flex:1}.right{width:260px}.rw{display:flex;justify-content:space-between;padding:2px 0}
 .tot{font-weight:700;font-size:16px;border-top:2px solid #111;border-bottom:2px solid #111;margin:6px 0;padding:5px 0}table.tx{font-size:11px;margin-bottom:10px;width:auto}table.tx th,table.tx td{border:1px solid #ccc;padding:3px 8px;text-align:right}table.tx th{background:#f0f0f0}
 .qr svg{width:110px;height:110px}.terms{margin-top:16px;font-size:10.5px;color:#444;border-top:1px solid #ddd;padding-top:6px}.foot{margin-top:10px;text-align:center;color:#333}.dup{text-align:center;margin-top:8px;border:1px solid #111;padding:2px}
-.stamp{position:absolute;top:40%;left:25%;transform:rotate(-20deg);font-size:64px;font-weight:800;color:#c0392b;opacity:.25;border:6px solid #c0392b;padding:6px 24px}
+.stamp{position:absolute;top:40%;left:25%;transform:rotate(-20deg);font-size:64px;font-weight:800;color:#000;opacity:.2;border:6px solid #000;padding:6px 24px}
 
-/* Traditional Wholesale A4 Tax Invoice Styles (StyleWell Co. Layout) */
+/* Traditional Wholesale A4 Tax Invoice Styles */
 @media screen {
   .copy.wholesale-a4 { width:100%!important; max-width:210mm!important; min-height:297mm; background:#ffffff; box-shadow:0 10px 25px rgba(0,0,0,0.15); padding:8mm 10mm!important; margin:0 auto 24px auto!important; }
 }
@@ -1175,15 +1381,16 @@ export function renderBillDoc(bill: PrintableBill, tpl: PrintTemplate, opts: Ren
   const L = LABELS[tpl.language] ?? LABELS.en;
   const isWholesale = bill.invoiceType === 'wholesale'
     || (!bill.invoiceType && (bill.wholesale?.invoiceType === 'wholesale' || tpl.paper === 'wholesale_a4'));
-  const effectivePaper = isWholesale
+  const effectivePaper: PrintTemplate['paper'] = isWholesale
     ? 'wholesale_a4'
-    : (tpl.paper === 'a4' ? 'a4' : (tpl.paper === 'thermal58' ? 'thermal58' : 'thermal80'));
+    : (tpl.paper === 'a4' || tpl.paper === 'a5' || tpl.paper === 'thermal58' ? tpl.paper : 'thermal80');
+  const thermal = effectivePaper === 'thermal58' || effectivePaper === 'thermal80';
   const labels = ['', L.copy2, L.copy3];
   const copies = Array.from({ length: tpl.copies }, (_, i) => (i === 0 ? (tpl.copies > 1 ? L.original : '') : labels[i]));
   const sections = copies.map((c) => {
     if (isWholesale) return wholesaleA4Copy(bill, { ...tpl, paper: effectivePaper }, L, c, opts);
-    if (effectivePaper === 'a4') return pharmacyA4Copy(bill, { ...tpl, paper: effectivePaper }, L, c, opts);
-    return thermalCopy(bill, { ...tpl, paper: effectivePaper }, L, c, opts);
+    if (thermal) return thermalCopy(bill, { ...tpl, paper: effectivePaper }, L, c, opts);
+    return a4Copy(bill, { ...tpl, paper: effectivePaper }, L, c, opts);
   }).join('\n');
   return `<!doctype html><html lang="${tpl.language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(bill.number)}</title><style>${CSS(effectivePaper)}</style></head><body>${sections}${opts.autoPrint ? '<script>window.addEventListener("load",function(){setTimeout(function(){window.focus();window.print()},250)})</script>' : ''}</body></html>`;
 }

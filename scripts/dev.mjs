@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(rootDir);
 
-try { process.loadEnvFile('.env'); } catch {}
-try { process.loadEnvFile('server/.env'); } catch {}
+try { process.loadEnvFile('.env'); } catch { }
+try { process.loadEnvFile('server/.env'); } catch { }
 const port = Number(process.env.PORT || 3000);
 
 function checkPortAvailable(targetPort) {
@@ -66,8 +66,8 @@ async function startDev() {
   await ctx.watch();
   console.log('Client esbuild watcher active.');
   console.log(`\n==================================================`);
-  console.log(`  🚀 A2Z Billing Application Ready`);
-  console.log(`  👉 Open in your browser: http://localhost:${port}`);
+  console.log(` A2Z Billing Application Ready`);
+  console.log(` Open in your browser: http://localhost:${port}`);
   console.log(`==================================================\n`);
 
   console.log('Starting backend server with tsx and --watch (scoped to server/src, shared)...');
@@ -95,7 +95,7 @@ async function startDev() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url: tunnelUrl }),
-          }).catch(() => {});
+          }).catch(() => { });
         }, 1200);
       }
     };
@@ -115,8 +115,8 @@ async function startDev() {
         server.kill('SIGINT');
         tunnelProcess?.kill('SIGINT');
       }
-    } catch {}
-    try { ctx.dispose(); } catch {}
+    } catch { }
+    try { ctx.dispose(); } catch { }
     process.exit(0);
   };
 
@@ -130,8 +130,8 @@ async function startDev() {
       } else {
         tunnelProcess?.kill('SIGINT');
       }
-    } catch {}
-    try { ctx.dispose(); } catch {}
+    } catch { }
+    try { ctx.dispose(); } catch { }
     process.exit(code || 0);
   });
 }

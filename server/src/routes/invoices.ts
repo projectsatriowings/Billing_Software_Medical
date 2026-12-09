@@ -494,14 +494,8 @@ export function registerInvoices(r: Router) {
         taxRateBp = 0;
       } else if (l.taxRateBpOverride != null || l.overrideTaxRateBp != null) {
         taxRateBp = V.int(l.taxRateBpOverride ?? l.overrideTaxRateBp, `Item ${i + 1} tax rate`, { min: 0, max: 10000 });
-      } else if (lineType === 'cutting_charge' || lineType === 'tailoring') {
-        taxRateBp = 500; // 5% SAC 9988
-        if (!hsn) hsn = '9988';
-      } else {
-        // Slab-based GST: 5% up to Rs. 2,500/piece, 18% above, resolved on the billed price after discount
-        const effectiveBilledPricePerPiece = (qtyMilli > 0) ? Math.round(((priceMinor * qtyMilli / 1000) - discountMinor) / (qtyMilli / 1000)) : priceMinor;
-        taxRateBp = effectiveBilledPricePerPiece <= 250000 ? 500 : 1800;
-        if (!hsn) hsn = '6204';
+      } else if (l.taxRateBp != null) {
+        taxRateBp = V.int(l.taxRateBp, `Item ${i + 1} tax rate`, { min: 0, max: 10000 });
       }
 
       const inclusive = false;
@@ -509,7 +503,17 @@ export function registerInvoices(r: Router) {
       const unit = V.optStr(l.unit, 'Unit', 20);
       const isTemporary = Boolean(l.isTemporary ?? l.is_temporary ?? (lineType === 'temporary'));
       const supplierInvoiceNumber = V.optStr(l.supplierInvoiceNumber ?? l.supplier_invoice_number, 'Supplier invoice number', 100);
-      return { name, qtyMilli, priceMinor, discountMinor, taxRateBp, inclusive, itemId, unit, hsn, variantId, lineType, decimalQty, isTemporary, supplierInvoiceNumber };
+      const batchNo = V.optStr(l.batchNo ?? l.batch_no, 'Batch no', 80);
+      const expiry = V.optStr(l.expiry, 'Expiry', 40);
+      const pack = V.optStr(l.pack, 'Pack', 40);
+      const company = V.optStr(l.company ?? l.manufacturer, 'Company', 100);
+      const schedule = V.optStr(l.schedule, 'Schedule', 30);
+      const rack = V.optStr(l.rack, 'Rack', 40);
+      const mrpMinor = l.mrpMinor != null ? V.int(l.mrpMinor, `Item ${i + 1} MRP`, { min: 0 }) : null;
+      return {
+        name, qtyMilli, priceMinor, discountMinor, taxRateBp, inclusive, itemId, unit, hsn, variantId, lineType, decimalQty,
+        isTemporary, supplierInvoiceNumber, batchNo, expiry, pack, company, schedule, rack, mrpMinor,
+      };
     });
 
     const calculated = calcBill(
@@ -792,6 +796,7 @@ export function registerInvoices(r: Router) {
 
       const paymentStatus = balanceMinor === 0 ? 'paid' : (totalPaidMinor > 0 ? 'partial' : 'unpaid');
 
+      const invoiceNote = V.optStr(b.note ?? b.remarks ?? b.custom?.remarks, 'Remarks', 500);
       const invoiceCustom = {
         ...(tenderData ? { tender: tenderData } : {}),
         ...(isLateSale ? {
@@ -803,6 +808,11 @@ export function registerInvoices(r: Router) {
           enteredByName: ctx.user!.name || ctx.user!.email,
         } : {}),
         ...(b.custom && typeof b.custom === 'object' ? b.custom : {}),
+        ...(b.doctorName ?? b.custom?.doctorName ? { doctorName: String(b.doctorName ?? b.custom?.doctorName).trim() } : {}),
+        ...(b.prescriptionNo ?? b.custom?.prescriptionNo ? { prescriptionNo: String(b.prescriptionNo ?? b.custom?.prescriptionNo).trim() } : {}),
+        ...(b.patientGender ?? b.custom?.patientGender ? { patientGender: String(b.patientGender ?? b.custom?.patientGender).trim() } : {}),
+        ...(customerAddress ? { billingAddress: customerAddress } : {}),
+        ...(invoiceNote ? { remarks: invoiceNote } : {}),
         ...(isWholesale ? {
           invoiceType: 'wholesale',
           paymentTerms: b.custom?.paymentTerms || b.paymentTerms || null,
@@ -823,7 +833,7 @@ export function registerInvoices(r: Router) {
           customer_name, customer_phone, customer_gstin, party_name, party_phone, place_state, intra,
           subtotal_minor, discount_minor, taxable_minor, cgst_minor, sgst_minor, igst_minor,
           round_off_minor, rounding_minor, total_minor,
-          paid_minor, balance_minor, payment_status, rule_version, calc, share_token, created_by, location, counter, counter_id, counter_name_snapshot, shift_id, custom,
+          paid_minor, balance_minor, payment_status, rule_version, calc, note, share_token, created_by, location, counter, counter_id, counter_name_snapshot, shift_id, custom,
           applied_promotions, promotion_discount_minor,
           invoice_type, profile_snapshot,
           is_late_sale, late_sale_reason, late_sale_entry_at, late_sale_entered_by
@@ -832,7 +842,7 @@ export function registerInvoices(r: Router) {
           ?, ?, ?, ?, ?, ?, ?,
           ?, ?, ?, ?, ?, ?,
           ?, ?, ?,
-          ?, ?, ?, '1.0', ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?::jsonb,
+          ?, ?, ?, '1.0', ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb,
           ?::jsonb, ?,
           ?, ?::jsonb,
           ?, ?, ?, ?
@@ -866,6 +876,7 @@ export function registerInvoices(r: Router) {
           balanceMinor,
           paymentStatus,
           j(calculated),
+          invoiceNote || null,
           shareToken,
           ctx.user!.id,
           location,
@@ -930,13 +941,22 @@ export function registerInvoices(r: Router) {
         const calcL = calculated.lines[i];
         const lineId = newId('inl');
 
+        const lineMeta = {
+          ...(item.pack ? { pack: item.pack } : {}),
+          ...(item.company ? { company: item.company } : {}),
+          ...(item.schedule ? { schedule: item.schedule } : {}),
+          ...(item.rack ? { rack: item.rack } : {}),
+          ...(item.mrpMinor != null ? { mrpMinor: item.mrpMinor } : {}),
+        };
+
         await q.exec(
           `INSERT INTO invoice_lines (
             id, tenant_id, branch_id, invoice_id, pos, item_id, name, hsn, unit,
             qty_milli, price_minor, discount_minor, tax_rate_bp, inclusive,
             taxable_minor, cgst_minor, sgst_minor, igst_minor, total_minor,
-            variant_id, line_type, decimal_qty, is_temporary, supplier_invoice_number
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            variant_id, line_type, decimal_qty, is_temporary, supplier_invoice_number,
+            batch_no, expiry, meta
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)`,
           [
             lineId,
             tenantId,
@@ -962,6 +982,9 @@ export function registerInvoices(r: Router) {
             item.decimalQty != null ? item.decimalQty : (item.qtyMilli / 1000),
             Boolean(item.isTemporary),
             item.supplierInvoiceNumber || null,
+            item.batchNo || null,
+            item.expiry || null,
+            j(lineMeta),
           ],
         );
 
@@ -1187,12 +1210,27 @@ export function registerInvoices(r: Router) {
     const lines = await db.query(
       `SELECT il.*,
               it.custom AS item_custom,
+              it.mrp_minor AS item_mrp_minor,
+              it.hsn AS item_hsn,
+              it.unit AS item_unit,
               it.company AS item_company,
               it.units_per_pack AS item_units_per_pack,
               it.stock_location AS item_stock_location,
-              sb.batch_no AS batch_no,
-              sb.expiry AS batch_expiry,
-              sb.units_per_pack AS batch_units_per_pack
+              sb.batch_no AS sb_batch_no,
+              sb.expiry AS sb_expiry,
+              sb.units_per_pack AS batch_units_per_pack,
+              COALESCE(
+                NULLIF(il.batch_no, ''),
+                NULLIF(sb.batch_no, ''),
+                (SELECT NULLIF(pl.batch_no, '') FROM purchase_lines pl WHERE pl.tenant_id = il.tenant_id AND pl.item_id = il.item_id AND NULLIF(pl.batch_no, '') IS NOT NULL ORDER BY pl.id DESC LIMIT 1),
+                (SELECT NULLIF(sm.batch_no, '') FROM stock_moves sm WHERE sm.tenant_id = il.tenant_id AND sm.item_id = il.item_id AND NULLIF(sm.batch_no, '') IS NOT NULL ORDER BY sm.created_at DESC LIMIT 1)
+              ) AS resolved_batch_no,
+              COALESCE(
+                NULLIF(il.expiry, ''),
+                NULLIF(sb.expiry, ''),
+                (SELECT NULLIF(pl.expiry, '') FROM purchase_lines pl WHERE pl.tenant_id = il.tenant_id AND pl.item_id = il.item_id AND NULLIF(pl.expiry, '') IS NOT NULL ORDER BY pl.id DESC LIMIT 1),
+                (SELECT NULLIF(sm.expiry, '') FROM stock_moves sm WHERE sm.tenant_id = il.tenant_id AND sm.item_id = il.item_id AND NULLIF(sm.expiry, '') IS NOT NULL ORDER BY sm.created_at DESC LIMIT 1)
+              ) AS resolved_expiry
        FROM invoice_lines il
        LEFT JOIN items it ON it.id = il.item_id
        LEFT JOIN LATERAL (
@@ -1207,6 +1245,14 @@ export function registerInvoices(r: Router) {
       [inv.tenantId ?? inv.tenant_id, inv.id],
     );
     const payments = await db.query('SELECT * FROM payments WHERE invoice_id = ? ORDER BY created_at ASC', [inv.id]);
+    const paySettings = await db.one(
+      'SELECT bank_enabled, bank_account_name, bank_account_no, bank_ifsc, bank_name, bank_branch, static_upi_id FROM shop_payment_settings WHERE tenant_id = ?',
+      [inv.tenantId ?? inv.tenant_id],
+    );
+    const createdById = inv.createdBy ?? inv.created_by;
+    const createdByUser = createdById
+      ? await db.one('SELECT name FROM users WHERE id = ?', [createdById])
+      : null;
 
     const rawType = inv.invoiceType ?? inv.invoice_type;
     const isWholesale = rawType === 'wholesale';
@@ -1225,12 +1271,13 @@ export function registerInvoices(r: Router) {
       ? JSON.parse(shop.invoiceProfiles)
       : (shop.invoiceProfiles ?? (typeof shop.invoice_profiles === 'string' ? JSON.parse(shop.invoice_profiles) : (shop.invoice_profiles || null)));
     const wholesaleProfile = (isWholesale && profileSnapshot) ? profileSnapshot : (shopProfiles?.wholesale || {});
-    // Retail POS receipts always reflect the store's current retail profile/settings when printed or previewed.
+    // Retail/Pharmacy receipts reflect the store's active settings when printed or previewed.
     const retailProfile = shopProfiles?.retail || {};
     const activeProfile = isWholesale ? wholesaleProfile : retailProfile;
-    const paper = isWholesale
-      ? 'wholesale_a4'
-      : ((queryPaper === 'thermal58' || retailProfile?.paper === 'thermal58') ? 'thermal58' : 'thermal80');
+    const resolvedPaper = queryPaper === 'a4' || queryPaper === 'thermal58' || queryPaper === 'thermal80'
+      ? queryPaper
+      : (retailProfile?.paper === 'a4' || retailProfile?.paper === 'thermal58' ? retailProfile.paper : 'thermal80');
+    const paper = isWholesale ? 'wholesale_a4' : resolvedPaper;
 
     const customFields: { label: string; value: string }[] = [];
     const pId = inv.partyId ?? inv.party_id;
@@ -1268,7 +1315,12 @@ export function registerInvoices(r: Router) {
     }
 
     const partyCustom = (partyRow?.custom && typeof partyRow.custom === 'object') ? partyRow.custom : {};
-    const finalCustName = (wholesaleCustomerRow?.name || wholesaleCustomerRow?.company_name || custName || partyRow?.name || customObj?.customerName || '').trim();
+    const rawCombinedCustName = (wholesaleCustomerRow?.name || wholesaleCustomerRow?.company_name || custName || partyRow?.name || customObj?.customerName || '').trim();
+    const prescribedMatch = rawCombinedCustName.match(/\[Prescribed by:\s*([^\]]+)\]/i);
+    const finalCustName = rawCombinedCustName.replace(/\s*\[Prescribed by:[^\]]*\]/gi, '').trim();
+    const finalDoctorName = (customObj?.doctorName || (prescribedMatch ? prescribedMatch[1].trim() : '') || '').trim() || null;
+    const finalPrescriptionNo = (customObj?.prescriptionNo || '').trim() || null;
+    const finalCustGender = (customObj?.patientGender || partyCustom?.gender || '').trim() || null;
     const finalCustPhone = (wholesaleCustomerRow?.phone || custPhone || partyRow?.phone || customObj?.customerPhone || '').trim();
     const finalCustGstin = (wholesaleCustomerRow?.gstin || inv.customerGstin || inv.customer_gstin || partyRow?.gstin || customObj?.customerGstin || '').trim().toUpperCase();
     const finalCustAddress = (wholesaleCustomerRow?.billing_address || customObj?.billingAddress || partyRow?.address || '').trim();
@@ -1276,6 +1328,18 @@ export function registerInvoices(r: Router) {
     const finalContactPerson = (wholesaleCustomerRow?.contact_person || customObj?.contactPerson || partyCustom?.contactPerson || '').trim();
     const finalStateCode = (customObj?.customerStateCode || partyRow?.state_code || partyRow?.stateCode || (finalCustGstin ? finalCustGstin.slice(0, 2) : '') || inv.place_state || inv.placeState || '').trim();
     const finalStateName = (customObj?.customerState || (finalStateCode ? stateName(finalStateCode) : '') || '').trim();
+
+    const shopStateCode = String(activeProfile?.stateCode || shop.stateCode || shop.state_code || '').trim();
+    const shopStateNameStr = shopStateCode ? stateName(shopStateCode) : null;
+    const resolvedUpiId = (paySettings?.static_upi_id ?? paySettings?.staticUpiId ?? shop.upiId ?? shop.upi_id ?? '').trim() || null;
+
+    const profBank = activeProfile?.bankDetails || {};
+    const mergedBankName = (profBank.bankName || paySettings?.bank_name || paySettings?.bankName || '').trim();
+    const mergedBankAccountNo = (profBank.accountNo || paySettings?.bank_account_no || paySettings?.bankAccountNo || '').trim();
+    const mergedBankBranch = (profBank.branchName || paySettings?.bank_branch || paySettings?.bankBranch || '').trim();
+    const mergedBankIfsc = (profBank.ifscCode || paySettings?.bank_ifsc || paySettings?.bankIfsc || '').trim();
+    const mergedAccountHolder = (profBank.accountHolder || paySettings?.bank_account_name || paySettings?.bankAccountName || '').trim();
+    const hasConfiguredBank = Boolean(mergedBankName || mergedBankAccountNo || mergedBankIfsc || mergedAccountHolder || resolvedUpiId);
 
     const wholesaleDisplayName = (
       wholesaleProfile?.displayName ||
@@ -1304,28 +1368,60 @@ export function registerInvoices(r: Router) {
       jurisdiction: wholesaleProfile?.jurisdiction || null,
     } : null;
 
+    const subtotalMinor = Number(inv.subtotalMinor ?? inv.subtotal_minor ?? 0);
+    const discountMinor = Number(inv.discountMinor ?? inv.discount_minor ?? 0);
+    const taxableMinor = Number(inv.taxableMinor ?? inv.taxable_minor ?? 0);
+    const cgstMinor = Number(inv.cgstMinor ?? inv.cgst_minor ?? 0);
+    const sgstMinor = Number(inv.sgstMinor ?? inv.sgst_minor ?? 0);
+    const igstMinor = Number(inv.igstMinor ?? inv.igst_minor ?? 0);
+    const roundOffMinor = Number(inv.roundOffMinor ?? inv.round_off_minor ?? 0);
+    const totalMinor = Number(inv.totalMinor ?? inv.total_minor ?? 0);
+    const paidMinor = Number(inv.paidMinor ?? inv.paid_minor ?? 0);
+    const balanceMinor = Number(inv.balanceMinor ?? inv.balance_minor ?? 0);
+    const paymentStatus = String(
+      inv.paymentStatus ?? inv.payment_status ?? (balanceMinor <= 0 ? 'paid' : (paidMinor > 0 ? 'partial' : 'unpaid'))
+    ).toUpperCase();
+
     const printable: PrintableBill = {
       number: inv.number,
       kind: 'sale',
       invoiceType: isWholesale ? 'wholesale' : 'retail',
+      status: inv.status,
       dateText: isLate
         ? `${inv.bdate} (Business Date)`
         : new Date(createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }),
+      printedAtText: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }),
+      cashierName: (inv.cashier_name_snapshot || inv.cashierNameSnapshot || createdByUser?.name || '').trim() || null,
+      counterName: (invCounter || '').trim() || null,
+      remarks: (inv.note || customObj?.remarks || '').trim() || null,
       shop: {
         name: isWholesale
           ? (wholesaleDisplayName || wholesaleLegalName || shop.wholesaleBusinessName || shop.wholesale_business_name || shop.name)
           : (retailProfile?.displayName || shop.name),
         address: isWholesale ? (wholesaleProfile?.address || shop.address) : (retailProfile?.address || shop.address),
         phone: isWholesale ? (wholesaleProfile?.phone || shop.phone) : (retailProfile?.phone || shop.phone),
-        gstin: isWholesale ? (wholesaleProfile?.gstin || shop.gstin) : (retailProfile?.gstin || shop.gstin),
-        upiId: shop.upiId ?? shop.upi_id,
-        email: retailProfile?.email || shop.email || null,
-        logoUrl: activeProfile?.logoUrl || shop.logoUrl || shop.logo_url || null,
-        drugLicenseNo: retailProfile?.drugLicenseNo || shop?.custom?.drugLicenseNo || shop?.drug_license_no || null,
+        email: (activeProfile?.email || shop.email || shop.ownerEmail || shop.owner_email || '').trim() || null,
+        drugLicenceNo: (activeProfile?.drugLicenceNo || activeProfile?.drugLicenseNo || customObj?.drugLicenceNo || shop?.custom?.drugLicenseNo || shop?.drug_license_no || '').trim() || null,
+        drugLicenseNo: (activeProfile?.drugLicenceNo || activeProfile?.drugLicenseNo || customObj?.drugLicenceNo || shop?.custom?.drugLicenseNo || shop?.drug_license_no || '').trim() || null,
         businessType: shop.businessType ?? shop.business_type ?? null,
+        gstin: (isWholesale ? (wholesaleProfile?.gstin || shop.gstin) : (retailProfile?.gstin || shop.gstin)) || null,
+        stateCode: shopStateCode || null,
+        stateName: shopStateNameStr || null,
+        upiId: resolvedUpiId,
+        logoUrl: activeProfile?.logoUrl || shop.logoUrl || shop.logo_url || null,
+        gstEnabled: Boolean(shop.gst_enabled ?? shop.gstEnabled ?? false),
+        bankDetails: hasConfiguredBank ? {
+          bankName: mergedBankName || null,
+          accountNo: mergedBankAccountNo || null,
+          branchName: mergedBankBranch || null,
+          ifscCode: mergedBankIfsc || null,
+          accountHolder: mergedAccountHolder || null,
+          upiId: resolvedUpiId,
+        } : null,
       },
-      customer: finalCustName ? {
-        name: finalCustName,
+      customer: (finalCustName || finalCustPhone || finalDoctorName || finalPrescriptionNo || finalCustAddress || finalCustGender) ? {
+        name: finalCustName || null,
+        gender: finalCustGender,
         phone: finalCustPhone || null,
         gstin: finalCustGstin || null,
         address: finalCustAddress || null,
@@ -1333,97 +1429,105 @@ export function registerInvoices(r: Router) {
         contactPerson: finalContactPerson || null,
         stateCode: finalStateCode || null,
         stateName: finalStateName || null,
+        doctorName: finalDoctorName,
+        prescriptionNo: finalPrescriptionNo,
       } : null,
       lines: lines.map((l: any) => {
-        let mrpMinor = 0;
         let itemCustom: Record<string, any> = {};
         try {
           const customRaw = l.itemCustom ?? l.item_custom;
           itemCustom = typeof customRaw === 'string' ? JSON.parse(customRaw) : (customRaw || {});
-          if (typeof itemCustom.mrpMinor === 'number' && itemCustom.mrpMinor > 0) {
-            mrpMinor = itemCustom.mrpMinor;
-          } else if (typeof itemCustom.mrp_minor === 'number' && itemCustom.mrp_minor > 0) {
-            mrpMinor = itemCustom.mrp_minor;
-          }
+        } catch { }
+        let lineMeta: Record<string, any> = {};
+        try {
+          const metaRaw = l.meta;
+          lineMeta = typeof metaRaw === 'string' ? JSON.parse(metaRaw) : (metaRaw || {});
         } catch { }
 
         const priceMinor = Number(l.priceMinor ?? l.price_minor ?? 0);
-        const discountMinor = Number(l.discountMinor ?? l.discount_minor ?? 0);
+        const lineDiscountMinor = Number(l.discountMinor ?? l.discount_minor ?? 0);
         const qtyMilli = Number(l.qtyMilli ?? l.qty_milli ?? 0);
-        const discountPerUnit = qtyMilli > 0 ? Math.round((discountMinor * 1000) / qtyMilli) : 0;
-        if (!mrpMinor || mrpMinor <= priceMinor) {
-          if (discountPerUnit > 0) {
-            mrpMinor = priceMinor + discountPerUnit;
-          } else {
-            mrpMinor = Math.max(priceMinor, Math.ceil((priceMinor * 1.15) / 100) * 100);
-          }
+
+        let mrpMinor: number | null = null;
+        if (typeof lineMeta.mrpMinor === 'number' && lineMeta.mrpMinor > 0) {
+          mrpMinor = lineMeta.mrpMinor;
+        } else if (Number(l.itemMrpMinor ?? l.item_mrp_minor ?? 0) > 0) {
+          mrpMinor = Number(l.itemMrpMinor ?? l.item_mrp_minor);
+        } else if (typeof itemCustom.mrpMinor === 'number' && itemCustom.mrpMinor > 0) {
+          mrpMinor = itemCustom.mrpMinor;
+        } else if (typeof itemCustom.mrp_minor === 'number' && itemCustom.mrp_minor > 0) {
+          mrpMinor = itemCustom.mrp_minor;
+        } else if (priceMinor > 0) {
+          mrpMinor = priceMinor;
         }
 
+        const resolvedSchedule = (lineMeta.schedule ?? itemCustom.schedule ?? itemCustom.f_schedule ?? '').toString().trim();
         const rawUnitsPerPack = Number(l.batchUnitsPerPack ?? l.batch_units_per_pack ?? l.itemUnitsPerPack ?? l.item_units_per_pack ?? 0);
-        const pack = rawUnitsPerPack >= 1 ? `${rawUnitsPerPack}'s` : null;
-        const rawExpiry = String(l.batchExpiry ?? l.batch_expiry ?? '').trim();
-        let expiry: string | null = null;
-        if (rawExpiry) {
-          const isoMatch = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(rawExpiry);
-          if (isoMatch) {
-            expiry = `${isoMatch[2]}/${isoMatch[1].slice(-2)}`;
-          } else {
-            expiry = rawExpiry;
-          }
+        const batchPack = rawUnitsPerPack >= 1 ? `${rawUnitsPerPack}'s` : null;
+        const rawFallbackExpiry = String(l.resolvedExpiry ?? l.resolved_expiry ?? l.expiry ?? l.batchExpiry ?? l.batch_expiry ?? itemCustom.expiry ?? '').trim();
+        let resolvedExpiry: string | null = null;
+        if (rawFallbackExpiry) {
+          const isoMatch = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(rawFallbackExpiry);
+          resolvedExpiry = isoMatch ? `${isoMatch[2]}/${isoMatch[1].slice(-2)}` : rawFallbackExpiry;
         }
 
         return {
           name: l.name,
-          hsn: l.hsn,
-          unit: l.unit,
+          hsn: l.hsn || l.item_hsn || l.itemHsn || null,
+          unit: l.unit || l.item_unit || l.itemUnit || null,
+          pack: (lineMeta.pack ?? itemCustom.pack ?? batchPack ?? l.unit ?? l.item_unit ?? '').toString().trim() || null,
+          company: (lineMeta.company ?? itemCustom.company ?? itemCustom.manufacturer ?? l.itemCompany ?? l.item_company ?? '').toString().trim() || null,
+          schedule: (resolvedSchedule && resolvedSchedule.toLowerCase() !== 'none') ? resolvedSchedule : null,
+          rack: (lineMeta.rack ?? itemCustom.rack ?? itemCustom.rackLocation ?? l.itemStockLocation ?? l.item_stock_location ?? '').toString().trim() || null,
+          batchNo: (l.resolvedBatchNo ?? l.resolved_batch_no ?? l.sbBatchNo ?? l.sb_batch_no ?? l.batchNo ?? l.batch_no ?? itemCustom.batchNo ?? '').toString().trim() || null,
+          expiry: resolvedExpiry,
+          serialNo: l.serialNo ?? l.serial_no ?? null,
           qtyMilli,
           priceMinor,
           mrpMinor,
-          discountMinor,
+          discountMinor: lineDiscountMinor,
           taxRateBp: Number(l.taxRateBp ?? l.tax_rate_bp),
           taxableMinor: Number(l.taxableMinor ?? l.taxable_minor),
           cgstMinor: Number(l.cgstMinor ?? l.cgst_minor),
           sgstMinor: Number(l.sgstMinor ?? l.sgst_minor),
           igstMinor: Number(l.igstMinor ?? l.igst_minor),
           totalMinor: Number(l.totalMinor ?? l.total_minor),
-          company: (l.itemCompany ?? l.item_company ?? null) || null,
-          pack,
-          batchNo: (l.batchNo ?? l.batch_no ?? null) || null,
-          expiry,
-          schedule: (itemCustom?.f_schedule ? String(itemCustom.f_schedule).trim() : null) || null,
-          rack: (l.itemStockLocation ?? l.item_stock_location ?? null) || null,
         };
       }),
       totals: {
-        subtotalMinor: Number(inv.subtotalMinor ?? inv.subtotal_minor),
-        discountMinor: Number(inv.discountMinor ?? inv.discount_minor),
-        taxableMinor: Number(inv.taxableMinor ?? inv.taxable_minor),
-        cgstMinor: Number(inv.cgstMinor ?? inv.cgst_minor),
-        sgstMinor: Number(inv.sgstMinor ?? inv.sgst_minor),
-        igstMinor: Number(inv.igstMinor ?? inv.igst_minor),
-        roundOffMinor: Number(inv.roundOffMinor ?? inv.round_off_minor),
-        totalMinor: Number(inv.totalMinor ?? inv.total_minor),
-        paidMinor: Number(inv.paidMinor ?? inv.paid_minor),
-        balanceMinor: Number(inv.balanceMinor ?? inv.balance_minor),
+        subtotalMinor,
+        discountMinor,
+        taxableMinor,
+        cgstMinor,
+        sgstMinor,
+        igstMinor,
+        roundOffMinor,
+        totalMinor,
+        paidMinor,
+        balanceMinor,
+        paymentStatus,
       },
       payments: payments.map((p: any) => ({ method: p.method, amountMinor: Number(p.amountMinor ?? p.amount_minor) })),
       tender,
       customFields,
+      note: (inv.note || customObj?.remarks || '').trim() || null,
       intra: Boolean(inv.intra !== false),
+      placeState: shopStateNameStr || shopStateCode || null,
+      doctorName: finalDoctorName,
       billerName: inv.billerName ?? inv.biller_name ?? customObj?.billerName ?? customObj?.cashierName ?? null,
       wholesale: wholesaleMeta,
     };
 
-    return { printable, isWholesale, paper, shop, inv };
+    return { printable, isWholesale, paper, shop, inv, retailProfile };
   }
 
   // Print Bill (HTML Thermal / A4 receipt) or Download PDF if requested via format=pdf / download=true
   r.get('/api/invoices/:id/print', async (ctx) => {
-    const { printable, isWholesale, paper, shop, inv } = await loadPrintableInvoice(ctx.db, ctx.params.id, ctx.query.paper);
+    const { printable, isWholesale, paper, shop, inv, retailProfile } = await loadPrintableInvoice(ctx.db, ctx.params.id, ctx.query.paper);
 
     // Support direct PDF download mode via query parameter
     if (ctx.query.format === 'pdf' || ctx.query.download === 'true') {
-      const pdfBuffer = await generateInvoicePdf(printable);
+      const pdfBuffer = await generateInvoicePdf(printable, paper);
       const safeNumber = (printable.number || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
       const filename = isWholesale ? `Wholesale_Invoice_${safeNumber}.pdf` : `Invoice_${safeNumber}.pdf`;
       return new FileResponse(pdfBuffer, 'application/pdf', filename);
@@ -1431,23 +1535,33 @@ export function registerInvoices(r: Router) {
 
     const autoPrint = ctx.query.autoprint === 'true';
     let qrSvgMarkup = '';
-    const upiId = shop.upiId ?? shop.upi_id;
+    const upiId = shop.upiId ?? shop.upi_id ?? printable.shop.upiId;
     if (upiId) {
-      const upi = upiUri({ vpa: upiId, name: shop.name, amountMinor: printable.totals.totalMinor, note: `Bill ${inv.number}` });
+      const upi = upiUri({ vpa: upiId, name: printable.shop.name, amountMinor: printable.totals.totalMinor, note: `Bill ${inv.number}` });
       qrSvgMarkup = qrSvg(upi, { size: 120 });
     }
 
-    const html = renderBillDoc(printable, { ...DEFAULT_CONFIG.template, paper: paper as any }, { qrSvg: qrSvgMarkup, qrCaption: 'Scan UPI to pay', autoPrint });
+    const html = renderBillDoc(
+      printable,
+      {
+        ...DEFAULT_CONFIG.template,
+        showHsn: true,
+        terms: retailProfile?.terms || DEFAULT_CONFIG.template.terms,
+        footer: retailProfile?.terms || DEFAULT_CONFIG.template.footer,
+        paper: paper as any,
+      },
+      { qrSvg: qrSvgMarkup, qrCaption: 'Scan UPI to pay', autoPrint },
+    );
     return new HtmlResponse(html);
   });
 
   // Dedicated Invoice PDF Download Endpoint (Authenticated via requireUser)
   r.get('/api/invoices/:id/download-pdf', requireUser, async (ctx) => {
-    const { printable, isWholesale, inv } = await loadPrintableInvoice(ctx.db, ctx.params.id, ctx.query.paper);
+    const { printable, isWholesale, paper, inv } = await loadPrintableInvoice(ctx.db, ctx.params.id, ctx.query.paper);
     if ((inv.tenantId ?? inv.tenant_id) !== ctx.user!.tenantId) {
       throw forbidden('You cannot access this invoice');
     }
-    const pdfBuffer = await generateInvoicePdf(printable);
+    const pdfBuffer = await generateInvoicePdf(printable, paper);
     const safeNumber = (printable.number || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = isWholesale ? `Wholesale_Invoice_${safeNumber}.pdf` : `Bill_${safeNumber}.pdf`;
     return new FileResponse(pdfBuffer, 'application/pdf', filename);
@@ -1541,7 +1655,7 @@ export function registerInvoices(r: Router) {
     if (!inv) throw notFound('Bill not found or link has expired.');
 
     const { printable, isWholesale, paper, shop } = await loadPrintableInvoice(billDb, inv.id, ctx.query.paper);
-    const pdfBuffer = await generateInvoicePdf(printable);
+    const pdfBuffer = await generateInvoicePdf(printable, paper);
     const safeNumber = (printable.number || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = isWholesale ? `Wholesale_Invoice_${safeNumber}.pdf` : `Bill_${safeNumber}.pdf`;
 

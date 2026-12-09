@@ -840,7 +840,7 @@ export async function generateWholesaleInvoicePdf(bill: PrintableBill): Promise<
 }
 
 /**
- * Generate a standard retail POS thermal bill PDF (dynamic height receipt slip matching POS thermal format).
+ * Generate a Pharmacy Thermal Receipt PDF (dynamic height black-and-white slip).
  */
 export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buffer> {
   const doc = await PDFDocument.create();
@@ -849,122 +849,108 @@ export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buf
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
 
   const t = bill.totals;
-  const shopName = cleanAscii(bill.shop.name || 'Store').toUpperCase();
+  const shopName = cleanAscii(bill.shop.name || 'Pharmacy').toUpperCase();
   const address = cleanAscii(bill.shop.address || '');
   const phone = cleanAscii(bill.shop.phone || '');
+  const email = cleanAscii(bill.shop.email || '');
+  const drugLic = cleanAscii(bill.shop.drugLicenceNo || '');
   const gstin = cleanAscii(bill.shop.gstin || '');
 
   const isCn = bill.kind === 'credit_note';
-  const badgeText = isCn ? 'CREDIT NOTE' : (bill.shop.gstin ? 'TAX INVOICE' : 'RETAIL INVOICE');
+  const totalTax = (t.cgstMinor || 0) + (t.sgstMinor || 0) + (t.igstMinor || 0);
+  const badgeText = isCn ? 'CREDIT NOTE' : (bill.shop.gstEnabled !== false && (totalTax > 0 || gstin) ? 'TAX INVOICE' : 'BILL OF SUPPLY');
   const counterField = bill.customFields?.find((f) => f.label.toLowerCase().includes('counter'));
+  const posCounter = cleanAscii(bill.counterName || counterField?.value || '-');
 
   const receiptW = 280;
   const padX = 10;
   const leftX = padX;
   const rightX = receiptW - padX;
 
-  // Address lines (wrapped to fit width)
   const addrLines = address ? wrapText(address, fontRegular, 7.5, receiptW - 24) : [];
 
-  // Contact line
   const contactParts: string[] = [];
   if (phone) contactParts.push(`Ph: ${phone}`);
-  if (gstin) contactParts.push(`GSTIN: ${gstin}`);
+  if (email) contactParts.push(email);
   const contactText = contactParts.join(' | ');
 
-  // Customer line
-  const hasCustomer = Boolean(bill.customer?.name || bill.customer?.phone);
-  const custName = bill.customer?.name ? cleanAscii(bill.customer.name) : (hasCustomer ? 'Walk-in' : '');
-  const custPhone = bill.customer?.phone ? cleanAscii(bill.customer.phone) : '';
-  const custGstin = bill.customer?.gstin ? cleanAscii(bill.customer.gstin) : '';
+  const regParts: string[] = [];
+  if (drugLic) regParts.push(`DL: ${drugLic}`);
+  if (bill.shop.gstEnabled !== false && gstin) regParts.push(`GSTIN: ${gstin}`);
+  const regText = regParts.join(' | ');
 
-  // Calculate items and wrap long item names
+  const rawCustName = cleanAscii(bill.customer?.name || '');
+  const rxMatch = rawCustName.match(/\[Prescribed by:\s*([^\]]+)\]/i);
+  const cleanCustName = rawCustName.replace(/\s*\[Prescribed by:[^\]]*\]/gi, '').trim();
+  const custGender = cleanAscii(bill.customer?.gender || '');
+  const custPhone = cleanAscii(bill.customer?.phone || '');
+  const custAddress = cleanAscii(bill.customer?.address || '');
+  const doctorName = cleanAscii(bill.customer?.doctorName || (rxMatch ? rxMatch[1].trim() : '') || '');
+  const rxNo = cleanAscii(bill.customer?.prescriptionNo || '');
+  const patientLabel = cleanCustName
+    ? `${cleanCustName}${custGender ? ` (${custGender.toUpperCase()})` : ''}`
+    : (custPhone ? 'Walk-in Patient' : '-');
+
   interface PreparedLine {
     line1: string;
     line2: string;
-    discText: string;
+    metaText: string;
     qtyStr: string;
     rateStr: string;
     amtStr: string;
   }
   const preparedLines: PreparedLine[] = [];
   for (const l of bill.lines) {
-    const rawName = cleanAscii(l.name || 'Item');
+    const rawName = cleanAscii(l.name || 'Medicine');
     const nameLines = wrapText(rawName, fontRegular, 8, 125);
     const line1 = nameLines[0] || rawName;
     const line2 = nameLines.slice(1).join(' ');
-    const discText = l.discountMinor > 0 ? `(Disc: -Rs. ${money(l.discountMinor)})` : '';
+    const meta: string[] = [];
+    if (l.pack || l.unit) meta.push(`Pk:${cleanAscii(l.pack || l.unit || '')}`);
+    if (l.batchNo) meta.push(`B:${cleanAscii(l.batchNo)}`);
+    if (l.expiry) meta.push(`Exp:${cleanAscii(l.expiry)}`);
+    if (l.discountMinor > 0) meta.push(`Dis:-Rs.${money(l.discountMinor)}`);
     const qtyStr = fmtQty(l.qtyMilli);
     const rateStr = money(l.priceMinor);
-    const amtStr = money(l.taxableMinor + l.cgstMinor + l.sgstMinor + l.igstMinor);
-    preparedLines.push({ line1, line2, discText, qtyStr, rateStr, amtStr });
+    const amtStr = money(l.totalMinor);
+    preparedLines.push({ line1, line2, metaText: meta.join(' | '), qtyStr, rateStr, amtStr });
   }
 
-  // Savings calculation (discounts + MRP savings)
-  let mrpSavingsMinor = 0;
-  for (const l of bill.lines) {
-    const lineMrp = (l.mrpMinor && l.mrpMinor > 0) ? l.mrpMinor : 0;
-    if (lineMrp > l.priceMinor) {
-      mrpSavingsMinor += Math.round(((lineMrp - l.priceMinor) * l.qtyMilli) / 1000);
-    }
-  }
-  const totalSavingsMinor = (t.discountMinor || 0) + mrpSavingsMinor;
-
-  const totalTax = (t.cgstMinor || 0) + (t.sgstMinor || 0) + (t.igstMinor || 0);
   const totalQty = bill.lines.reduce((acc, l) => acc + (l.qtyMilli / 1000), 0);
 
-  // ── Calculate dynamic height ──
-  let h = 0;
-  h += 18; // Top border & initial margin
-  h += 15; // Shop Name
-  h += addrLines.length * 10; // Address
-  if (contactText) h += 12; // Phone & GSTIN
-  h += 9; // Divider
-
+  let h = 20;
+  h += 15;
+  h += addrLines.length * 10;
+  if (contactText) h += 11;
+  if (regText) h += 11;
+  h += 10;
   h += 16; // Badge
-  h += 12; // Bill No & Date
-  if (counterField || bill.linkedNumber) h += 11;
-  if (hasCustomer) {
-    h += 12;
-    if (custGstin) h += 11;
-  }
-  h += 9; // Divider
-
-  h += 13; // Table header
-  h += 7; // Divider
-
+  h += 12; // Invoice No & Date
+  h += 11; // POS / Counter
+  h += 12; // Patient & Phone
+  if (custAddress) h += 10;
+  if (doctorName || rxNo) h += 11;
+  h += 10;
+  h += 14 + 7; // Table header
   for (const pl of preparedLines) {
-    h += 13; // line1 with qty, rate, amt
+    h += 13;
     if (pl.line2) h += 10;
-    if (pl.discText) h += 9;
+    if (pl.metaText) h += 9;
   }
-  h += 9; // Divider
-
-  h += 12; // Total Items & Total Qty
-  h += 7; // Divider
-
-  if (t.discountMinor > 0) h += 22; // Subtotal + Discount
-  h += 11; // Taxable Amount
-  if (totalTax > 0) h += 11; // GST
-  if (t.roundOffMinor !== 0) h += 11; // Round Off
-  h += 9; // Thick divider
-  h += 18; // GRAND TOTAL
-
-  if (totalSavingsMinor > 0) h += 18; // Savings callout
-
+  h += 10 + 12 + 8; // Summary
+  h += 11; // Subtotal
+  if (t.discountMinor > 0) h += 11;
+  if (bill.shop.gstEnabled !== false && totalTax > 0) h += 11;
+  if (t.roundOffMinor !== 0) h += 11;
+  h += 9 + 18; // To Pay
   if (bill.payments && bill.payments.length > 0) h += 12;
   if (bill.tender && bill.tender.changeReturnedMinor > 0) h += 11;
-  h += 12; // Status
-  h += 9; // Divider
-
-  h += 13; // Thank you
-  h += 10; // E. & O. E.
-  h += 16; // Bottom border padding
+  h += 24; // Paid/Due & Status
+  h += 32; // Footer
 
   const pageHeight = Math.ceil(h);
   const page = doc.addPage([receiptW, pageHeight]);
 
-  // Outer border enclosing the receipt cleanly
   page.drawRectangle({
     x: 4,
     y: 4,
@@ -974,10 +960,7 @@ export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buf
     borderWidth: 1,
   });
 
-  // Start drawing content from top with safe padding below border
   let ry = pageHeight - 20;
-
-  // Shop Header
   const shopNameW = fontBold.widthOfTextAtSize(shopName, 12);
   if (shopNameW > receiptW - 24) {
     drawCenterText(page, fitText(shopName, fontBold, 10.5, receiptW - 24), fontBold, 10.5, receiptW / 2, ry, BLACK);
@@ -990,17 +973,18 @@ export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buf
     drawCenterText(page, aLine, fontRegular, 7.5, receiptW / 2, ry, DARK_GRAY);
     ry -= 10;
   }
-
   if (contactText) {
-    drawCenterText(page, contactText, fontRegular, 7.5, receiptW / 2, ry, DARK_GRAY);
+    drawCenterText(page, fitText(contactText, fontRegular, 7.2, receiptW - 20), fontRegular, 7.2, receiptW / 2, ry, DARK_GRAY);
+    ry -= 10;
+  }
+  if (regText) {
+    drawCenterText(page, fitText(regText, fontBold, 7.2, receiptW - 20), fontBold, 7.2, receiptW / 2, ry, BLACK);
     ry -= 11;
   }
 
-  // Divider
   page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
   ry -= 12;
 
-  // Title Badge
   const bTextW = fontBold.widthOfTextAtSize(badgeText, 8);
   const bBoxW = bTextW + 16;
   page.drawRectangle({
@@ -1014,39 +998,34 @@ export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buf
   drawCenterText(page, badgeText, fontBold, 8, receiptW / 2, ry + 1.5, BLACK);
   ry -= 14;
 
-  // Invoice Meta
-  page.drawText(`Bill No: ${bill.number}`, { x: leftX, y: ry, size: 8, font: fontBold, color: BLACK });
+  page.drawText(`Invoice No: ${bill.number}`, { x: leftX, y: ry, size: 8, font: fontBold, color: BLACK });
   drawRightText(page, cleanAscii(bill.dateText), fontRegular, 7.5, rightX, ry, BLACK);
   ry -= 11;
 
-  if (counterField || bill.linkedNumber) {
-    const counterText = counterField ? `POS: ${cleanAscii(counterField.value)}` : 'POS Billing';
-    page.drawText(counterText, { x: leftX, y: ry, size: 7.5, font: fontRegular, color: DARK_GRAY });
-    if (bill.linkedNumber) {
-      drawRightText(page, `Against: #${cleanAscii(bill.linkedNumber)}`, fontRegular, 7.5, rightX, ry, DARK_GRAY);
-    }
+  page.drawText(`POS: ${posCounter}`, { x: leftX, y: ry, size: 7.5, font: fontRegular, color: DARK_GRAY });
+  if (bill.linkedNumber) {
+    drawRightText(page, `Against: #${cleanAscii(bill.linkedNumber)}`, fontRegular, 7.5, rightX, ry, DARK_GRAY);
+  }
+  ry -= 11;
+
+  page.drawText(fitText(`Patient: ${patientLabel}`, fontBold, 7.5, 165), { x: leftX, y: ry, size: 7.5, font: fontBold, color: BLACK });
+  if (custPhone) drawRightText(page, custPhone, fontRegular, 7.5, rightX, ry, BLACK);
+  ry -= 11;
+
+  if (custAddress) {
+    page.drawText(fitText(`Addr: ${custAddress}`, fontRegular, 7, rightX - leftX), { x: leftX, y: ry, size: 7, font: fontRegular, color: DARK_GRAY });
+    ry -= 10;
+  }
+  if (doctorName || rxNo) {
+    page.drawText(fitText(`Doctor: ${doctorName || '-'}`, fontRegular, 7.2, 165), { x: leftX, y: ry, size: 7.2, font: fontRegular, color: DARK_GRAY });
+    if (rxNo) drawRightText(page, `Rx: ${rxNo}`, fontRegular, 7.2, rightX, ry, DARK_GRAY);
     ry -= 11;
   }
 
-  if (hasCustomer) {
-    const custLabel = fitText(`Customer: ${custName}`, fontBold, 7.5, 150);
-    page.drawText(custLabel, { x: leftX, y: ry, size: 7.5, font: fontBold, color: BLACK });
-    if (custPhone) {
-      drawRightText(page, custPhone, fontRegular, 7.5, rightX, ry, BLACK);
-    }
-    ry -= 11;
-    if (custGstin) {
-      page.drawText(`GSTIN: ${custGstin}`, { x: leftX, y: ry, size: 7.5, font: fontRegular, color: DARK_GRAY });
-      ry -= 11;
-    }
-  }
-
-  // Divider
   page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
   ry -= 11;
 
-  // Table Header: ITEM, QTY, RATE, AMT
-  page.drawText('ITEM', { x: leftX, y: ry, size: 7.5, font: fontBold, color: BLACK });
+  page.drawText('DESCRIPTION', { x: leftX, y: ry, size: 7.5, font: fontBold, color: BLACK });
   page.drawText('QTY', { x: 142, y: ry, size: 7.5, font: fontBold, color: BLACK });
   drawRightText(page, 'RATE', fontBold, 7.5, 215, ry, BLACK);
   drawRightText(page, 'AMT', fontBold, 7.5, rightX, ry, BLACK);
@@ -1054,7 +1033,6 @@ export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buf
   page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
   ry -= 11;
 
-  // Line items
   for (const pl of preparedLines) {
     page.drawText(pl.line1, { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
     page.drawText(pl.qtyStr, { x: 142, y: ry, size: 7.5, font: fontRegular, color: BLACK });
@@ -1066,45 +1044,37 @@ export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buf
       page.drawText(pl.line2, { x: leftX + 4, y: ry, size: 7, font: fontRegular, color: DARK_GRAY });
       ry -= 9;
     }
-    if (pl.discText) {
-      page.drawText(pl.discText, { x: leftX + 4, y: ry, size: 6.5, font: fontRegular, color: DARK_GRAY });
+    if (pl.metaText) {
+      page.drawText(fitText(pl.metaText, fontRegular, 6.5, rightX - leftX - 4), { x: leftX + 4, y: ry, size: 6.5, font: fontRegular, color: DARK_GRAY });
       ry -= 8;
     }
     ry -= 2;
   }
 
-  // Divider
   page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
   ry -= 11;
 
-  // Summary (Total Quantity & Total Items)
   const qtyStr = totalQty % 1 === 0 ? totalQty.toFixed(0) : totalQty.toFixed(2);
-  page.drawText(`Total Items: ${bill.lines.length}`, { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+  page.drawText(`Products: ${bill.lines.length}`, { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
   drawRightText(page, `Total Qty: ${qtyStr}`, fontRegular, 7.5, rightX, ry, BLACK);
   ry -= 4;
   page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
   ry -= 11;
 
-  // Financial Breakdown
+  page.drawText('Subtotal', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+  drawRightText(page, money(t.subtotalMinor), fontRegular, 7.5, rightX, ry, BLACK);
+  ry -= 11;
+
   if (t.discountMinor > 0) {
-    page.drawText('Subtotal', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
-    drawRightText(page, money(t.subtotalMinor), fontRegular, 7.5, rightX, ry, BLACK);
-    ry -= 11;
     page.drawText('Discount', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
     drawRightText(page, `-Rs. ${money(t.discountMinor)}`, fontRegular, 7.5, rightX, ry, BLACK);
     ry -= 11;
   }
-
-  page.drawText('Taxable Amount', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
-  drawRightText(page, money(t.taxableMinor), fontRegular, 7.5, rightX, ry, BLACK);
-  ry -= 11;
-
-  if (totalTax > 0) {
-    page.drawText('Total GST', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+  if (bill.shop.gstEnabled !== false && totalTax > 0) {
+    page.drawText('Tax (GST)', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
     drawRightText(page, money(totalTax), fontRegular, 7.5, rightX, ry, BLACK);
     ry -= 11;
   }
-
   if (t.roundOffMinor !== 0) {
     const sign = t.roundOffMinor > 0 ? '+' : '-';
     page.drawText('Round Off', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
@@ -1112,57 +1082,38 @@ export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buf
     ry -= 11;
   }
 
-  // Thick Divider for Grand Total
   ry += 2;
   page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 1.2, color: BLACK });
   ry -= 13;
 
-  // GRAND TOTAL
-  page.drawText('GRAND TOTAL', { x: leftX, y: ry, size: 10, font: fontBold, color: BLACK });
+  page.drawText('TO PAY', { x: leftX, y: ry, size: 10, font: fontBold, color: BLACK });
   drawRightText(page, `Rs. ${money(t.totalMinor)}`, fontBold, 11, rightX, ry, BLACK);
   ry -= 14;
 
-  // Savings Callout
-  if (totalSavingsMinor > 0) {
-    page.drawRectangle({
-      x: leftX,
-      y: ry - 3,
-      width: rightX - leftX,
-      height: 14,
-      borderColor: rgb(0.5, 0.5, 0.5),
-      borderWidth: 0.5,
-      color: rgb(0.96, 0.96, 0.96),
-    });
-    drawCenterText(page, `* YOU SAVED Rs. ${money(totalSavingsMinor)} ON THIS BILL! *`, fontBold, 7.5, receiptW / 2, ry + 1.5, BLACK);
-    ry -= 16;
-  }
-
-  // Payments / Tender
   if (bill.payments && bill.payments.length > 0) {
     const payStr = bill.payments.map((p) => `${cleanAscii(p.method).toUpperCase()}: Rs. ${money(p.amountMinor)}`).join(' | ');
     page.drawText(fitText(payStr, fontRegular, 7.5, receiptW - 20), { x: leftX, y: ry, size: 7.5, font: fontRegular, color: DARK_GRAY });
     ry -= 11;
   }
-
   if (bill.tender && bill.tender.changeReturnedMinor > 0) {
     page.drawText(`Change Returned: Rs. ${money(bill.tender.changeReturnedMinor)}`, { x: leftX, y: ry, size: 7.5, font: fontBold, color: BLACK });
     ry -= 11;
   }
 
-  if (t.balanceMinor > 0) {
-    page.drawText(`Balance Due: Rs. ${money(t.balanceMinor)}`, { x: leftX, y: ry, size: 8, font: fontBold, color: BLACK });
-    ry -= 12;
-  } else {
-    page.drawText('Status: PAID', { x: leftX, y: ry, size: 8, font: fontBold, color: BLACK });
-    ry -= 12;
-  }
+  page.drawText('Paid / Due', { x: leftX, y: ry, size: 7.5, font: fontRegular, color: BLACK });
+  drawRightText(page, `Rs. ${money(t.paidMinor)} / Rs. ${money(t.balanceMinor)}`, fontBold, 7.5, rightX, ry, BLACK);
+  ry -= 11;
 
-  // Divider
+  const statusText = bill.totals.paymentStatus
+    ? cleanAscii(bill.totals.paymentStatus).toUpperCase()
+    : (t.balanceMinor <= 0 ? 'PAID' : (t.paidMinor > 0 ? 'PARTIAL' : 'UNPAID'));
+  page.drawText(`Status: ${statusText}`, { x: leftX, y: ry, size: 8, font: fontBold, color: BLACK });
+  ry -= 12;
+
   page.drawLine({ start: { x: leftX, y: ry }, end: { x: rightX, y: ry }, thickness: 0.5, color: BLACK });
   ry -= 11;
 
-  // Footer Thanks
-  drawCenterText(page, 'Thank you for shopping with us!', fontRegular, 8, receiptW / 2, ry, DARK_GRAY);
+  drawCenterText(page, 'Thank you. Get well soon.', fontRegular, 8, receiptW / 2, ry, DARK_GRAY);
   ry -= 10;
   drawCenterText(page, 'E. & O. E.', fontRegular, 6.5, receiptW / 2, ry, DARK_GRAY);
 
@@ -1170,13 +1121,267 @@ export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buf
   return Buffer.from(pdfBytes);
 }
 
-export async function generateInvoicePdf(bill: PrintableBill): Promise<Buffer> {
+/**
+ * Generate a Pharmacy A4 Invoice PDF matching the clean bordered pharmacy reference layout.
+ */
+export async function generatePharmacyA4InvoicePdf(bill: PrintableBill): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  const fontRegular = await doc.embedFont(StandardFonts.Helvetica);
+  const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  const t = bill.totals;
+  const totalTax = (t.cgstMinor || 0) + (t.sgstMinor || 0) + (t.igstMinor || 0);
+  const docType = bill.kind === 'credit_note'
+    ? 'CREDIT NOTE'
+    : (bill.shop.gstEnabled !== false && (totalTax > 0 || bill.shop.gstin) ? 'TAX INVOICE' : 'BILL OF SUPPLY');
+
+  const rawCust = cleanAscii(bill.customer?.name || '');
+  const rxMatch = rawCust.match(/\[Prescribed by:\s*([^\]]+)\]/i);
+  const cleanCust = rawCust.replace(/\s*\[Prescribed by:[^\]]*\]/gi, '').trim();
+  const custGender = cleanAscii(bill.customer?.gender || '');
+  const patientLabel = cleanCust
+    ? `${cleanCust}${custGender ? ` ( ${custGender.toUpperCase()} )` : ''}`
+    : (bill.customer?.phone ? 'Walk-in Patient' : '-');
+  const doctorName = cleanAscii(bill.customer?.doctorName || (rxMatch ? rxMatch[1].trim() : '') || '-');
+  const rxNo = cleanAscii(bill.customer?.prescriptionNo || '');
+  const patientAddr = cleanAscii(bill.customer?.address || '-');
+  const patientPhone = cleanAscii(bill.customer?.phone || '-');
+  const counterField = bill.customFields?.find((f) => f.label.toLowerCase().includes('counter'));
+  const posText = cleanAscii([bill.counterName || counterField?.value || '', bill.placeState || ''].filter(Boolean).join(' - '));
+
+  const cols = [
+    { label: '#', w: 18, align: 'center' },
+    { label: 'DESCRIPTION', w: 96, align: 'left' },
+    { label: 'PACK', w: 30, align: 'center' },
+    { label: 'COMP', w: 42, align: 'left' },
+    { label: 'SCH', w: 22, align: 'center' },
+    { label: 'RACK', w: 28, align: 'center' },
+    { label: 'HSN', w: 38, align: 'center' },
+    { label: 'BATCH', w: 46, align: 'center' },
+    { label: 'EXP', w: 32, align: 'center' },
+    { label: 'QTY', w: 24, align: 'center' },
+    { label: 'MRP', w: 40, align: 'right' },
+    { label: 'RATE', w: 40, align: 'right' },
+    { label: 'DIS %', w: 32, align: 'center' },
+    { label: 'AMT', w: 51.28, align: 'right' },
+  ];
+
+  const page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+  page.drawRectangle({ x: MARGIN_X, y: BOTTOM_Y, width: CONTENT_WIDTH, height: CONTENT_HEIGHT, borderColor: BLACK, borderWidth: 1 });
+
+  // ── Header ──
+  const headerH = 86;
+  const headerBotY = TOP_Y - headerH;
+  page.drawLine({ start: { x: MARGIN_X, y: headerBotY }, end: { x: MARGIN_X + CONTENT_WIDTH, y: headerBotY }, thickness: 1, color: BLACK });
+
+  const c1W = 86;
+  const c2W = 225;
+  page.drawLine({ start: { x: MARGIN_X + c1W, y: headerBotY }, end: { x: MARGIN_X + c1W, y: TOP_Y }, thickness: 0.75, color: BLACK });
+  page.drawLine({ start: { x: MARGIN_X + c1W + c2W, y: headerBotY }, end: { x: MARGIN_X + c1W + c2W, y: TOP_Y }, thickness: 0.75, color: BLACK });
+
+  // Col 1: Doc Type + Cross Icon
+  page.drawLine({ start: { x: MARGIN_X, y: TOP_Y - 18 }, end: { x: MARGIN_X + c1W, y: TOP_Y - 18 }, thickness: 0.75, color: BLACK });
+  drawCenterText(page, docType, fontBold, 8, MARGIN_X + c1W / 2, TOP_Y - 12, BLACK);
+  page.drawRectangle({ x: MARGIN_X + 27, y: headerBotY + 18, width: 32, height: 32, borderColor: BLACK, borderWidth: 1 });
+  page.drawRectangle({ x: MARGIN_X + 40, y: headerBotY + 24, width: 6, height: 20, color: BLACK });
+  page.drawRectangle({ x: MARGIN_X + 33, y: headerBotY + 31, width: 20, height: 6, color: BLACK });
+
+  // Col 2: Pharmacy Details
+  const sX = MARGIN_X + c1W + 6;
+  page.drawText(fitText(cleanAscii(bill.shop.name || 'PHARMACY').toUpperCase(), fontBold, 10, c2W - 12), { x: sX, y: TOP_Y - 13, size: 10, font: fontBold, color: BLACK });
+  const addrWrap = wrapText(cleanAscii(bill.shop.address || '-'), fontRegular, 7, c2W - 12).slice(0, 2);
+  let sy = TOP_Y - 23;
+  for (const al of addrWrap) {
+    page.drawText(al, { x: sX, y: sy, size: 7, font: fontRegular, color: DARK_GRAY });
+    sy -= 8.5;
+  }
+  const shopMetaRows: [string, string][] = [
+    ['CONTACT', cleanAscii(bill.shop.phone || '-')],
+    ['EMAIL ID', cleanAscii(bill.shop.email || '-')],
+    ['DRUG LIC', cleanAscii(bill.shop.drugLicenceNo || '-')],
+  ];
+  if (bill.shop.gstEnabled !== false && bill.shop.gstin) {
+    shopMetaRows.push(['GSTIN', cleanAscii(bill.shop.gstin)]);
+  }
+  let my = headerBotY + (shopMetaRows.length - 1) * 9.5 + 5;
+  for (const [k, v] of shopMetaRows) {
+    page.drawText(k, { x: sX, y: my, size: 6.8, font: fontBold, color: BLACK });
+    page.drawText(fitText(v, fontRegular, 7, c2W - 56), { x: sX + 44, y: my, size: 7, font: fontRegular, color: BLACK });
+    my -= 9.5;
+  }
+
+  // Col 3: Invoice + Patient
+  const c3X = MARGIN_X + c1W + c2W;
+  const c3W = CONTENT_WIDTH - c1W - c2W;
+  page.drawLine({ start: { x: c3X, y: TOP_Y - 18 }, end: { x: MARGIN_X + CONTENT_WIDTH, y: TOP_Y - 18 }, thickness: 0.75, color: BLACK });
+  page.drawText(fitText(cleanAscii(bill.number), fontBold, 9.5, 115), { x: c3X + 6, y: TOP_Y - 12.5, size: 9.5, font: fontBold, color: BLACK });
+  drawRightText(page, fitText(cleanAscii(bill.dateText), fontBold, 8, c3W - 115), fontBold, 8, MARGIN_X + CONTENT_WIDTH - 6, TOP_Y - 12, BLACK);
+
+  const pRows: [string, string][] = [
+    ['PATIENT', patientLabel],
+    ['ADDRESS', patientAddr],
+    ['CONTACT', `${patientPhone}${posText ? `   POS: ${posText}` : ''}`],
+    ['DOCTOR', `${doctorName}${rxNo ? `  |  Rx: ${rxNo}` : ''}`],
+  ];
+  let py = TOP_Y - 30;
+  for (const [k, v] of pRows) {
+    page.drawText(k, { x: c3X + 6, y: py, size: 7, font: fontBold, color: BLACK });
+    page.drawText(fitText(v, fontRegular, 7.5, c3W - 58), { x: c3X + 50, y: py, size: 7.5, font: fontRegular, color: BLACK });
+    py -= 13;
+  }
+
+  // ── Table Header ──
+  const thY = headerBotY - 16;
+  page.drawLine({ start: { x: MARGIN_X, y: thY }, end: { x: MARGIN_X + CONTENT_WIDTH, y: thY }, thickness: 0.75, color: BLACK });
+  let tx = MARGIN_X;
+  for (const col of cols) {
+    const lw = fontBold.widthOfTextAtSize(col.label, 6.5);
+    const cx = col.align === 'center' ? tx + (col.w - lw) / 2 : col.align === 'right' ? tx + col.w - lw - 2 : tx + 2;
+    page.drawText(col.label, { x: cx, y: headerBotY - 11, size: 6.5, font: fontBold, color: BLACK });
+    tx += col.w;
+  }
+
+  const bottomBoxH = 128;
+  const footerStripH = 18;
+  const tableBotY = BOTTOM_Y + footerStripH + bottomBoxH;
+
+  let curY = thY - 12;
+  let totalQty = 0;
+  bill.lines.forEach((l, idx) => {
+    totalQty += l.qtyMilli / 1000;
+    if (curY < tableBotY + 8) return;
+    const lineMrp = (l.mrpMinor && l.mrpMinor > 0) ? l.mrpMinor : l.priceMinor;
+    const gross = Math.round((l.priceMinor * l.qtyMilli) / 1000);
+    const disPct = l.discountMinor > 0 && gross > 0
+      ? `${((l.discountMinor / gross) * 100).toFixed(1).replace(/\.0$/, '')}%`
+      : '-';
+
+    const vals = [
+      String(idx + 1),
+      cleanAscii(l.name || ''),
+      cleanAscii(l.pack || l.unit || '-'),
+      cleanAscii(l.company || '-'),
+      cleanAscii(l.schedule || '-'),
+      cleanAscii(l.rack || '-'),
+      cleanAscii(l.hsn || '-'),
+      cleanAscii(l.batchNo || '-'),
+      cleanAscii(l.expiry || '-'),
+      fmtQty(l.qtyMilli),
+      money(lineMrp),
+      money(l.priceMinor),
+      disPct,
+      money(l.totalMinor),
+    ];
+
+    let rx = MARGIN_X;
+    vals.forEach((val, ci) => {
+      const col = cols[ci];
+      const txt = fitText(val, ci === 13 ? fontBold : fontRegular, 6.8, col.w - 4);
+      const tw = (ci === 13 ? fontBold : fontRegular).widthOfTextAtSize(txt, 6.8);
+      const px = col.align === 'center' ? rx + (col.w - tw) / 2 : col.align === 'right' ? rx + col.w - tw - 2 : rx + 2;
+      page.drawText(txt, { x: px, y: curY, size: 6.8, font: ci === 13 ? fontBold : fontRegular, color: BLACK });
+      rx += col.w;
+    });
+    curY -= 12;
+  });
+
+  // Table vertical grid lines
+  let gx = MARGIN_X;
+  for (let i = 0; i < cols.length - 1; i++) {
+    gx += cols[i].w;
+    page.drawLine({ start: { x: gx, y: tableBotY }, end: { x: gx, y: headerBotY }, thickness: 0.5, color: BLACK });
+  }
+
+  // ── Bottom Summary Grid ──
+  const footerTopY = BOTTOM_Y + footerStripH;
+  page.drawLine({ start: { x: MARGIN_X, y: tableBotY }, end: { x: MARGIN_X + CONTENT_WIDTH, y: tableBotY }, thickness: 1, color: BLACK });
+  page.drawLine({ start: { x: MARGIN_X, y: footerTopY }, end: { x: MARGIN_X + CONTENT_WIDTH, y: footerTopY }, thickness: 1, color: BLACK });
+
+  const b1W = 166;
+  const b2W = 166;
+  const b3W = 76;
+  const b1X = MARGIN_X + b1W;
+  const b2X = b1X + b2W;
+  const b3X = b2X + b3W;
+  page.drawLine({ start: { x: b1X, y: footerTopY }, end: { x: b1X, y: tableBotY }, thickness: 0.75, color: BLACK });
+  page.drawLine({ start: { x: b2X, y: footerTopY }, end: { x: b2X, y: tableBotY }, thickness: 0.75, color: BLACK });
+  page.drawLine({ start: { x: b3X, y: footerTopY }, end: { x: b3X, y: tableBotY }, thickness: 0.75, color: BLACK });
+
+  // Col 1: Remarks & qty
+  page.drawText('REMARKS', { x: MARGIN_X + 6, y: tableBotY - 12, size: 7.5, font: fontBold, color: BLACK });
+  drawRightText(page, 'E&OE', fontBold, 7.5, b1X - 6, tableBotY - 12, BLACK);
+  const remLines = wrapText(cleanAscii(bill.remarks || bill.note || '-'), fontRegular, 7.2, b1W - 12).slice(0, 4);
+  remLines.forEach((rl, idx) => {
+    page.drawText(rl, { x: MARGIN_X + 6, y: tableBotY - 25 - idx * 9, size: 7.2, font: fontRegular, color: BLACK });
+  });
+  const totQtyTxt = totalQty % 1 === 0 ? String(totalQty) : totalQty.toFixed(2);
+  page.drawText(`PRODUCTS: ${bill.lines.length}, TOTAL QTY: ${totQtyTxt}`, { x: MARGIN_X + 6, y: footerTopY + 7, size: 7.2, font: fontBold, color: BLACK });
+
+  // Col 2: Bank Detail (only if configured)
+  const bd = bill.shop.bankDetails;
+  const upiVal = cleanAscii(bd?.upiId || bill.shop.upiId || '');
+  if (bd?.bankName || bd?.accountNo || bd?.ifscCode || bd?.accountHolder || upiVal) {
+    page.drawText('BANK DETAIL', { x: b1X + 6, y: tableBotY - 12, size: 7.5, font: fontBold, color: BLACK });
+    const bankLines: [string, string][] = [
+      ['Bank', cleanAscii([bd?.bankName, bd?.branchName].filter(Boolean).join(', ') || '-')],
+      ['IFSC', cleanAscii(bd?.ifscCode || '-')],
+      ['A/C No', cleanAscii(bd?.accountNo || '-')],
+      ['Holder', cleanAscii(bd?.accountHolder || '-')],
+      ['UPI ID', upiVal || '-'],
+    ];
+    bankLines.forEach(([bk, bv], idx) => {
+      const by = tableBotY - 25 - idx * 11;
+      page.drawText(bk, { x: b1X + 6, y: by, size: 7, font: fontBold, color: BLACK });
+      page.drawText(fitText(bv, fontRegular, 7, b2W - 48), { x: b1X + 42, y: by, size: 7, font: fontRegular, color: BLACK });
+    });
+  }
+
+  // Col 3: Auth Sign
+  page.drawLine({ start: { x: b2X, y: footerTopY + 22 }, end: { x: b3X, y: footerTopY + 22 }, thickness: 0.5, color: BLACK });
+  drawCenterText(page, 'AUTH SIGN', fontBold, 7.5, b2X + b3W / 2, footerTopY + 8, BLACK);
+
+  // Col 4: Totals Summary
+  const totRight = MARGIN_X + CONTENT_WIDTH - 6;
+  const totLeft = b3X + 6;
+  let ty = tableBotY - 13;
+  const drawTotLine = (label: string, val: string, bold = false) => {
+    page.drawText(label, { x: totLeft, y: ty, size: bold ? 8.5 : 7.5, font: bold ? fontBold : fontRegular, color: BLACK });
+    drawRightText(page, val, bold ? fontBold : fontRegular, bold ? 8.5 : 7.5, totRight, ty, BLACK);
+    ty -= 12.5;
+  };
+  drawTotLine('SUBTOTAL', money(t.subtotalMinor));
+  if (t.discountMinor > 0) drawTotLine('DISCOUNT', `-${money(t.discountMinor)}`);
+  if (bill.shop.gstEnabled !== false && totalTax > 0) drawTotLine('TAX (GST)', money(totalTax));
+  drawTotLine('ROUND OFF', `${t.roundOffMinor >= 0 ? '' : '-'}${money(Math.abs(t.roundOffMinor))}`);
+  page.drawLine({ start: { x: b3X, y: ty + 8 }, end: { x: MARGIN_X + CONTENT_WIDTH, y: ty + 8 }, thickness: 1, color: BLACK });
+  ty -= 3;
+  drawTotLine('TO PAY', `Rs ${money(t.totalMinor)}`, true);
+  page.drawLine({ start: { x: b3X, y: ty + 8 }, end: { x: MARGIN_X + CONTENT_WIDTH, y: ty + 8 }, thickness: 0.75, color: BLACK });
+  ty -= 2;
+  drawTotLine('PAID / DUE', `${money(t.paidMinor)} / ${money(t.balanceMinor)}`, true);
+  const payStat = cleanAscii(bill.totals.paymentStatus || (t.balanceMinor <= 0 ? 'PAID' : (t.paidMinor > 0 ? 'PARTIAL' : 'UNPAID'))).toUpperCase();
+  drawTotLine('STATUS', payStat, true);
+
+  // ── Footer Strip ──
+  page.drawText('ORIGINAL / DUPLICATE / TRIPLICATE', { x: MARGIN_X + 6, y: BOTTOM_Y + 6, size: 7, font: fontRegular, color: BLACK });
+  const madeBy = bill.cashierName ? `MADE BY ${cleanAscii(bill.cashierName).toUpperCase()} at ` : 'PRINTED ';
+  drawCenterText(page, `${madeBy}${cleanAscii(bill.printedAtText || bill.dateText)}`, fontRegular, 7, MARGIN_X + CONTENT_WIDTH / 2, BOTTOM_Y + 6, BLACK);
+  drawRightText(page, 'Pharmacy Billing System', fontRegular, 7, MARGIN_X + CONTENT_WIDTH - 6, BOTTOM_Y + 6, BLACK);
+
+  const pdfBytes = await doc.save();
+  return Buffer.from(pdfBytes);
+}
+
+export async function generateInvoicePdf(bill: PrintableBill, paper?: string): Promise<Buffer> {
   const isWholesale =
     bill.invoiceType === 'wholesale' ||
     (!bill.invoiceType && (bill.wholesale?.invoiceType === 'wholesale'));
 
   if (isWholesale) {
     return generateWholesaleInvoicePdf(bill);
+  }
+  if (paper === 'a4' || paper === 'a5') {
+    return generatePharmacyA4InvoicePdf(bill);
   }
   return generateRetailInvoicePdf(bill);
 }
