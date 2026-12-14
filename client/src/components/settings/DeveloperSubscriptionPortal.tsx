@@ -1,7 +1,8 @@
 // client/src/components/settings/DeveloperSubscriptionPortal.tsx
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   PLAN_FEATURES,
+  getPlanPriceMinor,
   type CustomerSubscriptionView,
   type SubscriptionPlan,
   type SubscriptionHistoryEntry,
@@ -192,7 +193,13 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
   const [tenantBackups, setTenantBackups] = useState<any[]>([]);
   const [dbActionBusy, setDbActionBusy] = useState<string | null>(null);
 
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
+  const loadingInFlightRef = useRef(false);
+
   const loadData = useCallback(async () => {
+    if (loadingInFlightRef.current) return;
+    loadingInFlightRef.current = true;
     setLoading(true);
     try {
       const [subRes, histRes, tenRes] = await Promise.all([
@@ -210,14 +217,15 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
         setProvisionMode(tenRes.provisionMode || 'database');
       }
     } catch (err: any) {
-      showToast(err?.message || 'Failed to load Developer portal data', 'error');
+      showToastRef.current?.(err?.message || 'Failed to load Developer portal data', 'error');
     } finally {
+      loadingInFlightRef.current = false;
       setLoading(false);
     }
-  }, [section, showToast]);
+  }, [section]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
   // Summary KPIs
@@ -319,7 +327,8 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
       setMPaymentStatus(effectiveInitialMode === 'trial' ? 'trial' : 'paid');
     }
     const matchingPlan = plans.find((p) => p.code === targetPlan);
-    const minor = cycle === 'yearly' ? matchingPlan?.yearlyPriceMinor || 0 : matchingPlan?.monthlyPriceMinor || 0;
+    const stores = targetPlan === 'PRO' ? (sub.requestedProStoreOption || sub.proStoreOption || 3) : undefined;
+    const minor = getPlanPriceMinor(matchingPlan, cycle, stores);
     setMAmountRupees(effectiveInitialMode === 'trial' ? '0' : String(Math.round(minor / 100)));
     setMPaymentRef('');
     setMNotes('');
@@ -606,6 +615,13 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
                               Add-on Req: {req.featureName} ({fmtRupees(req.amountMinor)})
                             </span>
                           ))}
+                          {(sub.addonRequests || [])
+                            .filter((req) => req.status === 'approved')
+                            .map((req) => (
+                              <span key={req.id} style={badgeStyle('#dcfce7', '#166534', '#bbf7d0')}>
+                                Add-on Paid: {req.featureName} ({fmtRupees(req.amountMinor)})
+                              </span>
+                            ))}
                         </div>
                       </td>
                       <td style={{ padding: '0.8rem 0.9rem' }}>{renderPaymentBadge(sub.paymentStatus)}</td>
@@ -730,11 +746,23 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
                     </button>
                   </div>
                   <p style={{ margin: 0, fontSize: '0.82rem', color: '#64748b' }}>{p.description}</p>
-                  <div style={{ display: 'flex', gap: '1rem', fontSize: '0.9rem', fontWeight: 700 }}>
-                    <span>{fmtRupees(p.monthlyPriceMinor)} / mo</span>
+                  <div style={{ display: 'flex', gap: '1rem', fontSize: '0.9rem', fontWeight: 700, flexWrap: 'wrap' }}>
+                    <span>
+                      {p.code === 'PRO' ? '3 Stores: ' : ''}
+                      {fmtRupees(p.monthlyPriceMinor)} / mo
+                    </span>
                     <span style={{ color: '#64748b' }}>·</span>
                     <span>{fmtRupees(p.yearlyPriceMinor)} / yr</span>
                   </div>
+                  {p.code === 'PRO' && (
+                    <div style={{ display: 'flex', gap: '1rem', fontSize: '0.84rem', fontWeight: 700, color: '#6b21a8', flexWrap: 'wrap' }}>
+                      <span>
+                        5 Stores: {fmtRupees(getPlanPriceMinor(p, 'monthly', 5))} / mo
+                      </span>
+                      <span style={{ color: '#cbd5e1' }}>·</span>
+                      <span>{fmtRupees(getPlanPriceMinor(p, 'yearly', 5))} / yr</span>
+                    </div>
+                  )}
                   <div style={{ fontSize: '0.78rem', color: '#475569' }}>
                     Default cycle: {p.durationDays} days · Features unlocked: <strong>{enabledCount}/{PLAN_FEATURES.length}</strong> · Status: {p.active ? 'Active' : 'Inactive'}
                   </div>
@@ -758,6 +786,7 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
             />
             <select value={histAction} onChange={(e) => setHistAction(e.target.value)} style={{ height: '36px', borderRadius: '9px', border: '1px solid #dcd3dc', padding: '0 10px', fontSize: '0.83rem' }}>
               <option value="all">All Actions</option>
+              <option value="payment_verified">Payment Verified (Razorpay)</option>
               <option value="activated">Activated</option>
               <option value="trial_started">Trial Started</option>
               <option value="trial_updated">Trial Updated</option>
@@ -767,6 +796,7 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
               <option value="addon_purchase_approved">Add-on Purchase Approved</option>
               <option value="addon_purchase_rejected">Add-on Purchase Rejected</option>
               <option value="modules_customized">Modules Customized</option>
+              <option value="refund_recorded">Refund Recorded</option>
               <option value="suspended">Suspended</option>
             </select>
             <select value={histPayStatus} onChange={(e) => setHistPayStatus(e.target.value)} style={{ height: '36px', borderRadius: '9px', border: '1px solid #dcd3dc', padding: '0 10px', fontSize: '0.83rem' }}>
@@ -1008,6 +1038,42 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
                 </div>
               </div>
 
+              {viewCustomer.addonRequests && viewCustomer.addonRequests.length > 0 && (
+                <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '0.95rem', background: '#f8fafc' }}>
+                  <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: '0.55rem' }}>
+                    Purchased Add-ons &amp; Requests ({viewCustomer.addonRequests.length})
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {viewCustomer.addonRequests.map((req) => (
+                      <div
+                        key={req.id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: '0.5rem',
+                          padding: '0.5rem 0.7rem',
+                          borderRadius: '8px',
+                          background: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          fontSize: '0.8rem',
+                        }}
+                      >
+                        <div>
+                          <strong>{req.featureName}</strong> ({req.billingCycle}) — <strong>{fmtRupees(req.amountMinor)}</strong>
+                          {req.paymentRef ? <span style={{ color: '#64748b' }}> · Ref: <code>{req.paymentRef}</code></span> : null}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{fmtDate(req.reviewedAt || req.createdAt)}</span>
+                          {renderPaymentBadge(req.status === 'approved' ? 'paid' : req.status)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '0.95rem' }}>
                 <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: '0.55rem' }}>
                   Effective Feature Access ({viewCustomer.unlockedCount}/{viewCustomer.totalFeaturesCount} unlocked)
@@ -1085,7 +1151,7 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
                       } else if (tab.id === 'activate') {
                         setMPaymentStatus('paid');
                         const mp = plans.find((p) => p.code === mPlanCode);
-                        const minor = mBillingCycle === 'yearly' ? mp?.yearlyPriceMinor || 0 : mp?.monthlyPriceMinor || 0;
+                        const minor = getPlanPriceMinor(mp, mBillingCycle, mPlanCode === 'PRO' ? mProStores : undefined);
                         setMAmountRupees(String(Math.round(minor / 100)));
                         if (manageCustomer.status !== 'active') {
                           setMStartDate(toDateTimeInput());
@@ -1129,12 +1195,32 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
                 </div>
               </div>
 
-              {mPlanCode === 'PRO' && (
+                  {mPlanCode === 'PRO' && (
                 <div>
                   <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px' }}>PRO Store Option</label>
-                  <select value={mProStores} onChange={(e) => setMProStores(Number(e.target.value))} style={{ width: '100%', height: '38px', borderRadius: '9px', border: '1px solid #cbd5e1', padding: '0 10px' }}>
-                    <option value={3}>3 Stores</option>
-                    <option value={5}>5 Stores</option>
+                  <select
+                    value={mProStores}
+                    onChange={(e) => {
+                      const nextStores = Number(e.target.value);
+                      setMProStores(nextStores);
+                      const mp = plans.find((p) => p.code === mPlanCode);
+                      if (mp && mPaymentStatus !== 'trial') {
+                        setMAmountRupees(String(Math.round(getPlanPriceMinor(mp, mBillingCycle, nextStores) / 100)));
+                      }
+                    }}
+                    style={{ width: '100%', height: '38px', borderRadius: '9px', border: '1px solid #cbd5e1', padding: '0 10px' }}
+                  >
+                    {(() => {
+                      const mp = plans.find((p) => p.code === 'PRO');
+                      const threeR = Math.round(getPlanPriceMinor(mp, mBillingCycle === 'yearly' ? 'yearly' : 'monthly', 3) / 100);
+                      const fiveR = Math.round(getPlanPriceMinor(mp, mBillingCycle === 'yearly' ? 'yearly' : 'monthly', 5) / 100);
+                      return (
+                        <>
+                          <option value={3}>3 Stores (₹{threeR.toLocaleString('en-IN')})</option>
+                          <option value={5}>5 Stores (₹{fiveR.toLocaleString('en-IN')})</option>
+                        </>
+                      );
+                    })()}
                   </select>
                 </div>
               )}
@@ -1165,7 +1251,7 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
                         setManageMode('activate');
                         if (!mAmountRupees || Number(mAmountRupees) === 0) {
                           const mp = plans.find((p) => p.code === mPlanCode);
-                          const minor = mBillingCycle === 'yearly' ? mp?.yearlyPriceMinor || 0 : mp?.monthlyPriceMinor || 0;
+                          const minor = getPlanPriceMinor(mp, mBillingCycle, mPlanCode === 'PRO' ? mProStores : undefined);
                           setMAmountRupees(String(Math.round(minor / 100)));
                         }
                       }
@@ -1272,11 +1358,15 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.8rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px' }}>Monthly (₹)</label>
+                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px' }}>
+                    {editingPlan.code === 'PRO' ? '3 Stores Monthly (₹)' : 'Monthly (₹)'}
+                  </label>
                   <input type="number" value={Math.round(Number(editingPlan.monthlyPriceMinor || 0) / 100)} onChange={(e) => setEditingPlan({ ...editingPlan, monthlyPriceMinor: Math.round((parseFloat(e.target.value) || 0) * 100) })} style={{ width: '100%', height: '38px', borderRadius: '9px', border: '1px solid #cbd5e1', padding: '0 10px', boxSizing: 'border-box' }} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px' }}>Yearly (₹)</label>
+                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px' }}>
+                    {editingPlan.code === 'PRO' ? '3 Stores Yearly (₹)' : 'Yearly (₹)'}
+                  </label>
                   <input type="number" value={Math.round(Number(editingPlan.yearlyPriceMinor || 0) / 100)} onChange={(e) => setEditingPlan({ ...editingPlan, yearlyPriceMinor: Math.round((parseFloat(e.target.value) || 0) * 100) })} style={{ width: '100%', height: '38px', borderRadius: '9px', border: '1px solid #cbd5e1', padding: '0 10px', boxSizing: 'border-box' }} />
                 </div>
                 <div>
@@ -1284,6 +1374,44 @@ export const DeveloperSubscriptionPortal: React.FC<Props> = ({
                   <input type="number" value={editingPlan.durationDays ?? 30} onChange={(e) => setEditingPlan({ ...editingPlan, durationDays: Number(e.target.value) || 30 })} style={{ width: '100%', height: '38px', borderRadius: '9px', border: '1px solid #cbd5e1', padding: '0 10px', boxSizing: 'border-box' }} />
                 </div>
               </div>
+              {editingPlan.code === 'PRO' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem', padding: '0.75rem', borderRadius: '10px', background: '#faf5ff', border: '1px solid #e9d5ff' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, color: '#49364a', marginBottom: '4px' }}>
+                      5 Stores Monthly (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={Math.round(Number(editingPlan.proFiveMonthlyPriceMinor ?? getPlanPriceMinor(editingPlan, 'monthly', 5)) / 100)}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          proFiveMonthlyPriceMinor: Math.round((parseFloat(e.target.value) || 0) * 100),
+                        })
+                      }
+                      style={{ width: '100%', height: '38px', borderRadius: '9px', border: '1px solid #d8b4fe', padding: '0 10px', boxSizing: 'border-box', background: '#ffffff' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, color: '#49364a', marginBottom: '4px' }}>
+                      5 Stores Yearly (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={Math.round(Number(editingPlan.proFiveYearlyPriceMinor ?? getPlanPriceMinor(editingPlan, 'yearly', 5)) / 100)}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          proFiveYearlyPriceMinor: Math.round((parseFloat(e.target.value) || 0) * 100),
+                        })
+                      }
+                      style={{ width: '100%', height: '38px', borderRadius: '9px', border: '1px solid #d8b4fe', padding: '0 10px', boxSizing: 'border-box', background: '#ffffff' }}
+                    />
+                  </div>
+                </div>
+              )}
               <div>
                 <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px' }}>Description</label>
                 <input type="text" value={editingPlan.description || ''} onChange={(e) => setEditingPlan({ ...editingPlan, description: e.target.value })} style={{ width: '100%', height: '38px', borderRadius: '9px', border: '1px solid #cbd5e1', padding: '0 10px', boxSizing: 'border-box' }} />

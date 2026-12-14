@@ -92,6 +92,7 @@ import { StockTransferView } from './components/inventory/StockTransferView';
 import { ModuleManagementView } from './components/settings/ModuleManagementView';
 import { DeveloperSubscriptionPortal, type DeveloperPortalSection } from './components/settings/DeveloperSubscriptionPortal';
 import { PlanAccessControlView } from './components/settings/PlanAccessControlView';
+import { AddonManagementView } from './components/settings/AddonManagementView';
 import { SubscriptionManagementView } from './components/settings/SubscriptionManagementView';
 import { TrialCountdownModal, TrialExpiredScreen, formatTrialCountdown } from './components/settings/TrialCountdownModal';
 import { PurchaseInvoiceOcrModal, type OcrPurchaseApplyPayload } from './components/inventory/PurchaseInvoiceOcrModal';
@@ -104,7 +105,7 @@ import {
   type RoleModuleAccessConfig,
 } from '../../shared/modules.ts';
 import { fetchModuleAccess, fetchMySubscription, getDeveloperToken, clearDeveloperToken } from './api.ts';
-import type { CustomerSubscriptionView } from '../../shared/plans.ts';
+import { isSubscriptionAccessRestricted, type CustomerSubscriptionView } from '../../shared/plans.ts';
 import { clearCachedViews } from './utils/viewCache';
 import type { Branch } from '../../shared/types.ts';
 import { TerminalManagementTab } from './components/terminal/TerminalManagementTab';
@@ -193,6 +194,7 @@ import {
   LogOut,
   Menu,
   Monitor,
+  ShoppingBag,
 } from 'lucide-react';
 import { WholesaleBillingView } from './components/wholesale/WholesaleBillingView.tsx';
 import { WholesaleInvoicesView } from './components/wholesale/WholesaleInvoicesView.tsx';
@@ -1568,17 +1570,21 @@ export function App() {
   const isPlanFeatureUnlocked = useCallback(
     (featureKey?: string) => {
       if (isDeveloperUser || !clientSubscription || !featureKey) return true;
-      if (
-        clientSubscription.status === 'suspended' ||
-        clientSubscription.status === 'cancelled' ||
-        clientSubscription.isExpired
-      ) {
+      if (isSubscriptionAccessRestricted(clientSubscription)) {
         return false;
       }
       return Boolean(clientSubscription.effectiveFeatures?.[featureKey]);
     },
     [isDeveloperUser, clientSubscription]
   );
+
+  useEffect(() => {
+    if (!isDeveloperUser && clientSubscription && isSubscriptionAccessRestricted(clientSubscription)) {
+      if (user?.role === 'owner') {
+        setActiveSettingsTab('My Subscription');
+      }
+    }
+  }, [isDeveloperUser, clientSubscription, user?.role]);
 
   const renderPlanLockSlot = () => (
     <span className="nav-right-slot plan-lock-badge" title="Locked on current plan — click to upgrade">
@@ -1607,35 +1613,49 @@ export function App() {
     };
   }, [user]);
 
+  const userIdKey = user?.id ?? null;
+  const userRoleKey = user?.role ?? null;
+
   useEffect(() => {
     let active = true;
-    if (!user || user.role === 'developer') {
+    if (!userIdKey || userRoleKey === 'developer') {
       setClientSubscription(null);
       return;
     }
-    const syncSub = () => {
+    let lastSyncAt = 0;
+    let inFlight = false;
+    const syncSub = (force = false) => {
+      const now = Date.now();
+      if (inFlight || (!force && now - lastSyncAt < 10_000)) return;
+      inFlight = true;
+      lastSyncAt = now;
       fetchMySubscription()
         .then((res) => {
           if (active && res?.subscription) {
             setClientSubscription(res.subscription);
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          inFlight = false;
+        });
     };
-    syncSub();
+    syncSub(true);
     const onFocusOrVisible = () => {
-      if (document.visibilityState === 'visible') syncSub();
+      if (document.visibilityState === 'visible') syncSub(false);
     };
-    window.addEventListener('focus', syncSub);
+    window.addEventListener('focus', onFocusOrVisible);
     document.addEventListener('visibilitychange', onFocusOrVisible);
-    const interval = window.setInterval(syncSub, 15_000);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') syncSub(false);
+    }, 60_000);
     return () => {
       active = false;
-      window.removeEventListener('focus', syncSub);
+      window.removeEventListener('focus', onFocusOrVisible);
       document.removeEventListener('visibilitychange', onFocusOrVisible);
       window.clearInterval(interval);
     };
-  }, [user]);
+  }, [userIdKey, userRoleKey]);
 
   useEffect(() => {
     const onUpgradeRequired = (e: Event) => {
@@ -9728,6 +9748,10 @@ export function App() {
             localStorage.setItem('app_entered', 'true');
           } catch { }
           loadMyBusinesses();
+          if (isSubscriptionAccessRestricted((data as any).subscription)) {
+            setActiveTab('settings');
+            setActiveSettingsTab('My Subscription');
+          }
           navigateTo('dashboard');
           showToast(`Business ${data.shop.name} registered successfully!`);
         }}
@@ -10149,6 +10173,7 @@ export function App() {
                     { tab: 'Trial Customers', icon: <Clock size={19} strokeWidth={2.2} /> },
                     { tab: 'Active Customers', icon: <Users size={19} strokeWidth={2.2} /> },
                     { tab: 'Plan Management', icon: <Crown size={19} strokeWidth={2.2} /> },
+                    { tab: 'Add-on Management', icon: <ShoppingBag size={19} strokeWidth={2.2} /> },
                     { tab: 'Plan Access Control', icon: <Sliders size={19} strokeWidth={2.2} /> },
                     { tab: 'Default Feature Pricing', icon: <IndianRupee size={19} strokeWidth={2.2} /> },
                     { tab: 'Subscription History', icon: <History size={19} strokeWidth={2.2} /> },
@@ -17582,6 +17607,8 @@ export function App() {
                 <div className="settings-page-wrapper">
                   {activeSettingsTab === 'Plan Access Control' ? (
                     <PlanAccessControlView key="pac-client" initialMode="client" showToast={showToast} />
+                  ) : activeSettingsTab === 'Add-on Management' ? (
+                    <AddonManagementView showToast={showToast} />
                   ) : activeSettingsTab === 'Default Feature Pricing' ? (
                     <PlanAccessControlView key="pac-pricing" initialMode="pricing" showToast={showToast} />
                   ) : activeSettingsTab === 'Module Management' ? (

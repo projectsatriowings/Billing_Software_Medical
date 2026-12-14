@@ -3139,7 +3139,7 @@ export const MIGRATIONS: Migration[] = [
         feature_key TEXT NOT NULL,
         feature_name TEXT NOT NULL,
         plan_code TEXT NOT NULL DEFAULT 'STANDARD',
-        billing_cycle TEXT NOT NULL DEFAULT 'monthly' CHECK (billing_cycle IN ('monthly','yearly')),
+        billing_cycle TEXT NOT NULL DEFAULT 'monthly' CHECK (billing_cycle IN ('monthly','yearly','custom')),
         amount_minor BIGINT NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
         payment_ref TEXT,
@@ -3162,6 +3162,217 @@ export const MIGRATIONS: Migration[] = [
     version: 20261210,
     statements: [
       `ALTER TABLE customer_subscriptions ADD COLUMN IF NOT EXISTS addon_price_overrides JSONB NOT NULL DEFAULT '{}'::jsonb`,
+    ],
+  },
+  {
+    version: 20261211,
+    statements: [
+      `ALTER TABLE platform_payment_orders ADD COLUMN IF NOT EXISTS plan_code TEXT`,
+      `ALTER TABLE platform_payment_orders ADD COLUMN IF NOT EXISTS pro_store_option INTEGER`,
+      `ALTER TABLE platform_payment_orders ADD COLUMN IF NOT EXISTS gateway TEXT`,
+      `ALTER TABLE platform_payment_orders ADD COLUMN IF NOT EXISTS gateway_order_id TEXT`,
+      `ALTER TABLE platform_payment_orders ADD COLUMN IF NOT EXISTS gateway_payment_id TEXT`,
+      `ALTER TABLE platform_payment_orders ADD COLUMN IF NOT EXISTS failure_reason TEXT`,
+      `ALTER TABLE platform_payment_orders ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ`,
+      `UPDATE platform_payment_orders
+       SET gateway = COALESCE(gateway, provider),
+           gateway_order_id = COALESCE(gateway_order_id, provider_order_id),
+           gateway_payment_id = COALESCE(gateway_payment_id, provider_payment_id)
+       WHERE gateway IS NULL OR gateway_order_id IS NULL OR gateway_payment_id IS NULL`,
+      `WITH ranked AS (
+         SELECT id,
+                ROW_NUMBER() OVER (
+                  PARTITION BY gateway_order_id
+                  ORDER BY (status = 'paid') DESC, updated_at DESC NULLS LAST, created_at DESC NULLS LAST, id ASC
+                ) AS rn
+         FROM platform_payment_orders
+         WHERE gateway_order_id IS NOT NULL
+       )
+       UPDATE platform_payment_orders p
+       SET gateway_order_id = p.gateway_order_id || '_dup_' || p.id
+       FROM ranked r
+       WHERE p.id = r.id AND r.rn > 1`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_platform_orders_gw_order_uq ON platform_payment_orders (gateway_order_id) WHERE gateway_order_id IS NOT NULL`,
+      `CREATE TABLE IF NOT EXISTS platform_payment_webhook_events (
+        id TEXT PRIMARY KEY,
+        event_id TEXT NOT NULL UNIQUE,
+        gateway TEXT NOT NULL DEFAULT 'razorpay',
+        event_type TEXT NOT NULL,
+        tenant_id TEXT,
+        payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+        processed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_platform_webhook_tenant ON platform_payment_webhook_events (tenant_id, processed_at DESC)`,
+    ],
+  },
+  {
+    version: 20261212,
+    statements: [
+      `ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS pro_five_monthly_price_minor BIGINT`,
+      `ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS pro_five_yearly_price_minor BIGINT`,
+      `UPDATE subscription_plans
+       SET pro_five_monthly_price_minor = COALESCE(pro_five_monthly_price_minor, 349900),
+           pro_five_yearly_price_minor = COALESCE(pro_five_yearly_price_minor, 3499000)
+       WHERE upper(code) = 'PRO'`,
+    ],
+  },
+  {
+    version: 20261213,
+    statements: [
+      `ALTER TABLE subscription_addon_requests ADD COLUMN IF NOT EXISTS start_date TIMESTAMPTZ`,
+      `ALTER TABLE subscription_addon_requests ADD COLUMN IF NOT EXISTS expiry_date TIMESTAMPTZ`,
+      `UPDATE subscription_addon_requests
+       SET start_date = COALESCE(start_date, reviewed_at, created_at),
+           expiry_date = COALESCE(
+             expiry_date,
+             COALESCE(reviewed_at, created_at) + CASE WHEN billing_cycle = 'yearly' THEN INTERVAL '365 days' ELSE INTERVAL '30 days' END
+           )
+       WHERE status = 'approved' AND (start_date IS NULL OR expiry_date IS NULL)`,
+    ],
+  },
+  {
+    version: 20261214,
+    statements: [
+      `INSERT INTO subscription_addon_requests (
+         id, subscription_id, tenant_id, feature_key, feature_name, plan_code,
+         billing_cycle, amount_minor, status, payment_ref, notes,
+         start_date, expiry_date,
+         requested_by_name, reviewed_by_name, reviewed_at, created_at, updated_at
+       )
+       SELECT
+         'addon_bf_' || o.id,
+         COALESCE(o.subscription_id, cs.id),
+         o.tenant_id,
+         o.metadata->>'featureKey',
+         COALESCE(o.metadata->>'featureName', o.metadata->>'featureKey'),
+         COALESCE(o.plan_code, 'STANDARD'),
+         COALESCE(o.billing_cycle, 'monthly'),
+         o.amount_minor,
+         'approved',
+         COALESCE(o.gateway_payment_id, o.provider_payment_id),
+         'Paid online via Razorpay',
+         COALESCE(o.verified_at, o.updated_at, o.created_at),
+         COALESCE(o.verified_at, o.updated_at, o.created_at) + CASE WHEN o.billing_cycle = 'yearly' THEN INTERVAL '365 days' ELSE INTERVAL '30 days' END,
+         'Owner',
+         'Razorpay Checkout',
+         COALESCE(o.verified_at, o.updated_at, o.created_at),
+         o.created_at,
+         now()
+       FROM platform_payment_orders o
+       JOIN customer_subscriptions cs ON cs.tenant_id = o.tenant_id
+       WHERE o.status = 'paid'
+         AND o.metadata->>'orderType' = 'addon'
+         AND o.metadata->>'featureKey' IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM subscription_addon_requests sar
+           WHERE sar.tenant_id = o.tenant_id
+             AND sar.feature_key = o.metadata->>'featureKey'
+             AND (
+               (sar.payment_ref IS NOT NULL AND sar.payment_ref = COALESCE(o.gateway_payment_id, o.provider_payment_id))
+               OR sar.id = 'addon_bf_' || o.id
+             )
+         )`,
+      `INSERT INTO subscription_addon_requests (
+         id, subscription_id, tenant_id, feature_key, feature_name, plan_code,
+         billing_cycle, amount_minor, status, payment_ref, notes,
+         start_date, expiry_date,
+         requested_by_name, reviewed_by_name, reviewed_at, created_at, updated_at
+       )
+       SELECT
+         'addon_bfh_' || sh.id,
+         sh.subscription_id,
+         sh.tenant_id,
+         sh.feature_key,
+         regexp_replace(COALESCE(sh.feature_label, sh.feature_key), '^Add-on:\\s*', ''),
+         COALESCE(sp.code, 'STANDARD'),
+         COALESCE(sh.billing_cycle, 'monthly'),
+         COALESCE(sh.amount_minor, 0),
+         'approved',
+         sh.payment_ref,
+         sh.notes,
+         COALESCE(sh.start_date, sh.created_at),
+         COALESCE(
+           sh.expiry_date,
+           COALESCE(sh.start_date, sh.created_at) + CASE WHEN sh.billing_cycle = 'yearly' THEN INTERVAL '365 days' ELSE INTERVAL '30 days' END
+         ),
+         'Owner',
+         COALESCE(sh.performed_by_name, 'Razorpay Checkout'),
+         sh.created_at,
+         sh.created_at,
+         now()
+       FROM subscription_history sh
+       LEFT JOIN subscription_plans sp ON sp.id = sh.new_plan_id
+       WHERE sh.action = 'addon_purchase_approved'
+         AND sh.feature_key IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM subscription_addon_requests sar
+           WHERE sar.tenant_id = sh.tenant_id
+             AND sar.feature_key = sh.feature_key
+             AND (
+               (sh.payment_ref IS NOT NULL AND sar.payment_ref = sh.payment_ref)
+               OR abs(extract(epoch FROM (sar.created_at - sh.created_at))) < 120
+             )
+         )`,
+      `UPDATE customer_subscriptions cs
+       SET module_overrides = cs.module_overrides - ARRAY(
+         SELECT DISTINCT sar.feature_key
+         FROM subscription_addon_requests sar
+         WHERE sar.tenant_id = cs.tenant_id AND sar.status = 'approved'
+       ),
+       updated_at = now()
+       WHERE EXISTS (
+         SELECT 1 FROM subscription_addon_requests sar
+         WHERE sar.tenant_id = cs.tenant_id AND sar.status = 'approved'
+       )`,
+    ],
+  },
+  {
+    version: 20261215,
+    statements: [
+      `ALTER TABLE subscription_addon_requests DROP CONSTRAINT IF EXISTS subscription_addon_requests_billing_cycle_check`,
+      `ALTER TABLE subscription_addon_requests ADD CONSTRAINT subscription_addon_requests_billing_cycle_check CHECK (billing_cycle IN ('monthly','yearly','custom'))`,
+    ],
+  },
+  {
+    version: 20261216,
+    statements: [
+      `ALTER TABLE platform_payment_orders ADD COLUMN IF NOT EXISTS gateway_subscription_id TEXT`,
+      `ALTER TABLE platform_payment_orders ADD COLUMN IF NOT EXISTS is_autopay BOOLEAN NOT NULL DEFAULT FALSE`,
+      `CREATE TABLE IF NOT EXISTS platform_razorpay_plans (
+        id TEXT PRIMARY KEY,
+        cache_key TEXT NOT NULL,
+        amount_minor BIGINT NOT NULL,
+        billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('monthly','yearly')),
+        razorpay_plan_id TEXT NOT NULL UNIQUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_rzp_plans_cache_amt_uq ON platform_razorpay_plans (cache_key, amount_minor)`,
+      `CREATE TABLE IF NOT EXISTS platform_autopay_subscriptions (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+        subscription_id TEXT REFERENCES customer_subscriptions(id) ON DELETE CASCADE,
+        target_type TEXT NOT NULL CHECK (target_type IN ('plan','addon')),
+        plan_code TEXT NOT NULL,
+        pro_store_option INTEGER,
+        feature_key TEXT,
+        feature_name TEXT,
+        billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('monthly','yearly')),
+        amount_minor BIGINT NOT NULL DEFAULT 0,
+        razorpay_plan_id TEXT NOT NULL,
+        razorpay_subscription_id TEXT UNIQUE,
+        status TEXT NOT NULL DEFAULT 'created',
+        cancel_at_cycle_end BOOLEAN NOT NULL DEFAULT FALSE,
+        charge_count INTEGER NOT NULL DEFAULT 0,
+        last_payment_id TEXT,
+        last_charged_at TIMESTAMPTZ,
+        current_start TIMESTAMPTZ,
+        current_end TIMESTAMPTZ,
+        short_url TEXT,
+        metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_autopay_tenant_target ON platform_autopay_subscriptions (tenant_id, target_type, feature_key, status)`,
     ],
   },
 ];

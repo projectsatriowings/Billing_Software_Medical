@@ -3972,7 +3972,63 @@ export const fetchPublicSubscriptionPlans = () =>
   api<{
     success: boolean;
     plans: import('../../shared/plans.ts').SubscriptionPlan[];
-  }>('/api/auth/plans');
+    addonPrices?: Record<string, number>;
+  }>('/api/plans/public');
+
+export const createSubscriptionOrder = (
+  data: import('./types/payment.ts').CreateSubscriptionOrderRequest,
+) =>
+  api<import('./types/payment.ts').CreateSubscriptionOrderResponse>(
+    '/api/billing/subscription/create-order',
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  );
+
+export const verifySubscriptionPayment = (
+  data: import('./types/payment.ts').VerifySubscriptionPaymentRequest,
+) =>
+  api<import('./types/payment.ts').VerifySubscriptionPaymentResponse>(
+    '/api/billing/subscription/verify-payment',
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  );
+
+export const fetchSubscriptionOrderStatus = (orderId: string) =>
+  api<import('./types/payment.ts').SubscriptionOrderStatusResponse>(
+    `/api/billing/subscription/order/${encodeURIComponent(orderId)}`,
+  );
+
+export const fetchTenantProvisioningStatus = () =>
+  api<import('./types/payment.ts').TenantProvisioningStatusResponse>(
+    '/api/billing/subscription/provisioning-status',
+  );
+
+export const retryTenantProvisioning = () =>
+  api<import('./types/payment.ts').TenantProvisioningStatusResponse>(
+    '/api/billing/subscription/retry-provisioning',
+    { method: 'POST', body: JSON.stringify({}) },
+  );
+
+export const cancelAutopaySubscription = (data: {
+  autopayId?: string;
+  razorpaySubscriptionId?: string;
+  cancelAtCycleEnd?: boolean;
+  tenantId?: string;
+}) =>
+  api<{
+    success: boolean;
+    autopayId: string;
+    razorpaySubscriptionId: string;
+    cancelAtCycleEnd: boolean;
+    subscription: import('../../shared/plans.ts').CustomerSubscriptionView;
+  }>('/api/billing/subscription/autopay/cancel', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
 
 export const fetchSubscriptionPlans = () =>
   api<{
@@ -4091,6 +4147,26 @@ export const reviewAdminAddonRequest = (
 ) =>
   api<{ success: boolean; subscription: import('../../shared/plans.ts').CustomerSubscriptionView }>(
     `/api/admin/subscriptions/${tenantId}/addons/${requestId}`,
+    { method: 'POST', body: JSON.stringify(data) },
+  );
+
+export const rechargeAdminCustomerAddon = (
+  tenantId: string,
+  data: {
+    requestId?: string;
+    featureKey: string;
+    billingCycle?: 'monthly' | 'yearly' | 'custom';
+    durationDays?: number;
+    startDate?: string;
+    expiryDate?: string;
+    paymentStatus?: 'paid' | 'pending' | 'failed' | 'trial' | 'waived' | 'expired';
+    amountMinor?: number;
+    paymentRef?: string;
+    notes?: string;
+  },
+) =>
+  api<{ success: boolean; subscription: import('../../shared/plans.ts').CustomerSubscriptionView }>(
+    `/api/admin/subscriptions/${tenantId}/addons/recharge`,
     { method: 'POST', body: JSON.stringify(data) },
   );
 

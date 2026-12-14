@@ -91,4 +91,8 @@ export const env = {
     accessToken: process.env.GOOGLE_DOCUMENT_AI_ACCESS_TOKEN ?? '',
   },
   invoiceRetentionDays: Number(process.env.INVOICE_RETENTION_DAYS ?? 30),
+  platformRazorpayKeyId: (process.env.PLATFORM_RAZORPAY_KEY_ID ?? '').trim(),
+  platformRazorpayKeySecret: (process.env.PLATFORM_RAZORPAY_KEY_SECRET ?? '').trim(),
+  platformRazorpayWebhookSecret: (process.env.PLATFORM_RAZORPAY_WEBHOOK_SECRET ?? '').trim(),
+  platformWebhookSecret: (process.env.PLATFORM_WEBHOOK_SECRET ?? '').trim(),
 };
