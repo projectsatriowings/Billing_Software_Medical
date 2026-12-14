@@ -221,24 +221,28 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
         <div className="plum-reg-topbar-inner">
           <div
             onClick={onBackToHome}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', cursor: 'pointer' }}
           >
             <span
               style={{
-                width: 30,
-                height: 30,
-                borderRadius: '8px',
-                background: 'rgba(255,255,255,0.14)',
-                border: '1px solid rgba(255,255,255,0.2)',
+                height: 46,
+                padding: '4px 10px',
+                borderRadius: '12px',
+                background: '#ffffff',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.16)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Store size={16} />
+              <img
+                src="/logo-transparent.png"
+                alt="Atriowings Billing Software"
+                style={{ height: '38px', width: 'auto', objectFit: 'contain' }}
+              />
             </span>
-            <span style={{ fontWeight: 800, fontSize: '1.05rem', letterSpacing: '-0.01em' }}>
-              A2Z Billing
+            <span style={{ fontWeight: 800, fontSize: '1.08rem', letterSpacing: '-0.01em' }}>
+              Atriowings Billing Software
             </span>
             <span
               style={{

@@ -48415,6 +48415,13 @@ body:not(#mint-theme) .sidebar-brand-icon {
   border-radius: 50% !important;
 }
 
+body:not(#mint-theme) .sidebar-brand-icon.has-brand-logo,
+.sidebar-brand-icon.has-brand-logo {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+}
+
 body:not(#mint-theme) .sidebar-nav-item {
   color: #302A31 !important;
   border-radius: 12px !important;

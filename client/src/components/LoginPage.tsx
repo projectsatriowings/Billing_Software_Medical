@@ -263,11 +263,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       <div className="rl-card">
         {/* LEFT COLUMN: Admin Soft Plum Sign-In Form */}
         <div className="rl-left">
-          <div className="rl-brand" title="A2Z Billing">
-            <div className="rl-brand-icon">
-              <StoreLogoIcon size={17} />
-            </div>
-            <span className="rl-brand-name">A2Z Billing</span>
+          <div className="rl-brand" title="Atriowings Billing Software">
+            <img
+              src="/logo-transparent.png"
+              alt="Atriowings Billing Software"
+              style={{ height: '48px', width: 'auto', objectFit: 'contain' }}
+            />
+            <span className="rl-brand-name">Atriowings Billing Software</span>
           </div>
 
           <div className="rl-form-wrap">
@@ -387,14 +389,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <div className="rl-quote-block">
             <span className="rl-quote-mark" aria-hidden="true">“</span>
             <p className="rl-quote-text">
-              Fast barcode POS billing, GST retail &amp; wholesale invoices, live multi-branch stock tracking, and effortless daily register closing—built for A2Z Billing.
+              Fast barcode POS billing, GST retail &amp; wholesale invoices, live multi-branch stock tracking, and effortless daily register closing—built for Atriowings Billing Software.
             </p>
             <span className="rl-quote-mark closing" aria-hidden="true">”</span>
 
             <div className="rl-author-row">
-              <div className="rl-author-avatar">A</div>
+              <img
+                src="/logo-transparent.png"
+                alt="Atriowings Billing Software"
+                style={{ height: '44px', width: 'auto', objectFit: 'contain', flexShrink: 0 }}
+              />
               <div>
-                <div className="rl-author-name">A2Z Billing Software</div>
+                <div className="rl-author-name">Atriowings Billing Software</div>
                 <div className="rl-author-sub">POS Counter, GST Invoicing &amp; Inventory Hub</div>
               </div>
             </div>
@@ -568,25 +574,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                 <img
-                  src="/icon.png"
-                  alt="A2Z Billing Software"
+                  src="/logo-transparent.png"
+                  alt="Atriowings Billing Software"
                   style={{
-                    width: '46px',
-                    height: '46px',
-                    borderRadius: '12px',
-                    boxShadow: '0 4px 12px rgba(48, 42, 49, 0.25)',
+                    height: '48px',
+                    width: 'auto',
+                    maxWidth: '90px',
                     objectFit: 'contain',
                   }}
                 />
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    A2Z Software Download
+                  <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#302A31', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    Atriowings Billing Software
                     <span style={{ fontSize: '0.7rem', background: '#F4F0F4', color: '#302A31', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700 }}>
                       v0.1.0
                     </span>
                   </h3>
                   <p style={{ margin: '3px 0 0', fontSize: '0.8rem', color: '#746D75' }}>
-                    Full Windows installer (.exe) &amp; Android mobile app (.apk)
+                    Atriowings Billing Software Setup 0.1.0.exe &amp; Windows ZIP
                   </p>
                 </div>
               </div>
@@ -630,7 +635,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   cursor: 'pointer',
                 }}
               >
-                <span>Download Windows Installer (.exe)</span>
+                <span>Download Atriowings Billing Software Setup 0.1.0.exe</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { window.location.href = '/api/download/desktop-zip'; }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.55rem',
+                  padding: '0.7rem 1rem',
+                  borderRadius: '12px',
+                  background: '#FAF9FA',
+                  color: '#49364A',
+                  border: '1.5px solid #E8E3E8',
+                  fontSize: '0.825rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>Download Atriowings-Billing-Windows-Setup.zip</span>
               </button>
 
               <button

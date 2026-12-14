@@ -39,29 +39,50 @@ function splitFile(srcPath, outDir, baseName, chunkSize = 60 * 1024 * 1024) {
 }
 
 const outDir = path.resolve('release', 'bin');
-const exeSrc = path.resolve('release', 'A2Z Setup 0.1.0.exe');
-const zipSrc = path.resolve('release', 'A2Z-Billing-Windows-Setup.zip');
-const apkSrc = path.resolve('release', 'A2Z-Billing.apk');
+const exeFileName = 'Atriowings Billing Software Setup 0.1.0.exe';
+const zipFileName = 'Atriowings-Billing-Windows-Setup.zip';
+const apkFileName = 'A2Z-Billing.apk';
+
+const exeSrc = path.resolve('release', exeFileName);
+const zipSrc = path.resolve('release', zipFileName);
+const apkSrc = path.resolve('release', apkFileName);
+
+// Clean stale exe/zip parts before splitting fresh release packages
+if (fs.existsSync(outDir)) {
+  for (const name of fs.readdirSync(outDir)) {
+    if (/^(a2z-setup|a2z-zip|atriowings-setup|atriowings-zip)\.part\d+$/i.test(name)) {
+      try { fs.unlinkSync(path.join(outDir, name)); } catch {}
+    }
+  }
+}
+
+let existingApk = null;
+const existingManifestPath = path.join(outDir, 'manifest.json');
+if (fs.existsSync(existingManifestPath)) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(existingManifestPath, 'utf8'));
+    if (parsed?.apk?.parts?.length) existingApk = parsed.apk;
+  } catch {}
+}
 
 console.log('Splitting files for Git distribution...');
-const exeMeta = splitFile(exeSrc, outDir, 'a2z-setup');
-const zipMeta = splitFile(zipSrc, outDir, 'a2z-zip');
-const apkMeta = splitFile(apkSrc, outDir, 'a2z-apk');
+const exeMeta = splitFile(exeSrc, outDir, 'atriowings-setup');
+const zipMeta = splitFile(zipSrc, outDir, 'atriowings-zip');
+const apkMeta = fs.existsSync(apkSrc) ? splitFile(apkSrc, outDir, 'a2z-apk') : null;
 
 const manifest = {
   version: '0.1.0',
   exe: {
-    fileName: 'A2Z Setup 0.1.0.exe',
+    fileName: exeFileName,
     ...exeMeta,
   },
   zip: {
-    fileName: 'A2Z-Billing-Windows-Setup.zip',
+    fileName: zipFileName,
     ...zipMeta,
   },
-  apk: {
-    fileName: 'A2Z-Billing.apk',
-    ...apkMeta,
-  },
+  apk: apkMeta
+    ? { fileName: apkFileName, ...apkMeta }
+    : existingApk || { fileName: apkFileName },
 };
 
 fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2));

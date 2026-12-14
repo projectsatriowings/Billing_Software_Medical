@@ -968,13 +968,15 @@ export function App() {
 
   // Synchronize browser tab title
   useEffect(() => {
-    const appName = shop?.name || 'SKS Super market';
+    const appName = shop?.name || 'Atriowings Billing Software';
     if (currentHeaderTitle) {
       document.title = `${currentHeaderTitle} · ${appName}`;
     } else if (activeTab === 'user-management') {
       document.title = `User Management · ${appName}`;
     } else if (shop?.name) {
-      document.title = `${shop.name} · Cloud POS`;
+      document.title = `${shop.name} · Atriowings Billing Software`;
+    } else {
+      document.title = 'Atriowings Billing Software';
     }
   }, [currentHeaderTitle, activeTab, shop?.name]);
   const [activeShiftNumber, setActiveShiftNumber] = useState<string | null>(null);
@@ -3547,30 +3549,48 @@ export function App() {
 
   // Dynamically update website favicon and browser tab title to match store brand
   useEffect(() => {
-    // 1. Dynamic Favicon - force cache busting and eliminate any stale SVG links
-    const targetUrl = shop?.logoUrl || '/icon.png?v=20261123c';
-
-    // Remove any conflicting old icon tags (including stale SVG links)
+    // 1. Dynamic Favicon - preserve theme-aware light/dark icons without shortcut icon override
     try {
       const existingIcons = document.querySelectorAll("link[rel*='icon'], link[type='image/svg+xml']");
       existingIcons.forEach((el) => el.remove());
     } catch { }
 
-    const newFavicon = document.createElement('link');
-    newFavicon.id = 'app-favicon';
-    newFavicon.rel = 'icon';
-    newFavicon.type = 'image/png';
-    newFavicon.setAttribute('sizes', 'any');
-    newFavicon.href = targetUrl;
-    document.head.appendChild(newFavicon);
+    if (shop?.logoUrl) {
+      const customFavicon = document.createElement('link');
+      customFavicon.id = 'app-favicon';
+      customFavicon.rel = 'icon';
+      customFavicon.type = 'image/png';
+      customFavicon.setAttribute('sizes', 'any');
+      customFavicon.href = shop.logoUrl;
+      document.head.appendChild(customFavicon);
+    } else {
+      const lightFavicon = document.createElement('link');
+      lightFavicon.rel = 'icon';
+      lightFavicon.type = 'image/png';
+      lightFavicon.setAttribute('sizes', 'any');
+      lightFavicon.media = '(prefers-color-scheme: light)';
+      lightFavicon.href = '/logo-transparent.png?v=20261214';
+      document.head.appendChild(lightFavicon);
 
-    const newShortcut = document.createElement('link');
-    newShortcut.rel = 'shortcut icon';
-    newShortcut.type = 'image/x-icon';
-    newShortcut.href = `/favicon.ico?v=20261123c`;
-    document.head.appendChild(newShortcut);
+      const darkFavicon = document.createElement('link');
+      darkFavicon.rel = 'icon';
+      darkFavicon.type = 'image/png';
+      darkFavicon.setAttribute('sizes', '256x256');
+      darkFavicon.media = '(prefers-color-scheme: dark)';
+      darkFavicon.href = '/favicon-dark.png?v=20261214';
+      document.head.appendChild(darkFavicon);
+
+      const fallbackFavicon = document.createElement('link');
+      fallbackFavicon.id = 'app-favicon';
+      fallbackFavicon.rel = 'icon';
+      fallbackFavicon.type = 'image/png';
+      fallbackFavicon.setAttribute('sizes', 'any');
+      fallbackFavicon.href = '/logo-transparent.png?v=20261214';
+      document.head.appendChild(fallbackFavicon);
+    }
 
     // 2. Apple Touch Icon (mobile homescreen)
+    const appleHref = shop?.logoUrl || '/icon.png?v=20261214';
     let appleIcon = document.getElementById('app-apple-touch-icon') as HTMLLinkElement | null;
     if (!appleIcon) {
       appleIcon = document.createElement('link');
@@ -3578,13 +3598,13 @@ export function App() {
       appleIcon.rel = 'apple-touch-icon';
       document.head.appendChild(appleIcon);
     }
-    appleIcon.href = targetUrl;
+    appleIcon.href = appleHref;
 
     // 3. Dynamic Browser Tab Title
     if (shop?.name) {
-      document.title = `${shop.name} | Cloud POS & Billing`;
+      document.title = `${shop.name} | Atriowings Billing Software`;
     } else {
-      document.title = 'Adaptive Billing | India-First Cloud POS & GST Invoicing';
+      document.title = 'Atriowings Billing Software';
     }
   }, [shop?.logoUrl, shop?.name]);
 
@@ -9582,8 +9602,13 @@ export function App() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ color: '#A29AA3', fontSize: '1.1rem' }}>Loading Adaptive Billing...</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', height: '100vh', alignItems: 'center', justifyContent: 'center' }}>
+        <img
+          src="/logo-transparent.png"
+          alt="Atriowings Billing Software"
+          style={{ height: '54px', width: 'auto', maxWidth: '180px', objectFit: 'contain' }}
+        />
+        <p style={{ color: '#746D75', fontSize: '1.05rem', fontWeight: 600, margin: 0 }}>Loading Atriowings Billing Software...</p>
       </div>
     );
   }
@@ -10022,43 +10047,44 @@ export function App() {
                   setIsMobileSidebarOpen(false);
                 }}
                 style={{ cursor: 'pointer' }}
-                title={isDeveloperUser ? 'Developer Portal · A2Z Billing SaaS' : `${shop?.name || 'Adaptive Billing'} · Cloud POS & GST`}
+                title={isDeveloperUser ? 'Developer Portal · Atriowings Billing Software' : `${shop?.name || 'Atriowings Billing Software'} · Atriowings Billing Software`}
               >
                 <div
-                  className="sidebar-brand-icon"
-                  style={!isDeveloperUser && shop?.logoUrl ? { background: '#ffffff', padding: '3px' } : undefined}
+                  className={`sidebar-brand-icon ${isDeveloperUser ? '' : 'has-brand-logo'}`}
+                  style={!isDeveloperUser ? {
+                    width: isSidebarCollapsed && !isMobileSidebarOpen ? '40px' : '54px',
+                    minWidth: isSidebarCollapsed && !isMobileSidebarOpen ? '40px' : '54px',
+                    height: isSidebarCollapsed && !isMobileSidebarOpen ? '40px' : '46px',
+                    background: 'transparent',
+                    padding: shop?.logoUrl ? '2px' : 0,
+                  } : undefined}
                 >
-                  {!isDeveloperUser && shop?.logoUrl ? (
+                  {!isDeveloperUser ? (
                     <img
-                      src={shop.logoUrl}
-                      alt={shop.name || 'Store Logo'}
+                      src={shop?.logoUrl || '/logo-transparent.png'}
+                      alt={shop?.name || 'Atriowings Billing Software'}
                       style={{
                         width: '100%',
                         height: '100%',
                         objectFit: 'contain',
-                        borderRadius: '7px',
+                        borderRadius: shop?.logoUrl ? '7px' : undefined,
                       }}
                     />
-                  ) : isDeveloperUser ? (
-                    <Crown size={20} strokeWidth={2.2} />
                   ) : (
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                      <path d="M12 2L2 22h20L12 2z" />
-                      <path d="M12 2v20" strokeWidth="1.5" strokeDasharray="2 2" />
-                    </svg>
+                    <Crown size={20} strokeWidth={2.2} />
                   )}
                 </div>
                 <div className="sidebar-brand-text">
                   <span
                     className="sidebar-brand-title"
-                    title={isDeveloperUser ? 'Developer Portal' : (shop?.name || 'Adaptive Billing')}
+                    title={isDeveloperUser ? 'Developer Portal' : (shop?.name || 'Atriowings Billing Software')}
                   >
-                    {isDeveloperUser ? 'Developer Portal' : (shop?.name || 'Adaptive Billing')}
+                    {isDeveloperUser ? 'Developer Portal' : (shop?.name || 'Atriowings Billing Software')}
                   </span>
                   <span className="sidebar-brand-subtitle">
                     {isDeveloperUser
-                      ? 'A2Z Billing SaaS'
-                      : (shop?.businessType ? getBusinessLabel(shop.businessType) : 'Cloud POS & GST')}
+                      ? 'Atriowings Billing Software'
+                      : (shop?.businessType ? getBusinessLabel(shop.businessType) : 'Atriowings Billing Software')}
                   </span>
                 </div>
               </div>
@@ -11100,7 +11126,7 @@ export function App() {
                 </h1>
                 <span className="top-settings-subtitle">
                   {isDeveloperUser
-                    ? 'A2Z Billing SaaS — Subscriptions, plan matrices, and isolated Neon databases'
+                    ? 'Atriowings Billing Software — Subscriptions, plan matrices, and isolated Neon databases'
                     : 'Store profile, GST settings, payment integrations & subscription'}
                 </span>
               </div>
@@ -18036,7 +18062,7 @@ export function App() {
                                             )}
                                           </div>
                                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                            {settingsName || 'Your Store'} | Cloud POS
+                                            {settingsName || 'Your Store'} | Atriowings Billing Software
                                           </span>
                                           <span style={{ color: '#A29AA3', fontSize: '0.7rem', marginLeft: 'auto' }}>✕</span>
                                         </div>
@@ -18087,7 +18113,7 @@ export function App() {
                                       </div>
                                       <div style={{ overflow: 'hidden', flex: 1 }}>
                                         <div style={{ color: '#ffffff', fontWeight: 800, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                          {settingsName || 'Adaptive Billing'}
+                                          {settingsName || 'Atriowings Billing Software'}
                                         </div>
                                         <div style={{ color: '#DDD6DE', fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                                           {getBusinessLabel(settingsType)} · POS &amp; GST

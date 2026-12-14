@@ -1,25 +1,69 @@
 // Builds the Windows app icon (electron/assets/icon.ico) and electron/assets/icon.png from the
 // brand logo, so the installer, desktop shortcut, taskbar and window all use the current logo.
-// The .ico holds every standard Windows size (16-256 px) so small icons stay sharp.
+// Renders a rounded-edge white squircle card (22% corner radius, subtle border, centered logo)
+// across all standard Windows icon sizes (16-256 px) so small icons stay sharp.
 //
-// Usage: node scripts/make-app-icon.mjs [source.png]   (default: client/public/images/icon-logo.png)
+// Usage: node scripts/make-app-icon.mjs [source.png]   (default: client/public/logo-transparent.png)
 import fs from 'node:fs';
 import path from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 
-const src = path.resolve(process.argv[2] || 'client/public/images/icon-logo.png');
+const src = path.resolve(process.argv[2] || 'client/public/logo-transparent.png');
 const outIco = path.resolve('electron/assets/icon.ico');
 const outPng = path.resolve('electron/assets/icon.png');
 const SIZES = [16, 24, 32, 48, 64, 128, 256];
 
 const img = await loadImage(fs.readFileSync(src));
 
-async function pngAt(size) {
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+export async function pngAt(size) {
   const canvas = createCanvas(size, size);
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, 0, 0, size, size);
+
+  // Inset slightly on larger icons so the subtle border never clips at the canvas edge
+  const borderWidth = size >= 48 ? Math.max(1, size * 0.014) : 1;
+  const inset = borderWidth / 2;
+  const cardSize = size - inset * 2;
+  const radius = cardSize * 0.22;
+
+  drawRoundedRectPath(ctx, inset, inset, cardSize, cardSize, radius);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = borderWidth;
+  ctx.strokeStyle = 'rgba(73, 54, 74, 0.16)';
+  ctx.stroke();
+
+  // Clip interior and draw aspect-ratio centered logo with comfortable breathing room
+  ctx.save();
+  drawRoundedRectPath(ctx, inset, inset, cardSize, cardSize, radius);
+  ctx.clip();
+
+  const pad = size * 0.12;
+  const maxW = size - pad * 2;
+  const maxH = size - pad * 2;
+  const scale = Math.min(maxW / img.width, maxH / img.height);
+  const drawW = img.width * scale;
+  const drawH = img.height * scale;
+  const drawX = (size - drawW) / 2;
+  const drawY = (size - drawH) / 2;
+  ctx.drawImage(img, drawX, drawY, drawW, drawH);
+  ctx.restore();
+
   return canvas.encode('png');
 }
 
@@ -45,6 +89,12 @@ images.forEach(({ size, data }, i) => {
   dir.writeUInt32LE(offset, e + 12);
   offset += data.length;
 });
+fs.mkdirSync(path.dirname(outIco), { recursive: true });
 fs.writeFileSync(outIco, Buffer.concat([header, dir, ...images.map((x) => x.data)]));
 fs.writeFileSync(outPng, await pngAt(512));
-console.log(`Wrote ${path.relative(process.cwd(), outIco)} (${SIZES.join(', ')} px) and ${path.relative(process.cwd(), outPng)} from ${path.relative(process.cwd(), src)}`);
+
+// Dark theme favicon (256x256 rounded white card with centered logo)
+const darkFaviconOut = path.resolve('client/public/favicon-dark.png');
+fs.writeFileSync(darkFaviconOut, await pngAt(256));
+
+console.log(`Wrote ${path.relative(process.cwd(), outIco)} (${SIZES.join(', ')} px), ${path.relative(process.cwd(), outPng)}, and ${path.relative(process.cwd(), darkFaviconOut)} from ${path.relative(process.cwd(), src)}`);
