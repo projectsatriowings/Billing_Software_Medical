@@ -8,6 +8,10 @@ const path = require('node:path');
 const fs = require('node:fs');
 const http = require('node:http');
 
+// Isolate Pharmacy desktop storage & single-instance lock from Textile/other billing-platform builds
+app.setName('atriowings-pharmacy-billing');
+app.setPath('userData', path.join(app.getPath('appData'), 'atriowings-pharmacy-billing'));
+
 const LIVE_PRODUCTION_URL = 'https://pbs.atriowings.in/';
 
 let mainWindow = null;
@@ -89,8 +93,8 @@ function getSavedServerUrl() {
       const data = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
       if (data && data.serverUrl) {
         const saved = String(data.serverUrl).trim();
-        // Auto-migrate any previously saved old domain URL to the new production domain
-        if (/^https?:\/\/(billing|textilebilling)\.atriowings\.in(\/|$)/i.test(saved)) {
+        // Auto-migrate any previously saved legacy/textile domain URL to the pharmacy production domain
+        if (/^https?:\/\/(billing|textilebilling|tbs)\.atriowings\.in(\/|$)/i.test(saved)) {
           saveServerUrl(LIVE_PRODUCTION_URL);
           return LIVE_PRODUCTION_URL;
         }

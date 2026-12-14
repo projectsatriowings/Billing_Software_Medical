@@ -2,8 +2,8 @@
   "version": "0.1.0",
   "exe": {
     "fileName": "Atriowings Billing Software Setup 0.1.0.exe",
-    "totalSize": 130089748,
-    "sha256": "7814d55ac04ec568db6ad8da022a7a0b5fe7d435200d17a2beca15bdec04f033",
+    "totalSize": 130089796,
+    "sha256": "9fba687ffec63f4a25b6c9262bc0ab702da1f63635cebdbe66cbc73e545da8be",
     "parts": [
       {
         "name": "atriowings-setup.part1",
@@ -15,14 +15,14 @@
       },
       {
         "name": "atriowings-setup.part3",
-        "size": 4260628
+        "size": 4260676
       }
     ]
   },
   "zip": {
     "fileName": "Atriowings-Billing-Windows-Setup.zip",
-    "totalSize": 130098193,
-    "sha256": "44ff6931de70bf48132b4f977d86abdc275c7bcedb2473cacbe08a989d463e2f",
+    "totalSize": 130098242,
+    "sha256": "5dc128a55e6b2a961c7839d6319a8e979bf2471e977266cb8539fef00f72eb7f",
     "parts": [
       {
         "name": "atriowings-zip.part1",
@@ -34,7 +34,7 @@
       },
       {
         "name": "atriowings-zip.part3",
-        "size": 4269073
+        "size": 4269122
       }
     ]
   },
