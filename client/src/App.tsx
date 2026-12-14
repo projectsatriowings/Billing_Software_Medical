@@ -666,7 +666,7 @@ export const getPublicBaseUrl = (configuredUrl?: string | null): string => {
     }
   }
   // Default live production domain for public bill viewing
-  return 'https://textilebilling.atriowings.in';
+  return 'https://pbs.atriowings.in';
 };
 
 export const buildWhatsAppMessage = (opts: {

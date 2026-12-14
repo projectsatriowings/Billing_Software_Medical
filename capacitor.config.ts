@@ -1,11 +1,11 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.a2z.billing',
-  appName: 'A2Z Billing',
+  appId: 'com.atriowings.billing',
+  appName: 'Atriowings Billing Software',
   webDir: 'client/dist',
   server: {
-    url: process.env.CAPACITOR_SERVER_URL || 'https://textilebilling.atriowings.in',
+    url: process.env.CAPACITOR_SERVER_URL || 'https://pbs.atriowings.in',
     cleartext: true,
     androidScheme: 'https',
   },
