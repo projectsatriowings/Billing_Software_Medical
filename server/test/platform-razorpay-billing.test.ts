@@ -30,17 +30,11 @@ let cashierAToken = '';
 let ownerBToken = '';
 
 let orderSeq = 0;
-let planSeq = 0;
-let subSeq = 0;
 let failProvisioningFlag = false;
 let mockedRemotePayments: Array<{ id: string; status: string; amount?: number; error_description?: string }> = [];
 
 function signRzpPayment(orderId: string, paymentId: string, secret = TEST_KEY_SECRET): string {
   return crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
-}
-
-function signRzpSubscription(paymentId: string, subscriptionId: string, secret = TEST_KEY_SECRET): string {
-  return crypto.createHmac('sha256', secret).update(`${paymentId}|${subscriptionId}`).digest('hex');
 }
 
 function signRzpWebhook(raw: string, secret = TEST_WH_SECRET): string {
@@ -144,18 +138,6 @@ before(async () => {
         return { id: `order_rzp_${SUFFIX}_${orderSeq}`, amount: amountMinor, currency, receipt, status: 'created' };
       },
       fetchOrderPayments: async () => mockedRemotePayments,
-      createPlan: async () => {
-        planSeq++;
-        return { id: `plan_rzp_${SUFFIX}_${planSeq}` };
-      },
-      createSubscription: async () => {
-        subSeq++;
-        return { id: `sub_rzp_${SUFFIX}_${subSeq}`, status: 'created', short_url: `https://rzp.io/i/${subSeq}` };
-      },
-      cancelSubscription: async ({ gatewaySubscriptionId }) => ({
-        id: gatewaySubscriptionId,
-        status: 'cancelled',
-      }),
     },
     provisioner: async () => {
       if (failProvisioningFlag) {
@@ -186,8 +168,6 @@ after(async () => {
   }
   if (db) {
     await db.exec('DELETE FROM platform_payment_webhook_events WHERE tenant_id IN (?, ?)', [TENANT_A, TENANT_B]).catch(() => {});
-    await db.exec('DELETE FROM platform_autopay_subscriptions WHERE tenant_id IN (?, ?)', [TENANT_A, TENANT_B]).catch(() => {});
-    await db.exec("DELETE FROM platform_razorpay_plans WHERE razorpay_plan_id LIKE 'plan_rzp_%'").catch(() => {});
     await db.exec('DELETE FROM platform_payment_orders WHERE tenant_id IN (?, ?)', [TENANT_A, TENANT_B]).catch(() => {});
     await db.exec('DELETE FROM subscription_addon_requests WHERE tenant_id IN (?, ?)', [TENANT_A, TENANT_B]).catch(() => {});
     await db.exec('DELETE FROM subscription_history WHERE tenant_id IN (?, ?)', [TENANT_A, TENANT_B]).catch(() => {});
@@ -667,197 +647,4 @@ test('9. Developer Manage Add-on edits custom dates & expired status to lock/unl
   assert.equal(updatedReq.status, 'approved');
   assert.equal(updatedReq.paymentRef, 'pay_manage_reactivate_001');
   assert.ok((updatedReq.remainingDays ?? 0) >= 14);
-});
-
-test('10. Base Plan AutoPay activates subscription, auto-extends on webhook subscription.charged, and cancels cleanly', async () => {
-  // 1. Create AutoPay subscription for TENANT_A PRO 5-Store monthly
-  const apOrder = await reqJson('POST', '/api/billing/subscription/create-autopay', {
-    token: ownerAToken,
-    body: { planCode: 'PRO', proStoreOption: 5, billingCycle: 'monthly' },
-  });
-  assert.equal(apOrder.status, 200);
-  assert.equal(apOrder.body.checkoutMode, 'subscription');
-  assert.equal(apOrder.body.isAutopay, true);
-  assert.ok(apOrder.body.gatewaySubscriptionId?.startsWith('sub_rzp_'));
-  assert.ok(apOrder.body.razorpayPlanId?.startsWith('plan_rzp_'));
-
-  const gwSubId = apOrder.body.gatewaySubscriptionId as string;
-  const firstPayId = `pay_ap_plan_1_${SUFFIX}`;
-
-  // 2. Forged signature rejected
-  const badSig = await reqJson('POST', '/api/billing/subscription/verify-payment', {
-    token: ownerAToken,
-    body: {
-      razorpay_subscription_id: gwSubId,
-      razorpay_payment_id: firstPayId,
-      razorpay_signature: '0'.repeat(64),
-    },
-  });
-  assert.equal(badSig.status, 400);
-
-  // 3. Valid subscription signature activates plan + AutoPay mandate
-  const verifyRes = await reqJson('POST', '/api/billing/subscription/verify-payment', {
-    token: ownerAToken,
-    body: {
-      razorpay_subscription_id: gwSubId,
-      razorpay_payment_id: firstPayId,
-      razorpay_signature: signRzpSubscription(firstPayId, gwSubId),
-    },
-  });
-  assert.equal(verifyRes.status, 200);
-  assert.equal(verifyRes.body.paymentVerified, true);
-  assert.equal(verifyRes.body.subscription.planCode, 'PRO');
-  const activeAp = (verifyRes.body.subscription.autopaySubscriptions || []).find(
-    (ap: any) => ap.razorpaySubscriptionId === gwSubId,
-  );
-  assert.ok(activeAp, 'Expected active plan AutoPay mandate in subscription view');
-  assert.equal(activeAp.status, 'active');
-  assert.equal(activeAp.targetType, 'plan');
-  assert.equal(activeAp.chargeCount, 1);
-
-  // 4. Duplicate webhook for firstPayId is idempotent (no double extend)
-  const expiryBefore = new Date(verifyRes.body.subscription.expiryDate).getTime();
-  const dupWebhookRaw = JSON.stringify({
-    event: 'subscription.charged',
-    payload: {
-      subscription: { entity: { id: gwSubId, status: 'active' } },
-      payment: { entity: { id: firstPayId, amount: apOrder.body.amountMinor, status: 'captured' } },
-    },
-  });
-  const dupWh = await reqJson('POST', '/api/webhooks/platform/razorpay', {
-    rawBody: dupWebhookRaw,
-    headers: {
-      'x-razorpay-signature': signRzpWebhook(dupWebhookRaw),
-      'x-razorpay-event-id': `evt_ap_dup_${SUFFIX}`,
-    },
-  });
-  assert.equal(dupWh.status, 200);
-  assert.equal(dupWh.body.alreadyProcessed, true);
-
-  // 5. Next billing cycle webhook subscription.charged automatically extends expiry by +30 days
-  const cycle2PayId = `pay_ap_plan_2_${SUFFIX}`;
-  const cycle2Raw = JSON.stringify({
-    event: 'subscription.charged',
-    payload: {
-      subscription: { entity: { id: gwSubId, status: 'active' } },
-      payment: { entity: { id: cycle2PayId, amount: apOrder.body.amountMinor, status: 'captured' } },
-    },
-  });
-  const cycle2Wh = await reqJson('POST', '/api/webhooks/platform/razorpay', {
-    rawBody: cycle2Raw,
-    headers: {
-      'x-razorpay-signature': signRzpWebhook(cycle2Raw),
-      'x-razorpay-event-id': `evt_ap_cyc2_${SUFFIX}`,
-    },
-  });
-  assert.equal(cycle2Wh.status, 200);
-  assert.equal(cycle2Wh.body.processed, true);
-  assert.equal(cycle2Wh.body.targetType, 'plan');
-
-  const afterRenew = await getTenantSubscription(db, TENANT_A, { skipCache: true });
-  const deltaDays = Math.round((new Date(afterRenew.expiryDate).getTime() - expiryBefore) / 86_400_000);
-  assert.equal(deltaDays, 30);
-  const renewedAp = (afterRenew.autopaySubscriptions || []).find((ap) => ap.razorpaySubscriptionId === gwSubId);
-  assert.equal(renewedAp?.chargeCount, 2);
-
-  // 6. Owner cancels AutoPay at cycle end -> cancelAtCycleEnd = true, plan stays active
-  const cancelRes = await reqJson('POST', '/api/billing/subscription/autopay/cancel', {
-    token: ownerAToken,
-    body: { autopayId: activeAp.id, cancelAtCycleEnd: true },
-  });
-  assert.equal(cancelRes.status, 200);
-  assert.equal(cancelRes.body.cancelAtCycleEnd, true);
-  const cancelledAp = (cancelRes.body.subscription.autopaySubscriptions || []).find(
-    (ap: any) => ap.id === activeAp.id,
-  );
-  assert.equal(cancelledAp?.cancelAtCycleEnd, true);
-  assert.equal(cancelRes.body.subscription.status, 'active');
-});
-
-test('11. Module Add-on AutoPay unlocks add-on, renews via webhook subscription.charged, and stops cleanly', async () => {
-  // Set TENANT_B to active STANDARD plan so add-on purchase is eligible
-  await db.exec(
-    `UPDATE customer_subscriptions
-     SET plan_id = 'plan_standard', status = 'active', payment_status = 'paid',
-         start_date = now(), expiry_date = now() + INTERVAL '30 days'
-     WHERE tenant_id = ?`,
-    [TENANT_B],
-  );
-  await db.exec(
-    `UPDATE tenants SET subscription_plan = 'STANDARD', subscription_status = 'active', payment_status = 'paid' WHERE id = ?`,
-    [TENANT_B],
-  );
-  invalidateSubscriptionCache(TENANT_B);
-
-  // 1. Subscribe add-on with AutoPay enabled
-  const addonAp = await reqJson('POST', '/api/billing/subscription/create-order', {
-    token: ownerBToken,
-    body: { featureKey: 'wholesale_billing', billingCycle: 'monthly', autopay: true },
-  });
-  assert.equal(addonAp.status, 200);
-  assert.equal(addonAp.body.orderType, 'addon');
-  assert.equal(addonAp.body.checkoutMode, 'subscription');
-  const gwSubId = addonAp.body.gatewaySubscriptionId as string;
-
-  const pay1 = `pay_ap_addon_1_${SUFFIX}`;
-  const verifyAddon = await reqJson('POST', '/api/billing/subscription/verify-payment', {
-    token: ownerBToken,
-    body: {
-      razorpay_subscription_id: gwSubId,
-      razorpay_payment_id: pay1,
-      razorpay_signature: signRzpSubscription(pay1, gwSubId),
-    },
-  });
-  assert.equal(verifyAddon.status, 200);
-  assert.equal(verifyAddon.body.subscription.effectiveFeatures.wholesale_billing, true);
-  const addonMandate = (verifyAddon.body.subscription.autopaySubscriptions || []).find(
-    (ap: any) => ap.razorpaySubscriptionId === gwSubId,
-  );
-  assert.ok(addonMandate);
-  assert.equal(addonMandate.targetType, 'addon');
-  assert.equal(addonMandate.featureKey, 'wholesale_billing');
-
-  // 2. Recurring webhook charge stacks +30 days onto active add-on expiry
-  const reqBefore = (verifyAddon.body.subscription.addonRequests || []).find(
-    (r: any) => r.featureKey === 'wholesale_billing' && r.status === 'approved',
-  );
-  const expBefore = new Date(reqBefore.expiryDate).getTime();
-
-  const pay2 = `pay_ap_addon_2_${SUFFIX}`;
-  const whRaw = JSON.stringify({
-    event: 'subscription.charged',
-    payload: {
-      subscription: { entity: { id: gwSubId, status: 'active' } },
-      payment: { entity: { id: pay2, amount: addonAp.body.amountMinor, status: 'captured' } },
-    },
-  });
-  const whRes = await reqJson('POST', '/api/webhooks/platform/razorpay', {
-    rawBody: whRaw,
-    headers: {
-      'x-razorpay-signature': signRzpWebhook(whRaw),
-      'x-razorpay-event-id': `evt_ap_addon_2_${SUFFIX}`,
-    },
-  });
-  assert.equal(whRes.status, 200);
-  assert.equal(whRes.body.targetType, 'addon');
-
-  const afterAddonRenew = await getTenantSubscription(db, TENANT_B, { skipCache: true });
-  const latestReq = (afterAddonRenew.addonRequests || [])
-    .filter((r) => r.featureKey === 'wholesale_billing' && r.status === 'approved')
-    .sort((a, b) => new Date(b.expiryDate || 0).getTime() - new Date(a.expiryDate || 0).getTime())[0];
-  assert.ok(latestReq);
-  const deltaAddonDays = Math.round((new Date(latestReq.expiryDate!).getTime() - expBefore) / 86_400_000);
-  assert.equal(deltaAddonDays, 30);
-
-  // 3. Cancel add-on AutoPay
-  const stopAddon = await reqJson('POST', '/api/billing/subscription/autopay/cancel', {
-    token: ownerBToken,
-    body: { autopayId: addonMandate.id, cancelAtCycleEnd: true },
-  });
-  assert.equal(stopAddon.status, 200);
-  const stoppedAp = (stopAddon.body.subscription.autopaySubscriptions || []).find(
-    (ap: any) => ap.id === addonMandate.id,
-  );
-  assert.equal(stoppedAp?.cancelAtCycleEnd, true);
-  assert.equal(stopAddon.body.subscription.effectiveFeatures.wholesale_billing, true);
 });

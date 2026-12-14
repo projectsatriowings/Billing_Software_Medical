@@ -2,7 +2,6 @@
 // HTTP endpoints for Atriowings SaaS subscription & add-on Razorpay payments.
 import type { Router } from '../http.ts';
 import {
-  cancelAutopaySubscription,
   createSubscriptionPaymentOrder,
   getPublicPlansPayload,
   getSubscriptionOrderStatus,
@@ -20,14 +19,6 @@ export function registerPlatformBilling(r: Router, hooks?: PlatformBillingTestHo
   // Authenticated tenant owner / platform developer Razorpay SaaS subscription endpoints
   r.post('/api/billing/subscription/create-order', async (ctx) =>
     createSubscriptionPaymentOrder(ctx.masterDb, ctx, ctx.body, hooks),
-  );
-
-  r.post('/api/billing/subscription/create-autopay', async (ctx) =>
-    createSubscriptionPaymentOrder(ctx.masterDb, ctx, { ...(ctx.body ?? {}), autopay: true }, hooks),
-  );
-
-  r.post('/api/billing/subscription/autopay/cancel', async (ctx) =>
-    cancelAutopaySubscription(ctx.masterDb, ctx, ctx.body, hooks),
   );
 
   r.post('/api/billing/subscription/verify-payment', async (ctx) =>

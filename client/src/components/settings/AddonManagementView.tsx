@@ -23,7 +23,6 @@ import {
   Lock,
   Plus,
   RefreshCw,
-  Repeat,
   Search,
   ShieldCheck,
   ShoppingBag,
@@ -750,12 +749,6 @@ export const AddonManagementView: React.FC<Props> = ({
                       const busy1Mo = busyKey === `${selectedClient.sub.tenantId}:${m.featureKey}:monthly`;
                       const busy1Yr = busyKey === `${selectedClient.sub.tenantId}:${m.featureKey}:yearly`;
                       const busyToggle = busyKey === `${selectedClient.sub.tenantId}:${m.featureKey}:toggle`;
-                      const addonAutopay = (selectedClient.sub.autopaySubscriptions || []).find(
-                        (ap) =>
-                          ap.targetType === 'addon' &&
-                          ap.featureKey === m.featureKey &&
-                          ['active', 'authenticated', 'pending', 'halted'].includes(String(ap.status).toLowerCase()),
-                      );
 
                       return (
                         <div
@@ -799,14 +792,6 @@ export const AddonManagementView: React.FC<Props> = ({
                                 <span>Recharges: <strong>{m.rechargeCount}</strong> · Paid: <strong>{fmtRupees(m.totalSpentMinor)}</strong></span>
                                 {m.latestRequest?.paymentRef ? <code>{m.latestRequest.paymentRef}</code> : null}
                               </div>
-                              {addonAutopay && (
-                                <div style={{ marginTop: '3px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '1px 7px', borderRadius: '999px', background: addonAutopay.cancelAtCycleEnd ? '#fef3c7' : '#dcfce7', color: addonAutopay.cancelAtCycleEnd ? '#92400e' : '#166534', border: addonAutopay.cancelAtCycleEnd ? '1px solid #fde68a' : '1px solid #86efac', fontSize: '0.68rem', fontWeight: 800 }}>
-                                    <Repeat size={10} />
-                                    AutoPay ({addonAutopay.billingCycle}) · {addonAutopay.cancelAtCycleEnd ? 'Stopping at Cycle End' : `${addonAutopay.status} · ${addonAutopay.chargeCount}x`}
-                                  </span>
-                                </div>
-                              )}
                             </div>
                           </div>
 

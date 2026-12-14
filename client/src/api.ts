@@ -4013,23 +4013,6 @@ export const retryTenantProvisioning = () =>
     { method: 'POST', body: JSON.stringify({}) },
   );
 
-export const cancelAutopaySubscription = (data: {
-  autopayId?: string;
-  razorpaySubscriptionId?: string;
-  cancelAtCycleEnd?: boolean;
-  tenantId?: string;
-}) =>
-  api<{
-    success: boolean;
-    autopayId: string;
-    razorpaySubscriptionId: string;
-    cancelAtCycleEnd: boolean;
-    subscription: import('../../shared/plans.ts').CustomerSubscriptionView;
-  }>('/api/billing/subscription/autopay/cancel', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-
 export const fetchSubscriptionPlans = () =>
   api<{
     success: boolean;
