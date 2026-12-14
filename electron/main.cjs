@@ -7,6 +7,18 @@ const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = electron;
 const path = require('node:path');
 const fs = require('node:fs');
 const http = require('node:http');
+const { pathToFileURL } = require('node:url');
+const {
+  isPrivateOrLoopbackHost,
+  isTrustedMainOrigin,
+  sanitizeConfigurableServerUrl,
+  classifyPopupUrl,
+  isAllowedChildNavigationUrl,
+} = require('./urlPolicy.cjs');
+
+// Isolate Pharmacy desktop storage & single-instance lock from Textile/other billing-platform builds
+app.setName('atriowings-pharmacy-billing');
+app.setPath('userData', path.join(app.getPath('appData'), 'atriowings-pharmacy-billing'));
 
 const LIVE_PRODUCTION_URL = 'https://pbs.atriowings.in/';
 
@@ -37,17 +49,39 @@ process.on('unhandledRejection', (reason) => {
   logToFile(`UNHANDLED REJECTION: ${reason ? (reason.stack || reason.message || reason) : 'Unknown rejection'}`);
 });
 
-// Ignore certificate errors for the production domain and local counter endpoints
+function isRuntimeDevMode() {
+  return process.env.ELECTRON_DEV === 'true' || !app.isPackaged;
+}
+
+function getOfflineFileHref() {
+  return pathToFileURL(path.join(__dirname, 'offline.html')).href;
+}
+
+function loadOfflineFallback(win, targetUrl, errorDescription) {
+  if (!win) return;
+  win.loadFile(path.join(__dirname, 'offline.html'), {
+    query: {
+      target: String(targetUrl || LIVE_PRODUCTION_URL),
+      error: String(errorDescription || ''),
+    },
+  }).catch(() => {});
+}
+
+function isAuthorizedIpcSender(event) {
+  const frameUrl = event && event.senderFrame && event.senderFrame.url ? String(event.senderFrame.url) : '';
+  if (!frameUrl) return false;
+  if (frameUrl.startsWith(getOfflineFileHref())) return true;
+  return isTrustedMainOrigin(frameUrl, {
+    isDev: isRuntimeDevMode(),
+    extraOrigin: getSavedServerUrl(),
+  });
+}
+
+// Ignore certificate errors ONLY for local/LAN dev targets when not packaged
 app.on('certificate-error', (event, webContents, url, error, certificate, callback) => {
   try {
     const parsed = new URL(url);
-    if (
-      parsed.hostname === 'pbs.atriowings.in' ||
-      parsed.hostname === 'localhost' ||
-      parsed.hostname === '127.0.0.1' ||
-      parsed.hostname.startsWith('192.168.') ||
-      parsed.hostname.startsWith('10.')
-    ) {
+    if (isRuntimeDevMode() && isPrivateOrLoopbackHost(parsed.hostname)) {
       event.preventDefault();
       callback(true);
       return;
@@ -89,8 +123,8 @@ function getSavedServerUrl() {
       const data = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
       if (data && data.serverUrl) {
         const saved = String(data.serverUrl).trim();
-        // Auto-migrate any previously saved old domain URL to the new production domain
-        if (/^https?:\/\/(billing|textilebilling)\.atriowings\.in(\/|$)/i.test(saved)) {
+        // Auto-migrate any previously saved legacy/textile domain URL to the pharmacy production domain
+        if (/^https?:\/\/(billing|textilebilling|tbs)\.atriowings\.in(\/|$)/i.test(saved)) {
           saveServerUrl(LIVE_PRODUCTION_URL);
           return LIVE_PRODUCTION_URL;
         }
@@ -110,10 +144,15 @@ function getSavedServerUrl() {
 
 function saveServerUrl(url) {
   try {
+    const safeUrl = sanitizeConfigurableServerUrl(url, { isDev: isRuntimeDevMode() });
+    if (!safeUrl) {
+      logToFile(`Blocked untrusted server URL config: ${String(url || '').slice(0, 120)}`);
+      return false;
+    }
     const cfgPath = getConfigPath();
     fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
-    fs.writeFileSync(cfgPath, JSON.stringify({ serverUrl: url.trim(), updatedAt: new Date().toISOString() }, null, 2));
-    logToFile(`Saved server URL: ${url.trim()}`);
+    fs.writeFileSync(cfgPath, JSON.stringify({ serverUrl: safeUrl, updatedAt: new Date().toISOString() }, null, 2));
+    logToFile(`Saved server URL: ${safeUrl}`);
     return true;
   } catch (err) {
     console.error('[A2Z Desktop] Error saving server config:', err);
@@ -294,11 +333,89 @@ async function createWindow() {
       preload: path.join(__dirname, 'preload.cjs'),
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: false,
+      sandbox: true,
+      webSecurity: true,
     },
   });
 
   mainWindow.setMenuBarVisibility(false);
+
+  const isDev = isRuntimeDevMode();
+  const targetUrl = getSavedServerUrl();
+  const offlinePrefix = getOfflineFileHref();
+  const isAllowedMainNav = (navUrl) =>
+    String(navUrl || '').startsWith(offlinePrefix) ||
+    isTrustedMainOrigin(navUrl, { isDev, extraOrigin: targetUrl });
+
+  mainWindow.webContents.on('will-navigate', (event, navUrl) => {
+    if (!isAllowedMainNav(navUrl)) {
+      logToFile(`Blocked main window navigation to untrusted URL: ${navUrl}`);
+      event.preventDefault();
+    }
+  });
+
+  mainWindow.webContents.on('will-redirect', (event, navUrl) => {
+    if (!isAllowedMainNav(navUrl)) {
+      logToFile(`Blocked main window redirect to untrusted URL: ${navUrl}`);
+      event.preventDefault();
+    }
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    const decision = classifyPopupUrl(url);
+    if (decision.action === 'external-upi') {
+      shell.openExternal(decision.url).catch((err) => logToFile(`UPI external launch failed: ${err.message}`));
+      return { action: 'deny' };
+    }
+    if (decision.action === 'allow-window') {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 520,
+          height: 740,
+          parent: mainWindow || undefined,
+          autoHideMenuBar: true,
+          webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: true,
+            webSecurity: true,
+          },
+        },
+      };
+    }
+    logToFile(`Blocked popup URL (${decision.reason}): ${url}`);
+    return { action: 'deny' };
+  });
+
+  mainWindow.webContents.on('did-create-window', (childWindow) => {
+    childWindow.setMenuBarVisibility(false);
+    childWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+
+    const onChildNavigate = (event, navUrl) => {
+      if (!isAllowedChildNavigationUrl(navUrl)) {
+        logToFile(`Blocked payment child navigation: ${navUrl}`);
+        event.preventDefault();
+      }
+    };
+    const onChildRedirect = (event, navUrl) => {
+      if (!isAllowedChildNavigationUrl(navUrl)) {
+        logToFile(`Blocked payment child redirect: ${navUrl}`);
+        event.preventDefault();
+      }
+    };
+
+    childWindow.webContents.on('will-navigate', onChildNavigate);
+    childWindow.webContents.on('will-redirect', onChildRedirect);
+    childWindow.once('closed', () => {
+      try {
+        if (!childWindow.isDestroyed() && childWindow.webContents) {
+          childWindow.webContents.removeListener('will-navigate', onChildNavigate);
+          childWindow.webContents.removeListener('will-redirect', onChildRedirect);
+        }
+      } catch {}
+    });
+  });
 
   // Show window smoothly when content is ready, with safety timeout fallback
   mainWindow.once('ready-to-show', () => {
@@ -315,8 +432,6 @@ async function createWindow() {
     }
   }, 1500);
 
-  const isDev = process.env.ELECTRON_DEV === 'true' || !app.isPackaged;
-  const targetUrl = getSavedServerUrl();
   const isFirstLaunch = consumeIsFirstDesktopLaunch();
   const initialUrl =
     isFirstLaunch && !targetUrl.includes('#')
@@ -332,7 +447,7 @@ async function createWindow() {
     console.warn(`[A2Z Desktop] Failed to load ${validatedURL}: ${errorDescription} (${errorCode})`);
     logToFile(`Failed to load ${validatedURL}: ${errorDescription} (${errorCode})`);
     if (mainWindow) {
-      mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(getFallbackHtml(validatedURL || targetUrl, errorDescription))}`).catch(() => {});
+      loadOfflineFallback(mainWindow, validatedURL || targetUrl, errorDescription);
     }
   });
 
@@ -343,18 +458,14 @@ async function createWindow() {
       console.log(`[A2Z Desktop] Loading ${initialUrl}`);
       mainWindow.loadURL(initialUrl).catch((err) => {
         logToFile(`Error loading dev URL: ${err.message}`);
-        if (mainWindow) {
-          mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(getFallbackHtml(targetUrl, err.message))}`).catch(() => {});
-        }
+        loadOfflineFallback(mainWindow, targetUrl, err.message);
       });
     }
   } else {
     console.log(`[A2Z Desktop] Loading target URL: ${initialUrl}`);
     mainWindow.loadURL(initialUrl).catch((err) => {
       logToFile(`Error loading target URL: ${err.message}`);
-      if (mainWindow) {
-        mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(getFallbackHtml(targetUrl, err.message))}`).catch(() => {});
-      }
+      loadOfflineFallback(mainWindow, targetUrl, err.message);
     });
   }
 
@@ -399,18 +510,29 @@ app.on('window-all-closed', () => {
 });
 
 // IPC Handlers
-ipcMain.handle('get-app-version', () => app.getVersion());
+ipcMain.handle('get-app-version', (event) => {
+  if (!isAuthorizedIpcSender(event)) throw new Error('Unauthorized IPC origin');
+  return app.getVersion();
+});
 
-ipcMain.handle('get-server-url', () => getSavedServerUrl());
+ipcMain.handle('get-server-url', (event) => {
+  if (!isAuthorizedIpcSender(event)) throw new Error('Unauthorized IPC origin');
+  return getSavedServerUrl();
+});
 
-ipcMain.handle('save-server-url', (event, url) => saveServerUrl(url));
+ipcMain.handle('save-server-url', (event, url) => {
+  if (!isAuthorizedIpcSender(event)) throw new Error('Unauthorized IPC origin');
+  return saveServerUrl(url);
+});
 
-ipcMain.handle('get-printers', async () => {
+ipcMain.handle('get-printers', async (event) => {
+  if (!isAuthorizedIpcSender(event)) throw new Error('Unauthorized IPC origin');
   if (!mainWindow) return [];
   return mainWindow.webContents.getPrintersAsync();
 });
 
 ipcMain.handle('print-receipt', async (event, options = {}) => {
+  if (!isAuthorizedIpcSender(event)) throw new Error('Unauthorized IPC origin');
   if (!mainWindow) return { success: false, error: 'No active window' };
   return new Promise((resolve) => {
     mainWindow.webContents.print(
@@ -432,6 +554,7 @@ ipcMain.handle('print-receipt', async (event, options = {}) => {
 });
 
 ipcMain.handle('share-bill-whatsapp', async (event, { base64Data, filename, phone, message } = {}) => {
+  if (!isAuthorizedIpcSender(event)) throw new Error('Unauthorized IPC origin');
   try {
     const tempDir = app.getPath('temp');
     const safeFilename = (filename || 'Bill.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');

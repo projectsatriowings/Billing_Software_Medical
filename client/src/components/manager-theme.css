@@ -197,7 +197,7 @@ body.theme-manager,
    3. STORE MANAGER DASHBOARD - KPI CARDS & BENTO PANELS
    -------------------------------------------------------------------------- */
 .theme-manager .today-kpi-card.purple-highlight {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 55%, #382A39 100%) !important;
+  background: linear-gradient(135deg, #624763 0%, #49364A 55%, #382A39 100%) !important;
   border: 1px solid #382A39 !important;
   color: #ffffff !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.32), 0 2px 4px rgba(73, 54, 74, 0.18) !important;

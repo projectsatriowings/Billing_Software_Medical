@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { BUSINESS_TYPES_META } from './businessTypes';
 import { STATES } from '../../../shared/states';
-import { DEFAULT_PLANS, type CustomerSubscriptionView } from '../../../shared/plans';
+import { DEFAULT_PLANS, getPlanPriceMinor, type CustomerSubscriptionView } from '../../../shared/plans';
 import { api, setToken, fetchPublicSubscriptionPlans, type User, type Shop } from '../api';
+import { RazorpayCheckout } from './payment/RazorpayCheckout';
 import {
   Store,
   User as UserIcon,
@@ -33,6 +34,8 @@ interface PlanCardMeta {
   name: string;
   monthlyRupees: number;
   yearlyRupees: number;
+  proFiveMonthlyRupees?: number;
+  proFiveYearlyRupees?: number;
   summary: string;
 }
 
@@ -49,6 +52,8 @@ const FALLBACK_PLAN_CARDS: PlanCardMeta[] = [
     name: 'Pro',
     monthlyRupees: Math.round((DEFAULT_PLANS[1]?.monthlyPriceMinor ?? 249900) / 100),
     yearlyRupees: Math.round((DEFAULT_PLANS[1]?.yearlyPriceMinor ?? 2499000) / 100),
+    proFiveMonthlyRupees: Math.round((DEFAULT_PLANS[1]?.proFiveMonthlyPriceMinor ?? 349900) / 100),
+    proFiveYearlyRupees: Math.round((DEFAULT_PLANS[1]?.proFiveYearlyPriceMinor ?? 3499000) / 100),
     summary: '3 Branches · Full POS & Stock',
   },
   {
@@ -93,15 +98,25 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
   const [gstin, setGstin] = useState('');
   const [businessAddress, setBusinessAddress] = useState('');
 
-  // Step 2 (Paid Setup): Payment ref & notes
-  const [paymentRef, setPaymentRef] = useState('');
-  const [paymentNotes, setPaymentNotes] = useState('');
+  // Step 2 (Paid Setup): Live plan pricing state
+  const [plansLoading, setPlansLoading] = useState(true);
+  const [plansLoadError, setPlansLoadError] = useState(false);
+  const registeredAuthRef = useRef<{
+    token: string;
+    user: User;
+    shop: Shop;
+    subscription?: CustomerSubscriptionView | null;
+  } | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    fetchPublicSubscriptionPlans()
+  const loadPublicPlans = useCallback(() => {
+    setPlansLoading(true);
+    setPlansLoadError(false);
+    return fetchPublicSubscriptionPlans()
       .then((res) => {
-        if (!active || !Array.isArray(res?.plans) || res.plans.length === 0) return;
+        if (!Array.isArray(res?.plans) || res.plans.length === 0) {
+          setPlansLoadError(true);
+          return;
+        }
         setPlanCards((prev) =>
           prev.map((fallback) => {
             const live = res.plans.find((p) => String(p.code).toUpperCase() === fallback.code);
@@ -111,21 +126,45 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
               name: live.name || fallback.name,
               monthlyRupees: Math.round((live.monthlyPriceMinor || fallback.monthlyRupees * 100) / 100),
               yearlyRupees: Math.round((live.yearlyPriceMinor || fallback.yearlyRupees * 100) / 100),
+              proFiveMonthlyRupees: live.proFiveMonthlyPriceMinor != null
+                ? Math.round(Number(live.proFiveMonthlyPriceMinor) / 100)
+                : fallback.proFiveMonthlyRupees,
+              proFiveYearlyRupees: live.proFiveYearlyPriceMinor != null
+                ? Math.round(Number(live.proFiveYearlyPriceMinor) / 100)
+                : fallback.proFiveYearlyRupees,
             };
           }),
         );
       })
       .catch(() => {
-        // Fallback prices remain active if offline
+        setPlansLoadError(true);
+      })
+      .finally(() => {
+        setPlansLoading(false);
       });
-    return () => {
-      active = false;
-    };
   }, []);
 
+  useEffect(() => {
+    void loadPublicPlans();
+  }, [loadPublicPlans]);
+
+  const getCardPriceRupees = (plan: PlanCardMeta, storesOverride?: 3 | 5) =>
+    Math.round(
+      getPlanPriceMinor(
+        {
+          code: plan.code,
+          monthlyPriceMinor: plan.monthlyRupees * 100,
+          yearlyPriceMinor: plan.yearlyRupees * 100,
+          proFiveMonthlyPriceMinor: plan.proFiveMonthlyRupees != null ? plan.proFiveMonthlyRupees * 100 : null,
+          proFiveYearlyPriceMinor: plan.proFiveYearlyRupees != null ? plan.proFiveYearlyRupees * 100 : null,
+        },
+        billingCycle,
+        plan.code === 'PRO' ? (storesOverride ?? proStoreOption) : undefined,
+      ) / 100,
+    );
+
   const selectedPlanMeta = planCards.find((p) => p.code === selectedPlan) || planCards[0];
-  const activePlanPrice =
-    billingCycle === 'yearly' ? selectedPlanMeta.yearlyRupees : selectedPlanMeta.monthlyRupees;
+  const activePlanPrice = getCardPriceRupees(selectedPlanMeta);
 
   const validateStep1 = (): boolean => {
     setError('');
@@ -157,45 +196,62 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
     return true;
   };
 
+  const registerPendingAccount = async () => {
+    if (registeredAuthRef.current) {
+      return registeredAuthRef.current;
+    }
+    const payload: Record<string, any> = {
+      name: businessName.trim(),
+      businessType: selectedType || 'retail',
+      ownerName: ownerName.trim(),
+      email: ownerEmail.trim().toLowerCase(),
+      password,
+      phone: ownerPhone.trim(),
+      address: businessAddress.trim() || undefined,
+      stateCode: stateCode || '33',
+      gstin: gstin.trim() ? gstin.trim().toUpperCase() : undefined,
+      planCode: startTrial ? 'STANDARD' : selectedPlan,
+      proStoreOption: !startTrial && selectedPlan === 'PRO' ? proStoreOption : undefined,
+      billingCycle: startTrial ? 'monthly' : billingCycle,
+      startTrial,
+    };
+
+    const res = await api<{
+      token: string;
+      user: User;
+      shop: Shop;
+      subscription?: CustomerSubscriptionView | null;
+    }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    setToken(res.token);
+    try {
+      localStorage.setItem('user', JSON.stringify(res.user));
+      localStorage.setItem('shop', JSON.stringify(res.shop));
+      sessionStorage.setItem('user', JSON.stringify(res.user));
+      sessionStorage.setItem('shop', JSON.stringify(res.shop));
+    } catch {}
+    registeredAuthRef.current = res;
+    return res;
+  };
+
+  const ensureRegisteredForPaidCheckout = async () => {
+    setError('');
+    await registerPendingAccount();
+    return {
+      planCode: selectedPlan,
+      proStoreOption: selectedPlan === 'PRO' ? proStoreOption : undefined,
+      billingCycle: billingCycle === 'yearly' ? ('yearly' as const) : ('monthly' as const),
+    };
+  };
+
   const submitRegistration = async () => {
     setIsSubmitting(true);
     setError('');
     try {
-      const payload: Record<string, any> = {
-        name: businessName.trim(),
-        businessType: selectedType || 'retail',
-        ownerName: ownerName.trim(),
-        email: ownerEmail.trim().toLowerCase(),
-        password,
-        phone: ownerPhone.trim(),
-        address: businessAddress.trim() || undefined,
-        stateCode: stateCode || '33',
-        gstin: gstin.trim() ? gstin.trim().toUpperCase() : undefined,
-        planCode: startTrial ? 'STANDARD' : selectedPlan,
-        proStoreOption: !startTrial && selectedPlan === 'PRO' ? proStoreOption : undefined,
-        billingCycle: startTrial ? 'monthly' : billingCycle,
-        startTrial,
-        paymentRef: !startTrial && paymentRef.trim() ? paymentRef.trim() : undefined,
-        notes: !startTrial && paymentNotes.trim() ? paymentNotes.trim() : undefined,
-      };
-
-      const res = await api<{
-        token: string;
-        user: User;
-        shop: Shop;
-        subscription?: CustomerSubscriptionView | null;
-      }>('/api/auth/register', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-
-      setToken(res.token);
-      try {
-        localStorage.setItem('user', JSON.stringify(res.user));
-        localStorage.setItem('shop', JSON.stringify(res.shop));
-        sessionStorage.setItem('user', JSON.stringify(res.user));
-        sessionStorage.setItem('shop', JSON.stringify(res.shop));
-      } catch {}
+      const res = await registerPendingAccount();
       onSuccess(res);
     } catch (err: any) {
       setError(err?.message || 'Registration failed. Please check your details.');
@@ -348,7 +404,7 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                   </div>
                   <div style={{ fontSize: '0.84rem', fontWeight: 800 }}>Plan Payment</div>
                   <div style={{ fontSize: '0.72rem', color: '#d7c5da' }}>
-                    Pay online or submit reference
+                    Instant activation via Razorpay
                   </div>
                 </div>
               </div>
@@ -529,7 +585,7 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                   <div className="plum-reg-plan-grid">
                     {planCards.map((plan) => {
                       const active = selectedPlan === plan.code;
-                      const price = billingCycle === 'yearly' ? plan.yearlyRupees : plan.monthlyRupees;
+                      const price = getCardPriceRupees(plan);
                       const desc =
                         plan.code === 'PRO'
                           ? `${proStoreOption} Branches · Full POS & Stock`
@@ -567,6 +623,8 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                       <div className="plum-reg-pro-store-row">
                         {[3, 5].map((count) => {
                           const isPicked = proStoreOption === count;
+                          const proCardMeta = planCards.find((p) => p.code === 'PRO') || planCards[1];
+                          const packPrice = getCardPriceRupees(proCardMeta, count as 3 | 5);
                           return (
                             <button
                               key={count}
@@ -574,7 +632,9 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                               className={`plum-reg-pro-store-btn ${isPicked ? 'active' : ''}`}
                               onClick={() => setProStoreOption(count as 3 | 5)}
                             >
-                              <div style={{ fontWeight: 800, fontSize: '0.84rem' }}>{count} Branches</div>
+                              <div style={{ fontWeight: 800, fontSize: '0.84rem' }}>
+                                {count} Branches — ₹{packPrice.toLocaleString('en-IN')}/{billingCycle === 'yearly' ? 'yr' : 'mo'}
+                              </div>
                               <div style={{ fontSize: '0.72rem', opacity: 0.86, marginTop: '2px' }}>
                                 Up to {count} stores &amp; managers
                               </div>
@@ -722,8 +782,45 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                 Complete Plan Payment
               </h1>
               <p style={{ margin: '0 0 1.25rem', fontSize: '0.84rem', color: '#645266' }}>
-                Review your selected plan and submit payment reference for verification, or complete registration now and activate from Billing.
+                Pay securely with Razorpay to activate your store immediately, or pay later with restricted access.
               </p>
+
+              {plansLoadError && (
+                <div
+                  style={{
+                    padding: '0.9rem 1rem',
+                    borderRadius: '12px',
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    color: '#991b1b',
+                    fontSize: '0.82rem',
+                    marginBottom: '1rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '0.6rem',
+                  }}
+                >
+                  <span>Unable to load live plan pricing. Retry before paying online.</span>
+                  <button
+                    type="button"
+                    onClick={() => void loadPublicPlans()}
+                    disabled={plansLoading}
+                    style={{
+                      padding: '0.4rem 0.85rem',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#991b1b',
+                      color: '#ffffff',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {plansLoading ? 'Loading...' : 'Retry Loading Plans'}
+                  </button>
+                </div>
+              )}
 
               <div
                 style={{
@@ -754,7 +851,7 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '1.35rem', fontWeight: 900, color: '#2b152a' }}>
-                    ₹{activePlanPrice.toLocaleString('en-IN')}
+                    {plansLoadError ? 'Unavailable' : `₹${activePlanPrice.toLocaleString('en-IN')}`}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#6b5a6d', fontWeight: 600 }}>
                     per {billingCycle === 'yearly' ? 'year' : 'month'}
@@ -762,27 +859,34 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', marginBottom: '1.25rem' }}>
-                <div>
-                  <label className="plum-reg-field-label">Payment / UPI Transaction Reference (Optional)</label>
-                  <input
-                    type="text"
-                    className="plum-reg-input"
-                    placeholder="e.g. UPI-412398765432 or Razorpay Ref"
-                    value={paymentRef}
-                    onChange={(e) => setPaymentRef(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="plum-reg-field-label">Notes for Verification (Optional)</label>
-                  <input
-                    type="text"
-                    className="plum-reg-input"
-                    placeholder="Any billing or activation note..."
-                    value={paymentNotes}
-                    onChange={(e) => setPaymentNotes(e.target.value)}
-                  />
-                </div>
+              <div style={{ marginBottom: '1.1rem' }}>
+                <RazorpayCheckout
+                  planCode={selectedPlan}
+                  planName={selectedPlanMeta.name}
+                  proStoreOption={selectedPlan === 'PRO' ? proStoreOption : undefined}
+                  billingCycle={billingCycle}
+                  amountMinor={plansLoadError ? undefined : activePlanPrice * 100}
+                  disabled={plansLoadError || plansLoading || isSubmitting}
+                  description={`${selectedPlanMeta.name} Plan (${billingCycle}) — ${businessName}`}
+                  prefill={{
+                    name: ownerName.trim(),
+                    email: ownerEmail.trim().toLowerCase(),
+                    contact: ownerPhone.trim(),
+                  }}
+                  onBeforeCreateOrder={ensureRegisteredForPaidCheckout}
+                  onSuccess={(verifiedSub) => {
+                    const authData = registeredAuthRef.current;
+                    if (authData) {
+                      onSuccess({ ...authData, subscription: verifiedSub });
+                    }
+                  }}
+                  onProvisioningFailed={(verifiedSub, msg) => {
+                    setError(msg);
+                    if (registeredAuthRef.current && verifiedSub) {
+                      registeredAuthRef.current = { ...registeredAuthRef.current, subscription: verifiedSub };
+                    }
+                  }}
+                />
               </div>
 
               <div
@@ -816,8 +920,26 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                 >
                   <ArrowLeft size={14} /> Back
                 </button>
-                <button type="submit" className="plum-reg-submit-btn" disabled={isSubmitting}>
-                  <span>{isSubmitting ? 'Creating Store Account...' : 'Complete Store Registration'}</span>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  style={{
+                    background: '#f1f5f9',
+                    border: '1px solid #cbd5e1',
+                    color: '#334155',
+                    padding: '0.72rem 1.2rem',
+                    borderRadius: '999px',
+                    fontWeight: 700,
+                    fontSize: '0.84rem',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                  }}
+                >
+                  <span>
+                    {isSubmitting ? 'Finishing Registration...' : 'Pay Later (Restricted Access)'}
+                  </span>
                   <ArrowRight size={15} />
                 </button>
               </div>

@@ -45,7 +45,7 @@ export function encryptTenantDbUrl(plainUrl: string): string {
   return `v1:${iv.toString('hex')}:${tag.toString('hex')}:${enc.toString('hex')}`;
 }
 
-export function decryptTenantDbUrl(payload: string): string | null {
+export function decryptTenantDbUrl(payload: string, quiet = false): string | null {
   if (!payload || typeof payload !== 'string') return null;
   const parts = payload.split(':');
   if (parts.length !== 4 || parts[0] !== 'v1') {
@@ -61,7 +61,32 @@ export function decryptTenantDbUrl(payload: string): string | null {
     const plain = Buffer.concat([decipher.update(Buffer.from(encHex, 'hex')), decipher.final()]);
     return plain.toString('utf8');
   } catch (err: any) {
-    console.error('[TenantManager] Failed to decrypt tenant DB URL:', err?.message || err);
+    if (!quiet) {
+      console.error('[TenantManager] Failed to decrypt tenant DB URL:', err?.message || err);
+    }
+    return null;
+  }
+}
+
+function buildSameClusterFallbackUrl(meta: TenantDbMeta, masterDbOverride?: DB): string | null {
+  if (!meta.databaseName) return null;
+  const baseUrl = (
+    (masterDbOverride as any)?.connectionUrl ||
+    env.masterDatabaseUrl ||
+    env.databaseUrl ||
+    ''
+  ).trim();
+  if (!baseUrl || (!baseUrl.startsWith('postgres://') && !baseUrl.startsWith('postgresql://'))) {
+    return null;
+  }
+  try {
+    const parsed = new URL(baseUrl);
+    if (meta.databaseHost && parsed.host !== meta.databaseHost) {
+      return null;
+    }
+    parsed.pathname = `/${meta.databaseName.replace(/^\/+/, '')}`;
+    return parsed.toString();
+  } catch {
     return null;
   }
 }
@@ -185,8 +210,11 @@ export async function getTenantDb(tenantId: string, masterDbOverride?: DB): Prom
       ? masterDbOverride
       : getLegacySharedDb();
   }
-  const plainUrl = decryptTenantDbUrl(meta.encryptedDatabaseUrl);
+  const plainUrl =
+    decryptTenantDbUrl(meta.encryptedDatabaseUrl, Boolean(meta.databaseName)) ??
+    buildSameClusterFallbackUrl(meta, masterDbOverride);
   if (!plainUrl) {
+    decryptTenantDbUrl(meta.encryptedDatabaseUrl, false);
     throw new Error(`Unable to decrypt database connection credentials for tenant ${tenantId}. Check DB_ENCRYPTION_KEY.`);
   }
   const urlHash = crypto.createHash('sha256').update(plainUrl).digest('hex');

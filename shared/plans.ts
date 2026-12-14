@@ -224,7 +224,7 @@ export interface FeatureAddonRequest {
   featureKey: string;
   featureName: string;
   planCode: string;
-  billingCycle: 'monthly' | 'yearly';
+  billingCycle: 'monthly' | 'yearly' | 'custom';
   amountMinor: number;
   status: AddonRequestStatus;
   paymentRef?: string | null;
@@ -235,8 +235,16 @@ export interface FeatureAddonRequest {
   reviewedByName?: string | null;
   reviewedAt?: string | null;
   rejectionReason?: string | null;
+  startDate?: string | null;
+  expiryDate?: string | null;
+  remainingDays?: number;
+  isExpired?: boolean;
   createdAt: string;
   updatedAt?: string;
+}
+
+export function getAddonDurationDays(billingCycle?: string | null): number {
+  return billingCycle === 'yearly' ? 365 : 30;
 }
 
 export function buildFeatureAddonPriceMap(
@@ -284,6 +292,8 @@ export interface SubscriptionPlan {
   description: string;
   monthlyPriceMinor: number;
   yearlyPriceMinor: number;
+  proFiveMonthlyPriceMinor?: number | null;
+  proFiveYearlyPriceMinor?: number | null;
   durationDays: number;
   features: Record<string, boolean>;
   limits?: PlanLimits;
@@ -317,6 +327,30 @@ export interface SubscriptionHistoryEntry {
   createdAt: string;
   shopName?: string | null;
   planCode?: string | null;
+}
+
+export interface AutopaySubscriptionView {
+  id: string;
+  tenantId: string;
+  targetType: 'plan' | 'addon';
+  planCode: string;
+  proStoreOption?: number | null;
+  featureKey?: string | null;
+  featureName?: string | null;
+  billingCycle: 'monthly' | 'yearly';
+  amountMinor: number;
+  razorpaySubscriptionId: string;
+  razorpayPlanId: string;
+  status: string;
+  cancelAtCycleEnd: boolean;
+  chargeCount: number;
+  lastPaymentId?: string | null;
+  lastChargedAt?: string | null;
+  currentStart?: string | null;
+  currentEnd?: string | null;
+  shortUrl?: string | null;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 export interface CustomerSubscriptionView {
@@ -358,6 +392,7 @@ export interface CustomerSubscriptionView {
   addonPrices?: Record<string, number>;
   pendingAddonRequests?: FeatureAddonRequest[];
   addonRequests?: FeatureAddonRequest[];
+  autopaySubscriptions?: AutopaySubscriptionView[];
   databaseName?: string | null;
   databaseHost?: string | null;
   provisioningStatus?: string | null;
@@ -467,6 +502,8 @@ export const DEFAULT_PLANS: Array<Omit<SubscriptionPlan, 'createdAt' | 'updatedA
     description: 'Multi-store (3 or 5 branches), AI Invoice OCR, GST 2B & Store Manager controls',
     monthlyPriceMinor: 249900,
     yearlyPriceMinor: 2499000,
+    proFiveMonthlyPriceMinor: 349900,
+    proFiveYearlyPriceMinor: 3499000,
     durationDays: 30,
     active: true,
     sortOrder: 2,
@@ -533,3 +570,60 @@ export const DEFAULT_PLANS: Array<Omit<SubscriptionPlan, 'createdAt' | 'updatedA
     },
   },
 ];
+
+export const PRO_FIVE_STORE_SURCHARGE_MONTHLY_MINOR = 100000; // +₹1,000/mo (₹2,499 -> ₹3,499)
+export const PRO_FIVE_STORE_SURCHARGE_YEARLY_MINOR = 1000000; // +₹10,000/yr (₹24,990 -> ₹34,990)
+
+export function getPlanPriceMinor(
+  plan: {
+    code?: string | null;
+    monthlyPriceMinor?: number | null;
+    yearlyPriceMinor?: number | null;
+    proFiveMonthlyPriceMinor?: number | null;
+    proFiveYearlyPriceMinor?: number | null;
+  } | null | undefined,
+  billingCycle: 'monthly' | 'yearly' | 'custom',
+  proStoreOption?: number | null,
+): number {
+  const code = String(plan?.code || 'STANDARD').trim().toUpperCase();
+  const base =
+    billingCycle === 'yearly'
+      ? Number(plan?.yearlyPriceMinor ?? 0)
+      : Number(plan?.monthlyPriceMinor ?? 0);
+  if (code === 'PRO' && Number(proStoreOption) === 5) {
+    const customFive =
+      billingCycle === 'yearly'
+        ? Number(plan?.proFiveYearlyPriceMinor ?? 0)
+        : Number(plan?.proFiveMonthlyPriceMinor ?? 0);
+    if (Number.isFinite(customFive) && customFive > 0) {
+      return Math.round(customFive);
+    }
+    return base + (billingCycle === 'yearly' ? PRO_FIVE_STORE_SURCHARGE_YEARLY_MINOR : PRO_FIVE_STORE_SURCHARGE_MONTHLY_MINOR);
+  }
+  return base;
+}
+
+/** Tabs that remain accessible even when a subscription is expired or pending payment. */
+export const ALWAYS_ACCESSIBLE_TABS = new Set<string>(['settings', 'subscription']);
+
+export function isTabAlwaysAccessible(tab?: string | null): boolean {
+  const key = String(tab || '').trim().toLowerCase();
+  return ALWAYS_ACCESSIBLE_TABS.has(key);
+}
+
+export function isSubscriptionAccessRestricted(
+  sub?: Pick<CustomerSubscriptionView, 'status' | 'isExpired' | 'isPaidActive'> | null,
+): boolean {
+  if (!sub) return false;
+  if (
+    sub.status === 'suspended' ||
+    sub.status === 'cancelled' ||
+    sub.status === 'expired' ||
+    sub.status === 'pending_payment' ||
+    sub.status === 'provisioning_failed' ||
+    sub.isExpired
+  ) {
+    return true;
+  }
+  return sub.isPaidActive === false;
+}

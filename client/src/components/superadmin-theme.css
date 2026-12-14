@@ -456,7 +456,7 @@ body.theme-super-admin .bento-quick-btn:hover {
    -------------------------------------------------------------------------- */
 .theme-super-admin .today-kpi-card.purple-highlight,
 body.theme-super-admin .today-kpi-card.purple-highlight {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 55%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #624763 0%, #49364A 55%, #382A39 100%) !important;
   border: 1px solid #49364A !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.32), 0 2px 4px rgba(73, 54, 74, 0.18) !important;

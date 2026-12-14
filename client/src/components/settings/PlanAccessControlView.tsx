@@ -534,6 +534,27 @@ export const PlanAccessControlView: React.FC<Props> = ({
                   </div>
                 )}
 
+                {selectedSub.addonRequests && selectedSub.addonRequests.some((r) => r.status === 'approved') && (
+                  <div style={{ padding: '0.8rem 1rem', borderRadius: '12px', background: '#f0fdf4', border: '1px solid #bbf7d0', marginBottom: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#166534' }}>
+                      Purchased &amp; Approved Module Add-ons
+                    </div>
+                    {selectedSub.addonRequests
+                      .filter((r) => r.status === 'approved')
+                      .map((req) => (
+                        <div key={req.id} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.78rem', color: '#14532d' }}>
+                          <span>
+                            <strong>{req.featureName}</strong> ({req.billingCycle}) — <strong>{fmtRupees(req.amountMinor)}</strong>
+                          </span>
+                          <span>
+                            {req.paymentRef ? <>Ref: <code>{req.paymentRef}</code> · </> : null}
+                            {req.reviewedByName || 'Approved'}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+
                 {/* Card 1: Customer Header & Save Actions */}
                 <div className="pac-card pac-customer-header">
                   <div>

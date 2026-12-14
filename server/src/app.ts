@@ -48,6 +48,7 @@ import { registerTailoring } from './routes/tailoring.ts';
 import { registerTemporarySales } from './routes/temporarySales.ts';
 import { registerSubscriptions } from './routes/subscriptions.ts';
 import { registerTenantBilling } from './routes/tenantBilling.ts';
+import { registerPlatformBilling } from './routes/platformBilling.ts';
 import { registerWholesale } from './routes/wholesale.ts';
 import { getTenantDb } from './db/tenantManager.ts';
 
@@ -100,6 +101,7 @@ export function buildRouter(tokens: { secret: string; ttlSeconds: number }): Rou
   registerModuleManagement(r, tokens);
   registerSubscriptions(r);
   registerTenantBilling(r);
+  registerPlatformBilling(r);
   registerWholesale(r);
   return r;
 }

@@ -923,8 +923,22 @@ export const TodayDashboardView: React.FC<TodayDashboardViewProps> = ({
       {/* 2. RETAIL BILLING SALES OVERVIEW (SINGLE BENTO CARD) */}
       <section className="today-overview-bento-card">
         <div className="today-overview-bento-header">
-          <h2 className="wholesale-section-title">
-            Today's Retail Sales Overview Retail POS
+          <h2 className="wholesale-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span>Today&apos;s Retail Sales Overview</span>
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                padding: '3px 10px',
+                borderRadius: '999px',
+                background: '#F4F0F4',
+                color: '#49364A',
+                border: '1px solid #E8E3E8',
+                letterSpacing: '0.02em',
+              }}
+            >
+              Retail POS
+            </span>
           </h2>
           <span className="wholesale-section-subtitle">
             In-store POS counter bills, walk-in shoppers & consumer transactions
