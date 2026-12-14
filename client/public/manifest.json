@@ -1,7 +1,7 @@
 {
-  "name": "A2Z Billing",
-  "short_name": "A2Z",
-  "description": "India-First Retail, Supermarket & Wholesale Billing Platform",
+  "name": "Atriowings Billing Software",
+  "short_name": "Atriowings",
+  "description": "Atriowings Billing Software — POS Counter, GST Invoicing & Inventory Hub",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -10,16 +10,16 @@
   "theme_color": "#49364A",
   "icons": [
     {
-      "src": "/icon.png?v=20261123c",
+      "src": "/icon.png?v=20261214",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/wholesale-billing-icon.png?v=20261123c",
-      "sizes": "512x512",
+      "src": "/logo-transparent.png?v=20261214",
+      "sizes": "any",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

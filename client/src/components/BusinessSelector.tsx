@@ -25,8 +25,23 @@ export const BusinessSelector: React.FC<BusinessSelectorProps> = ({
       <header className="selector-navbar">
         <div className="selector-nav-container">
           <div className="selector-brand">
-            <span className="selector-brand-icon">⚡</span>
-            <span className="selector-brand-name">Adaptive Billing</span>
+            <span
+              className="selector-brand-icon"
+              style={{
+                background: '#ffffff',
+                width: 'auto',
+                height: '46px',
+                padding: '4px 10px',
+                borderRadius: '12px',
+              }}
+            >
+              <img
+                src="/logo-transparent.png"
+                alt="Atriowings Billing Software"
+                style={{ height: '38px', width: 'auto', objectFit: 'contain' }}
+              />
+            </span>
+            <span className="selector-brand-name">Atriowings Billing Software</span>
           </div>
 
           <div className="selector-user-menu">
