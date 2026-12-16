@@ -329,30 +329,6 @@ export interface SubscriptionHistoryEntry {
   planCode?: string | null;
 }
 
-export interface AutopaySubscriptionView {
-  id: string;
-  tenantId: string;
-  targetType: 'plan' | 'addon';
-  planCode: string;
-  proStoreOption?: number | null;
-  featureKey?: string | null;
-  featureName?: string | null;
-  billingCycle: 'monthly' | 'yearly';
-  amountMinor: number;
-  razorpaySubscriptionId: string;
-  razorpayPlanId: string;
-  status: string;
-  cancelAtCycleEnd: boolean;
-  chargeCount: number;
-  lastPaymentId?: string | null;
-  lastChargedAt?: string | null;
-  currentStart?: string | null;
-  currentEnd?: string | null;
-  shortUrl?: string | null;
-  createdAt: string;
-  updatedAt?: string;
-}
-
 export interface CustomerSubscriptionView {
   id: string;
   tenantId: string;
@@ -392,7 +368,6 @@ export interface CustomerSubscriptionView {
   addonPrices?: Record<string, number>;
   pendingAddonRequests?: FeatureAddonRequest[];
   addonRequests?: FeatureAddonRequest[];
-  autopaySubscriptions?: AutopaySubscriptionView[];
   databaseName?: string | null;
   databaseHost?: string | null;
   provisioningStatus?: string | null;

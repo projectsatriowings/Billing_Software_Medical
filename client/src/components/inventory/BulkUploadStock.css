@@ -110,7 +110,7 @@
 .bs-pager { display: inline-flex; align-items: center; gap: 14px; }
 .bs-pager .ps-link:disabled { opacity: 0.4; cursor: default; text-decoration: none; }
 
-.data-table.bs-verify { table-layout: fixed; width: 100%; min-width: 1440px; }
+.data-table.bs-verify { table-layout: fixed; width: 100%; min-width: 1525px; }
 .bs-cat .form-input { height: 34px; padding: 0 7px; border-radius: 7px; font-size: 0.78rem; text-overflow: ellipsis; }
 .bs-cat .ps-options { right: auto; min-width: 230px; }
 .bs-cat.empty .form-input { border-color: var(--warning); }

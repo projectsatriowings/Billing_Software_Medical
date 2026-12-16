@@ -23,17 +23,12 @@ export interface CreateSubscriptionOrderRequest {
   billingCycle: BillingCycle;
   featureKey?: string;
   tenantId?: string;
-  autopay?: boolean;
 }
 
 export interface CreateSubscriptionOrderResponse {
   success: boolean;
   orderId: string;
   gatewayOrderId: string;
-  gatewaySubscriptionId?: string | null;
-  razorpayPlanId?: string | null;
-  checkoutMode?: 'order' | 'subscription';
-  isAutopay?: boolean;
   gateway: 'razorpay';
   keyId: string;
   amountMinor: number;
@@ -48,8 +43,7 @@ export interface CreateSubscriptionOrderResponse {
 }
 
 export interface VerifySubscriptionPaymentRequest {
-  razorpay_order_id?: string;
-  razorpay_subscription_id?: string;
+  razorpay_order_id: string;
   razorpay_payment_id: string;
   razorpay_signature: string;
   tenantId?: string;
@@ -86,8 +80,7 @@ export interface TenantProvisioningStatusResponse {
 }
 
 export interface RazorpaySuccessPayload {
-  razorpay_order_id?: string;
-  razorpay_subscription_id?: string;
+  razorpay_order_id: string;
   razorpay_payment_id: string;
   razorpay_signature: string;
 }

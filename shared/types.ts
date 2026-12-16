@@ -140,7 +140,7 @@ export const DEFAULT_INVOICE_PROFILES: InvoiceProfiles = {
     address: '',
     stateCode: '33',
     invoicePrefix: 'INV',
-    paper: 'thermal80',
+    paper: 'a5',
     bankDetails: {
       bankName: '',
       accountNo: '',
@@ -209,7 +209,7 @@ export interface Config {
 
 export const DEFAULT_CONFIG: Config = {
   fields: [],
-  template: { paper: 'thermal80', showHsn: false, showDiscount: true, showTaxBreakup: true, showUnit: true, qr: 'upi', header: '', footer: 'Thank you! Visit again.', terms: '', copies: 1, language: 'en' },
+  template: { paper: 'a5', showHsn: false, showDiscount: true, showTaxBreakup: true, showUnit: true, qr: 'upi', header: '', footer: 'Thank you! Visit again.', terms: '', copies: 1, language: 'en' },
   rules: { maxDiscountPctCashier: 10, allowNegativeStock: false, cashierCanEditPrice: false, creditLimitEnforced: true, roundTotal: 'rupee', requireCustomerAboveMinor: 0 },
   features: { batch: false, serial: false, multiLocation: false },
 };

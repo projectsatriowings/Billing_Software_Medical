@@ -254,19 +254,17 @@ export class RazorpayCheckoutController {
         busy: true,
       });
 
-      const isSubMode =
-        orderRes.checkoutMode === 'subscription' ||
-        Boolean(orderRes.isAutopay) ||
-        Boolean(orderRes.gatewaySubscriptionId);
-
-      const rzpOptions: Record<string, any> = {
+      const rzp = new RazorpayCtor({
         key: orderRes.keyId,
+        amount: orderRes.amountMinor,
+        currency: orderRes.currency || 'INR',
         name: input.title || 'Atriowings Billing Software',
         description:
           input.description ||
           (orderRes.orderType === 'addon'
-            ? `Add-on ${isSubMode ? 'AutoPay' : 'Unlock'}: ${orderRes.featureName || orderRes.featureKey}`
-            : `${orderRes.planName} Plan (${orderRes.billingCycle})${isSubMode ? ' · AutoPay' : ''}`),
+            ? `Add-on Unlock: ${orderRes.featureName || orderRes.featureKey}`
+            : `${orderRes.planName} Plan (${orderRes.billingCycle})`),
+        order_id: orderRes.gatewayOrderId,
         prefill: {
           name: input.prefill?.name || '',
           email: input.prefill?.email || '',
@@ -345,17 +343,7 @@ export class RazorpayCheckoutController {
             }, this.deps.dismissGraceMs);
           },
         },
-      };
-
-      if (isSubMode && orderRes.gatewaySubscriptionId) {
-        rzpOptions.subscription_id = orderRes.gatewaySubscriptionId;
-      } else {
-        rzpOptions.amount = orderRes.amountMinor;
-        rzpOptions.currency = orderRes.currency || 'INR';
-        rzpOptions.order_id = orderRes.gatewayOrderId;
-      }
-
-      const rzp = new RazorpayCtor(rzpOptions);
+      });
 
       rzp.on('payment.failed', (resp: RazorpayFailurePayload) => {
         failedEventMessage =
@@ -389,26 +377,11 @@ export class RazorpayCheckoutController {
     });
 
     try {
-      const isSubMode =
-        orderRes.checkoutMode === 'subscription' ||
-        Boolean(orderRes.isAutopay) ||
-        Boolean(orderRes.gatewaySubscriptionId) ||
-        Boolean(response.razorpay_subscription_id);
-
-      const verifyRes = await this.deps.verifyPayment(
-        isSubMode
-          ? {
-              razorpay_subscription_id:
-                response.razorpay_subscription_id || orderRes.gatewaySubscriptionId || orderRes.gatewayOrderId,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            }
-          : {
-              razorpay_order_id: response.razorpay_order_id || orderRes.gatewayOrderId,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            },
-      );
+      const verifyRes = await this.deps.verifyPayment({
+        razorpay_order_id: response.razorpay_order_id || orderRes.gatewayOrderId,
+        razorpay_payment_id: response.razorpay_payment_id,
+        razorpay_signature: response.razorpay_signature,
+      });
       this.inFlight = false;
       this.finishAfterVerified(
         orderRes.orderId,

@@ -12,6 +12,7 @@ export const RULE_VERSION = 'IN-GST-1.0';
 export interface CalcLineInput {
   qtyMilli: number;
   priceMinor: number; // per unit, paise (tax-inclusive or exclusive according to `inclusive`)
+  grossOverrideMinor?: number; // exact line gross when unit pricing differs from pack rate (e.g. loose sales)
   discountMinor?: number; // flat discount on the line, paise
   discountBp?: number; // percentage discount in basis points (used when discountMinor is undefined)
   taxRateBp: number; // 1800 = 18%
@@ -73,6 +74,9 @@ export function calcBill(inputs: CalcLineInput[], opts: CalcOptions): CalcResult
     if (!Number.isInteger(l.qtyMilli) || l.qtyMilli <= 0) throw new Error('Quantity must be a positive number');
     if (!Number.isInteger(l.priceMinor) || l.priceMinor < 0) throw new Error('Price must be zero or more');
     if (!Number.isInteger(l.taxRateBp) || l.taxRateBp < 0 || l.taxRateBp > 10000) throw new Error('Invalid tax rate');
+    if (l.grossOverrideMinor !== undefined && l.grossOverrideMinor !== null && Number.isInteger(l.grossOverrideMinor) && l.grossOverrideMinor >= 0) {
+      return l.grossOverrideMinor;
+    }
     return divRound(l.priceMinor * l.qtyMilli, 1000);
   });
 

@@ -89,3 +89,17 @@ export function looseQtyMilli(looseUnits: number, unitsPerPack: number, availabl
   if (left < 0) return plain;
   return Math.max(1, availableMilli - Math.round((left * 1000) / unitsPerPack));
 }
+
+/** Per-unit loose sale price (in paise): custom batch/item loose price when configured, else Sale Rate / Units per Pack. */
+export function resolveLooseUnitPriceMinor(
+  item: { priceMinor: number; loosePriceMinor?: number | null; unitsPerPack?: number | null; custom?: Record<string, any> | null },
+  packOverride?: number | null,
+): number {
+  const customLoose = item.custom && typeof item.custom === 'object' ? item.custom.loosePriceMinor : undefined;
+  const explicit = item.loosePriceMinor ?? customLoose;
+  if (explicit !== null && explicit !== undefined && Number(explicit) > 0) {
+    return Math.round(Number(explicit));
+  }
+  const pack = Math.max(1, Number(packOverride || item.unitsPerPack || 1) || 1);
+  return Math.round(item.priceMinor / pack);
+}

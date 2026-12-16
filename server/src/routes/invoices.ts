@@ -510,9 +510,16 @@ export function registerInvoices(r: Router) {
       const schedule = V.optStr(l.schedule, 'Schedule', 30);
       const rack = V.optStr(l.rack, 'Rack', 40);
       const mrpMinor = l.mrpMinor != null ? V.int(l.mrpMinor, `Item ${i + 1} MRP`, { min: 0 }) : null;
+      const looseUnits = l.looseUnits != null ? Number(l.looseUnits) : null;
+      const loosePack = l.loosePack != null ? Number(l.loosePack) : null;
+      const loosePriceMinor = l.loosePriceMinor != null ? V.int(l.loosePriceMinor, `Item ${i + 1} loose price`, { min: 0 }) : null;
+      const grossOverrideMinor = (looseUnits && looseUnits > 0 && loosePriceMinor !== null)
+        ? Math.round(looseUnits * loosePriceMinor)
+        : undefined;
       return {
         name, qtyMilli, priceMinor, discountMinor, taxRateBp, inclusive, itemId, unit, hsn, variantId, lineType, decimalQty,
         isTemporary, supplierInvoiceNumber, batchNo, expiry, pack, company, schedule, rack, mrpMinor,
+        looseUnits, loosePack, loosePriceMinor, grossOverrideMinor,
       };
     });
 
@@ -521,6 +528,7 @@ export function registerInvoices(r: Router) {
         name: l.name,
         qtyMilli: l.qtyMilli,
         priceMinor: l.priceMinor,
+        grossOverrideMinor: l.grossOverrideMinor,
         discountMinor: l.discountMinor,
         taxRateBp: l.taxRateBp,
         inclusive: false,
@@ -947,6 +955,9 @@ export function registerInvoices(r: Router) {
           ...(item.schedule ? { schedule: item.schedule } : {}),
           ...(item.rack ? { rack: item.rack } : {}),
           ...(item.mrpMinor != null ? { mrpMinor: item.mrpMinor } : {}),
+          ...(item.looseUnits != null ? { looseUnits: item.looseUnits } : {}),
+          ...(item.loosePack != null ? { loosePack: item.loosePack } : {}),
+          ...(item.loosePriceMinor != null ? { loosePriceMinor: item.loosePriceMinor } : {}),
         };
 
         await q.exec(
@@ -1274,10 +1285,7 @@ export function registerInvoices(r: Router) {
     // Retail/Pharmacy receipts reflect the store's active settings when printed or previewed.
     const retailProfile = shopProfiles?.retail || {};
     const activeProfile = isWholesale ? wholesaleProfile : retailProfile;
-    const resolvedPaper = queryPaper === 'a4' || queryPaper === 'thermal58' || queryPaper === 'thermal80'
-      ? queryPaper
-      : (retailProfile?.paper === 'a4' || retailProfile?.paper === 'thermal58' ? retailProfile.paper : 'thermal80');
-    const paper = isWholesale ? 'wholesale_a4' : resolvedPaper;
+    const paper = isWholesale ? 'wholesale_a4' : 'a5';
 
     const customFields: { label: string; value: string }[] = [];
     const pId = inv.partyId ?? inv.party_id;
@@ -1535,7 +1543,7 @@ export function registerInvoices(r: Router) {
 
     const autoPrint = ctx.query.autoprint === 'true';
     let qrSvgMarkup = '';
-    const upiId = shop.upiId ?? shop.upi_id ?? printable.shop.upiId;
+    const upiId = printable.shop.upiId || printable.shop.bankDetails?.upiId || shop.upiId || shop.upi_id;
     if (upiId) {
       const upi = upiUri({ vpa: upiId, name: printable.shop.name, amountMinor: printable.totals.totalMinor, note: `Bill ${inv.number}` });
       qrSvgMarkup = qrSvg(upi, { size: 120 });

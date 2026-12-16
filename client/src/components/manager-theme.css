@@ -143,7 +143,7 @@ body.theme-manager,
 }
 
 .theme-manager .top-user-avatar {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   color: #ffffff !important;
 }
 
@@ -156,7 +156,7 @@ body.theme-manager,
 }
 
 .theme-manager .btn-dash-primary {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   border-color: rgba(255, 255, 255, 0.25) !important;
   box-shadow:
     0 4px 14px rgba(73, 54, 74, 0.38),
@@ -270,7 +270,7 @@ body.theme-manager .empty-alert-content,
 
 body.theme-manager .btn-empty-start,
 .theme-manager .btn-empty-start {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   border: 1px solid #382A39 !important;
   color: #FFFFFF !important;
   box-shadow: 0 3px 10px rgba(73, 54, 74, 0.35) !important;
@@ -379,7 +379,7 @@ body.theme-manager .btn-empty-start:hover,
 
 /* Complete Sale Primary Action */
 .theme-manager .complete-sale-btn {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.25) !important;
   color: #FFFFFF !important;
   box-shadow:
@@ -518,7 +518,7 @@ body.theme-manager .customer-dir-root .btn-add-customer,
 .theme-manager .customer-dir-root .btn-add-customer,
 body.theme-manager .btn-add-customer,
 .theme-manager .btn-add-customer {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   box-shadow: 0 3px 10px rgba(73, 54, 74, 0.38) !important;
   border: 1px solid rgba(255, 255, 255, 0.25) !important;
   color: #FFFFFF !important;
@@ -703,7 +703,7 @@ body.theme-manager .supplier-dir-root .btn-add-supplier,
 .theme-manager .supplier-dir-root .btn-add-supplier,
 body.theme-manager .btn-add-supplier,
 .theme-manager .btn-add-supplier {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   box-shadow: 0 3px 10px rgba(73, 54, 74, 0.38) !important;
   border: 1px solid rgba(255, 255, 255, 0.25) !important;
   color: #FFFFFF !important;
@@ -739,7 +739,7 @@ body.theme-manager .srb-btn-primary,
 .theme-manager .srb-btn-primary,
 body.theme-manager .pbm-btn-primary,
 .theme-manager .pbm-btn-primary {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   box-shadow:
     0 3px 10px rgba(73, 54, 74, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
@@ -870,7 +870,7 @@ body.theme-manager .notif-unread-badge-pill,
 
 body.theme-manager .sales-schedule-btn,
 .theme-manager .sales-schedule-btn {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   border-color: #382A39 !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.35) !important;
@@ -1056,7 +1056,7 @@ body.theme-manager .hero-btn-primary,
 .theme-manager .hero-btn-primary,
 body.theme-manager .manual-submit-btn,
 .theme-manager .manual-submit-btn {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   border-color: #382A39 !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.35) !important;
@@ -1161,7 +1161,7 @@ body.theme-manager form button[type="submit"]:hover:not(:disabled),
 /* Active Mode & Tender Buttons */
 body.theme-manager .bento-pay-mode-btn.active,
 .theme-manager .bento-pay-mode-btn.active {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   border-color: #382A39 !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 16px rgba(73, 54, 74, 0.38) !important;
@@ -1177,14 +1177,14 @@ body.theme-manager .bento-pay-mode-btn:hover:not(.active),
 /* Sidebar Brand & Avatar Tiles in Deep Burgundy */
 body.theme-manager .sidebar-brand-icon,
 .theme-manager .sidebar-brand-icon {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.4) !important;
   color: #FFFFFF !important;
 }
 
 body.theme-manager .sidebar-user-avatar,
 .theme-manager .sidebar-user-avatar {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   box-shadow: 0 2px 8px rgba(73, 54, 74, 0.4) !important;
   color: #FFFFFF !important;
 }
@@ -1205,7 +1205,7 @@ body.theme-manager .gst-ca-bundle-icon,
 .theme-manager .gst-ca-bundle-icon,
 body.theme-manager .modal-icon-badge.purple,
 .theme-manager .modal-icon-badge.purple {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.35) !important;
   color: #FFFFFF !important;
 }
@@ -1232,7 +1232,7 @@ body.theme-manager .movement-toggle-btn.active,
    -------------------------------------------------------------------------- */
 body.theme-manager .btn-record-expense,
 .theme-manager .btn-record-expense {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.35) !important;
 }
@@ -1313,7 +1313,7 @@ body.theme-manager .gstr3b-view-wrapper .gst-pill-btn:hover svg,
 
 body.theme-manager .gstr3b-view-wrapper .gst-pill-btn.primary,
 .theme-manager .gstr3b-view-wrapper .gst-pill-btn.primary {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   border-color: transparent !important;
   color: #FFFFFF !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.28) !important;
@@ -1353,7 +1353,7 @@ body.theme-manager .gstr3b-tax-split-label,
 
 body.theme-manager .gstr3b-table-badge,
 .theme-manager .gstr3b-table-badge {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   color: #FFFFFF !important;
   box-shadow: 0 2px 6px rgba(73, 54, 74, 0.25) !important;
 }
@@ -1428,7 +1428,7 @@ body.theme-manager .gst-hero-liability,
 
 body.theme-manager .gst-hero-btn-primary,
 .theme-manager .gst-hero-btn-primary {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   box-shadow: 0 8px 20px rgba(73, 54, 74, 0.35) !important;
 }
 
@@ -1967,7 +1967,7 @@ div.app-container.theme-manager .promo-page-wrapper,
 div.app-container.theme-manager .promo-root {
   --primary: #49364A !important;
   --primary-hover: #382A39 !important;
-  --primary-grad: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  --primary-grad: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   --primary-soft: #EAE5EA !important;
   --primary-border: #F0ECF0 !important;
   --primary-glow: rgba(73, 54, 74, 0.25) !important;
@@ -2150,7 +2150,7 @@ body.theme-manager .current-stock-info-banner,
 body.theme-manager .modal-actions-footer .btn-primary,
 .theme-manager .modal-actions-footer .btn-primary,
 .modal-content.theme-manager .modal-actions-footer .btn-primary {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   color: #FFFFFF !important;
   border: 1px solid #49364A !important;
   box-shadow: 0 4px 14px rgba(73, 54, 74, 0.35) !important;

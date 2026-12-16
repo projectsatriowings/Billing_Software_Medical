@@ -8,7 +8,6 @@ import {
   getPlanLimits,
   getPlanPriceMinor,
   isUnlimitedPlanLimit,
-  type AutopaySubscriptionView,
   type BillingCycle,
   type CustomerSubscriptionView,
   type FeatureAddonRequest,
@@ -505,39 +504,11 @@ export async function ensureTenantSubscriptionRow(
   return subId;
 }
 
-function mapAutopaySubscriptionRow(r: any): AutopaySubscriptionView {
-  return {
-    id: r.id,
-    tenantId: r.tenantId ?? r.tenant_id,
-    targetType: (r.targetType ?? r.target_type) === 'addon' ? 'addon' : 'plan',
-    planCode: String(r.planCode ?? r.plan_code ?? 'STANDARD').toUpperCase(),
-    proStoreOption:
-      r.proStoreOption ?? r.pro_store_option ?? null,
-    featureKey: r.featureKey ?? r.feature_key ?? null,
-    featureName: r.featureName ?? r.feature_name ?? null,
-    billingCycle: (r.billingCycle ?? r.billing_cycle) === 'yearly' ? 'yearly' : 'monthly',
-    amountMinor: Number(r.amountMinor ?? r.amount_minor ?? 0),
-    razorpaySubscriptionId: String(r.razorpaySubscriptionId ?? r.razorpay_subscription_id ?? ''),
-    razorpayPlanId: String(r.razorpayPlanId ?? r.razorpay_plan_id ?? ''),
-    status: String(r.status || 'created'),
-    cancelAtCycleEnd: Boolean(r.cancelAtCycleEnd ?? r.cancel_at_cycle_end),
-    chargeCount: Number(r.chargeCount ?? r.charge_count ?? 0),
-    lastPaymentId: r.lastPaymentId ?? r.last_payment_id ?? null,
-    lastChargedAt: r.lastChargedAt ?? r.last_charged_at ?? null,
-    currentStart: r.currentStart ?? r.current_start ?? null,
-    currentEnd: r.currentEnd ?? r.current_end ?? null,
-    shortUrl: r.shortUrl ?? r.short_url ?? null,
-    createdAt: r.createdAt ?? r.created_at ?? new Date().toISOString(),
-    updatedAt: r.updatedAt ?? r.updated_at,
-  };
-}
-
 function buildSubscriptionView(
   row: any,
   historyRows?: any[],
   addonPrices?: Record<string, number>,
   addonRequests?: FeatureAddonRequest[],
-  autopaySubscriptions?: AutopaySubscriptionView[],
 ): CustomerSubscriptionView {
   const planCode = String(row.planCode ?? row.plan_code ?? row.subscriptionPlan ?? row.subscription_plan ?? 'STANDARD').toUpperCase();
   const defaultPlanFeatures = DEFAULT_PLANS.find((dp) => dp.code === planCode)?.features || {};
@@ -687,7 +658,6 @@ function buildSubscriptionView(
     addonPrices: resolvedAddonPrices,
     pendingAddonRequests,
     addonRequests: resolvedAddonRequests,
-    autopaySubscriptions: autopaySubscriptions || [],
     databaseName: row.databaseName ?? row.database_name ?? null,
     databaseHost: row.databaseHost ?? row.database_host ?? null,
     provisioningStatus: row.provisioningStatus ?? row.provisioning_status ?? 'legacy_shared',
@@ -843,7 +813,7 @@ export async function getTenantSubscription(
   }
   await syncExpiredSubscriptionRow(masterDb, row);
 
-  const [historyRows, addonPrices, addonReqRows, autopayRows] = await Promise.all([
+  const [historyRows, addonPrices, addonReqRows] = await Promise.all([
     opts.includeHistory
       ? masterDb.query<any>(
           `SELECT sh.*, sp.code AS plan_code
@@ -865,20 +835,10 @@ export async function getTenantSubscription(
         [tenantId],
       )
       .catch(() => [] as any[]),
-    masterDb
-      .query<any>(
-        `SELECT * FROM platform_autopay_subscriptions
-         WHERE tenant_id = ? AND status <> 'created'
-         ORDER BY updated_at DESC
-         LIMIT 50`,
-        [tenantId],
-      )
-      .catch(() => [] as any[]),
   ]);
 
   const addonRequests = addonReqRows.map(mapAddonRequestRow);
-  const autopaySubscriptions = autopayRows.map(mapAutopaySubscriptionRow);
-  const view = buildSubscriptionView(row, historyRows, addonPrices, addonRequests, autopaySubscriptions);
+  const view = buildSubscriptionView(row, historyRows, addonPrices, addonRequests);
   if (!opts.includeHistory) {
     subCache.set(tenantId, { data: view, cachedAt: Date.now() });
   }
@@ -934,19 +894,12 @@ export async function listAllCustomerSubscriptions(
   for (const r of rows) {
     await syncExpiredSubscriptionRow(masterDb, r);
   }
-  const [addonPrices, allAddonRows, allAutopayRows] = await Promise.all([
+  const [addonPrices, allAddonRows] = await Promise.all([
     getFeatureAddonPrices(masterDb),
     masterDb
       .query<any>(
         `SELECT * FROM subscription_addon_requests
          ORDER BY created_at DESC`,
-      )
-      .catch(() => [] as any[]),
-    masterDb
-      .query<any>(
-        `SELECT * FROM platform_autopay_subscriptions
-         WHERE status <> 'created'
-         ORDER BY updated_at DESC`,
       )
       .catch(() => [] as any[]),
   ]);
@@ -957,22 +910,9 @@ export async function listAllCustomerSubscriptions(
     arr.push(mapped);
     addonsByTenant.set(mapped.tenantId, arr);
   }
-  const autopayByTenant = new Map<string, AutopaySubscriptionView[]>();
-  for (const apRow of allAutopayRows) {
-    const mapped = mapAutopaySubscriptionRow(apRow);
-    const arr = autopayByTenant.get(mapped.tenantId) || [];
-    arr.push(mapped);
-    autopayByTenant.set(mapped.tenantId, arr);
-  }
   let views = rows.map((r) => {
     const tId = r.tenantId ?? r.tenant_id;
-    return buildSubscriptionView(
-      r,
-      undefined,
-      addonPrices,
-      addonsByTenant.get(tId) || [],
-      autopayByTenant.get(tId) || [],
-    );
+    return buildSubscriptionView(r, undefined, addonPrices, addonsByTenant.get(tId) || []);
   });
   const search = (query.search || query.q || '').trim().toLowerCase();
   const planFilter = (query.plan || '').trim().toUpperCase();

@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb, RGB } from 'pdf-lib';
 import type { PrintableBill } from '../../../shared/bill.ts';
 import { moneyInWords, fmtQty, bpToPct } from '../../../shared/money.ts';
 import { stateName } from '../../../shared/states.ts';
+import { qrMatrix, upiUri } from '../../../shared/qr.ts';
 
 const money = (minor: number = 0) => (Number(minor || 0) / 100).toFixed(2);
 
@@ -15,6 +16,7 @@ const TOP_Y = PAGE_HEIGHT - MARGIN_Y; // 813.89
 const BOTTOM_Y = MARGIN_Y; // 28.00
 
 const BLACK = rgb(0, 0, 0);
+const SHADED_GRAY = rgb(0.93, 0.93, 0.93);
 const GRAY_BG = rgb(0.97, 0.97, 0.97);
 const LIGHT_BORDER = rgb(0.8, 0.8, 0.8);
 const DARK_GRAY = rgb(0.2, 0.2, 0.2);
@@ -1124,7 +1126,7 @@ export async function generateRetailInvoicePdf(bill: PrintableBill): Promise<Buf
 /**
  * Generate a Pharmacy A4 Invoice PDF matching the clean bordered pharmacy reference layout.
  */
-export async function generatePharmacyA4InvoicePdf(bill: PrintableBill): Promise<Buffer> {
+export async function generatePharmacyA4InvoicePdf(bill: PrintableBill, paper?: string): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const fontRegular = await doc.embedFont(StandardFonts.Helvetica);
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -1150,34 +1152,49 @@ export async function generatePharmacyA4InvoicePdf(bill: PrintableBill): Promise
   const posText = cleanAscii([bill.counterName || counterField?.value || '', bill.placeState || ''].filter(Boolean).join(' - '));
 
   const cols = [
-    { label: '#', w: 18, align: 'center' },
-    { label: 'DESCRIPTION', w: 96, align: 'left' },
-    { label: 'PACK', w: 30, align: 'center' },
+    { label: '', w: 16, align: 'center' },
+    { label: 'DESCRIPTION', w: 98, align: 'left' },
+    { label: 'PACK', w: 30, align: 'left' },
     { label: 'COMP', w: 42, align: 'left' },
     { label: 'SCH', w: 22, align: 'center' },
-    { label: 'RACK', w: 28, align: 'center' },
-    { label: 'HSN', w: 38, align: 'center' },
-    { label: 'BATCH', w: 46, align: 'center' },
+    { label: 'RACK', w: 28, align: 'left' },
+    { label: 'HSN', w: 38, align: 'right' },
+    { label: 'BATCH', w: 46, align: 'left' },
     { label: 'EXP', w: 32, align: 'center' },
     { label: 'QTY', w: 24, align: 'center' },
     { label: 'MRP', w: 40, align: 'right' },
     { label: 'RATE', w: 40, align: 'right' },
-    { label: 'DIS %', w: 32, align: 'center' },
+    { label: 'DIS %', w: 32, align: 'right' },
     { label: 'AMT', w: 51.28, align: 'right' },
   ];
 
   const page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
-  page.drawRectangle({ x: MARGIN_X, y: BOTTOM_Y, width: CONTENT_WIDTH, height: CONTENT_HEIGHT, borderColor: BLACK, borderWidth: 1 });
-
-  // ── Header ──
   const headerH = 86;
-  const headerBotY = TOP_Y - headerH;
-  page.drawLine({ start: { x: MARGIN_X, y: headerBotY }, end: { x: MARGIN_X + CONTENT_WIDTH, y: headerBotY }, thickness: 1, color: BLACK });
+  const bottomBoxH = 128;
+  const footerStripH = 18;
+  const minItemAreaH = paper === 'a5' ? Math.max(112, bill.lines.length * 12 + 12) : Math.max(150, bill.lines.length * 12 + 12);
+  const boxH = Math.min(CONTENT_HEIGHT, headerH + 16 + minItemAreaH + bottomBoxH + footerStripH);
+  const boxBottomY = Math.max(BOTTOM_Y, TOP_Y - boxH);
 
+  // Shaded fills (#EDEDED) matching pharmacy reference design
   const c1W = 86;
   const c2W = 225;
+  const c3X = MARGIN_X + c1W + c2W;
+  const c3W = CONTENT_WIDTH - c1W - c2W;
+  const headerBotY = TOP_Y - headerH;
+  const thY = headerBotY - 16;
+
+  page.drawRectangle({ x: MARGIN_X, y: TOP_Y - 18, width: c1W, height: 18, color: SHADED_GRAY });
+  page.drawRectangle({ x: c3X, y: TOP_Y - 18, width: c3W, height: 18, color: SHADED_GRAY });
+  page.drawRectangle({ x: MARGIN_X, y: thY, width: CONTENT_WIDTH, height: 16, color: SHADED_GRAY });
+
+  // Outer border
+  page.drawRectangle({ x: MARGIN_X, y: boxBottomY, width: CONTENT_WIDTH, height: TOP_Y - boxBottomY, borderColor: BLACK, borderWidth: 1.2 });
+
+  // ── Header ──
+  page.drawLine({ start: { x: MARGIN_X, y: headerBotY }, end: { x: MARGIN_X + CONTENT_WIDTH, y: headerBotY }, thickness: 1, color: BLACK });
   page.drawLine({ start: { x: MARGIN_X + c1W, y: headerBotY }, end: { x: MARGIN_X + c1W, y: TOP_Y }, thickness: 0.75, color: BLACK });
-  page.drawLine({ start: { x: MARGIN_X + c1W + c2W, y: headerBotY }, end: { x: MARGIN_X + c1W + c2W, y: TOP_Y }, thickness: 0.75, color: BLACK });
+  page.drawLine({ start: { x: c3X, y: headerBotY }, end: { x: c3X, y: TOP_Y }, thickness: 0.75, color: BLACK });
 
   // Col 1: Doc Type + Cross Icon
   page.drawLine({ start: { x: MARGIN_X, y: TOP_Y - 18 }, end: { x: MARGIN_X + c1W, y: TOP_Y - 18 }, thickness: 0.75, color: BLACK });
@@ -1197,53 +1214,45 @@ export async function generatePharmacyA4InvoicePdf(bill: PrintableBill): Promise
   }
   const shopMetaRows: [string, string][] = [
     ['CONTACT', cleanAscii(bill.shop.phone || '-')],
-    ['EMAIL ID', cleanAscii(bill.shop.email || '-')],
-    ['DRUG LIC', cleanAscii(bill.shop.drugLicenceNo || '-')],
+    ['DRUG LIC', cleanAscii(bill.shop.drugLicenceNo || bill.shop.drugLicenseNo || '-')],
+    ['GST NO', cleanAscii(bill.shop.gstin || '-')],
   ];
-  if (bill.shop.gstEnabled !== false && bill.shop.gstin) {
-    shopMetaRows.push(['GSTIN', cleanAscii(bill.shop.gstin)]);
-  }
-  let my = headerBotY + (shopMetaRows.length - 1) * 9.5 + 5;
+  let my = headerBotY + (shopMetaRows.length - 1) * 9.5 + 8;
   for (const [k, v] of shopMetaRows) {
-    page.drawText(k, { x: sX, y: my, size: 6.8, font: fontBold, color: BLACK });
-    page.drawText(fitText(v, fontRegular, 7, c2W - 56), { x: sX + 44, y: my, size: 7, font: fontRegular, color: BLACK });
-    my -= 9.5;
+    page.drawText(k, { x: sX, y: my, size: 6.8, font: fontRegular, color: DARK_GRAY });
+    page.drawText(fitText(v, fontBold, 7, c2W - 56), { x: sX + 44, y: my, size: 7, font: fontBold, color: BLACK });
+    my -= 10.5;
   }
 
   // Col 3: Invoice + Patient
-  const c3X = MARGIN_X + c1W + c2W;
-  const c3W = CONTENT_WIDTH - c1W - c2W;
   page.drawLine({ start: { x: c3X, y: TOP_Y - 18 }, end: { x: MARGIN_X + CONTENT_WIDTH, y: TOP_Y - 18 }, thickness: 0.75, color: BLACK });
   page.drawText(fitText(cleanAscii(bill.number), fontBold, 9.5, 115), { x: c3X + 6, y: TOP_Y - 12.5, size: 9.5, font: fontBold, color: BLACK });
-  drawRightText(page, fitText(cleanAscii(bill.dateText), fontBold, 8, c3W - 115), fontBold, 8, MARGIN_X + CONTENT_WIDTH - 6, TOP_Y - 12, BLACK);
+  drawRightText(page, fitText(cleanAscii(bill.dateText), fontRegular, 8, c3W - 115), fontRegular, 8, MARGIN_X + CONTENT_WIDTH - 6, TOP_Y - 12, BLACK);
 
   const pRows: [string, string][] = [
     ['PATIENT', patientLabel],
-    ['ADDRESS', patientAddr],
     ['CONTACT', `${patientPhone}${posText ? `   POS: ${posText}` : ''}`],
-    ['DOCTOR', `${doctorName}${rxNo ? `  |  Rx: ${rxNo}` : ''}`],
   ];
-  let py = TOP_Y - 30;
+  let py = TOP_Y - 34;
   for (const [k, v] of pRows) {
-    page.drawText(k, { x: c3X + 6, y: py, size: 7, font: fontBold, color: BLACK });
-    page.drawText(fitText(v, fontRegular, 7.5, c3W - 58), { x: c3X + 50, y: py, size: 7.5, font: fontRegular, color: BLACK });
-    py -= 13;
+    page.drawText(k, { x: c3X + 6, y: py, size: 7, font: fontRegular, color: DARK_GRAY });
+    page.drawText(fitText(v, fontBold, 7.5, c3W - 58), { x: c3X + 50, y: py, size: 7.5, font: fontBold, color: BLACK });
+    py -= 16;
   }
 
   // ── Table Header ──
-  const thY = headerBotY - 16;
-  page.drawLine({ start: { x: MARGIN_X, y: thY }, end: { x: MARGIN_X + CONTENT_WIDTH, y: thY }, thickness: 0.75, color: BLACK });
+  page.drawLine({ start: { x: MARGIN_X, y: thY }, end: { x: MARGIN_X + CONTENT_WIDTH, y: thY }, thickness: 1, color: BLACK });
   let tx = MARGIN_X;
   for (const col of cols) {
-    const lw = fontBold.widthOfTextAtSize(col.label, 6.5);
-    const cx = col.align === 'center' ? tx + (col.w - lw) / 2 : col.align === 'right' ? tx + col.w - lw - 2 : tx + 2;
-    page.drawText(col.label, { x: cx, y: headerBotY - 11, size: 6.5, font: fontBold, color: BLACK });
+    if (col.label) {
+      const lw = fontBold.widthOfTextAtSize(col.label, 6.5);
+      const cx = col.align === 'center' ? tx + (col.w - lw) / 2 : col.align === 'right' ? tx + col.w - lw - 2 : tx + 2;
+      page.drawText(col.label, { x: cx, y: headerBotY - 11, size: 6.5, font: fontBold, color: BLACK });
+    }
     tx += col.w;
   }
 
-  const bottomBoxH = 128;
-  const footerStripH = 18;
-  const tableBotY = BOTTOM_Y + footerStripH + bottomBoxH;
+  const tableBotY = boxBottomY + footerStripH + bottomBoxH;
 
   let curY = thY - 12;
   let totalQty = 0;
@@ -1276,10 +1285,10 @@ export async function generatePharmacyA4InvoicePdf(bill: PrintableBill): Promise
     let rx = MARGIN_X;
     vals.forEach((val, ci) => {
       const col = cols[ci];
-      const txt = fitText(val, ci === 13 ? fontBold : fontRegular, 6.8, col.w - 4);
-      const tw = (ci === 13 ? fontBold : fontRegular).widthOfTextAtSize(txt, 6.8);
+      const txt = fitText(val, fontRegular, 6.8, col.w - 4);
+      const tw = fontRegular.widthOfTextAtSize(txt, 6.8);
       const px = col.align === 'center' ? rx + (col.w - tw) / 2 : col.align === 'right' ? rx + col.w - tw - 2 : rx + 2;
-      page.drawText(txt, { x: px, y: curY, size: 6.8, font: ci === 13 ? fontBold : fontRegular, color: BLACK });
+      page.drawText(txt, { x: px, y: curY, size: 6.8, font: fontRegular, color: BLACK });
       rx += col.w;
     });
     curY -= 12;
@@ -1293,7 +1302,7 @@ export async function generatePharmacyA4InvoicePdf(bill: PrintableBill): Promise
   }
 
   // ── Bottom Summary Grid ──
-  const footerTopY = BOTTOM_Y + footerStripH;
+  const footerTopY = boxBottomY + footerStripH;
   page.drawLine({ start: { x: MARGIN_X, y: tableBotY }, end: { x: MARGIN_X + CONTENT_WIDTH, y: tableBotY }, thickness: 1, color: BLACK });
   page.drawLine({ start: { x: MARGIN_X, y: footerTopY }, end: { x: MARGIN_X + CONTENT_WIDTH, y: footerTopY }, thickness: 1, color: BLACK });
 
@@ -1317,23 +1326,33 @@ export async function generatePharmacyA4InvoicePdf(bill: PrintableBill): Promise
   const totQtyTxt = totalQty % 1 === 0 ? String(totalQty) : totalQty.toFixed(2);
   page.drawText(`PRODUCTS: ${bill.lines.length}, TOTAL QTY: ${totQtyTxt}`, { x: MARGIN_X + 6, y: footerTopY + 7, size: 7.2, font: fontBold, color: BLACK });
 
-  // Col 2: Bank Detail (only if configured)
+  // Col 2: Scan to Pay UPI QR only (when UPI ID is configured)
   const bd = bill.shop.bankDetails;
   const upiVal = cleanAscii(bd?.upiId || bill.shop.upiId || '');
-  if (bd?.bankName || bd?.accountNo || bd?.ifscCode || bd?.accountHolder || upiVal) {
-    page.drawText('BANK DETAIL', { x: b1X + 6, y: tableBotY - 12, size: 7.5, font: fontBold, color: BLACK });
-    const bankLines: [string, string][] = [
-      ['Bank', cleanAscii([bd?.bankName, bd?.branchName].filter(Boolean).join(', ') || '-')],
-      ['IFSC', cleanAscii(bd?.ifscCode || '-')],
-      ['A/C No', cleanAscii(bd?.accountNo || '-')],
-      ['Holder', cleanAscii(bd?.accountHolder || '-')],
-      ['UPI ID', upiVal || '-'],
-    ];
-    bankLines.forEach(([bk, bv], idx) => {
-      const by = tableBotY - 25 - idx * 11;
-      page.drawText(bk, { x: b1X + 6, y: by, size: 7, font: fontBold, color: BLACK });
-      page.drawText(fitText(bv, fontRegular, 7, b2W - 48), { x: b1X + 42, y: by, size: 7, font: fontRegular, color: BLACK });
-    });
+  if (upiVal) {
+    try {
+      const mat = qrMatrix(upiUri({ vpa: upiVal, name: cleanAscii(bill.shop.name || 'Pharmacy'), amountMinor: t.totalMinor, note: `Bill ${bill.number}` }), 'M');
+      const qrBoxSize = 68;
+      const cellSize = qrBoxSize / mat.length;
+      const qrStartX = b1X + (b2W - qrBoxSize) / 2;
+      const qrTopY = tableBotY - 18;
+      for (let r = 0; r < mat.length; r++) {
+        for (let c = 0; c < mat[r].length; c++) {
+          if (mat[r][c]) {
+            page.drawRectangle({
+              x: qrStartX + c * cellSize,
+              y: qrTopY - (r + 1) * cellSize,
+              width: cellSize,
+              height: cellSize,
+              color: BLACK,
+            });
+          }
+        }
+      }
+      drawCenterText(page, 'SCAN TO PAY', fontBold, 8, b1X + b2W / 2, qrTopY - qrBoxSize - 13, BLACK);
+    } catch {
+      drawCenterText(page, 'SCAN TO PAY', fontBold, 8, b1X + b2W / 2, footerTopY + bottomBoxH / 2, BLACK);
+    }
   }
 
   // Col 3: Auth Sign
@@ -1343,6 +1362,7 @@ export async function generatePharmacyA4InvoicePdf(bill: PrintableBill): Promise
   // Col 4: Totals Summary
   const totRight = MARGIN_X + CONTENT_WIDTH - 6;
   const totLeft = b3X + 6;
+  const b4W = MARGIN_X + CONTENT_WIDTH - b3X;
   let ty = tableBotY - 13;
   const drawTotLine = (label: string, val: string, bold = false) => {
     page.drawText(label, { x: totLeft, y: ty, size: bold ? 8.5 : 7.5, font: bold ? fontBold : fontRegular, color: BLACK });
@@ -1353,20 +1373,23 @@ export async function generatePharmacyA4InvoicePdf(bill: PrintableBill): Promise
   if (t.discountMinor > 0) drawTotLine('DISCOUNT', `-${money(t.discountMinor)}`);
   if (bill.shop.gstEnabled !== false && totalTax > 0) drawTotLine('TAX (GST)', money(totalTax));
   drawTotLine('ROUND OFF', `${t.roundOffMinor >= 0 ? '' : '-'}${money(Math.abs(t.roundOffMinor))}`);
-  page.drawLine({ start: { x: b3X, y: ty + 8 }, end: { x: MARGIN_X + CONTENT_WIDTH, y: ty + 8 }, thickness: 1, color: BLACK });
+  const toPayTop = ty + 8;
+  const toPayBot = ty - 9;
+  page.drawRectangle({ x: b3X + 0.5, y: toPayBot, width: b4W - 1, height: toPayTop - toPayBot, color: SHADED_GRAY });
+  page.drawLine({ start: { x: b3X, y: toPayTop }, end: { x: MARGIN_X + CONTENT_WIDTH, y: toPayTop }, thickness: 1, color: BLACK });
   ty -= 3;
   drawTotLine('TO PAY', `Rs ${money(t.totalMinor)}`, true);
-  page.drawLine({ start: { x: b3X, y: ty + 8 }, end: { x: MARGIN_X + CONTENT_WIDTH, y: ty + 8 }, thickness: 0.75, color: BLACK });
+  page.drawLine({ start: { x: b3X, y: toPayBot }, end: { x: MARGIN_X + CONTENT_WIDTH, y: toPayBot }, thickness: 0.75, color: BLACK });
   ty -= 2;
-  drawTotLine('PAID / DUE', `${money(t.paidMinor)} / ${money(t.balanceMinor)}`, true);
+  drawTotLine('PAID / DUE', `${money(t.paidMinor)} / ${money(t.balanceMinor)}`, false);
   const payStat = cleanAscii(bill.totals.paymentStatus || (t.balanceMinor <= 0 ? 'PAID' : (t.paidMinor > 0 ? 'PARTIAL' : 'UNPAID'))).toUpperCase();
   drawTotLine('STATUS', payStat, true);
 
   // ── Footer Strip ──
-  page.drawText('ORIGINAL / DUPLICATE / TRIPLICATE', { x: MARGIN_X + 6, y: BOTTOM_Y + 6, size: 7, font: fontRegular, color: BLACK });
+  page.drawText('ORIGINAL / DUPLICATE / TRIPLICATE', { x: MARGIN_X + 6, y: boxBottomY + 6, size: 7, font: fontRegular, color: BLACK });
   const madeBy = bill.cashierName ? `MADE BY ${cleanAscii(bill.cashierName).toUpperCase()} at ` : 'PRINTED ';
-  drawCenterText(page, `${madeBy}${cleanAscii(bill.printedAtText || bill.dateText)}`, fontRegular, 7, MARGIN_X + CONTENT_WIDTH / 2, BOTTOM_Y + 6, BLACK);
-  drawRightText(page, 'Pharmacy Billing System', fontRegular, 7, MARGIN_X + CONTENT_WIDTH - 6, BOTTOM_Y + 6, BLACK);
+  drawCenterText(page, `${madeBy}${cleanAscii(bill.printedAtText || bill.dateText)}`, fontRegular, 7, MARGIN_X + CONTENT_WIDTH / 2, boxBottomY + 6, BLACK);
+  drawRightText(page, 'MADE FROM ATRIOWINGS SOFTWARE', fontRegular, 7, MARGIN_X + CONTENT_WIDTH - 6, boxBottomY + 6, BLACK);
 
   const pdfBytes = await doc.save();
   return Buffer.from(pdfBytes);
@@ -1380,8 +1403,5 @@ export async function generateInvoicePdf(bill: PrintableBill, paper?: string): P
   if (isWholesale) {
     return generateWholesaleInvoicePdf(bill);
   }
-  if (paper === 'a4' || paper === 'a5') {
-    return generatePharmacyA4InvoicePdf(bill);
-  }
-  return generateRetailInvoicePdf(bill);
+  return generatePharmacyA4InvoicePdf(bill, 'a5');
 }

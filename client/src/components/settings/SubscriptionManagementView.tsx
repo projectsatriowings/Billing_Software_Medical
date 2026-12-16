@@ -9,7 +9,6 @@ import {
   type SubscriptionPlan,
 } from '../../../../shared/plans.ts';
 import {
-  cancelAutopaySubscription,
   fetchMySubscription,
   fetchSubscriptionPlans,
   retryTenantProvisioning,
@@ -25,7 +24,6 @@ import {
   Clock,
   ShoppingBag,
   X,
-  Repeat,
 } from 'lucide-react';
 
 interface Props {
@@ -75,13 +73,10 @@ export const SubscriptionManagementView: React.FC<Props> = ({
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [retryingProv, setRetryingProv] = useState(false);
   const [plansLoadError, setPlansLoadError] = useState(false);
-  const [planAutopay, setPlanAutopay] = useState(true);
-  const [cancellingAutopayId, setCancellingAutopayId] = useState<string | null>(null);
 
   // Add-on purchase modal state
   const [addonTarget, setAddonTarget] = useState<PlanFeatureDef | null>(null);
   const [addonCycle, setAddonCycle] = useState<'monthly' | 'yearly'>('monthly');
-  const [addonAutopay, setAddonAutopay] = useState(true);
 
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
@@ -162,45 +157,6 @@ export const SubscriptionManagementView: React.FC<Props> = ({
     }
     return map;
   }, [subscription?.addonRequests]);
-
-  const autopayList = subscription?.autopaySubscriptions || [];
-  const activePlanAutopay = useMemo(
-    () =>
-      autopayList.find(
-        (ap) =>
-          ap.targetType === 'plan' &&
-          ['active', 'authenticated', 'pending', 'halted'].includes(String(ap.status).toLowerCase()),
-      ) || null,
-    [autopayList],
-  );
-  const activeAddonAutopayByFeature = useMemo(() => {
-    const map = new Map<string, (typeof autopayList)[number]>();
-    for (const ap of autopayList) {
-      if (
-        ap.targetType === 'addon' &&
-        ap.featureKey &&
-        ['active', 'authenticated', 'pending', 'halted'].includes(String(ap.status).toLowerCase()) &&
-        !map.has(ap.featureKey)
-      ) {
-        map.set(ap.featureKey, ap);
-      }
-    }
-    return map;
-  }, [autopayList]);
-
-  const handleCancelAutopay = async (autopayId: string, label: string) => {
-    setCancellingAutopayId(autopayId);
-    try {
-      const res = await cancelAutopaySubscription({ autopayId, cancelAtCycleEnd: true });
-      setSubscription(res.subscription);
-      onSubscriptionUpdated?.(res.subscription);
-      showToast(`AutoPay auto-renewal turned off for ${label}. Your paid access stays active until expiry.`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to turn off AutoPay', 'error');
-    } finally {
-      setCancellingAutopayId(null);
-    }
-  };
 
   const enabledFeaturesCount = useMemo(() => {
     if (!subscription) return 0;
@@ -313,53 +269,6 @@ export const SubscriptionManagementView: React.FC<Props> = ({
           </div>
         </div>
 
-        {activePlanAutopay && (
-          <div
-            style={{
-              marginTop: '0.9rem',
-              padding: '0.7rem 0.95rem',
-              borderRadius: '11px',
-              background: activePlanAutopay.cancelAtCycleEnd ? '#fffbeb' : '#f0fdf4',
-              border: activePlanAutopay.cancelAtCycleEnd ? '1px solid #fde68a' : '1px solid #bbf7d0',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-              fontSize: '0.82rem',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: activePlanAutopay.cancelAtCycleEnd ? '#92400e' : '#166534', fontWeight: 600 }}>
-              <Repeat size={15} />
-              <span>
-                <strong>Plan AutoPay ({activePlanAutopay.billingCycle}):</strong>{' '}
-                {activePlanAutopay.cancelAtCycleEnd
-                  ? `Scheduled to stop on ${fmtDate(activePlanAutopay.currentEnd || subscription?.expiryDate)}`
-                  : `${activePlanAutopay.status === 'halted' ? 'Paused / Payment Retrying' : 'Active Auto-Renewal'} · ${fmtRupees(activePlanAutopay.amountMinor)}/${activePlanAutopay.billingCycle === 'yearly' ? 'yr' : 'mo'}`}
-              </span>
-            </div>
-            {!activePlanAutopay.cancelAtCycleEnd && (
-              <button
-                type="button"
-                disabled={cancellingAutopayId === activePlanAutopay.id}
-                onClick={() => void handleCancelAutopay(activePlanAutopay.id, `${activePlanAutopay.planCode} Plan`)}
-                style={{
-                  padding: '0.32rem 0.75rem',
-                  borderRadius: '8px',
-                  border: '1px solid #fca5a5',
-                  background: '#ffffff',
-                  color: '#b91c1c',
-                  fontSize: '0.76rem',
-                  fontWeight: 700,
-                  cursor: cancellingAutopayId === activePlanAutopay.id ? 'not-allowed' : 'pointer',
-                }}
-              >
-                {cancellingAutopayId === activePlanAutopay.id ? 'Stopping...' : 'Stop AutoPay'}
-              </button>
-            )}
-          </div>
-        )}
-
         {pendingAddonRequests.length > 0 && (
           <div
             style={{
@@ -433,7 +342,6 @@ export const SubscriptionManagementView: React.FC<Props> = ({
             const priceMinor = getFeatureAddonMonthlyPriceMinor(f.key, addonPrices);
 
             if (isActive) {
-              const addonAutopayMandate = activeAddonAutopayByFeature.get(f.key);
               return (
                 <div
                   key={f.key}
@@ -458,24 +366,6 @@ export const SubscriptionManagementView: React.FC<Props> = ({
                       {approvedAddon?.expiryDate && !isPremiumPlan && (
                         <div style={{ fontSize: '0.69rem', color: '#047857', marginTop: '2px' }}>
                           Add-on valid till {fmtDate(approvedAddon.expiryDate)} ({approvedAddon.remainingDays ?? 0}d left)
-                        </div>
-                      )}
-                      {addonAutopayMandate && !isPremiumPlan && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px', flexWrap: 'wrap' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.66rem', fontWeight: 800, padding: '1px 6px', borderRadius: '999px', background: addonAutopayMandate.cancelAtCycleEnd ? '#fef3c7' : '#dcfce7', color: addonAutopayMandate.cancelAtCycleEnd ? '#92400e' : '#166534', border: addonAutopayMandate.cancelAtCycleEnd ? '1px solid #fde68a' : '1px solid #86efac' }}>
-                            <Repeat size={10} />
-                            {addonAutopayMandate.cancelAtCycleEnd ? 'AutoPay Stopping' : 'AutoPay Enabled'}
-                          </span>
-                          {!addonAutopayMandate.cancelAtCycleEnd && (
-                            <button
-                              type="button"
-                              disabled={cancellingAutopayId === addonAutopayMandate.id}
-                              onClick={() => void handleCancelAutopay(addonAutopayMandate.id, f.name)}
-                              style={{ background: 'none', border: 'none', padding: 0, fontSize: '0.68rem', fontWeight: 700, color: '#b91c1c', cursor: 'pointer', textDecoration: 'underline' }}
-                            >
-                              {cancellingAutopayId === addonAutopayMandate.id ? 'Stopping...' : 'Stop AutoPay'}
-                            </button>
-                          )}
                         </div>
                       )}
                     </div>
@@ -558,7 +448,6 @@ export const SubscriptionManagementView: React.FC<Props> = ({
                       onClick={() => {
                         setAddonTarget(f);
                         setAddonCycle('monthly');
-                        setAddonAutopay(true);
                       }}
                       style={{
                         display: 'inline-flex',
@@ -590,78 +479,39 @@ export const SubscriptionManagementView: React.FC<Props> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 800, fontSize: '1rem' }}>
             <Sparkles size={17} color="#6b21a8" /> Pay Online (Instant Activation), Renew or Upgrade
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-            <div style={{ display: 'inline-flex', background: '#f1f5f9', padding: '3px', borderRadius: '9px' }}>
-              <button
-                type="button"
-                onClick={() => setPlanAutopay(true)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '0.35rem 0.72rem',
-                  borderRadius: '7px',
-                  border: 'none',
-                  background: planAutopay ? '#15803d' : 'transparent',
-                  color: planAutopay ? '#ffffff' : '#475569',
-                  fontWeight: 700,
-                  fontSize: '0.76rem',
-                  cursor: 'pointer',
-                }}
-              >
-                <Repeat size={12} /> AutoPay
-              </button>
-              <button
-                type="button"
-                onClick={() => setPlanAutopay(false)}
-                style={{
-                  padding: '0.35rem 0.72rem',
-                  borderRadius: '7px',
-                  border: 'none',
-                  background: !planAutopay ? '#49364a' : 'transparent',
-                  color: !planAutopay ? '#ffffff' : '#475569',
-                  fontWeight: 700,
-                  fontSize: '0.76rem',
-                  cursor: 'pointer',
-                }}
-              >
-                One-Time
-              </button>
-            </div>
-            <div style={{ display: 'inline-flex', background: '#f1f5f9', padding: '3px', borderRadius: '9px' }}>
-              <button
-                type="button"
-                onClick={() => setBillingCycle('monthly')}
-                style={{
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: '7px',
-                  border: 'none',
-                  background: billingCycle === 'monthly' ? '#49364a' : 'transparent',
-                  color: billingCycle === 'monthly' ? '#ffffff' : '#475569',
-                  fontWeight: 700,
-                  fontSize: '0.78rem',
-                  cursor: 'pointer',
-                }}
-              >
-                Monthly
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle('yearly')}
-                style={{
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: '7px',
-                  border: 'none',
-                  background: billingCycle === 'yearly' ? '#49364a' : 'transparent',
-                  color: billingCycle === 'yearly' ? '#ffffff' : '#475569',
-                  fontWeight: 700,
-                  fontSize: '0.78rem',
-                  cursor: 'pointer',
-                }}
-              >
-                Yearly
-              </button>
-            </div>
+          <div style={{ display: 'inline-flex', background: '#f1f5f9', padding: '3px', borderRadius: '9px' }}>
+            <button
+              type="button"
+              onClick={() => setBillingCycle('monthly')}
+              style={{
+                padding: '0.35rem 0.75rem',
+                borderRadius: '7px',
+                border: 'none',
+                background: billingCycle === 'monthly' ? '#49364a' : 'transparent',
+                color: billingCycle === 'monthly' ? '#ffffff' : '#475569',
+                fontWeight: 700,
+                fontSize: '0.78rem',
+                cursor: 'pointer',
+              }}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingCycle('yearly')}
+              style={{
+                padding: '0.35rem 0.75rem',
+                borderRadius: '7px',
+                border: 'none',
+                background: billingCycle === 'yearly' ? '#49364a' : 'transparent',
+                color: billingCycle === 'yearly' ? '#ffffff' : '#475569',
+                fontWeight: 700,
+                fontSize: '0.78rem',
+                cursor: 'pointer',
+              }}
+            >
+              Yearly
+            </button>
           </div>
         </div>
 
@@ -685,20 +535,8 @@ export const SubscriptionManagementView: React.FC<Props> = ({
             const proFiveMinor = p.code === 'PRO' ? getPlanPriceMinor(p, billingCycle, 5) : 0;
             const isCurrent = String(subscription?.planCode || '').toUpperCase() === p.code;
             const direction = getPlanChangeDirection(subscription?.planCode, p.code);
-            const matchesActiveMandate = Boolean(
-              activePlanAutopay &&
-                activePlanAutopay.planCode === p.code &&
-                activePlanAutopay.billingCycle === billingCycle &&
-                (p.code !== 'PRO' || !activePlanAutopay.proStoreOption || Number(activePlanAutopay.proStoreOption) === proStoreOption),
-            );
-            const isCardAutopayEnabled = Boolean(isCurrent && matchesActiveMandate && !activePlanAutopay?.cancelAtCycleEnd);
-            const isCardAutopayStopping = Boolean(isCurrent && matchesActiveMandate && activePlanAutopay?.cancelAtCycleEnd);
             const cardBtnLabel = isCurrent
-              ? planAutopay
-                ? isCardAutopayStopping
-                  ? `Re-enable AutoPay · ${p.name} (${fmtRupees(cardAmountMinor)})`
-                  : `Enable AutoPay · ${p.name} (${fmtRupees(cardAmountMinor)})`
-                : `Renew ${p.name} (${fmtRupees(cardAmountMinor)})`
+              ? `Renew ${p.name} (${fmtRupees(cardAmountMinor)})`
               : direction === 'downgrade'
                 ? `Downgrade Plan · ${p.name} (${fmtRupees(cardAmountMinor)})`
                 : `Upgrade Plan · ${p.name} (${fmtRupees(cardAmountMinor)})`;
@@ -752,51 +590,26 @@ export const SubscriptionManagementView: React.FC<Props> = ({
                     </div>
                   )}
                 </div>
-                {planAutopay && isCardAutopayEnabled ? (
-                  <button
-                    type="button"
-                    disabled
-                    style={{
-                      width: '100%',
-                      height: '38px',
-                      borderRadius: '10px',
-                      border: '1px solid #86efac',
-                      background: '#dcfce7',
-                      color: '#166534',
-                      fontWeight: 700,
-                      fontSize: '0.84rem',
-                      cursor: 'default',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <CheckCircle2 size={15} /> AutoPay Enabled · {p.name} ({fmtRupees(cardAmountMinor)})
-                  </button>
-                ) : (
-                  <RazorpayCheckout
-                    compact
-                    autopay={planAutopay}
-                    planCode={p.code}
-                    planName={p.name}
-                    proStoreOption={p.code === 'PRO' ? proStoreOption : undefined}
-                    billingCycle={billingCycle}
-                    amountMinor={cardAmountMinor}
-                    buttonLabel={cardBtnLabel}
-                    disabled={plansLoadError}
-                    prefill={{
-                      name: subscription?.ownerName,
-                      email: subscription?.email,
-                      contact: subscription?.phone,
-                    }}
-                    onSuccess={(sub) => {
-                      setSubscription(sub);
-                      onSubscriptionUpdated?.(sub);
-                      showToast(`${p.name} (${billingCycle}) activated via Razorpay!`, 'success');
-                    }}
-                  />
-                )}
+                <RazorpayCheckout
+                  compact
+                  planCode={p.code}
+                  planName={p.name}
+                  proStoreOption={p.code === 'PRO' ? proStoreOption : undefined}
+                  billingCycle={billingCycle}
+                  amountMinor={cardAmountMinor}
+                  buttonLabel={cardBtnLabel}
+                  disabled={plansLoadError}
+                  prefill={{
+                    name: subscription?.ownerName,
+                    email: subscription?.email,
+                    contact: subscription?.phone,
+                  }}
+                  onSuccess={(sub) => {
+                    setSubscription(sub);
+                    onSubscriptionUpdated?.(sub);
+                    showToast(`${p.name} (${billingCycle}) activated via Razorpay!`, 'success');
+                  }}
+                />
               </div>
             );
           })}
@@ -842,60 +655,20 @@ export const SubscriptionManagementView: React.FC<Props> = ({
             )}
             <div>
               {(() => {
-                const isSelectedAutopayEnabled = Boolean(
-                  planAutopay &&
-                    activePlanAutopay &&
-                    !activePlanAutopay.cancelAtCycleEnd &&
-                    activePlanAutopay.planCode === selectedPlanCode &&
-                    activePlanAutopay.billingCycle === billingCycle &&
-                    (selectedPlanCode !== 'PRO' ||
-                      !activePlanAutopay.proStoreOption ||
-                      Number(activePlanAutopay.proStoreOption) === proStoreOption),
-                );
-                if (isSelectedAutopayEnabled) {
-                  return (
-                    <button
-                      type="button"
-                      disabled
-                      style={{
-                        width: '100%',
-                        height: '38px',
-                        borderRadius: '10px',
-                        border: '1px solid #86efac',
-                        background: '#dcfce7',
-                        color: '#166534',
-                        fontWeight: 700,
-                        fontSize: '0.84rem',
-                        cursor: 'default',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '6px',
-                      }}
-                    >
-                      <CheckCircle2 size={15} /> AutoPay Enabled · {selectedPlanObj?.name || selectedPlanCode}
-                    </button>
-                  );
-                }
                 const selectedDir = getPlanChangeDirection(subscription?.planCode, selectedPlanCode);
                 const selectedName = selectedPlanObj?.name || selectedPlanCode;
                 const priceTag = fmtRupees(selectedPlanAmountMinor || 0);
                 const quickLabel =
                   selectedDir === 'same'
-                    ? planAutopay
-                      ? activePlanAutopay?.cancelAtCycleEnd
-                        ? `Re-enable AutoPay · ${selectedName} (${priceTag})`
-                        : `Enable AutoPay · ${selectedName} (${priceTag})`
-                      : `Renew ${selectedName} (${priceTag})`
+                    ? `Renew ${selectedName} (${priceTag})`
                     : selectedDir === 'downgrade'
                       ? `Downgrade Plan · ${selectedName} (${priceTag})`
                       : `Upgrade Plan · ${selectedName} (${priceTag})`;
                 return (
                   <RazorpayCheckout
                     compact
-                    autopay={planAutopay}
                     planCode={selectedPlanCode}
-                    planName={selectedPlanObj?.name || selectedPlanCode}
+                    planName={selectedName}
                     proStoreOption={selectedPlanCode === 'PRO' ? proStoreOption : undefined}
                     billingCycle={billingCycle}
                     amountMinor={selectedPlanAmountMinor}
@@ -918,11 +691,7 @@ export const SubscriptionManagementView: React.FC<Props> = ({
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px', fontSize: '0.74rem', color: '#64748b' }}>
             <ShieldCheck size={13} color="#16a34a" />
-            <span>
-              {planAutopay
-                ? 'UPI Autopay / Card e-Mandate secured via Razorpay'
-                : 'UPI, Cards, Netbanking & Wallets secured via Razorpay'}
-            </span>
+            <span>UPI, Cards, Netbanking &amp; Wallets secured via Razorpay</span>
           </div>
         </div>
       </div>
@@ -1028,49 +797,10 @@ export const SubscriptionManagementView: React.FC<Props> = ({
                 ))}
               </div>
 
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.65rem',
-                  padding: '0.6rem 0.8rem',
-                  borderRadius: '10px',
-                  border: addonAutopay ? '1.5px solid #86efac' : '1px solid #e2e8f0',
-                  background: addonAutopay ? '#f0fdf4' : '#f8fafc',
-                  cursor: 'pointer',
-                  fontSize: '0.8rem',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Repeat size={15} color={addonAutopay ? '#15803d' : '#64748b'} />
-                  <div>
-                    <div style={{ fontWeight: 700, color: addonAutopay ? '#166534' : '#334155' }}>
-                      Enable AutoPay (UPI / Card Auto-Renew)
-                    </div>
-                    <div style={{ fontSize: '0.71rem', color: addonAutopay ? '#15803d' : '#64748b' }}>
-                      Automatically renews every {addonCycle === 'yearly' ? '12 months' : 'month'}; stop anytime.
-                    </div>
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={addonAutopay}
-                  onChange={(e) => setAddonAutopay(e.target.checked)}
-                  style={{ width: 16, height: 16, accentColor: '#15803d' }}
-                />
-              </label>
-
               <RazorpayCheckout
-                autopay={addonAutopay}
                 featureKey={addonTarget.key}
                 featureName={addonTarget.name}
                 billingCycle={addonCycle}
-                buttonLabel={
-                  addonAutopay
-                    ? `Subscribe with AutoPay · ${addonTarget.name}`
-                    : `Pay Once & Unlock ${addonTarget.name}`
-                }
                 amountMinor={
                   addonCycle === 'yearly'
                     ? getFeatureAddonMonthlyPriceMinor(addonTarget.key, addonPrices) * 12

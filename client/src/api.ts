@@ -460,6 +460,7 @@ export interface Item {
   variantsCount?: number;
   totalStockMilli?: number;
   priceMinor: number;
+  loosePriceMinor?: number | null;
   mrpMinor?: number | null;
   offerPercentage?: number | null;
   wholesalePriceMinor?: number | null;
@@ -2116,6 +2117,7 @@ export interface StockProduct {
   mrpMinor: number;
   costMinor: number;
   priceMinor: number;
+  loosePriceMinor?: number | null;
   gstBp: number;
   netRateMinor: number;
   stockMilli: number;
@@ -2138,6 +2140,11 @@ export const fetchStocks = () => api<{ summary: StockSummary; products: StockPro
 export const fetchStockDetail = (id: string) => api<StockDetail>(`/api/stocks/${encodeURIComponent(id)}`);
 export const addStockBatch = (id: string, row: StockRow) =>
   api(`/api/stocks/${encodeURIComponent(id)}/batches`, { method: 'POST', body: JSON.stringify(row) });
+export const updateBatchLoosePrice = (id: string, batchId: string, loosePriceMinor: number) =>
+  api<{ ok: boolean; loosePriceMinor: number }>(`/api/stocks/${encodeURIComponent(id)}/batches/${encodeURIComponent(batchId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ loosePriceMinor }),
+  });
 
 // Product Settings APIs
 export interface ProductSettings {
@@ -2186,6 +2193,9 @@ export const updateProductSettings = (id: string, changes: ProductSettingsChange
 
 export const updateProductSettingsBulk = (ids: string[], changes: ProductSettingsChanges) =>
   api<{ ok: boolean; updated: number }>('/api/product-settings/bulk', { method: 'PATCH', body: JSON.stringify({ ids, changes }) });
+
+export const bulkDeleteProductSettings = (ids: string[]) =>
+  api<{ ok: boolean; deleted: number; ids: string[] }>('/api/product-settings/bulk-delete', { method: 'POST', body: JSON.stringify({ ids }) });
 
 // Stock Transfer APIs
 export const getStockTransfers = (params?: {
@@ -3810,6 +3820,7 @@ export interface ProductVariant {
   sku?: string | null;
   barcode?: string | null;
   priceMinor: number;
+  loosePriceMinor?: number | null;
   mrpMinor?: number | null;
   costMinor: number;
   offerPercentage?: number | null;
@@ -4012,23 +4023,6 @@ export const retryTenantProvisioning = () =>
     '/api/billing/subscription/retry-provisioning',
     { method: 'POST', body: JSON.stringify({}) },
   );
-
-export const cancelAutopaySubscription = (data: {
-  autopayId?: string;
-  razorpaySubscriptionId?: string;
-  cancelAtCycleEnd?: boolean;
-  tenantId?: string;
-}) =>
-  api<{
-    success: boolean;
-    autopayId: string;
-    razorpaySubscriptionId: string;
-    cancelAtCycleEnd: boolean;
-    subscription: import('../../shared/plans.ts').CustomerSubscriptionView;
-  }>('/api/billing/subscription/autopay/cancel', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
 
 export const fetchSubscriptionPlans = () =>
   api<{

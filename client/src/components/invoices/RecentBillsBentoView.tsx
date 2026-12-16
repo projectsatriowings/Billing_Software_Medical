@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import type { Invoice, Party, User, Shop } from '../../api.ts';
-import { downloadInvoicePdf, triggerBlobDownload } from '../../api.ts';
+import { downloadInvoicePdf, triggerBlobDownload, withAuthToken } from '../../api.ts';
 import type { Branch } from '../../../../shared/types.ts';
 import { Pagination } from '../common/Pagination.tsx';
 import { BillReceiptPreviewModal } from './BillReceiptPreviewModal.tsx';
@@ -228,16 +228,17 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
     };
   }, [filteredInvoices]);
 
-  // Helper to render actions cleanly for both desktop table and mobile cards
-  const configuredPaper = shop?.invoiceProfiles?.retail?.paper;
-  const activePaper = configuredPaper === 'a4' || configuredPaper === 'thermal58' ? configuredPaper : 'thermal80';
+  // Helper to render actions cleanly for both desktop table and mobile cards (A5 portrait only)
+  const activePaper = 'a5' as const;
 
   const renderActions = (inv: Invoice, isMobileCard = false) => {
     const isCreditNote = inv.kind === 'credit_note';
 
-    const directPrintUrl = isCreditNote
-      ? `/api/credit-notes/${inv.id}/print?paper=${activePaper}&autoprint=true`
-      : `/api/invoices/${inv.id}/print?paper=${activePaper}&autoprint=true`;
+    const directPrintUrl = withAuthToken(
+      isCreditNote
+        ? `/api/credit-notes/${inv.id}/print?paper=${activePaper}&autoprint=true`
+        : `/api/invoices/${inv.id}/print?paper=${activePaper}&autoprint=true`,
+    );
 
     return (
       <div className={`bento-act-group ${isMobileCard ? 'm-card-actions' : ''}`}>

@@ -14,6 +14,7 @@ export interface BatchInfo {
   mrpMinor: number;
   costMinor: number;
   priceMinor: number;
+  loosePriceMinor?: number | null;
   gstBp: number;
   /** GST that was added to the purchase rate: 0 when the bill had no GST column. */
   costGstBp: number;
@@ -38,7 +39,7 @@ export interface LedgerMove {
 }
 
 /** Rates for stock that has no batch record (bought or entered without one). */
-export interface ProductRates { unitsPerPack: number | null; mrpMinor: number; costMinor: number; priceMinor: number; gstBp: number; location: string | null }
+export interface ProductRates { unitsPerPack: number | null; mrpMinor: number; costMinor: number; priceMinor: number; loosePriceMinor?: number | null; gstBp: number; location: string | null }
 
 export function batchStock(records: BatchInfo[], moves: LedgerMove[], rates: ProductRates, today: string): BatchStock[] {
   const batches: BatchStock[] = records.map((r) => ({ ...r, receivedMilli: 0, remainingMilli: 0, expired: false }));

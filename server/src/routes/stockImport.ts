@@ -39,7 +39,7 @@ function moveFilter(w: { branch: Branch | null; all: boolean }, alias: string): 
   };
 }
 
-const STOCK_FIELDS = [...STOCK_COLUMNS.map(([f]) => f), 'category', 'freeQty'] as const;
+const STOCK_FIELDS = [...STOCK_COLUMNS.map(([f]) => f), 'category', 'freeQty', 'loosePrice'] as const;
 
 /** How the columns of this file were read, kept with the import so the next file of the same style is read the same way. */
 function readStyle(raw: unknown): SavedStyle | null {
@@ -68,12 +68,12 @@ async function insertBatch(
   const { v } = o;
   const batchId = newId('sb');
   const batchSql = `INSERT INTO stock_batches (id, tenant_id, branch_id, item_id, import_id, batch_no, expiry, units_per_pack, received_milli,
-      mrp_minor, cost_minor, price_minor, gst_bp, location, discount, supplier_id, supplier_name, invoice_no, invoice_date, created_by,
+      mrp_minor, cost_minor, price_minor, loose_price_minor, gst_bp, location, discount, supplier_id, supplier_name, invoice_no, invoice_date, created_by,
       purchase_id, purchase_type, bill_has_gst)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
   const batchParams = [
     batchId, o.tenantId, o.branch?.id ?? null, o.itemId, o.importId, v.batchNo, v.expiry, v.unitsPerPack, v.qtyMilli,
-    v.mrpMinor, v.costMinor, v.priceMinor, v.gstBp, v.stockLocation, v.discount, o.supplierId, v.supplierName, v.invoiceNo, v.invoiceDate, o.userId,
+    v.mrpMinor, v.costMinor, v.priceMinor, v.loosePriceMinor ?? null, v.gstBp, v.stockLocation, v.discount, o.supplierId, v.supplierName, v.invoiceNo, v.invoiceDate, o.userId,
     o.bill?.purchaseId ?? null, o.bill?.type ?? null, o.bill?.hasGst ?? true,
   ];
   if (v.qtyMilli === 0) {
@@ -103,7 +103,7 @@ async function loadTargets(q: Queryable, tenantId: string, w: { branch: Branch |
   if (!w.all && w.branch) { where += ' AND (i.branch_id = ? OR i.branch_id IS NULL)'; params.push(w.branch.id); }
   if (ids) { where += ' AND i.id = ANY(?)'; params.push(ids); }
   return q.query(
-    `SELECT i.id, i.name, i.company, i.units_per_pack, i.hsn, i.tax_rate_bp, i.branch_id, MIN(v.id) AS variant_id,
+    `SELECT i.id, i.name, i.company, i.units_per_pack, i.hsn, i.tax_rate_bp, i.price_minor, i.loose_price_minor, i.branch_id, MIN(v.id) AS variant_id,
             NULLIF(concat_ws(' / ', COALESCE(MIN(c.name), NULLIF(i.category, '')), MIN(s.name)), '') AS category
      FROM items i LEFT JOIN variants v ON v.product_id = i.id AND v.tenant_id = i.tenant_id
      LEFT JOIN categories c ON c.id = i.category_id AND c.tenant_id = i.tenant_id
@@ -256,12 +256,12 @@ async function saveImport(ctx: Ctx, w: { branch: Branch | null; all: boolean }, 
             target = { id: newId('i'), name: v.productName, branchId: w.branch?.id ?? null, variantId: null };
             await q.exec(
               `INSERT INTO items (id, tenant_id, branch_id, name, sku, hsn, unit, category, category_id, subcategory_id, company, units_per_pack, loose_sale, stock_location,
-                 pmbi_code, product_form, offer_percentage, mrp_minor, cost_minor, price_minor, preferred_supplier_id, import_id, active, deactivation_reason)
-               VALUES (?, ?, ?, ?, ?, ?, 'pcs', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                 pmbi_code, product_form, offer_percentage, mrp_minor, cost_minor, price_minor, loose_price_minor, preferred_supplier_id, import_id, active, deactivation_reason)
+               VALUES (?, ?, ?, ?, ?, ?, 'pcs', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               [
                 target.id, tenantId, target.branchId, v.productName, generateUniqueShortSku(v.productName, skus, skus), v.hsn,
                 cat.name, cat.id, cat.subId,
-                v.company, v.unitsPerPack, true, v.stockLocation, v.pmbiCode, detectCategory(v.productName)?.form ?? (v.category?.split('/')[1]?.trim() || null), v.discount, v.mrpMinor, v.costMinor, v.priceMinor, supplierId, importId,
+                v.company, v.unitsPerPack, true, v.stockLocation, v.pmbiCode, detectCategory(v.productName)?.form ?? (v.category?.split('/')[1]?.trim() || null), v.discount, v.mrpMinor, v.costMinor, v.priceMinor, v.loosePriceMinor ?? null, supplierId, importId,
                 v.qtyMilli > 0, v.qtyMilli > 0 ? null : 'out_of_stock',
               ],
             );
@@ -305,7 +305,7 @@ async function saveImport(ctx: Ctx, w: { branch: Branch | null; all: boolean }, 
           const merged = v.category ? mergeCategory(current, v.category) : current;
           const cat = merged && merged !== current ? await resolveCategory(merged) : null;
           fill.push({
-            id, company: v.company, hsn: v.hsn, pack: v.unitsPerPack, loc: v.stockLocation, pmbi: v.pmbiCode, cost: v.costMinor, price: v.priceMinor, mrp: v.mrpMinor,
+            id, company: v.company, hsn: v.hsn, pack: v.unitsPerPack, loc: v.stockLocation, pmbi: v.pmbiCode, cost: v.costMinor, price: v.priceMinor, looseprice: v.loosePriceMinor ?? null, mrp: v.mrpMinor,
             form: detectCategory(v.productName)?.form ?? null, cat: cat?.name ?? null, catid: cat?.id ?? null, subid: cat?.subId ?? null,
           });
         }
@@ -316,8 +316,9 @@ async function saveImport(ctx: Ctx, w: { branch: Branch | null; all: boolean }, 
              product_form = COALESCE(NULLIF(i.product_form, ''), n.form), category = COALESCE(n.cat, i.category),
              category_id = COALESCE(n.catid, i.category_id), subcategory_id = COALESCE(n.subid, i.subcategory_id),
              price_minor = CASE WHEN i.price_minor > 0 THEN i.price_minor ELSE n.price END,
+             loose_price_minor = CASE WHEN i.loose_price_minor IS NOT NULL AND i.loose_price_minor > 0 THEN i.loose_price_minor ELSE n.looseprice END,
              mrp_minor = CASE WHEN i.mrp_minor > 0 THEN i.mrp_minor ELSE n.mrp END, updated_at = now()
-           FROM jsonb_to_recordset(?::jsonb) AS n(id text, company text, hsn text, pack int, loc text, pmbi text, cost bigint, price bigint, mrp bigint, form text, cat text, catid text, subid text)
+           FROM jsonb_to_recordset(?::jsonb) AS n(id text, company text, hsn text, pack int, loc text, pmbi text, cost bigint, price bigint, looseprice bigint, mrp bigint, form text, cat text, catid text, subid text)
            WHERE i.id = n.id AND i.tenant_id = ?`,
           [JSON.stringify(fill), tenantId],
         );
@@ -338,7 +339,7 @@ const num = (v: unknown) => Number(v ?? 0);
 
 const toBatch = (r: any): BatchInfo => ({
   id: r.id, batchNo: r.batchNo ?? null, expiry: r.expiry ?? null, unitsPerPack: num(r.unitsPerPack) || null, mrpMinor: num(r.mrpMinor), costMinor: num(r.costMinor),
-  priceMinor: num(r.priceMinor), gstBp: num(r.gstBp), costGstBp: r.billHasGst === false ? 0 : num(r.gstBp), location: r.location ?? null, supplierName: r.supplierName ?? null, invoiceNo: r.invoiceNo ?? null,
+  priceMinor: num(r.priceMinor), loosePriceMinor: r.loosePriceMinor != null ? num(r.loosePriceMinor) : null, gstBp: num(r.gstBp), costGstBp: r.billHasGst === false ? 0 : num(r.gstBp), location: r.location ?? null, supplierName: r.supplierName ?? null, invoiceNo: r.invoiceNo ?? null,
   invoiceDate: r.invoiceDate ?? null, createdAt: r.createdAt ?? null,
 });
 
@@ -351,7 +352,7 @@ const ITEM_SQL = `
   SELECT i.id, i.name, i.hsn, i.company, i.composition, i.product_form, i.stock_location, i.units_per_pack, i.image_url, i.custom->>'image' AS custom_image,
          i.tax_rate_bp, i.active, COALESCE(c.name, i.category) AS category,
          COALESCE(NULLIF(i.mrp_minor, 0), v.mrp, i.price_minor) AS mrp_minor, COALESCE(NULLIF(i.cost_minor, 0), v.cost, 0) AS cost_minor,
-         COALESCE(NULLIF(i.price_minor, 0), v.price, 0) AS price_minor, COALESCE(v.n, 0)::int AS variants
+         COALESCE(NULLIF(i.price_minor, 0), v.price, 0) AS price_minor, i.loose_price_minor, COALESCE(v.n, 0)::int AS variants
   FROM items i
   LEFT JOIN categories c ON c.id = i.category_id AND c.tenant_id = i.tenant_id
   LEFT JOIN (SELECT tenant_id, product_id, COUNT(*) AS n, ROUND(AVG(mrp_minor)) AS mrp, ROUND(AVG(cost_minor)) AS cost, ROUND(AVG(price_minor)) AS price
@@ -371,7 +372,9 @@ function productSummary(r: any, batches: BatchStock[]) {
     id: r.id as string, name: r.name as string, company: (r.company as string) ?? null, composition: (r.composition as string) ?? null,
     category: (r.category as string) ?? null, hsn: (r.hsn as string) ?? null, imageUrl: (r.imageUrl ?? r.customImage ?? null) as string | null,
     unitsPerPack, location: (cur?.location ?? r.stockLocation ?? null) as string | null, expiry: cur?.expiry ?? null,
-    mrpMinor: cur?.mrpMinor || num(r.mrpMinor), costMinor: cur?.costMinor || num(r.costMinor), priceMinor: cur?.priceMinor || num(r.priceMinor), gstBp: cur?.gstBp ?? 0,
+    mrpMinor: cur?.mrpMinor || num(r.mrpMinor), costMinor: cur?.costMinor || num(r.costMinor), priceMinor: cur?.priceMinor || num(r.priceMinor),
+    loosePriceMinor: (cur?.loosePriceMinor != null ? cur.loosePriceMinor : (r.loosePriceMinor != null ? num(r.loosePriceMinor) : Math.round((cur?.priceMinor || num(r.priceMinor)) / unitsPerPack))),
+    gstBp: cur?.gstBp ?? 0,
     netRateMinor: netRate(cur?.costMinor || num(r.costMinor), cur?.costGstBp ?? 0),
     stockMilli: batches.reduce((s, b) => s + b.remainingMilli, 0), valueMinor: Math.round(stockValue(batches)),
     expiredBatches: expired.length, expiredMilli: expired.reduce((s, b) => s + b.remainingMilli, 0),
@@ -379,7 +382,7 @@ function productSummary(r: any, batches: BatchStock[]) {
   };
 }
 
-const ratesOf = (r: any) => ({ unitsPerPack: num(r.unitsPerPack) || null, mrpMinor: num(r.mrpMinor), costMinor: num(r.costMinor), priceMinor: num(r.priceMinor), gstBp: num(r.taxRateBp), location: r.stockLocation ?? null });
+const ratesOf = (r: any) => ({ unitsPerPack: num(r.unitsPerPack) || null, mrpMinor: num(r.mrpMinor), costMinor: num(r.costMinor), priceMinor: num(r.priceMinor), loosePriceMinor: r.loosePriceMinor != null ? num(r.loosePriceMinor) : null, gstBp: num(r.taxRateBp), location: r.stockLocation ?? null });
 
 function groupBy<T>(rows: T[], key: (r: T) => string): Map<string, T[]> {
   const map = new Map<string, T[]>();
@@ -451,6 +454,8 @@ export function registerStockImport(r: Router) {
           stockMilli,
           expiry: cur?.expiry ?? null,
           lastPurchasedDate,
+          priceMinor: cur?.priceMinor || num(p.priceMinor) || null,
+          loosePriceMinor: cur?.loosePriceMinor != null ? cur.loosePriceMinor : (p.loosePriceMinor != null ? num(p.loosePriceMinor) : null),
         };
       }),
     };
@@ -529,6 +534,36 @@ export function registerStockImport(r: Router) {
       await audit(q, ctx, { action: 'stock.batch_add', entity: 'item', entityId: target.id, detail: { name: target.name, batchNo: v.batchNo, qtyMilli: v.qtyMilli } });
     });
     return { ok: true };
+  });
+
+  // Update loose sale price on a specific medicine batch and keep item active loose price in sync.
+  r.patch('/api/stocks/:id/batches/:batchId', requirePerm('items.write'), async (ctx) => {
+    const tenantId = ctx.user!.tenantId;
+    const w = await workingBranch(ctx);
+    const mf = moveFilter(w, 'sm');
+    const loosePriceMinor = V.int(ctx.body?.loosePriceMinor, 'Loose price', { min: 0, max: 1_000_000_000, required: true });
+    const existing = await ctx.db.one<any>(
+      'SELECT id, batch_no FROM stock_batches WHERE id = ? AND item_id = ? AND tenant_id = ? LIMIT 1',
+      [ctx.params.batchId, ctx.params.id, tenantId],
+    );
+    if (!existing) throw notFound('Batch');
+
+    await ctx.db.tx(async (q) => {
+      await q.exec('UPDATE stock_batches SET loose_price_minor = ? WHERE id = ? AND item_id = ? AND tenant_id = ?', [loosePriceMinor, ctx.params.batchId, ctx.params.id, tenantId]);
+      const itemData = await q.one<any>(`${ITEM_SQL} AND i.id = ?`, [tenantId, ctx.params.id]);
+      if (itemData) {
+        const branchSql = w.all || !w.branch ? '' : ' AND (b.branch_id = ? OR b.branch_id IS NULL)';
+        const [records, moves] = await Promise.all([
+          q.query<any>(`SELECT * FROM stock_batches b WHERE b.tenant_id = ? AND b.item_id = ?${branchSql}`, [tenantId, ctx.params.id, ...(branchSql ? [w.branch!.id] : [])]),
+          q.query<any>(`SELECT ${MOVE_COLUMNS} FROM stock_moves sm WHERE sm.tenant_id = ? AND sm.item_id = ?${mf.sql} ORDER BY sm.created_at, sm.seq`, [tenantId, ctx.params.id, ...mf.params]),
+        ]);
+        const cur = currentBatch(batchStock(records.map(toBatch), moves.map(toMove), ratesOf(itemData), today()));
+        const syncLooseMinor = cur?.loosePriceMinor != null ? cur.loosePriceMinor : loosePriceMinor;
+        await q.exec('UPDATE items SET loose_price_minor = ?, updated_at = now() WHERE id = ? AND tenant_id = ?', [syncLooseMinor, ctx.params.id, tenantId]);
+      }
+      await audit(q, ctx, { action: 'stock.batch_loose_price', entity: 'stock_batch', entityId: ctx.params.batchId, detail: { itemId: ctx.params.id, batchNo: existing.batchNo ?? existing.batch_no, loosePriceMinor } });
+    });
+    return { ok: true, loosePriceMinor };
   });
 
   r.get('/api/stocks', requirePerm('items.write'), async (ctx) => {

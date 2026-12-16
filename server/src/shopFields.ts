@@ -138,6 +138,13 @@ export function parseShopFields(body: any, cur: ShopFields = SHOP_DEFAULTS): Sho
   } else if (!cur.invoiceProfiles) {
     out.invoiceProfiles = normalizeInvoiceProfiles(DEFAULT_INVOICE_PROFILES, out);
   }
+  if (has(body, 'drugLicenceNo') || has(body, 'drugLicenseNo')) {
+    const dl = (V.optStr(body.drugLicenceNo ?? body.drugLicenseNo, 'Drug Licence Number', 80) || '').trim();
+    out.invoiceProfiles = {
+      ...out.invoiceProfiles,
+      retail: { ...out.invoiceProfiles.retail, drugLicenceNo: dl },
+    };
+  }
 
   // Keep wholesaleBusinessName and invoiceProfiles.wholesale.displayName synchronized
   if (has(body, 'wholesaleBusinessName') || has(body, 'wholesale_business_name')) {
@@ -165,6 +172,9 @@ export function parseShopFields(body: any, cur: ShopFields = SHOP_DEFAULTS): Sho
     if (has(body, 'invoicePrefix')) retail.invoicePrefix = out.invoicePrefix;
     if (has(body, 'ownerEmail')) retail.email = out.ownerEmail || '';
     if (has(body, 'logoUrl')) retail.logoUrl = out.logoUrl || null;
+    if (has(body, 'drugLicenceNo') || has(body, 'drugLicenseNo')) {
+      retail.drugLicenceNo = (V.optStr(body.drugLicenceNo ?? body.drugLicenseNo, 'Drug Licence Number', 80) || '').trim();
+    }
     out.invoiceProfiles = {
       ...out.invoiceProfiles,
       retail,

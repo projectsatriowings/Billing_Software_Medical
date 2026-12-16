@@ -29,7 +29,6 @@ interface Props {
   buttonLabel?: string;
   compact?: boolean;
   disabled?: boolean;
-  autopay?: boolean;
   prefill?: {
     name?: string;
     email?: string;
@@ -61,7 +60,6 @@ export const RazorpayCheckout: React.FC<Props> = ({
   buttonLabel,
   compact = false,
   disabled = false,
-  autopay = false,
   prefill,
   onBeforeCreateOrder,
   onSuccess,
@@ -89,7 +87,6 @@ export const RazorpayCheckout: React.FC<Props> = ({
         proStoreOption,
         billingCycle: billingCycle === 'yearly' ? 'yearly' : 'monthly',
         featureKey,
-        autopay,
       },
       title: title || 'Atriowings Billing Software',
       description,
@@ -166,11 +163,7 @@ export const RazorpayCheckout: React.FC<Props> = ({
           }}
         >
           <ShieldCheck size={14} style={{ color: '#16a34a' }} />
-          <span>
-            {autopay
-              ? 'UPI Autopay / Card e-Mandate secured via Razorpay'
-              : 'UPI, Cards, Netbanking & Wallets secured via Razorpay'}
-          </span>
+          <span>UPI, Cards, Netbanking & Wallets secured via Razorpay</span>
         </div>
       )}
 
