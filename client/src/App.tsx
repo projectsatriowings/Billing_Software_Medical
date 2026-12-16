@@ -200,8 +200,6 @@ import { WholesaleBillingView } from './components/wholesale/WholesaleBillingVie
 import { WholesaleInvoicesView } from './components/wholesale/WholesaleInvoicesView.tsx';
 import { WholesaleSalesAnalysisView } from './components/wholesale/WholesaleSalesAnalysisView.tsx';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
-import { PrintBarcodeModal } from './components/PrintBarcodeModal';
-import { BulkBarcodeModal } from './components/BulkBarcodeModal';
 import { ProductSettingsView } from './components/inventory/ProductSettingsView';
 import { PhysicalStockCountView } from './components/inventory/PhysicalStockCountView';
 import { BulkUploadStockView } from './components/inventory/BulkUploadStockView';
@@ -452,174 +450,6 @@ const escapeHtml = (str: string = ''): string => {
     .replace(/'/g, '&#039;');
 };
 
-const printBarcodeLabels = (
-  items: Array<{ name: string; sku?: string | null; barcode: string; priceMinor?: number }>,
-  shopName?: string,
-) => {
-  if (!items || items.length === 0) return;
-
-  const validItems = items.filter((it) => it.barcode && String(it.barcode).trim());
-  if (validItems.length === 0) return;
-
-  const labelsHtml = validItems
-    .map((item) => {
-      const code = String(item.barcode).trim();
-      const svgMarkup = renderBarcodeSvg(code);
-      const priceText = item.priceMinor ? formatRupees(item.priceMinor) : '';
-      return `
-        <div class="label-card">
-          ${shopName ? `<div class="store-name">${escapeHtml(shopName)}</div>` : ''}
-          <div class="product-name">${escapeHtml(item.name)}</div>
-          ${item.sku ? `<div class="sku-line">SKU: ${escapeHtml(item.sku)}</div>` : ''}
-          <div class="barcode-wrap">${svgMarkup}</div>
-          <div class="barcode-digits">${escapeHtml(code)}</div>
-          ${priceText ? `<div class="price-line">MRP: ${priceText}</div>` : ''}
-        </div>
-      `;
-    })
-    .join('');
-
-  let iframe = document.getElementById('barcode-print-iframe') as HTMLIFrameElement | null;
-  if (!iframe) {
-    iframe = document.createElement('iframe');
-    iframe.id = 'barcode-print-iframe';
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
-    document.body.appendChild(iframe);
-  }
-
-  const iframeDoc = iframe.contentWindow?.document;
-  if (!iframeDoc) return;
-
-  iframeDoc.open();
-  iframeDoc.write(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <meta charset="utf-8" />
-        <title>Print Barcode Labels</title>
-        <style>
-          @page {
-            size: auto;
-            margin: 6mm;
-          }
-          * {
-            box-sizing: border-box;
-          }
-          body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            margin: 0;
-            padding: 4mm;
-            background: #ffffff !important;
-            color: #000000 !important;
-          }
-          .labels-container {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6mm;
-            justify-content: ${validItems.length === 1 ? 'center' : 'flex-start'};
-            align-items: flex-start;
-          }
-          .label-card {
-            width: 62mm;
-            min-height: 40mm;
-            border: 1px dashed #A29AA3;
-            border-radius: 4px;
-            padding: 3mm 4mm;
-            text-align: center;
-            background: #ffffff !important;
-            color: #000000 !important;
-            page-break-inside: avoid;
-            break-inside: avoid;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-          }
-          .store-name {
-            font-size: 8px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #746D75;
-            margin-bottom: 2px;
-          }
-          .product-name {
-            font-size: 11px;
-            font-weight: 700;
-            color: #000000;
-            line-height: 1.25;
-            max-height: 28px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            margin-bottom: 2px;
-            word-break: break-word;
-          }
-          .sku-line {
-            font-family: monospace;
-            font-size: 8.5px;
-            font-weight: 600;
-            color: #302A31;
-            margin-bottom: 2px;
-          }
-          .barcode-wrap {
-            margin: 3px 0 1px 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-          }
-          .barcode-wrap svg {
-            width: 145px;
-            height: 42px;
-            display: block;
-          }
-          .barcode-digits {
-            font-family: monospace;
-            font-size: 9.5px;
-            font-weight: 700;
-            letter-spacing: 0.8px;
-            color: #000000;
-            margin-top: 1px;
-          }
-          .price-line {
-            font-size: 10.5px;
-            font-weight: 800;
-            color: #000000;
-            margin-top: 2px;
-          }
-          @media print {
-            body {
-              padding: 0;
-            }
-            .label-card {
-              border-color: #DDD6DE;
-            }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="labels-container">
-          ${labelsHtml}
-        </div>
-      </body>
-    </html>
-  `);
-  iframeDoc.close();
-
-  setTimeout(() => {
-    try {
-      iframe?.contentWindow?.focus();
-      iframe?.contentWindow?.print();
-    } catch {
-      window.print();
-    }
-  }, 250);
-};
 
 // Compute MRP for item (reads custom.mrpMinor, or mrpMinor, or defaults to 15% above selling price)
 export const getItemMrp = (item: Item): number => {
@@ -1932,12 +1762,7 @@ export function App() {
   const [catalogSelectedIndex, setCatalogSelectedIndex] = useState<number>(-1);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [printModalInvoiceId, setPrintModalInvoiceId] = useState<string | null>(null);
-
-  // Barcode Label Printing & Toggle State
-  const [activePrintLabels, setActivePrintLabels] = useState<Array<{ name: string; sku?: string | null; barcode: string; priceMinor?: number }> | null>(null);
-  const [printBarcodeItem, setPrintBarcodeItem] = useState<Item | null>(null);
-  const [showPrintBarcodeModal, setShowPrintBarcodeModal] = useState(false);
-  const [showBulkBarcodeModal, setShowBulkBarcodeModal] = useState(false);
+  // Barcode Scanner & Toggle State
   const [showScanMfrModal, setShowScanMfrModal] = useState(false);
   const [scanMfrInitialItemId, setScanMfrInitialItemId] = useState<string | null>(null);
   const [togglingItemId, setTogglingItemId] = useState<string | null>(null);
@@ -10554,17 +10379,6 @@ export function App() {
                       {isModuleVisible('items') && (
                         <button
                           type="button"
-                          className={`sidebar-nav-item ${showBulkBarcodeModal ? 'active' : ''}`}
-                          onClick={() => setShowBulkBarcodeModal(true)}
-                          title="Print Barcode Labels"
-                        >
-                          <span className="nav-icon"><Barcode size={16} strokeWidth={2.2} /></span>
-                          <span className="nav-text">Print Barcode Labels</span>
-                        </button>
-                      )}
-                      {isModuleVisible('items') && (
-                        <button
-                          type="button"
                           className={`sidebar-nav-item ${activeTab === 'bulk-upload-stock' ? 'active' : ''}`}
                           onClick={() => setActiveTab('bulk-upload-stock')}
                           title="Bulk Upload Stock"
@@ -15165,38 +14979,6 @@ export function App() {
               const endIdx = Math.min(startIdx + productPageLimit, totalProductCount);
               const paginatedMasterItems = filteredMasterItems.slice(startIdx, endIdx);
 
-              const handlePrintSingleLabel = (item: Item) => {
-                if (!isPlanFeatureUnlocked('barcode_management')) {
-                  handleLockedFeatureClick('Barcode Management');
-                  return;
-                }
-                setPrintBarcodeItem(item);
-                setShowPrintBarcodeModal(true);
-              };
-
-              const handlePrintAllLabels = () => {
-                const activeWithBarcodes = filteredMasterItems.filter(
-                  (item) => item.active !== false && item.barcode && item.barcode.trim()
-                );
-                if (activeWithBarcodes.length === 0) {
-                  alert('No active products with barcodes found to print in the current filtered list.');
-                  return;
-                }
-                const labelData = activeWithBarcodes.map((item) => ({
-                  name: item.name,
-                  sku: item.sku,
-                  barcode: item.barcode!.trim(),
-                  priceMinor: item.priceMinor,
-                }));
-                setActivePrintLabels(labelData);
-                document.body.classList.add('printing-barcode-labels');
-                printBarcodeLabels(labelData, shop?.name);
-                setTimeout(() => {
-                  document.body.classList.remove('printing-barcode-labels');
-                  setActivePrintLabels(null);
-                }, 2000);
-              };
-
               return (
                 <div className="card product-catalog-page-card" key={`items-${selectedBranchScope}`}>
                   <div className="product-catalog-header">
@@ -15326,21 +15108,6 @@ export function App() {
                                   <circle cx="12" cy="13" r="4" />
                                 </svg>
                                 <span>Scan Barcodes</span>
-                                {barcodeLocked && <Crown size={13} style={{ color: '#d97706', marginLeft: '2px' }} />}
-                              </button>
-                              <button
-                                id="bulk-print-custom-labels-btn"
-                                className="btn btn-secondary product-catalog-action-btn"
-                                onClick={() => (barcodeLocked ? handleLockedFeatureClick('Barcode Management') : setShowBulkBarcodeModal(true))}
-                                title={barcodeLocked ? 'Locked on current plan' : 'Select multiple products and set custom label quantities for each'}
-                                style={barcodeLocked ? { opacity: 0.65, color: '#64748b' } : undefined}
-                              >
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                                  <polyline points="6 9 6 2 18 2 18 9" />
-                                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                                  <rect x="6" y="14" width="12" height="8" />
-                                </svg>
-                                <span>Bulk Print Labels</span>
                                 {barcodeLocked && <Crown size={13} style={{ color: '#d97706', marginLeft: '2px' }} />}
                               </button>
                               <button
@@ -20496,32 +20263,6 @@ export function App() {
               setBulkImportInitialRows(rows && rows.length > 0 ? rows : null);
               setShowBulkImportModal(true);
             }}
-          />
-        )}
-
-        {/* PRINT BARCODE LABEL MODAL */}
-        {showPrintBarcodeModal && printBarcodeItem && (
-          <PrintBarcodeModal
-            isOpen={showPrintBarcodeModal}
-            item={printBarcodeItem}
-            shopName={shop?.name}
-            shopLogoUrl={shop?.logoUrl}
-            onClose={() => {
-              setShowPrintBarcodeModal(false);
-              setPrintBarcodeItem(null);
-            }}
-          />
-        )}
-
-        {/* BULK PRINT BARCODE LABELS MODAL */}
-        {showBulkBarcodeModal && (
-          <BulkBarcodeModal
-            isOpen={showBulkBarcodeModal}
-            items={items}
-            shopName={shop?.name}
-            shopLogoUrl={shop?.logoUrl}
-            role={user?.role}
-            onClose={() => setShowBulkBarcodeModal(false)}
           />
         )}
 
@@ -27889,27 +27630,6 @@ export function App() {
                   <span>{cnWhatsAppSendState === 'sending' ? 'Opening...' : cnWhatsAppSendState === 'sent' ? 'Sent — Send Again' : 'Open WhatsApp'}</span>
                 </button>
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* BARCODE PRINT PORTAL */}
-        {activePrintLabels && (
-          <div id="barcode-print-portal" className="barcode-print-portal">
-            <div className="labels-container">
-              {activePrintLabels.map((item, idx) => (
-                <div key={idx} className="label-card">
-                  {shop?.name && <div className="store-name">{shop.name}</div>}
-                  <div className="product-name">{item.name}</div>
-                  {item.sku && <div className="sku-line">SKU: {item.sku}</div>}
-                  <div
-                    className="barcode-wrap"
-                    dangerouslySetInnerHTML={{ __html: renderBarcodeSvg(item.barcode) }}
-                  />
-                  <div className="barcode-digits">{item.barcode}</div>
-                  {item.priceMinor ? <div className="price-line">MRP: {formatRupees(item.priceMinor)}</div> : null}
-                </div>
-              ))}
             </div>
           </div>
         )}

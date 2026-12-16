@@ -75,103 +75,6 @@ function playScanSound(type: 'success' | 'error') {
   }
 }
 
-// ── Label Printing Utility ───────────────────────────────────────────────────
-
-function printProductBarcodeLabel(target: BarcodeTargetItem, shopName?: string) {
-  if (!target.barcode) return;
-  const svgMarkup = renderBarcodeSvg(target.barcode);
-  const printWindow = window.open('', '_blank', 'width=480,height=420');
-  if (!printWindow) {
-    alert('Please allow popups to print barcode labels.');
-    return;
-  }
-
-  printWindow.document.write(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>Print Label - ${target.name}</title>
-        <style>
-          @page {
-            size: auto;
-            margin: 4mm;
-          }
-          body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            margin: 0;
-            padding: 8px;
-            color: #000000;
-            display: flex;
-            justify-content: center;
-          }
-          .label-card {
-            width: 58mm;
-            border: 1px dashed #DDD6DE;
-            padding: 6px 8px;
-            text-align: center;
-            box-sizing: border-box;
-          }
-          .store-name {
-            font-size: 9px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 2px;
-          }
-          .product-name {
-            font-size: 11px;
-            font-weight: 700;
-            line-height: 1.2;
-            max-height: 26px;
-            overflow: hidden;
-            margin-bottom: 4px;
-          }
-          .price-line {
-            font-size: 12px;
-            font-weight: 800;
-            margin-bottom: 4px;
-          }
-          .barcode-wrap {
-            margin: 4px 0;
-            display: flex;
-            justify-content: center;
-          }
-          .barcode-wrap svg {
-            max-width: 100%;
-            height: 38px;
-          }
-          .barcode-digits {
-            font-family: monospace;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 1px;
-          }
-          .sku-line {
-            font-size: 8px;
-            color: #746D75;
-            margin-top: 2px;
-          }
-        </style>
-      </head>
-      <body>
-        <div class="label-card">
-          ${shopName ? `<div class="store-name">${shopName}</div>` : ''}
-          <div class="product-name">${target.name}</div>
-          ${target.priceFormatted ? `<div class="price-line">MRP: ${target.priceFormatted}</div>` : ''}
-          <div class="barcode-wrap">${svgMarkup}</div>
-          <div class="sku-line">${target.sku ? `SKU: ${target.sku}` : ''}</div>
-        </div>
-        <script>
-          window.onload = function() {
-            window.print();
-            setTimeout(function() { window.close(); }, 500);
-          };
-        </script>
-      </body>
-    </html>
-  `);
-  printWindow.document.close();
-}
 
 // ── High Resolution 300 DPI PNG Download Utility ─────────────────────────────
 
@@ -1747,32 +1650,6 @@ export function ScanManufacturerBarcodeModal({
                             <line x1="12" y1="15" x2="12" y2="3" />
                           </svg>
                           <span>Download</span>
-                        </button>
-
-                        <button
-                          id="scan-print-label-btn"
-                          type="button"
-                          onClick={() => printProductBarcodeLabel(selectedTarget, shopName)}
-                          style={{
-                            padding: '0.35rem 0.7rem',
-                            borderRadius: '7px',
-                            border: '1px solid #DDD6DE',
-                            background: '#ffffff',
-                            color: '#302A31',
-                            fontSize: '0.76rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                          }}
-                        >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="6 9 6 2 18 2 18 9" />
-                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                            <rect x="6" y="14" width="12" height="8" />
-                          </svg>
-                          <span>Print</span>
                         </button>
 
                         <button
