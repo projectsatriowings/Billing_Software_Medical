@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, CirclePlay, ClipboardPen, RotateCcw, Search, SquarePen } from 'lucide-react';
+import { ChevronDown, CirclePlay, ClipboardPen, RotateCcw, Search, SquarePen, Trash2 } from 'lucide-react';
 import type { Category, Party, ProductSettings } from '../../api.ts';
-import { fetchProductSettings } from '../../api.ts';
+import { bulkDeleteProductSettings, fetchProductSettings } from '../../api.ts';
 import { formatPct, marginDiscountPct, marginPct, missingSettings, netMarginPct, PRODUCT_FORMS } from '../../../../shared/productSettings.ts';
 import { ProductImage } from './ProductImage.tsx';
+import { ConfirmModal } from '../common/ConfirmModal.tsx';
 import { ScanManufacturerBarcodeModal } from '../ScanManufacturerBarcodeModal.tsx';
 import { BulkUpdateHelpModal, BulkUpdateSettingsModal, EditProductSettingsModal } from './ProductSettingsModals.tsx';
 import './ProductSettings.css';
@@ -50,6 +51,8 @@ export const ProductSettingsView: React.FC<Props> = ({ categoriesList, suppliers
   const [rowLimit, setRowLimit] = useState(ROWS_PER_STEP);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [barcodeFor, setBarcodeFor] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ ids: string[]; label: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const initialsRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -135,6 +138,37 @@ export const ProductSettingsView: React.FC<Props> = ({ categoriesList, suppliers
 
   const openBulk = () => { if (selectedRows.length > 0) setDialog({ kind: 'bulk' }); };
   const openEdit = (id: string) => { setFocusedId(id); setDialog({ kind: 'edit', id }); };
+  const askBulkDelete = () => {
+    if (selectedRows.length === 0) return;
+    setDeleteTarget({
+      ids: selectedRows.map((p) => p.id),
+      label: selectedRows.length === 1 ? `"${selectedRows[0].name}"` : `${selectedRows.length} selected products`,
+    });
+  };
+  const askSingleDelete = (p: ProductSettings) => {
+    setDeleteTarget({ ids: [p.id], label: `"${p.name}"` });
+  };
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      const res = await bulkDeleteProductSettings(deleteTarget.ids);
+      const removed = new Set(res.ids);
+      setProducts((list) => list.filter((p) => !removed.has(p.id)));
+      setSelected((prev) => {
+        const next = new Set(prev);
+        for (const id of removed) next.delete(id);
+        return next;
+      });
+      setDeleteTarget(null);
+      showToast(`Deleted ${res.deleted} ${res.deleted === 1 ? 'product' : 'products'} permanently`, 'success');
+      onReloadItems();
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to delete product(s).', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   // ── Keyboard ──
   useEffect(() => {
@@ -218,6 +252,20 @@ export const ProductSettingsView: React.FC<Props> = ({ categoriesList, suppliers
             <CirclePlay size={16} aria-hidden="true" /> How to Bulk Update?
           </button>
           {selectedRows.length > 0 && <span className="ps-count" role="status">{selectedRows.length} Selected</span>}
+          <button
+            type="button"
+            className="btn"
+            disabled={selectedRows.length === 0 || deleting}
+            onClick={askBulkDelete}
+            style={{
+              background: '#dc2626',
+              color: '#ffffff',
+              border: 'none',
+              opacity: selectedRows.length === 0 || deleting ? 0.45 : 1,
+            }}
+          >
+            <Trash2 size={16} aria-hidden="true" /> {selectedRows.length > 0 ? `Delete Selected (${selectedRows.length})` : 'Bulk Delete'}
+          </button>
           <button type="button" className="btn btn-primary" disabled={selectedRows.length === 0} onClick={openBulk}>
             <ClipboardPen size={16} aria-hidden="true" /> Bulk Update (F2)
           </button>
@@ -373,9 +421,21 @@ export const ProductSettingsView: React.FC<Props> = ({ categoriesList, suppliers
                   <td title={`Margin − ${marginDiscountPct(p.discount, p.maxSaleDiscount)}% (the product's discount or max sale discount, whichever is higher)`}><strong>{formatPct(netMarginOf(p))}</strong></td>
                   <td>{p.sellOnline ? <span className="ps-online"><i aria-hidden="true" />Online</span> : '-'}</td>
                   <td>
-                    <button type="button" tabIndex={-1} className="ps-icon-btn" title="Edit (F4)" aria-label={`Edit ${p.name}`} onClick={() => openEdit(p.id)}>
-                      <SquarePen size={17} />
-                    </button>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <button type="button" tabIndex={-1} className="ps-icon-btn" title="Edit (F4)" aria-label={`Edit ${p.name}`} onClick={() => openEdit(p.id)}>
+                        <SquarePen size={17} />
+                      </button>
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        className="ps-icon-btn bs-delete"
+                        title="Delete permanently"
+                        aria-label={`Delete ${p.name}`}
+                        onClick={(e) => { e.stopPropagation(); askSingleDelete(p); }}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -456,6 +516,15 @@ export const ProductSettingsView: React.FC<Props> = ({ categoriesList, suppliers
         />,
         document.body,
       )}
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Delete permanently from database?"
+        message={`This will permanently delete ${deleteTarget?.label || 'the selected product(s)'} along with stock batches and stock movements. Past invoice/purchase history is preserved.`}
+        confirmText={deleting ? 'Deleting...' : 'Delete Permanently'}
+        variant="danger"
+        onCancel={() => { if (!deleting) setDeleteTarget(null); }}
+        onConfirm={() => { void confirmDelete(); }}
+      />
     </div>
   );
 };

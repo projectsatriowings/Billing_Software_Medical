@@ -964,19 +964,16 @@ export function StoreSettingsView({
                   </label>
                   <select
                     className="form-input"
-                    value={invoiceProfiles.retail.paper || 'thermal80'}
-                    onChange={(e) => {
-                      const val = e.target.value as any;
+                    value="a5"
+                    onChange={() => {
                       setInvoiceProfiles((prev) => ({
                         ...prev,
-                        retail: { ...prev.retail, paper: val },
+                        retail: { ...prev.retail, paper: 'a5' },
                       }));
                     }}
                     disabled={!isEditable}
                   >
-                    <option value="thermal80">Thermal 80mm (Standard 3-inch roll)</option>
-                    <option value="thermal58">Thermal 58mm (Compact 2-inch roll)</option>
-                    <option value="a4">A4 Pharmacy Invoice (Standard A4)</option>
+                    <option value="a5">A5 (Portrait)</option>
                   </select>
                 </div>
 

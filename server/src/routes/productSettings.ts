@@ -231,6 +231,43 @@ export function registerProductSettings(r: Router) {
     return { ok: true, updated: ids.length };
   });
 
+  r.post('/api/product-settings/bulk-delete', requirePerm('items.write'), async (ctx) => {
+    const b = ctx.body ?? {};
+    const tenantId = ctx.user!.tenantId;
+    const ids = [...new Set(
+      V.arr(b.ids, 'Selected products', { min: 1, max: 50_000 }).map((id) => V.str(id, 'Product', { required: true, max: 60 })),
+    )];
+    const scope = await branchClause(ctx);
+    const existing = await ctx.db.query<{ id: string; name: string }>(
+      `SELECT i.id, i.name FROM items i WHERE i.tenant_id = ? AND i.id = ANY(?)${scope.sql}`,
+      [tenantId, ids, ...scope.params],
+    );
+    const validIds = existing.map((x) => x.id);
+    if (validIds.length === 0) throw notFound('Products');
+
+    await ctx.db.tx(async (q) => {
+      await q.exec('UPDATE invoice_lines SET item_id = NULL WHERE item_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('UPDATE purchase_lines SET item_id = NULL WHERE item_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('UPDATE wholesale_invoice_lines SET item_id = NULL WHERE item_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('UPDATE stock_transfer_lines SET item_id = NULL WHERE item_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('DELETE FROM supplier_replacements WHERE (original_item_id = ANY(?) OR replacement_item_id = ANY(?)) AND tenant_id = ?', [validIds, validIds, tenantId]);
+      await q.exec('DELETE FROM supplier_return_lines WHERE item_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('DELETE FROM damaged_stock WHERE item_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('DELETE FROM stock_adjustments WHERE item_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('DELETE FROM stock_count_lines WHERE item_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('DELETE FROM stock_moves WHERE item_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('DELETE FROM product_barcodes WHERE product_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('DELETE FROM stock_batches WHERE item_id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await q.exec('DELETE FROM items WHERE id = ANY(?) AND tenant_id = ?', [validIds, tenantId]);
+      await audit(q, ctx, {
+        action: 'item.settings_bulk_delete',
+        entity: 'item',
+        detail: { count: validIds.length, ids: validIds, names: existing.map((x) => x.name) },
+      });
+    });
+    return { ok: true, deleted: validIds.length, ids: validIds };
+  });
+
   r.patch('/api/product-settings/:id', requirePerm('items.write'), async (ctx) => {
     const tenantId = ctx.user!.tenantId;
     const id = ctx.params.id;

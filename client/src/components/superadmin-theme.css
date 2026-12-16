@@ -1175,7 +1175,7 @@ body.theme-super-admin .live-indicator-dot {
 body.theme-super-admin .cat-btn-primary,
 .theme-super-admin .cat-submit-btn,
 body.theme-super-admin .cat-submit-btn {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   color: #FFFFFF !important;
   border: none !important;
   box-shadow: 0 3px 10px rgba(73, 54, 74, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
@@ -2516,7 +2516,7 @@ body.theme-super-admin [style*="border: 1px solid #c4b5fd"],
 /* Top Bar Icons & Tiles */
 .theme-super-admin .top-stock-transfer-icon-tile,
 body.theme-super-admin .top-stock-transfer-icon-tile {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   color: #FFFFFF !important;
 }
 
@@ -2716,7 +2716,7 @@ body.theme-super-admin .um-permission-item.checked {
 .theme-super-admin .branch-switcher-trigger,
 body.theme-super-admin .branch-switcher-trigger {
   border: 1px solid #49364A !important;
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   color: #FFFFFF !important;
 }
 
@@ -2863,7 +2863,7 @@ body.theme-super-admin .pbm-summary-card {
 
 .theme-super-admin .pbm-btn-primary,
 body.theme-super-admin .pbm-btn-primary {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.25) !important;
 }
 
@@ -2886,7 +2886,7 @@ body.theme-super-admin .customer-kpi-card.purple:hover {
 
 .theme-super-admin .drawer-btn.primary,
 body.theme-super-admin .drawer-btn.primary {
-  background: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  background: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   color: #FFFFFF !important;
 }
 
@@ -2977,7 +2977,7 @@ div.app-container.theme-super-admin .promo-page-wrapper,
 div.app-container.theme-super-admin .promo-root {
   --primary: #49364A !important;
   --primary-hover: #382A39 !important;
-  --primary-grad: linear-gradient(135deg, #DDD6DE 0%, #49364A 100%) !important;
+  --primary-grad: linear-gradient(135deg, #49364A 0%, #382A39 100%) !important;
   --primary-soft: #EAE5EA !important;
   --primary-border: #EAE5EA !important;
   --primary-glow: rgba(73, 54, 74, 0.25) !important;
@@ -2992,7 +2992,7 @@ div.app-container.theme-super-admin .promo-root {
   --tag-chip-text: #49364A !important;
   --tag-chip-border: #EAE5EA !important;
   --promo-green: #49364A !important;
-  --promo-green-hover: #DDD6DE !important;
+  --promo-green-hover: #382A39 !important;
   --promo-green-tint: #EAE5EA !important;
   --promo-green-text: #49364A !important;
   --promo-bg-chip: #EAE5EA !important;

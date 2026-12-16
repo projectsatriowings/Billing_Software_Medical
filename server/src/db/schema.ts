@@ -3333,4 +3333,11 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE subscription_addon_requests ADD CONSTRAINT subscription_addon_requests_billing_cycle_check CHECK (billing_cycle IN ('monthly','yearly','custom'))`,
     ],
   },
+  {
+    version: 20261220,
+    statements: [
+      `ALTER TABLE stock_batches ADD COLUMN IF NOT EXISTS loose_price_minor BIGINT`,
+      `ALTER TABLE items ADD COLUMN IF NOT EXISTS loose_price_minor BIGINT`,
+    ],
+  },
 ];

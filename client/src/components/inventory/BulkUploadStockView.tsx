@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, Camera, Check, ChevronRight, CircleCheck, Download, FileSpreadsheet, FileText, Info, Search, SquarePen, Trash2, Upload } from 'lucide-react';
 import { checkStockImport, fetchStockImportCatalog, fetchStockImportStyles, saveStockImport } from '../../api.ts';
 import {
-  CREATE_NEW, dueDateError, groupBills, initialMapping, MAX_IMPORT_ROWS, MAX_ROWS_MESSAGE, packQuestion, parseDay, parseExpiry, parsePack, ProductMatcher, SAMPLE_FILE_NAME, sampleCsv, formatExpiry, splitQty, stockRowValues, validateImportRow,
+  computeDefaultLoosePriceText, CREATE_NEW, dueDateError, groupBills, initialMapping, MAX_IMPORT_ROWS, MAX_ROWS_MESSAGE, packQuestion, parseDay, parseExpiry, parsePack, ProductMatcher, SAMPLE_FILE_NAME, sampleCsv, formatExpiry, splitQty, stockRowValues, validateImportRow,
   type CatalogProduct, type ImportBill, type ProductMatch, type RowErrors, type StockField, type StockRow,
 } from '../../../../shared/stockImport.ts';
 import { detectCategory, mergeCategory, MEDICAL_CATEGORIES } from '../../../../shared/medicalCategories.ts';
@@ -37,13 +37,15 @@ interface MappedRow {
   /** The user chose the category: a later change of the name does not replace it. */
   categoryChosen?: boolean;
   /** Values the file did not have, taken from the chosen product. */
-  auto?: Partial<Record<(typeof FROM_PRODUCT)[number], string>>;
+  auto?: Partial<Record<(typeof FROM_PRODUCT)[number] | 'saleRate' | 'loosePrice', string>>;
   /** Read from a picture: its line in the bill, and the values to compare with it. */
   line?: number;
   doubts?: Doubts;
   /** Strip size of the chosen product, and the size the user said is correct. */
   savedPack?: number | null;
   packChecked?: string;
+  /** True when the user manually edited the per-unit loose price instead of using Sale Rate / Pack. */
+  loosePriceManual?: boolean;
 }
 type Doubts = Partial<Record<StockField, string>>;
 const FROM_PRODUCT = ['hsn', 'gstRate', 'pack'] as const;
@@ -77,8 +79,9 @@ const productLabel = (p: CatalogProduct) => (p.company ? `${p.name} (${p.company
 function forEditing(csv: StockRow): StockRow {
   const iso = parseExpiry(csv.expiry);
   const pack = parsePack(csv.pack);
+  const packStr = pack === null ? csv.pack : String(pack);
   const short = formatExpiry(iso);
-  return { ...csv, expiry: iso && parseExpiry(short) === iso ? short : csv.expiry, pack: pack === null ? csv.pack : String(pack) };
+  return { ...csv, expiry: iso && parseExpiry(short) === iso ? short : csv.expiry, pack: packStr, saleRate: '', loosePrice: '' };
 }
 
 const WAYS = [
@@ -198,7 +201,7 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
         await new Promise((r) => setTimeout(r)); // let the screen show the progress
         for (const csv of csvRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
           const matches = matcher.match(csv.productName, csv.company);
-          rows.push({ rowNo: rows.length + 1, csv, matches, target: initialMapping(matches), data: forEditing(csv), ...picture[rows.length] });
+          rows.push({ rowNo: rows.length + 1, csv, matches, target: initialMapping(matches), data: forEditing(csv), loosePriceManual: false, ...picture[rows.length] });
         }
       }
       setChecking(null);
@@ -236,6 +239,20 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
             auto[f] = value ? String(value) : none;
             // Not when the user typed something else in the meantime.
             if (data[f] === (r.auto?.[f] ?? none)) data[f] = auto[f]!;
+          }
+          // Restock fetches old product Sale Rate & Loose Price; New Product keeps both empty.
+          const oldSaleRate = product && product.priceMinor && product.priceMinor > 0
+            ? String(Number((product.priceMinor / 100).toFixed(2)))
+            : '';
+          const oldLoosePrice = product && product.loosePriceMinor != null && product.loosePriceMinor > 0
+            ? (product.loosePriceMinor / 100).toFixed(2)
+            : (oldSaleRate ? computeDefaultLoosePriceText(oldSaleRate, data.pack) : '');
+          auto.saleRate = oldSaleRate;
+          auto.loosePrice = oldLoosePrice;
+          if (data.saleRate === (r.auto?.saleRate ?? '')) data.saleRate = auto.saleRate;
+          if (!r.loosePriceManual && data.loosePrice === (r.auto?.loosePrice ?? '')) data.loosePrice = auto.loosePrice;
+          if (!r.loosePriceManual && !data.loosePrice?.trim() && data.saleRate.trim()) {
+            data.loosePrice = computeDefaultLoosePriceText(data.saleRate, data.pack);
           }
           return { ...r, data, auto, savedPack: product?.unitsPerPack ?? null, packChecked: (product?.unitsPerPack ?? null) === (r.savedPack ?? null) ? r.packChecked : undefined };
         }),
@@ -337,6 +354,10 @@ export const BulkUploadStockView: React.FC<Props> = ({ suppliers, categories, sh
             if (r.doubts?.[field]) r = { ...r, doubts: { ...r.doubts, [field]: undefined } };
             if (field === 'category') return { ...r, data, categoryChosen: true };
             if (field === 'productName' && !r.categoryChosen) data.category = detectCategory(value)?.path ?? '';
+            if (field === 'loosePrice') return { ...r, data, loosePriceManual: value.trim() !== '' };
+            if ((field === 'saleRate' || field === 'pack') && !r.loosePriceManual) {
+              data.loosePrice = computeDefaultLoosePriceText(data.saleRate, data.pack);
+            }
             return { ...r, data };
           }) })}
           reading={isPicture(session.file) ? session.file.reading : undefined}
@@ -432,7 +453,7 @@ function readNotes({ fileName, table, layout, reading }: StockFile): string[] {
   const { skipped } = productRows(table, layout);
   return [
     `Read from ${fileName}.`,
-    layout.saleRate === undefined ? 'It has no sale rate, so the MRP is used.' : '',
+    layout.saleRate === undefined ? 'Sale Rate and Loose Price start empty — please enter them before saving.' : '',
     layout.purchaseDiscount !== undefined ? `The discount in "${table.headers[layout.purchaseDiscount]}" is taken off the rate.` : '',
     ...(reading?.source === 'pdf' ? reading.notes : []),
     skipped.length > 0 ? `${skipped.length} ${skipped.length === 1 ? 'line that is not a product was' : 'lines that are not products were'} skipped.` : '',
@@ -530,7 +551,8 @@ const MappingStep: React.FC<{ session: Session; onColumns: () => void; onMap: (r
 const CELLS: { field: StockField; width: number; prefix?: string; placeholder?: string; numeric?: boolean }[] = [
   { field: 'productName', width: 140 }, { field: 'category', width: 150 }, { field: 'hsn', width: 96 }, { field: 'batchNo', width: 78 }, { field: 'expiry', width: 84, placeholder: 'MM/YY' },
   { field: 'pack', width: 58, prefix: '1 x' }, { field: 'packsQty', width: 58, numeric: true, placeholder: '0' }, { field: 'unitsQty', width: 58, numeric: true, placeholder: '0' },
-  { field: 'mrp', width: 74, prefix: '₹', numeric: true }, { field: 'purchaseRate', width: 74, prefix: '₹', numeric: true }, { field: 'saleRate', width: 74, prefix: '₹', numeric: true },
+  { field: 'mrp', width: 74, prefix: '₹', numeric: true }, { field: 'purchaseRate', width: 74, prefix: '₹', numeric: true }, { field: 'saleRate', width: 74, prefix: '₹', numeric: true, placeholder: '0.00' },
+  { field: 'loosePrice', width: 82, prefix: '₹', numeric: true, placeholder: '0.00' },
   { field: 'gstRate', width: 44, numeric: true }, { field: 'supplierName', width: 108 }, { field: 'invoiceNo', width: 78 }, { field: 'invoiceDate', width: 94, placeholder: 'DD/MM/YYYY' },
 ];
 const MORE: { field: StockField; label: string }[] = [
@@ -559,9 +581,10 @@ const CellInput: React.FC<{ row: MappedRow; field: StockField; label: string; er
   </span>
 );
 
-const VerifyRow = memo<{ row: MappedRow; categoryList: SelectOption[]; keepsCategory: boolean; onEdit: (rowNo: number, field: StockField, value: string) => void; onAskDelete: (row: MappedRow) => void; onActive?: (row: MappedRow) => void; onChecked: (rowNo: number) => void }>(({ row, categoryList, keepsCategory, onEdit, onAskDelete, onActive, onChecked }) => {
-  const errors: RowErrors = rowErrors(row.data);
-  const expiryIso = errors.expiry ? null : parseExpiry(row.data.expiry);
+const VerifyRow = memo<{ row: MappedRow; showErrors: boolean; categoryList: SelectOption[]; keepsCategory: boolean; onEdit: (rowNo: number, field: StockField, value: string) => void; onAskDelete: (row: MappedRow) => void; onActive?: (row: MappedRow) => void; onChecked: (rowNo: number) => void }>(({ row, showErrors, categoryList, keepsCategory, onEdit, onAskDelete, onActive, onChecked }) => {
+  const allErrors: RowErrors = rowErrors(row.data);
+  const errors: RowErrors = showErrors ? allErrors : {};
+  const expiryIso = allErrors.expiry ? null : parseExpiry(row.data.expiry);
   const expiryTone = !expiryIso ? '' : expiryIso < todayIso() ? 'expired' : expiryIso <= localIso(new Date(Date.now() + EXPIRING_DAYS * 86400_000)) ? 'expiring' : '';
   const messages = Object.values(errors);
   const doubts = doubtsOf(row);
@@ -638,7 +661,7 @@ type BillField = 'supplierName' | 'invoiceNo' | 'invoiceDate';
  * Purchase details of the whole upload. Distributor, invoice number and date live on the rows below: what is
  * entered here is written to every row, and a file with several bills keeps its own values until then.
  */
-const PurchaseDetails: React.FC<{ rows: MappedRow[]; bill: ImportBill; suppliers: Party[]; onBill: (patch: Partial<ImportBill>) => void; onFillRows: (field: BillField, value: string) => void }> = ({ rows, bill, suppliers, onBill, onFillRows }) => {
+const PurchaseDetails: React.FC<{ rows: MappedRow[]; showErrors: boolean; bill: ImportBill; suppliers: Party[]; onBill: (patch: Partial<ImportBill>) => void; onFillRows: (field: BillField, value: string) => void }> = ({ rows, showErrors, bill, suppliers, onBill, onFillRows }) => {
   const supplier = shared(rows, 'supplierName');
   const invoiceNo = shared(rows, 'invoiceNo');
   const invoiceDate = shared(rows, 'invoiceDate');
@@ -647,10 +670,10 @@ const PurchaseDetails: React.FC<{ rows: MappedRow[]; bill: ImportBill; suppliers
   const [draftNo, setDraftNo] = useState<string | null>(null);
   const options = useMemo<SelectOption[]>(() => suppliers.map((s) => ({ value: s.name, label: s.name })).sort((a, b) => a.label.localeCompare(b.label)), [suppliers]);
   const isNew = Boolean(supplier?.trim()) && !suppliers.some((s) => s.name.trim().toLowerCase() === supplier!.trim().toLowerCase());
-  const missing = (f: BillField) => rows.some((r) => !r.data[f].trim());
+  const missing = (f: BillField) => showErrors && rows.some((r) => !r.data[f].trim());
   const several = (f: BillField) => `${new Set(rows.map((r) => r.data[f].trim().toLowerCase())).size} in the file. Typing here changes all rows.`;
   const dates = rows.map((r) => parseDay(r.data.invoiceDate));
-  const dueError = dueDateError(bill, dates);
+  const dueError = showErrors ? dueDateError(bill, dates) : null;
   const credit = bill.dueDate && invoiceIso && !dueError ? Math.round((Date.parse(bill.dueDate) - Date.parse(invoiceIso)) / 86400_000) : null;
 
   const choice = <T,>(name: string, label: string, hint: string, value: T, options2: [T, string][], set: (v: T) => void) => (
@@ -706,11 +729,12 @@ const PurchaseDetails: React.FC<{ rows: MappedRow[]; bill: ImportBill; suppliers
   );
 };
 
-const VERIFY_HEADS = ['PRODUCT NAME', 'CATEGORY', 'HSN', 'BATCH', 'EXPIRY', 'PACK', 'QTY', 'LOOSE UNITS', 'MRP', 'RATE', 'SALE RATE', 'GST %', 'DISTRIBUTOR NAME', 'INVOICE NO', 'INVOICE DATE'];
+const VERIFY_HEADS = ['PRODUCT NAME', 'CATEGORY', 'HSN', 'BATCH', 'EXPIRY', 'PACK', 'QTY', 'LOOSE UNITS', 'MRP', 'RATE', 'SALE RATE', 'LOOSE PRICE (₹)', 'GST %', 'DISTRIBUTOR NAME', 'INVOICE NO', 'INVOICE DATE'];
 const VERIFY_TIPS: Record<string, string> = {
   QTY: 'Number of packs/strips',
   'LOOSE UNITS': 'Extra loose tablets/units outside full packs (leave 0 if none)',
   'TOTAL UNITS': 'Total units added to stock = QTY × Pack + Loose Units',
+  'LOOSE PRICE (₹)': 'Price per loose tablet/capsule (initially Sale Rate / Units per Pack)',
 };
 
 const VerifyStep: React.FC<{
@@ -730,6 +754,7 @@ const VerifyStep: React.FC<{
     tr?.querySelector<HTMLInputElement>(cell)?.focus({ preventScroll: true });
     setActive(r);
   };
+  const [tried, setTried] = useState(false);
   const [deleting, setDeleting] = useState<MappedRow | null>(null);
   const [cancelling, setCancelling] = useState(false);
   // The shop's categories, plus the medical ones it does not have yet (they are created when a row uses them).
@@ -757,9 +782,25 @@ const VerifyStep: React.FC<{
     <>
       <StepHead step={2} onBack={onBack}>
         <button type="button" className="btn btn-secondary" onClick={() => setCancelling(true)}>Cancel Import</button>
-        <button type="button" className="btn btn-primary" disabled={bad.length > 0 || rows.length === 0 || Boolean(dueError)} onClick={() => (doubtful.length > 0 ? setUnchecked(true) : onSave())}>Add to Stock</button>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={rows.length === 0}
+          onClick={() => {
+            setTried(true);
+            if (bad.length > 0) {
+              setTimeout(() => goToRow(bad[0], '.bad input'), 0);
+              return;
+            }
+            if (dueError) return;
+            if (doubtful.length > 0) setUnchecked(true);
+            else onSave();
+          }}
+        >
+          Add to Stock
+        </button>
       </StepHead>
-      {rows.length > 0 && <PurchaseDetails rows={rows} bill={bill} suppliers={suppliers} onBill={onBill} onFillRows={onFillRows} />}
+      {rows.length > 0 && <PurchaseDetails rows={rows} showErrors={tried} bill={bill} suppliers={suppliers} onBill={onBill} onFillRows={onFillRows} />}
       {saveError && <p className="ps-error" role="alert">{saveError}</p>}
       {reading && <><PictureNotice reading={reading} /><BillPicture reading={reading} line={active?.line ?? null} /></>}
       <div className="bs-scroll">
@@ -786,7 +827,7 @@ const VerifyStep: React.FC<{
               <th aria-label="Actions" />
             </tr>
           </thead>
-          <tbody>{rows.map((r) => <VerifyRow key={r.rowNo} row={r} categoryList={categoryList} keepsCategory={withCategory.has(r.target)} onEdit={edit} onAskDelete={askDelete} onActive={reading && setActive} onChecked={checked} />)}</tbody>
+          <tbody>{rows.map((r) => <VerifyRow key={r.rowNo} row={r} showErrors={tried} categoryList={categoryList} keepsCategory={withCategory.has(r.target)} onEdit={edit} onAskDelete={askDelete} onActive={reading && setActive} onChecked={checked} />)}</tbody>
         </table>
       </div>
       <div className="bs-foot">
@@ -795,7 +836,7 @@ const VerifyStep: React.FC<{
           {doubtful.length > 0 && <> · <button type="button" className="ps-link bs-no-cat" onClick={() => goToRow(doubtful[0], '.doubt input')}>{doubtful.length} {doubtful.length === 1 ? 'row' : 'rows'} to check</button></>}
           {noCategory.length > 0 && <> · <button type="button" className="ps-link bs-no-cat" onClick={() => { const el = document.getElementById(`bs-cat-${noCategory[0].rowNo}`); el?.scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }); }}>{noCategory.length} without category</button></>}
         </span>
-        {bad.length > 0 ? (
+        {tried && bad.length > 0 ? (
           <span className="bs-row-error" role="status">
             {bad.length} {bad.length === 1 ? 'row has' : 'rows have'} errors. Fix or delete {bad.length === 1 ? 'it' : 'them'} to add the stock.{' '}
             <button type="button" className="ps-link" onClick={() => goToRow(bad[0], '.bad input')}>Go to row {bad[0].rowNo}</button>

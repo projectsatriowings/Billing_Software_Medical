@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Plus, Search, Settings } from 'lucide-react';
-import { addStockBatch, fetchStockDetail, fetchStocks, updateProductImage, type Item, type Party, type StockDetail, type StockProduct, type StockSummary, type SupplierOrderLine } from '../../api.ts';
-import { formatExpiry, splitQty, validateStockRow, type StockField, type StockRow } from '../../../../shared/stockImport.ts';
+import { addStockBatch, fetchStockDetail, fetchStocks, updateBatchLoosePrice, updateProductImage, type Item, type Party, type StockDetail, type StockProduct, type StockSummary, type SupplierOrderLine } from '../../api.ts';
+import { computeDefaultLoosePriceText, formatExpiry, splitQty, validateStockRow, type StockField, type StockRow } from '../../../../shared/stockImport.ts';
 import { ProductImage } from './ProductImage.tsx';
 import { ErrorBox, Field, ModalShell, SearchSelect } from './ProductSettingsModals.tsx';
 import { SupplierOrderModal } from './SupplierOrderModal.tsx';
@@ -305,7 +305,24 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
               {TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}</button>)}
               {tab === 'BATCHES' && <label className="vs-zero"><input type="checkbox" checked={showZero} onChange={(e) => setShowZero(e.target.checked)} /> Show Zero Qty Batches</label>}
             </div>
-            <div className="vs-tab-body" role="tabpanel" aria-label={tab}><DetailTab tab={tab} detail={shown} showZero={showZero} onSelect={select} /></div>
+            <div className="vs-tab-body" role="tabpanel" aria-label={tab}>
+              <DetailTab
+                tab={tab}
+                detail={shown}
+                showZero={showZero}
+                onSelect={select}
+                onSaveLoosePrice={async (batchId, loosePriceMinor) => {
+                  try {
+                    await updateBatchLoosePrice(shown.product.id, batchId, loosePriceMinor);
+                    showToast('Loose price updated for batch.', 'success');
+                    await Promise.all([select(shown.product.id), load()]);
+                    onReloadItems();
+                  } catch (err: any) {
+                    showToast(err?.message || 'Could not update loose price.', 'error');
+                  }
+                }}
+              />
+            </div>
             <div className="vs-add">
               <button type="button" className="btn btn-primary" disabled={!shown.product.canAddBatch} title={shown.product.canAddBatch ? undefined : 'This product has several sizes or colours. Add its stock from Purchases.'} onClick={() => setAddingBatch(true)}><Plus size={16} aria-hidden="true" /> Add New Batch</button>
             </div>
@@ -361,26 +378,84 @@ const Table: React.FC<{ heads: string[]; empty: string; children: React.ReactNod
     <table className="data-table bs-table vs-table"><thead><tr>{heads.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table>
   );
 
-const DetailTab: React.FC<{ tab: Tab; detail: StockDetail; showZero: boolean; onSelect: (id: string) => void }> = ({ tab, detail, showZero, onSelect }) => {
+const DetailTab: React.FC<{ tab: Tab; detail: StockDetail; showZero: boolean; onSelect: (id: string) => void; onSaveLoosePrice: (batchId: string, loosePriceMinor: number) => Promise<void> }> = ({ tab, detail, showZero, onSelect, onSaveLoosePrice }) => {
   const pack = detail.product.unitsPerPack;
+  const [looseDrafts, setLooseDrafts] = useState<Record<string, string>>({});
+  const [savingBatchId, setSavingBatchId] = useState<string | null>(null);
   switch (tab) {
     case 'BATCHES': {
       const list = detail.batches.filter((b) => showZero || b.remainingMilli !== 0);
       return (
-        <Table heads={['BATCH NO', 'PACK', 'EXPIRY', 'STATUS', 'MRP', 'PURC RATE', 'NET RATE', 'SALE RATE', 'STOCK QTY']} empty={detail.batches.length ? 'Every batch is sold out. Tick "Show Zero Qty Batches" to see them.' : 'No batches yet.'}>
-          {list.map((b) => (
-            <tr key={b.id} className={b.expired ? 'vs-dead' : ''}>
-              <td><strong>{b.batchNo || 'No batch'}</strong><small>{b.location || '-'}</small></td>
-              <td>{b.unitsPerPack ?? pack}'s</td>
-              <td>{formatExpiry(b.expiry)}</td>
-              <td><span className={`vs-pill ${b.expired ? 'out' : 'in'}`}>{b.expired ? 'Expired' : b.expiry ? 'Active' : 'No expiry'}</span></td>
-              <td><strong>{rupees(b.mrpMinor)}</strong></td>
-              <td>{rupees(b.costMinor)}</td>
-              <td><strong>{rupees(b.netRateMinor)}</strong><small>{b.gstBp > 0 && b.costGstBp === 0 ? 'No GST on bill' : `${b.gstBp / 100}% GST`}</small></td>
-              <td>{rupees(b.priceMinor)}<small>Mar: {b.marginPct === null ? '-' : `${b.marginPct.toFixed(2)}%`}</small></td>
-              <td><strong>{formatSimpleStock(b.remainingMilli, b.unitsPerPack ?? pack)}</strong></td>
-            </tr>
-          ))}
+        <Table heads={['BATCH NO', 'PACK', 'EXPIRY', 'STATUS', 'MRP', 'PURC RATE', 'NET RATE', 'SALE RATE', 'LOOSE PRICE (₹)', 'STOCK QTY']} empty={detail.batches.length ? 'Every batch is sold out. Tick "Show Zero Qty Batches" to see them.' : 'No batches yet.'}>
+          {list.map((b) => {
+            const bPack = Math.max(1, b.unitsPerPack ?? pack);
+            const savedLooseMinor = b.loosePriceMinor != null ? b.loosePriceMinor : Math.round(b.priceMinor / bPack);
+            const defaultLooseText = (savedLooseMinor / 100).toFixed(2);
+            const draftVal = looseDrafts[b.id] ?? defaultLooseText;
+            const parsedRupees = Number(draftVal);
+            const isEditable = !b.id.startsWith('ledger:');
+            const isDirty = isEditable && looseDrafts[b.id] !== undefined && Number.isFinite(parsedRupees) && parsedRupees >= 0 && Math.round(parsedRupees * 100) !== savedLooseMinor;
+            const commitLoose = async () => {
+              if (!isDirty || savingBatchId === b.id) return;
+              setSavingBatchId(b.id);
+              try {
+                await onSaveLoosePrice(b.id, Math.round(parsedRupees * 100));
+                setLooseDrafts((prev) => {
+                  const next = { ...prev };
+                  delete next[b.id];
+                  return next;
+                });
+              } finally {
+                setSavingBatchId(null);
+              }
+            };
+            return (
+              <tr key={b.id} className={b.expired ? 'vs-dead' : ''}>
+                <td><strong>{b.batchNo || 'No batch'}</strong><small>{b.location || '-'}</small></td>
+                <td>{b.unitsPerPack ?? pack}'s</td>
+                <td>{formatExpiry(b.expiry)}</td>
+                <td><span className={`vs-pill ${b.expired ? 'out' : 'in'}`}>{b.expired ? 'Expired' : b.expiry ? 'Active' : 'No expiry'}</span></td>
+                <td><strong>{rupees(b.mrpMinor)}</strong></td>
+                <td>{rupees(b.costMinor)}</td>
+                <td><strong>{rupees(b.netRateMinor)}</strong><small>{b.gstBp > 0 && b.costGstBp === 0 ? 'No GST on bill' : `${b.gstBp / 100}% GST`}</small></td>
+                <td>{rupees(b.priceMinor)}<small>Mar: {b.marginPct === null ? '-' : `${b.marginPct.toFixed(2)}%`}</small></td>
+                <td>
+                  {isEditable ? (
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <span className="bs-cell" style={{ width: '82px', height: '30px', padding: '0 6px' }}>
+                        <i aria-hidden="true">₹</i>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          inputMode="decimal"
+                          aria-label={`Loose Price for batch ${b.batchNo || b.id}`}
+                          value={draftVal}
+                          onChange={(e) => setLooseDrafts((prev) => ({ ...prev, [b.id]: e.target.value }))}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void commitLoose(); } }}
+                        />
+                      </span>
+                      {isDirty && (
+                        <button
+                          type="button"
+                          className="ps-icon-btn"
+                          title="Save loose price"
+                          aria-label={`Save loose price for batch ${b.batchNo || b.id}`}
+                          disabled={savingBatchId === b.id}
+                          onClick={() => { void commitLoose(); }}
+                        >
+                          <Check size={14} />
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    rupees(savedLooseMinor)
+                  )}
+                </td>
+                <td><strong>{formatSimpleStock(b.remainingMilli, b.unitsPerPack ?? pack)}</strong></td>
+              </tr>
+            );
+          })}
         </Table>
       );
     }
@@ -426,23 +501,38 @@ const DetailTab: React.FC<{ tab: Tab; detail: StockDetail; showZero: boolean; on
 const BATCH_FIELDS: { field: StockField; label: string; placeholder?: string }[] = [
   { field: 'batchNo', label: 'Batch No' }, { field: 'expiry', label: 'Expiry *', placeholder: 'MM/YY' }, { field: 'pack', label: 'Units per Pack' }, { field: 'hsn', label: 'HSN *' },
   { field: 'packsQty', label: 'Qty (Packs)' }, { field: 'unitsQty', label: 'Qty (Units)' }, { field: 'mrp', label: 'MRP *' }, { field: 'purchaseRate', label: 'Purchase Rate' },
-  { field: 'saleRate', label: 'Sale Rate *' }, { field: 'gstRate', label: 'GST % *' }, { field: 'stockLocation', label: 'Stock Location' }, { field: 'invoiceNo', label: 'Purchase Invoice No' },
+  { field: 'saleRate', label: 'Sale Rate *' }, { field: 'loosePrice', label: 'Loose Price (₹)', placeholder: '0.00' }, { field: 'gstRate', label: 'GST % *' }, { field: 'stockLocation', label: 'Stock Location' }, { field: 'invoiceNo', label: 'Purchase Invoice No' },
   { field: 'invoiceDate', label: 'Invoice Date', placeholder: 'DD/MM/YYYY' },
 ];
 
 const AddBatchModal: React.FC<{ detail: StockDetail; suppliers: Party[]; onClose: () => void; onSaved: () => void }> = ({ detail, suppliers, onClose, onSaved }) => {
   const p = detail.product;
   const money = (m: number) => (m > 0 ? String(m / 100) : '');
+  const initPack = String(p.unitsPerPack);
+  const initSaleRate = money(p.priceMinor);
+  const initLoosePrice = p.loosePriceMinor != null && p.loosePriceMinor > 0
+    ? (p.loosePriceMinor / 100).toFixed(2)
+    : computeDefaultLoosePriceText(initSaleRate, initPack);
   const [row, setRow] = useState<StockRow>({
-    productName: p.name, company: '', hsn: p.hsn ?? '', batchNo: '', expiry: '', pack: String(p.unitsPerPack), packsQty: '', unitsQty: '', mrp: money(p.mrpMinor), purchaseRate: money(p.costMinor),
-    saleRate: money(p.priceMinor), gstRate: String(p.gstBp / 100), stockLocation: p.location ?? '', discount: '', category: '', supplierName: '', invoiceNo: '', invoiceDate: '', pmbiCode: '',
+    productName: p.name, company: '', hsn: p.hsn ?? '', batchNo: '', expiry: '', pack: initPack, packsQty: '', unitsQty: '', mrp: money(p.mrpMinor), purchaseRate: money(p.costMinor),
+    saleRate: initSaleRate, loosePrice: initLoosePrice, gstRate: String(p.gstBp / 100), stockLocation: p.location ?? '', discount: '', category: '', supplierName: '', invoiceNo: '', invoiceDate: '', pmbiCode: '',
   });
+  const [looseManual, setLooseManual] = useState(false);
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const errors = validateStockRow(row);
-  const set = (field: StockField) => (value: string) => setRow((r) => ({ ...r, [field]: value }));
+  const set = (field: StockField) => (value: string) => {
+    if (field === 'loosePrice') setLooseManual(value.trim() !== '');
+    setRow((r) => {
+      const next = { ...r, [field]: value };
+      if ((field === 'saleRate' || field === 'pack') && !looseManual) {
+        next.loosePrice = computeDefaultLoosePriceText(next.saleRate, next.pack);
+      }
+      return next;
+    });
+  };
   const supplierOptions = useMemo(() => suppliers.map((s) => ({ value: s.name, label: s.name })), [suppliers]);
 
   const save = async () => {

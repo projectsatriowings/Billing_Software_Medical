@@ -1024,7 +1024,7 @@ export function registerCreditNotes(r: Router) {
       ? await ctx.db.one('SELECT id, name FROM users WHERE id = ?', [createdBy])
       : null;
 
-    const paper = ctx.query.paper === 'a4' || ctx.query.paper === 'thermal58' ? ctx.query.paper : 'thermal80';
+    const paper = 'a5';
     const autoPrint = ctx.query.autoprint === 'true';
 
     const printable: PrintableCreditNote = {

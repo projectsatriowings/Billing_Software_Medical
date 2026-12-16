@@ -91,18 +91,18 @@ export function serializeCsv(rows: string[][]): string {
     .join('\r\n');
 }
 
-/** Standard downloadable sample CSV template for Category import */
+/** Standard downloadable sample CSV template for Pharmacy Category import */
 export const CATEGORY_SAMPLE_TEMPLATE_CSV = `Category Name,Parent Category,Description,Status
-Grocery & Staples,,Everyday kitchen essentials and staples,Active
-Rice & Grains,Grocery & Staples,Basmati rice sonamasuri and whole grains,Active
-Pulses & Dal,Grocery & Staples,Toor moong urad and chana dal,Active
-Cooking Oils,Grocery & Staples,Refined sunflower mustard and groundnut oil,Active
-Beverages,,Cold drinks fruit juices tea and coffee,Active
-Soft Drinks,Beverages,Carbonated soda and soft drinks,Active
-Juices,Beverages,Natural and packaged fruit juices,Active
-Tea & Coffee,Beverages,Premium tea leaves instant and filter coffee,Active
-Personal Care,,Soaps shampoos and personal hygiene,Active
-Hair Care,Personal Care,Shampoos conditioners and hair oils,Active
+Prescription Medicines,,Schedule H and H1 prescription formulations,Active
+Tablets & Capsules,Prescription Medicines,Oral solid dosage tablets and capsules,Active
+Antibiotics & Antivirals,Prescription Medicines,Prescription antibacterial and antiviral therapy,Active
+Cardiac & Diabetic Care,Prescription Medicines,Chronic hypertension diabetes and lipid care,Active
+Syrups & Suspensions,,Oral liquid syrups drops and pediatric suspensions,Active
+Cough & Cold Syrups,Syrups & Suspensions,Expectorants decongestants and cough mixtures,Active
+Injections & IV Fluids,,Vials ampoules insulin pens and IV drips,Active
+OTC & First Aid,,Over the counter pain relief dressings and antiseptics,Active
+Vitamins & Supplements,,Multivitamins calcium iron and protein nutrition,Active
+Surgical & Medical Devices,,BP monitors glucometers thermometers and nebulizers,Active
 `;
 
 export interface CategoryValidationError {

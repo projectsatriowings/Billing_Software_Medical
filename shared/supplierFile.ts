@@ -25,6 +25,7 @@ export const TARGETS: readonly { target: ColumnTarget; label: string; needed?: b
   { target: 'gstRate', label: 'GST %', needed: true, fixed: true, hint: 'Not in the file: taken from your product' },
   { target: 'hsn', label: 'HSN Code', needed: true, fixed: true, hint: 'Not in the file: taken from your product' },
   { target: 'saleRate', label: 'Sale Rate', hint: 'Not in the file: the MRP is used' },
+  { target: 'loosePrice', label: 'Loose Price (₹)' },
   { target: 'company', label: 'Company' },
   { target: 'unitsQty', label: 'Loose Units Quantity' },
   { target: 'cgst', label: 'CGST %', hint: 'Added up with SGST % to the GST %' },
@@ -83,6 +84,7 @@ const RULES: Rule[] = [
   [/^(disc|discount|dis|trade disc|trade discount)$/, 'purchaseDiscount', 65],
   // Quantity
   [/\b(free|bonus|fqty|deal)\b|\b(sch|scheme|f|fr) qty\b|^(fr|f)$/, 'freeQty', 90],
+  [/\bloose (price|rate)\b/, 'loosePrice', 95],
   [/\bloose\b|\bunits? qty\b|\bqty units?\b/, 'unitsQty', 90],
   [/^(packs? qty|qty packs?|qty|billed qty|bill qty|qty billed|strips?|strip qty|no of (packs|strips)|billed|nos)$/, 'packsQty', 95],
   [/\bqty\b/, 'packsQty', 75],
@@ -158,7 +160,7 @@ const FITS: Record<ColumnTarget, (s: string) => boolean> = {
   expiry: (s) => readExpiry(s) !== null, invoiceDate: (s) => readDay(s) !== null,
   pack: (s) => parsePack(s) !== null || /^\d+\s*[x*]\s*\d+/i.test(s),
   packsQty: (s) => isAmount(s) || QTY.test(s), freeQty: (s) => isAmount(s) || QTY.test(s), unitsQty: isAmount,
-  mrp: isAmount, purchaseRate: isAmount, saleRate: isAmount,
+  mrp: isAmount, purchaseRate: isAmount, saleRate: isAmount, loosePrice: isAmount,
   gstRate: isRate, cgst: isRate, sgst: isRate, igst: isRate, discount: isPct, purchaseDiscount: isPct,
 };
 
@@ -430,19 +432,21 @@ export function buildRows(t: StockTable, layout: Layout, fixed: FixedValues = {}
 
     const pack = cell(r, 'pack');
     const mrp = plain(cell(r, 'mrp'));
+    const packVal = /^\d+\s*[tcs]$/i.test(pack) ? pack.replace(/\D/g, '') : pack || packInName(productName);
     return {
       productName,
       company: cell(r, 'company'),
       hsn: cell(r, 'hsn').replace(/[\s.]/g, ''),
       batchNo: cell(r, 'batchNo'),
       expiry: expiry ? (monthsOnly && expiry.length === 10 ? expiry.slice(3) : expiry) : cell(r, 'expiry'),
-      pack: /^\d+\s*[tcs]$/i.test(pack) ? pack.replace(/\D/g, '') : pack || packInName(productName),
+      pack: packVal,
       packsQty: qty ? qty[1] : plain(cell(r, 'packsQty')),
       freeQty: qty ? qty[2] : extra ? '' : plain(cell(r, 'freeQty')),
       unitsQty: plain(cell(r, 'unitsQty')),
       mrp,
       purchaseRate,
-      saleRate: plain(cell(r, 'saleRate')) || mrp,
+      saleRate: plain(cell(r, 'saleRate')),
+      loosePrice: plain(cell(r, 'loosePrice')),
       gstRate,
       stockLocation: cell(r, 'stockLocation'),
       discount: plain(cell(r, 'discount')),

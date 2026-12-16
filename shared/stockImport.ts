@@ -26,6 +26,7 @@ export interface StockRow {
   mrp: string;
   purchaseRate: string;
   saleRate: string;
+  loosePrice?: string;
   gstRate: string;
   stockLocation: string;
   discount: string;
@@ -43,7 +44,7 @@ const valueOf = (row: StockRow, f: StockField): string => row[f] ?? '';
 export const STOCK_COLUMNS: readonly [StockField, string][] = [
   ['productName', 'Product Name*'], ['company', 'Company'], ['hsn', 'HsnCode*'], ['batchNo', 'BatchNo'], ['expiry', 'Expiry*'],
   ['pack', 'Units/Pack'], ['packsQty', 'Packs Qty'], ['unitsQty', 'Units Qty'], ['mrp', 'MRP*'], ['purchaseRate', 'Purchase Rate'],
-  ['saleRate', 'Sale Rate*'], ['gstRate', 'GST Rate*'], ['stockLocation', 'Stock Location'], ['discount', 'Item Discount'],
+  ['saleRate', 'Sale Rate*'], ['loosePrice', 'Loose Price'], ['gstRate', 'GST Rate*'], ['stockLocation', 'Stock Location'], ['discount', 'Item Discount'],
   ['supplierName', 'Supplier Name'], ['invoiceNo', 'Purchase Invoice No'],
   ['invoiceDate', 'Purchase Invoice Date'], ['pmbiCode', 'PMBI Drug Code'],
 ];
@@ -55,9 +56,9 @@ export function sampleCsv(today = new Date()): string {
   const inv = `01/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
   return serializeCsv([
     STOCK_HEADERS,
-    ['Dolo 650 Tablet', 'Micro Labs Ltd', '30049099', 'DOL2451', `10/${yy + 2}`, '15', '20', '0', '34', '22.50', '31', '12', 'A1', '0', 'Sri Balaji Pharma', 'SBP-1024', inv, ''],
-    ['Cetirizine 10mg Tablet', 'Cipla Ltd', '30049099', 'CTZ9981', `06/${yy + 2}`, '10', '50', '5', '18.50', '9.80', '17', '12', 'A2', '5', 'Sri Balaji Pharma', 'SBP-1024', inv, '240'],
-    ['Betadine Ointment 20gm', 'Win Medicare Pvt Ltd', '30049099', 'BT7730', `31/03/${today.getFullYear() + 3}`, '1', '12', '0', '125', '88', '118', '12', 'C4', '0', 'Apex Distributors', 'APX-551', inv, ''],
+    ['Dolo 650 Tablet', 'Micro Labs Ltd', '30049099', 'DOL2451', `10/${yy + 2}`, '15', '20', '0', '34', '22.50', '', '', '12', 'A1', '0', 'Sri Balaji Pharma', 'SBP-1024', inv, ''],
+    ['Cetirizine 10mg Tablet', 'Cipla Ltd', '30049099', 'CTZ9981', `06/${yy + 2}`, '10', '50', '5', '18.50', '9.80', '', '', '12', 'A2', '5', 'Sri Balaji Pharma', 'SBP-1024', inv, '240'],
+    ['Betadine Ointment 20gm', 'Win Medicare Pvt Ltd', '30049099', 'BT7730', `31/03/${today.getFullYear() + 3}`, '1', '12', '0', '125', '88', '', '', '12', 'C4', '0', 'Apex Distributors', 'APX-551', inv, ''],
   ]) + '\r\n';
 }
 
@@ -142,7 +143,7 @@ const LIMITS: Partial<Record<StockField, number>> = {
 const REQUIRED: StockField[] = ['productName', 'hsn', 'expiry', 'mrp', 'saleRate', 'gstRate'];
 const LABELS: Record<StockField, string> = {
   productName: 'Product Name', company: 'Company', hsn: 'HSN', batchNo: 'Batch', expiry: 'Expiry', pack: 'Pack', packsQty: 'Qty (Packs)',
-  unitsQty: 'Qty (Units)', freeQty: 'Free Qty (Packs)', mrp: 'MRP', purchaseRate: 'Rate', saleRate: 'Sale Rate', gstRate: 'GST %', stockLocation: 'Stock Location',
+  unitsQty: 'Qty (Units)', freeQty: 'Free Qty (Packs)', mrp: 'MRP', purchaseRate: 'Rate', saleRate: 'Sale Rate', loosePrice: 'Loose Price', gstRate: 'GST %', stockLocation: 'Stock Location',
   discount: 'Item Discount', category: 'Category', supplierName: 'Distributor Name', invoiceNo: 'Invoice No', invoiceDate: 'Invoice Date', pmbiCode: 'PMBI Drug Code',
 };
 
@@ -154,7 +155,7 @@ export function validateStockRow(row: StockRow): RowErrors {
   for (const [f, max] of Object.entries(LIMITS) as [StockField, number][]) {
     if (valueOf(row, f).trim().length > max) errors[f] = `${LABELS[f]} is too long (max ${max} characters)`;
   }
-  for (const f of ['packsQty', 'unitsQty', 'freeQty', 'mrp', 'purchaseRate', 'saleRate', 'gstRate', 'discount'] as const) {
+  for (const f of ['packsQty', 'unitsQty', 'freeQty', 'mrp', 'purchaseRate', 'saleRate', 'loosePrice', 'gstRate', 'discount'] as const) {
     const n = parseAmount(valueOf(row, f));
     if (n === null || errors[f]) continue;
     if (Number.isNaN(n)) errors[f] = `${LABELS[f]} must be a number, 0 or more`;
@@ -190,6 +191,7 @@ export interface StockValues {
   mrpMinor: number;
   costMinor: number;
   priceMinor: number;
+  loosePriceMinor: number;
   gstBp: number;
   stockLocation: string | null;
   discount: number;
@@ -200,11 +202,24 @@ export interface StockValues {
   pmbiCode: string | null;
 }
 
+/** Default per-unit loose price from Sale Rate and Pack (`Sale Rate / Units per Pack`). */
+export function computeDefaultLoosePriceText(saleRateText: string, packText: string): string {
+  const rate = parseAmount(saleRateText);
+  if (rate === null || Number.isNaN(rate) || rate < 0) return '';
+  const pack = Math.max(1, parsePack(packText) ?? 1);
+  return (rate / pack).toFixed(2);
+}
+
 /** Only for a row that validateStockRow() accepted. */
 export function stockRowValues(row: StockRow): StockValues {
   const text = (f: StockField) => valueOf(row, f).trim() || null;
   const amount = (f: StockField) => parseAmount(valueOf(row, f)) ?? 0;
   const unitsPerPack = parsePack(row.pack)!;
+  const priceMinor = Math.round(amount('saleRate') * 100);
+  const rawLoose = parseAmount(valueOf(row, 'loosePrice'));
+  const loosePriceMinor = rawLoose !== null && !Number.isNaN(rawLoose)
+    ? Math.round(rawLoose * 100)
+    : Math.round(priceMinor / Math.max(1, unitsPerPack));
   return {
     productName: row.productName.trim(),
     company: text('company'),
@@ -216,7 +231,8 @@ export function stockRowValues(row: StockRow): StockValues {
     freeMilli: qtyToMilli(amount('freeQty'), 0, unitsPerPack),
     mrpMinor: Math.round(amount('mrp') * 100),
     costMinor: Math.round(amount('purchaseRate') * 100),
-    priceMinor: Math.round(amount('saleRate') * 100),
+    priceMinor,
+    loosePriceMinor,
     gstBp: Math.round(amount('gstRate') * 100),
     stockLocation: text('stockLocation'),
     discount: amount('discount'),
@@ -297,6 +313,8 @@ export interface CatalogProduct {
   stockMilli?: number;
   expiry?: string | null;
   lastPurchasedDate?: string | null;
+  priceMinor?: number | null;
+  loosePriceMinor?: number | null;
 }
 /** `sure`: very similar name and nothing says it is another medicine (strength, tablet/capsule...). */
 export interface ProductMatch { product: CatalogProduct; score: number; sure: boolean }

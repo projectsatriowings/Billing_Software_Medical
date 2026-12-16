@@ -122,6 +122,9 @@ function formatItem(r: any) {
     designPattern: r.designPattern ?? r.design_pattern ?? null,
     description: r.description ?? null,
     priceMinor: Number(r.priceMinor ?? r.price_minor ?? 0),
+    loosePriceMinor: (r.loosePriceMinor ?? r.loose_price_minor ?? r.latestLoosePriceMinor ?? r.latest_loose_price_minor) != null
+      ? Number(r.loosePriceMinor ?? r.loose_price_minor ?? r.latestLoosePriceMinor ?? r.latest_loose_price_minor)
+      : null,
     wholesalePriceMinor: (r.wholesalePriceMinor != null || r.wholesale_price_minor != null) ? Number(r.wholesalePriceMinor ?? r.wholesale_price_minor) : null,
     minWholesaleQtyMilli: (r.minWholesaleQtyMilli != null || r.min_wholesale_qty_milli != null) ? Number(r.minWholesaleQtyMilli ?? r.min_wholesale_qty_milli) : null,
     costMinor: Number(r.costMinor ?? r.cost_minor ?? 0),
@@ -220,6 +223,7 @@ export function registerItems(r: Router) {
                COALESCE(NULLIF(TRIM(sb.location), ''), NULLIF(TRIM(i.stock_location), '')) AS resolved_location,
                sb.batch_no AS latest_batch_no,
                sb.expiry AS latest_expiry,
+               sb.loose_price_minor AS latest_loose_price_minor,
                ? AS branch_id,
                ? AS branch_name,
                ? AS branch_code,
@@ -269,7 +273,7 @@ export function registerItems(r: Router) {
         LEFT JOIN categories c_sub ON c_sub.id = i.subcategory_id AND c_sub.tenant_id = i.tenant_id
         LEFT JOIN parties p_sup ON p_sup.id = i.preferred_supplier_id AND p_sup.tenant_id = i.tenant_id
         LEFT JOIN LATERAL (
-          SELECT sb.batch_no, sb.expiry, sb.location
+          SELECT sb.batch_no, sb.expiry, sb.location, sb.loose_price_minor
           FROM stock_batches sb
           WHERE sb.item_id = i.id AND sb.tenant_id = i.tenant_id
           ORDER BY sb.created_at DESC
@@ -296,6 +300,7 @@ export function registerItems(r: Router) {
                COALESCE(NULLIF(TRIM(sb.location), ''), NULLIF(TRIM(i.stock_location), '')) AS resolved_location,
                sb.batch_no AS latest_batch_no,
                sb.expiry AS latest_expiry,
+               sb.loose_price_minor AS latest_loose_price_minor,
                b.name AS branch_name,
                b.code AS branch_code,
                COALESCE((
@@ -339,7 +344,7 @@ export function registerItems(r: Router) {
         LEFT JOIN categories c_sub ON c_sub.id = i.subcategory_id AND c_sub.tenant_id = i.tenant_id
         LEFT JOIN parties p_sup ON p_sup.id = i.preferred_supplier_id AND p_sup.tenant_id = i.tenant_id
         LEFT JOIN LATERAL (
-          SELECT sb.batch_no, sb.expiry, sb.location
+          SELECT sb.batch_no, sb.expiry, sb.location, sb.loose_price_minor
           FROM stock_batches sb
           WHERE sb.item_id = i.id AND sb.tenant_id = i.tenant_id
           ORDER BY sb.created_at DESC

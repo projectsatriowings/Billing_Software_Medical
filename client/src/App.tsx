@@ -5,6 +5,7 @@ import {
   setToken,
   clearToken,
   getToken,
+  withAuthToken,
   type User,
   type Shop,
   type Item,
@@ -57,7 +58,6 @@ import {
   markAllDayClosingNotificationsRead,
   downloadInvoicePdf,
   triggerBlobDownload,
-  withAuthToken,
 } from './api';
 import { BranchProvider } from './contexts/BranchContext';
 import { CartQtyInput } from './components/CartQtyInput';
@@ -206,7 +206,7 @@ import { ProductSettingsView } from './components/inventory/ProductSettingsView'
 import { PhysicalStockCountView } from './components/inventory/PhysicalStockCountView';
 import { BulkUploadStockView } from './components/inventory/BulkUploadStockView';
 import { ViewStocks } from './components/inventory/ViewStocks';
-import { looseQtyMilli, looseUnitsInStock } from '../../shared/productSettings';
+import { looseQtyMilli, looseUnitsInStock, resolveLooseUnitPriceMinor } from '../../shared/productSettings';
 import { formatExpiry } from '../../shared/stockImport';
 import { ScanManufacturerBarcodeModal } from './components/ScanManufacturerBarcodeModal.tsx';
 import { type BarcodeTargetItem } from '../../shared/barcodeScannerUtils.ts';
@@ -755,6 +755,22 @@ const cartLineName = (c: PosCartItem): string => {
 
 /** Units shown to the cashier: loose units count one by one. */
 const cartUnitCount = (lines: PosCartItem[]): number => lines.reduce((sum, c) => sum + (c.looseUnits ?? c.qty), 0);
+
+const cartLineUnitPriceMinor = (c: PosCartItem): number =>
+  c.looseUnits != null ? resolveLooseUnitPriceMinor(c.item, c.loosePack) : c.item.priceMinor;
+
+const cartLineTaxableMinor = (c: PosCartItem): number =>
+  c.looseUnits != null ? Math.round(cartLineUnitPriceMinor(c) * c.looseUnits) : c.item.priceMinor * c.qty;
+
+const cartLinePackPriceMinor = (c: PosCartItem): number =>
+  c.looseUnits != null
+    ? Math.round(cartLineUnitPriceMinor(c) * Math.max(1, c.loosePack || c.item.unitsPerPack || 1))
+    : c.item.priceMinor;
+
+const cartLineMrpTotalMinor = (c: PosCartItem, mrpMinor: number): number =>
+  c.looseUnits != null
+    ? Math.round((mrpMinor * c.looseUnits) / Math.max(1, c.loosePack || c.item.unitsPerPack || 1))
+    : mrpMinor * c.qty;
 
 export function App() {
   const [user, setUser] = useState<User | null>(() => {
@@ -2350,7 +2366,6 @@ export function App() {
   const [prescriptionNo, setPrescriptionNo] = useState('');
   const [patientGender, setPatientGender] = useState('');
   const [invoiceRemarks, setInvoiceRemarks] = useState('');
-  const [printModalPaperOverride, setPrintModalPaperOverride] = useState<'a4' | 'thermal80' | 'thermal58' | null>(null);
   // Service:
   const [jobRef, setJobRef] = useState('');
   const [paymentDueDate, setPaymentDueDate] = useState('');
@@ -2368,13 +2383,14 @@ export function App() {
   const [settingsType, setSettingsType] = useState('retail');
   const [settingsGstEnabled, setSettingsGstEnabled] = useState(false);
   const [settingsGstin, setSettingsGstin] = useState('');
+  const [settingsDrugLicenceNo, setSettingsDrugLicenceNo] = useState('');
   const [settingsPhone, setSettingsPhone] = useState('');
   const [settingsAddress, setSettingsAddress] = useState('');
   const [settingsUpiId, setSettingsUpiId] = useState('');
   const [settingsPrefix, setSettingsPrefix] = useState('');
   const [settingsOwnerEmail, setSettingsOwnerEmail] = useState('');
   const [settingsLogoUrl, setSettingsLogoUrl] = useState('');
-  const [logoPreviewTab, setLogoPreviewTab] = useState<'favicon' | 'app' | 'label'>('favicon');
+  const [logoPreviewTab, setLogoPreviewTab] = useState<'app' | 'bill' | 'label'>('app');
   const [isDraggingLogo, setIsDraggingLogo] = useState<boolean>(false);
   const [settingsSavedMsg, setSettingsSavedMsg] = useState('');
 
@@ -3496,6 +3512,7 @@ export function App() {
     setSettingsType(s.businessType || 'retail');
     setSettingsGstEnabled(Boolean(s.gstEnabled));
     setSettingsGstin(s.gstin || '');
+    setSettingsDrugLicenceNo(s.invoiceProfiles?.retail?.drugLicenceNo || '');
     setSettingsPhone(s.phone || '');
     setSettingsAddress(s.address || '');
     setSettingsUpiId(s.upiId || '');
@@ -3567,50 +3584,40 @@ export function App() {
     }
   }, [user?.id, shop?.id]);
 
-  // Dynamically update website favicon and browser tab title to match store brand
+  // Keep browser tab favicon fixed to the Atriowings software icon; uploaded store logo applies only to sidebar & bills
   useEffect(() => {
-    // 1. Dynamic Favicon - preserve theme-aware light/dark icons without shortcut icon override
+    // 1. Fixed Software Favicon - theme-aware light/dark icons without shop logo override
     try {
       const existingIcons = document.querySelectorAll("link[rel*='icon'], link[type='image/svg+xml']");
       existingIcons.forEach((el) => el.remove());
     } catch { }
 
-    if (shop?.logoUrl) {
-      const customFavicon = document.createElement('link');
-      customFavicon.id = 'app-favicon';
-      customFavicon.rel = 'icon';
-      customFavicon.type = 'image/png';
-      customFavicon.setAttribute('sizes', 'any');
-      customFavicon.href = shop.logoUrl;
-      document.head.appendChild(customFavicon);
-    } else {
-      const lightFavicon = document.createElement('link');
-      lightFavicon.rel = 'icon';
-      lightFavicon.type = 'image/png';
-      lightFavicon.setAttribute('sizes', 'any');
-      lightFavicon.media = '(prefers-color-scheme: light)';
-      lightFavicon.href = '/logo-transparent.png?v=20261214';
-      document.head.appendChild(lightFavicon);
+    const lightFavicon = document.createElement('link');
+    lightFavicon.rel = 'icon';
+    lightFavicon.type = 'image/png';
+    lightFavicon.setAttribute('sizes', 'any');
+    lightFavicon.media = '(prefers-color-scheme: light)';
+    lightFavicon.href = '/logo-transparent.png?v=20261214';
+    document.head.appendChild(lightFavicon);
 
-      const darkFavicon = document.createElement('link');
-      darkFavicon.rel = 'icon';
-      darkFavicon.type = 'image/png';
-      darkFavicon.setAttribute('sizes', '256x256');
-      darkFavicon.media = '(prefers-color-scheme: dark)';
-      darkFavicon.href = '/favicon-dark.png?v=20261214';
-      document.head.appendChild(darkFavicon);
+    const darkFavicon = document.createElement('link');
+    darkFavicon.rel = 'icon';
+    darkFavicon.type = 'image/png';
+    darkFavicon.setAttribute('sizes', '256x256');
+    darkFavicon.media = '(prefers-color-scheme: dark)';
+    darkFavicon.href = '/favicon-dark.png?v=20261214';
+    document.head.appendChild(darkFavicon);
 
-      const fallbackFavicon = document.createElement('link');
-      fallbackFavicon.id = 'app-favicon';
-      fallbackFavicon.rel = 'icon';
-      fallbackFavicon.type = 'image/png';
-      fallbackFavicon.setAttribute('sizes', 'any');
-      fallbackFavicon.href = '/logo-transparent.png?v=20261214';
-      document.head.appendChild(fallbackFavicon);
-    }
+    const fallbackFavicon = document.createElement('link');
+    fallbackFavicon.id = 'app-favicon';
+    fallbackFavicon.rel = 'icon';
+    fallbackFavicon.type = 'image/png';
+    fallbackFavicon.setAttribute('sizes', 'any');
+    fallbackFavicon.href = '/logo-transparent.png?v=20261214';
+    document.head.appendChild(fallbackFavicon);
 
-    // 2. Apple Touch Icon (mobile homescreen)
-    const appleHref = shop?.logoUrl || '/icon.png?v=20261214';
+    // 2. Apple Touch Icon (software icon)
+    const appleHref = '/icon.png?v=20261214';
     let appleIcon = document.getElementById('app-apple-touch-icon') as HTMLLinkElement | null;
     if (!appleIcon) {
       appleIcon = document.createElement('link');
@@ -3626,7 +3633,7 @@ export function App() {
     } else {
       document.title = 'Atriowings Billing Software';
     }
-  }, [shop?.logoUrl, shop?.name]);
+  }, [shop?.name]);
 
 
   // Real-time Promotions Evaluation Engine & BOGO Auto-Free Insertion
@@ -3673,7 +3680,7 @@ export function App() {
       sku: c.item.sku,
       hsn: c.item.hsn,
       unit: c.item.unit,
-      priceMinor: c.item.priceMinor,
+      priceMinor: cartLinePackPriceMinor(c),
       taxRateBp: c.item.taxRateBp,
       taxInclusive: false,
       qty: c.qty,
@@ -4661,6 +4668,7 @@ export function App() {
       businessType: settingsType,
       gstEnabled: settingsGstEnabled,
       gstin: settingsGstin || null,
+      drugLicenceNo: settingsDrugLicenceNo.trim() || null,
       phone: settingsPhone || null,
       address: settingsAddress || null,
       upiId: settingsUpiId || null,
@@ -4684,6 +4692,7 @@ export function App() {
             address: settingsAddress.trim(),
             phone: settingsPhone.trim(),
             gstin: settingsGstin.trim().toUpperCase(),
+            drugLicenceNo: settingsDrugLicenceNo.trim(),
             invoicePrefix: resolvedPrefix,
             email: settingsOwnerEmail.trim(),
             logoUrl: resolvedLogo,
@@ -5646,12 +5655,12 @@ export function App() {
 
   // New Items Base (Taxable), Taxes & Subtotal (for exchange or normal sale)
   const newItemsTaxableMinor = useMemo(() => {
-    return normalCartItems.reduce((acc, c) => acc + c.item.priceMinor * c.qty, 0);
+    return normalCartItems.reduce((acc, c) => acc + cartLineTaxableMinor(c), 0);
   }, [normalCartItems]);
 
   const newItemsTaxMinor = useMemo(() => {
     return normalCartItems.reduce((acc, c) => {
-      const taxable = c.item.priceMinor * c.qty;
+      const taxable = cartLineTaxableMinor(c);
       const tax = Math.round((taxable * (c.item.taxRateBp || 0)) / 10000);
       return acc + tax;
     }, 0);
@@ -5664,12 +5673,12 @@ export function App() {
   // Cart Taxable & Taxes for General POS or Exchange
   const cartTaxableMinor = isExchangeActive
     ? newItemsTaxableMinor
-    : cart.reduce((acc, c) => acc + c.item.priceMinor * c.qty, 0);
+    : cart.reduce((acc, c) => acc + cartLineTaxableMinor(c), 0);
 
   const cartTaxMinor = isExchangeActive
     ? newItemsTaxMinor
     : cart.reduce((acc, c) => {
-      const taxable = c.item.priceMinor * c.qty;
+      const taxable = cartLineTaxableMinor(c);
       const tax = Math.round((taxable * (c.item.taxRateBp || 0)) / 10000);
       return acc + tax;
     }, 0);
@@ -5696,7 +5705,7 @@ export function App() {
   const cartOfferDiscountMinor = useMemo(() => {
     return normalCartItems.reduce((acc, c) => {
       if (c.item.offerPercentage && c.item.offerPercentage > 0) {
-        return acc + Math.round(Math.round((c.item.priceMinor * c.item.offerPercentage) / 100) * c.qty);
+        return acc + Math.round((cartLineTaxableMinor(c) * c.item.offerPercentage) / 100);
       }
       return acc;
     }, 0);
@@ -5859,7 +5868,7 @@ export function App() {
   };
 
   // Cart MRP, Savings, and Category Breakdown
-  const cartTotalMrpMinor = cart.reduce((acc, c) => acc + (c.isReturn ? 0 : getItemMrp(c.item) * c.qty), 0);
+  const cartTotalMrpMinor = cart.reduce((acc, c) => acc + (c.isReturn ? 0 : cartLineMrpTotalMinor(c, getItemMrp(c.item))), 0);
   const totalMrpSavingsMinor = Math.max(0, cartTotalMrpMinor - Math.max(0, cartSubtotalMinor)) + discountMinor;
   const cartCategoryBreakdown = cart.reduce((acc: { [cat: string]: { name: string; count: number; totalMinor: number } }, c) => {
     if (c.isReturn) return acc;
@@ -5868,7 +5877,7 @@ export function App() {
       acc[cat] = { name: cat, count: 0, totalMinor: 0 };
     }
     acc[cat].count += c.looseUnits ?? c.qty;
-    acc[cat].totalMinor += c.item.priceMinor * c.qty;
+    acc[cat].totalMinor += cartLineTaxableMinor(c);
     return acc;
   }, {});
 
@@ -5929,9 +5938,9 @@ export function App() {
       customerName: activeCustomer?.name || (cart.length > 0 ? 'Standard Retail Customer' : ''),
       items: cart.map((c) => {
         const mrp = getItemMrp(c.item);
-        const storePrice = c.item.priceMinor;
-        const lineTotal = storePrice * c.qty;
-        const lineSavings = Math.max(0, (mrp - storePrice) * c.qty);
+        const storePrice = cartLineUnitPriceMinor(c);
+        const lineTotal = cartLineTaxableMinor(c);
+        const lineSavings = Math.max(0, cartLineMrpTotalMinor(c, mrp) - lineTotal);
         return {
           id: c.item.id,
           name: cartLineName(c),
@@ -7090,11 +7099,13 @@ export function App() {
       }
 
       const lines = normalCartItems.map((c, idx) => {
+        const lineTaxable = cartLineTaxableMinor(c);
         const lineOfferDiscount = c.item.offerPercentage && c.item.offerPercentage > 0
-          ? Math.round((c.item.priceMinor * c.item.offerPercentage) / 100) * c.qty
+          ? Math.round((lineTaxable * c.item.offerPercentage) / 100)
           : 0;
         const isTemp = Boolean(c.isTemporary || c.item.id?.startsWith('temp-') || c.lineType === 'temporary');
         const itemCustom = (c.item.custom && typeof c.item.custom === 'object') ? c.item.custom : {};
+        const looseUnitPrice = c.looseUnits != null ? cartLineUnitPriceMinor(c) : undefined;
         return {
           itemId: (isTemp || c.item.id?.startsWith('custom-')) ? undefined : c.item.id,
           variantId: isTemp ? undefined : (c.variant?.id || undefined),
@@ -7104,7 +7115,10 @@ export function App() {
           decimalQty: c.qty,
           name: cartLineName(c),
           qtyMilli: Math.round(c.qty * 1000),
-          priceMinor: Math.round(c.item.priceMinor),
+          priceMinor: Math.round(cartLinePackPriceMinor(c)),
+          looseUnits: c.looseUnits ?? undefined,
+          loosePack: c.loosePack ?? undefined,
+          loosePriceMinor: looseUnitPrice,
           mrpMinor: c.item.mrpMinor != null ? Math.round(c.item.mrpMinor) : undefined,
           discountMinor: Math.round((promoEvalResult?.lineDiscounts[idx] || 0) + lineOfferDiscount),
           taxRateBp: Math.round(c.item.taxRateBp || 0),
@@ -9628,7 +9642,7 @@ export function App() {
           alt="Atriowings Billing Software"
           style={{ height: '54px', width: 'auto', maxWidth: '180px', objectFit: 'contain' }}
         />
-        <p style={{ color: '#746D75', fontSize: '1.05rem', fontWeight: 600, margin: 0 }}>Loading Atriowings Billing Software...</p>
+        <p style={{ color: '#746D75', fontSize: '1.05rem', fontWeight: 600, margin: 0 }}>Loading ...</p>
       </div>
     );
   }
@@ -12390,14 +12404,15 @@ export function App() {
                               {cart.map((cartItem, cartIdx) => {
                                 const { item, qty, isReturn, origInvoiceNumber } = cartItem;
                                 const mrp = getItemMrp(item);
-                                const storePrice = item.priceMinor;
-                                const lineTaxable = storePrice * qty;
+                                const isLooseLine = cartItem.looseUnits != null;
+                                const storePrice = cartLineUnitPriceMinor(cartItem);
+                                const lineTaxable = cartLineTaxableMinor(cartItem);
                                 const taxRateBp = item.taxRateBp || 0;
                                 const lineGst = isReturn ? 0 : Math.round((lineTaxable * taxRateBp) / 10000);
                                 const lineTotal = lineTaxable + lineGst;
                                 const unitGst = isReturn ? 0 : Math.round((storePrice * taxRateBp) / 10000);
                                 const unitFinalPrice = storePrice + unitGst;
-                                const lineSavings = isReturn ? 0 : Math.max(0, (mrp - unitFinalPrice) * qty);
+                                const lineSavings = isReturn ? 0 : Math.max(0, cartLineMrpTotalMinor(cartItem, mrp) - lineTotal);
                                 const availStock = isReturn ? qty : getAvailableStockUnits(item.id, item);
                                 const isMaxStock = isReturn || (!cartItem.isTemporary && availStock !== Infinity && qty >= availStock);
 
@@ -12823,7 +12838,7 @@ export function App() {
                                     {/* Col 4: Store Price */}
                                     <div className="bento-row-store-col" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center' }}>
                                       <span className="bento-store-val mono" style={isReturn ? { color: '#dc2626', fontWeight: 700 } : undefined}>
-                                        {isReturn ? `-${formatRupees(Math.abs(storePrice))}` : formatRupees(storePrice)}
+                                        {isReturn ? `-${formatRupees(Math.abs(storePrice))}` : isLooseLine ? `${formatRupees(storePrice)}/u` : formatRupees(storePrice)}
                                       </span>
                                       {!isReturn && taxRateBp > 0 && (
                                         <span style={{ fontSize: '0.67rem', color: '#49364A', fontWeight: 600 }} title={`Final unit price including ${taxRateBp / 100}% GST`}>
@@ -12840,7 +12855,7 @@ export function App() {
                                         </span>
                                       ) : (() => {
                                         const lineOfferDiscount = item.offerPercentage && item.offerPercentage > 0
-                                          ? Math.round((item.priceMinor * item.offerPercentage) / 100) * qty
+                                          ? Math.round((lineTaxable * item.offerPercentage) / 100)
                                           : 0;
                                         const linePromoDiscount = promoEvalResult?.lineDiscounts[cartIdx] || 0;
                                         const totalLineDiscount = lineOfferDiscount + linePromoDiscount;
@@ -17784,10 +17799,10 @@ export function App() {
                                 </span>
                                 <div>
                                   <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#302A31' }}>
-                                    Store Brand Logo &amp; Website Favicon Studio
+                                    Store Brand Logo Studio
                                   </div>
                                   <div style={{ fontSize: '0.76rem', color: '#746D75' }}>
-                                    Your logo automatically syncs across the browser tab favicon, dashboard, sidebar, and printed labels.
+                                    Your logo appears on the sidebar, printed bills/invoices, and labels (browser tab favicon stays default).
                                   </div>
                                 </div>
                               </div>
@@ -17815,7 +17830,7 @@ export function App() {
                                     boxShadow: settingsLogoUrl ? '0 0 0 2px rgba(16, 185, 129, 0.25)' : 'none',
                                   }}
                                 />
-                                <span>{settingsLogoUrl ? 'Live: Favicon, Dashboard, Sidebar & Labels' : 'Default Brand Active'}</span>
+                                <span>{settingsLogoUrl ? 'Live: Sidebar, Bills & Labels' : 'Default Brand Active'}</span>
                               </div>
                             </div>
 
@@ -17974,23 +17989,6 @@ export function App() {
                                   <div style={{ display: 'inline-flex', background: '#E8E3E8', borderRadius: '7px', padding: '2px' }}>
                                     <button
                                       type="button"
-                                      onClick={() => setLogoPreviewTab('favicon')}
-                                      style={{
-                                        border: 'none',
-                                        background: logoPreviewTab === 'favicon' ? '#ffffff' : 'transparent',
-                                        color: logoPreviewTab === 'favicon' ? '#302A31' : '#746D75',
-                                        fontSize: '0.72rem',
-                                        fontWeight: 700,
-                                        padding: '0.25rem 0.55rem',
-                                        borderRadius: '5px',
-                                        cursor: 'pointer',
-                                        boxShadow: logoPreviewTab === 'favicon' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                                      }}
-                                    >
-                                      🌐 Favicon
-                                    </button>
-                                    <button
-                                      type="button"
                                       onClick={() => setLogoPreviewTab('app')}
                                       style={{
                                         border: 'none',
@@ -18004,7 +18002,24 @@ export function App() {
                                         boxShadow: logoPreviewTab === 'app' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                                       }}
                                     >
-                                      📊 App &amp; Sidebar
+                                      📊 Sidebar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setLogoPreviewTab('bill')}
+                                      style={{
+                                        border: 'none',
+                                        background: logoPreviewTab === 'bill' ? '#ffffff' : 'transparent',
+                                        color: logoPreviewTab === 'bill' ? '#302A31' : '#746D75',
+                                        fontSize: '0.72rem',
+                                        fontWeight: 700,
+                                        padding: '0.25rem 0.55rem',
+                                        borderRadius: '5px',
+                                        cursor: 'pointer',
+                                        boxShadow: logoPreviewTab === 'bill' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                                      }}
+                                    >
+                                      🧾 Bill Header
                                     </button>
                                     <button
                                       type="button"
@@ -18036,70 +18051,48 @@ export function App() {
                                     minHeight: '130px',
                                   }}
                                 >
-                                  {/* Preview 1: Website Favicon & Browser Tab */}
-                                  {logoPreviewTab === 'favicon' && (
+                                  {/* Preview 1: Printed Bill / Invoice Header */}
+                                  {logoPreviewTab === 'bill' && (
                                     <div
                                       style={{
                                         width: '100%',
-                                        background: '#E8E3E8',
+                                        background: '#ffffff',
                                         borderRadius: '8px',
-                                        overflow: 'hidden',
-                                        boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                                        padding: '10px 14px',
                                         border: '1px solid #DDD6DE',
+                                        boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '10px',
                                       }}
                                     >
-                                      {/* Browser Chrome Window Header */}
-                                      <div style={{ display: 'flex', alignItems: 'center', padding: '6px 10px', gap: '6px' }}>
-                                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ef4444', display: 'inline-block' }} />
-                                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }} />
-                                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
-                                        <div
-                                          style={{
-                                            marginLeft: '6px',
-                                            background: '#ffffff',
-                                            borderRadius: '6px 6px 0 0',
-                                            padding: '4px 10px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '7px',
-                                            maxWidth: '240px',
-                                            fontSize: '0.75rem',
-                                            fontWeight: 600,
-                                            color: '#302A31',
-                                            boxShadow: '0 -1px 3px rgba(0,0,0,0.04)',
-                                          }}
-                                        >
-                                          <div
-                                            style={{
-                                              width: '16px',
-                                              height: '16px',
-                                              borderRadius: '3px',
-                                              background: '#F4F0F4',
-                                              display: 'flex',
-                                              alignItems: 'center',
-                                              justifyContent: 'center',
-                                              overflow: 'hidden',
-                                              flexShrink: 0,
-                                            }}
-                                          >
-                                            {settingsLogoUrl ? (
-                                              <img src={settingsLogoUrl} alt="Favicon" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                                            ) : (
-                                              <span style={{ fontSize: '10px' }}>⚡</span>
-                                            )}
-                                          </div>
-                                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                            {settingsName || 'Your Store'} | Atriowings Billing Software
-                                          </span>
-                                          <span style={{ color: '#A29AA3', fontSize: '0.7rem', marginLeft: 'auto' }}>✕</span>
-                                        </div>
+                                      <div
+                                        style={{
+                                          width: '40px',
+                                          height: '40px',
+                                          borderRadius: '6px',
+                                          border: '1px solid #E8E3E8',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          overflow: 'hidden',
+                                          flexShrink: 0,
+                                          padding: '2px',
+                                        }}
+                                      >
+                                        {settingsLogoUrl ? (
+                                          <img src={settingsLogoUrl} alt="Bill Logo" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                                        ) : (
+                                          <StoreIcon size={20} style={{ color: '#49364A' }} />
+                                        )}
                                       </div>
-                                      {/* Mock URL address bar */}
-                                      <div style={{ background: '#ffffff', padding: '6px 12px', borderTop: '1px solid #DDD6DE', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700 }}>🔒</span>
-                                        <span style={{ fontSize: '0.72rem', color: '#746D75', fontFamily: 'monospace' }}>
-                                          https://{((settingsName || 'store').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'mybrand'}.billing.app
-                                        </span>
+                                      <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                          {settingsName || 'Your Store'}
+                                        </div>
+                                        <div style={{ fontSize: '0.68rem', color: '#6b7280' }}>
+                                          TAX INVOICE / PHARMACY BILL
+                                        </div>
                                       </div>
                                     </div>
                                   )}
@@ -18291,6 +18284,17 @@ export function App() {
                                   className="form-input"
                                   value={settingsPrefix}
                                   onChange={(e) => setSettingsPrefix(e.target.value)}
+                                />
+                              </div>
+                              <div className="form-group">
+                                <label className="form-label">Drug Licence Number</label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  placeholder="e.g. TN/Z02/20/01109"
+                                  maxLength={80}
+                                  value={settingsDrugLicenceNo}
+                                  onChange={(e) => setSettingsDrugLicenceNo(e.target.value)}
                                 />
                               </div>
                             </div>
@@ -19980,21 +19984,25 @@ export function App() {
         {printModalInvoiceId && (() => {
           const targetInv = invoices.find(i => i.id === printModalInvoiceId);
           const isCreditNote = targetInv?.kind === 'credit_note';
-          const defaultRetailPaper = shop?.invoiceProfiles?.retail?.paper;
-          const activePaper: 'a4' | 'thermal80' | 'thermal58' = printModalPaperOverride
-            ?? (defaultRetailPaper === 'a4' || defaultRetailPaper === 'thermal58' ? defaultRetailPaper : 'thermal80');
+          const activePaper = 'a5' as const;
           const modalTitle = isCreditNote
             ? `Credit Note Preview: ${targetInv?.number || ''}`
             : `Pharmacy Invoice Preview: ${targetInv?.number || ''}`;
-          const previewUrl = isCreditNote
-            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=${activePaper}`
-            : `/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}`;
-          const printUrl = isCreditNote
-            ? `/api/credit-notes/${printModalInvoiceId}/print?paper=${activePaper}&autoprint=true`
-            : `/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}&autoprint=true`;
+          const previewUrl = withAuthToken(
+            isCreditNote
+              ? `/api/credit-notes/${printModalInvoiceId}/print?paper=${activePaper}`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}`,
+          );
+          const printUrl = withAuthToken(
+            isCreditNote
+              ? `/api/credit-notes/${printModalInvoiceId}/print?paper=${activePaper}&autoprint=true`
+              : `/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}&autoprint=true`,
+          );
+          const downloadPdfUrl = withAuthToken(
+            `/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}&format=pdf&download=true`,
+          );
           const closeModal = () => {
             setPrintModalInvoiceId(null);
-            setPrintModalPaperOverride(null);
           };
 
           return (
@@ -20008,7 +20016,7 @@ export function App() {
               <div
                 className="modal-content"
                 style={{
-                  maxWidth: activePaper === 'a4' ? '920px' : '460px',
+                  maxWidth: '880px',
                   width: '95%',
                   background: '#ffffff',
                   color: '#111827',
@@ -20022,17 +20030,19 @@ export function App() {
                     {modalTitle}
                   </h3>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <select
-                      className="form-input"
-                      value={activePaper}
-                      onChange={(e) => setPrintModalPaperOverride(e.target.value as 'a4' | 'thermal80' | 'thermal58')}
-                      style={{ width: 'auto', padding: '0.3rem 0.6rem', fontSize: '0.8rem', fontWeight: 600 }}
-                      aria-label="Invoice paper size"
+                    <span
+                      style={{
+                        padding: '0.3rem 0.65rem',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        borderRadius: '8px',
+                        border: '1px solid #e5e7eb',
+                        background: '#f9fafb',
+                        color: '#374151',
+                      }}
                     >
-                      <option value="thermal80">Thermal 80mm</option>
-                      <option value="thermal58">Thermal 58mm</option>
-                      <option value="a4">A4 Pharmacy Invoice</option>
-                    </select>
+                      A5 (Portrait)
+                    </span>
                     <button
                       style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
                       onClick={closeModal}
@@ -20045,7 +20055,7 @@ export function App() {
                 <div style={{ padding: '0.5rem', maxHeight: '72vh', overflowY: 'auto', background: '#e2e8f0' }}>
                   <iframe
                     src={previewUrl}
-                    style={{ width: '100%', height: activePaper === 'a4' ? '560px' : '480px', border: 'none', background: '#fff' }}
+                    style={{ width: '100%', height: '560px', border: 'none', background: '#fff' }}
                     title={modalTitle}
                   />
                 </div>
@@ -20058,12 +20068,13 @@ export function App() {
                     style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <PrinterIcon size={12} /> {isCreditNote ? 'Print Credit Note' : activePaper === 'a4' ? 'Print A4 Invoice' : 'Print Thermal Receipt'}
+                      <PrinterIcon size={12} />{' '}
+                      {isCreditNote ? 'Print Credit Note' : 'Print A5 Invoice'}
                     </span>
                   </a>
                   {!isCreditNote && (
                     <a
-                      href={`/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}&format=pdf&download=true`}
+                      href={downloadPdfUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="btn btn-secondary"
@@ -24966,7 +24977,7 @@ export function App() {
                   {/* Print Options */}
                   <div className="checkout-action-links">
                     <a
-                      href={`/api/invoices/${checkoutSuccess.invoiceId}/print?paper=${shop?.invoiceProfiles?.retail?.paper === 'a4' || shop?.invoiceProfiles?.retail?.paper === 'thermal58' ? shop.invoiceProfiles.retail.paper : 'thermal80'}&autoprint=true`}
+                      href={withAuthToken(`/api/invoices/${checkoutSuccess.invoiceId}/print?paper=a5&autoprint=true`)}
                       target="_blank"
                       rel="noreferrer"
                       className="btn btn-secondary checkout-action-btn"
@@ -24976,20 +24987,7 @@ export function App() {
                         <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                         <rect x="6" y="14" width="12" height="8"></rect>
                       </svg>
-                      <span>{shop?.invoiceProfiles?.retail?.paper === 'a4' ? 'Print A4 Invoice' : 'Print Thermal Receipt'}</span>
-                    </a>
-                    <a
-                      href={`/api/invoices/${checkoutSuccess.invoiceId}/print?paper=${shop?.invoiceProfiles?.retail?.paper === 'a4' ? 'thermal80' : 'a4'}&autoprint=true`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn btn-secondary checkout-action-btn"
-                    >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                        <rect x="6" y="14" width="12" height="8"></rect>
-                      </svg>
-                      <span>{shop?.invoiceProfiles?.retail?.paper === 'a4' ? 'Print Thermal' : 'Print A4'}</span>
+                      <span>Print A5 Invoice</span>
                     </a>
                     <button
                       type="button"
@@ -26679,7 +26677,7 @@ export function App() {
 
                                     <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
                                       <a
-                                        href={`/api/credit-notes/${cn.id}/print?paper=thermal80&autoprint=true`}
+                                        href={withAuthToken(`/api/credit-notes/${cn.id}/print?paper=a5&autoprint=true`)}
                                         target="_blank"
                                         rel="noreferrer"
                                         style={{
@@ -26696,27 +26694,7 @@ export function App() {
                                           gap: '4px',
                                         }}
                                       >
-                                        🖨️ Thermal
-                                      </a>
-                                      <a
-                                        href={`/api/credit-notes/${cn.id}/print?paper=a4`}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        style={{
-                                          padding: '0.25rem 0.6rem',
-                                          fontSize: '0.74rem',
-                                          fontWeight: 700,
-                                          textDecoration: 'none',
-                                          borderRadius: '8px',
-                                          background: 'var(--surface, #ffffff)',
-                                          border: '1px solid var(--border, #E8E3E8)',
-                                          color: 'var(--sidebar, #382A39)',
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          gap: '4px',
-                                        }}
-                                      >
-                                        📄 A4
+                                        Print A5
                                       </a>
                                       {shop?.whatsappEnabled !== false && cn.status !== 'voided' && (
                                         <button
@@ -27500,47 +27478,8 @@ export function App() {
                 </div>
 
                 {/* Action Buttons */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginBottom: '0.75rem' }}>
-                  <a
-                    href={`/api/credit-notes/${creditNoteSuccess.creditNoteId}/print?paper=thermal80&autoprint=true`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      textAlign: 'center',
-                      padding: '0.6rem',
-                      fontSize: '0.82rem',
-                      textDecoration: 'none',
-                      fontWeight: 700,
-                      borderRadius: '10px',
-                      background: 'var(--surface, #ffffff)',
-                      border: '1.5px solid var(--border, #E8E3E8)',
-                      color: 'var(--sidebar, #382A39)',
-                    }}
-                  >
-                    🖨️ Thermal 80mm
-                  </a>
-                  <a
-                    href={`/api/credit-notes/${creditNoteSuccess.creditNoteId}/print?paper=thermal58&autoprint=true`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      textAlign: 'center',
-                      padding: '0.6rem',
-                      fontSize: '0.82rem',
-                      textDecoration: 'none',
-                      fontWeight: 700,
-                      borderRadius: '10px',
-                      background: 'var(--surface, #ffffff)',
-                      border: '1.5px solid var(--border, #E8E3E8)',
-                      color: 'var(--sidebar, #382A39)',
-                    }}
-                  >
-                    🖨️ Thermal 58mm
-                  </a>
-                </div>
-
                 <a
-                  href={`/api/credit-notes/${creditNoteSuccess.creditNoteId}/print?paper=a4`}
+                  href={withAuthToken(`/api/credit-notes/${creditNoteSuccess.creditNoteId}/print?paper=a5&autoprint=true`)}
                   target="_blank"
                   rel="noreferrer"
                   style={{
@@ -27557,7 +27496,7 @@ export function App() {
                     marginBottom: '0.75rem',
                   }}
                 >
-                  📄 View A4 GST Credit Note
+                  Print A5 Credit Note
                 </a>
 
                 {shop?.whatsappEnabled !== false && (

@@ -5,7 +5,7 @@ export interface BillReceiptPreviewModalProps {
   invoiceId: string | null;
   onClose: () => void;
   invoices?: Invoice[];
-  defaultPaper?: 'a4' | 'thermal80' | 'thermal58';
+  defaultPaper?: 'a5';
   onToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
@@ -13,19 +13,14 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
   invoiceId,
   onClose,
   invoices = [],
-  defaultPaper = 'thermal80',
   onToast,
 }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [receiptHtml, setReceiptHtml] = useState<string | null>(null);
-  const [selectedPaper, setSelectedPaper] = useState<'a4' | 'thermal80' | 'thermal58'>(defaultPaper);
+  const selectedPaper = 'a5' as const;
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-
-  useEffect(() => {
-    setSelectedPaper(defaultPaper);
-  }, [defaultPaper, invoiceId]);
 
   const targetInv = invoices.find((i) => i.id === invoiceId);
   const isCreditNote = Boolean(
@@ -143,7 +138,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
       <div
         className="modal-content"
         style={{
-          maxWidth: selectedPaper === 'a4' ? '920px' : '480px',
+          maxWidth: '880px',
           width: '95%',
           maxHeight: '92vh',
           display: 'flex',
@@ -177,24 +172,24 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
             </h3>
             <p style={{ margin: '1px 0 0 0', fontSize: '0.78rem', color: '#746D75' }}>
               {isCreditNote
-                ? 'Official return & credit note voucher'
-                : selectedPaper === 'a4'
-                  ? 'A4 Pharmacy Invoice Format'
-                  : `Pharmacy Thermal Receipt (${selectedPaper === 'thermal58' ? '58mm' : '80mm'})`}
+                ? 'Official return & credit note voucher (A5 Portrait)'
+                : 'A5 (Portrait)'}
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <select
-              className="form-input"
-              value={selectedPaper}
-              onChange={(e) => setSelectedPaper(e.target.value as 'a4' | 'thermal80' | 'thermal58')}
-              style={{ width: 'auto', padding: '0.32rem 0.65rem', fontSize: '0.8rem', fontWeight: 600 }}
-              aria-label="Invoice paper size"
+            <span
+              style={{
+                padding: '0.28rem 0.65rem',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                borderRadius: '8px',
+                border: '1px solid #E8E3E8',
+                background: '#ffffff',
+                color: '#302A31',
+              }}
             >
-              <option value="thermal80">Thermal 80mm</option>
-              <option value="thermal58">Thermal 58mm</option>
-              <option value="a4">A4 Pharmacy Invoice</option>
-            </select>
+              A5 (Portrait)
+            </span>
             <button
               type="button"
               onClick={onClose}
@@ -365,7 +360,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                 <rect x="6" y="14" width="12" height="8"></rect>
               </svg>
-              <span>{isCreditNote ? 'Print Credit Note' : selectedPaper === 'a4' ? 'Print A4 Invoice' : 'Print Thermal Receipt'}</span>
+              <span>{isCreditNote ? 'Print Credit Note' : 'Print A5 Invoice'}</span>
             </button>
             {!isCreditNote && (
               <button
