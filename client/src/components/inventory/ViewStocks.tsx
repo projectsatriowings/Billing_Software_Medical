@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Plus, Search, Settings } from 'lucide-react';
-import { addStockBatch, fetchStockDetail, fetchStocks, updateBatchLoosePrice, updateProductImage, type Item, type Party, type StockDetail, type StockProduct, type StockSummary, type SupplierOrderLine } from '../../api.ts';
+import { addStockBatch, fetchStockDetail, fetchStocks, updateBatchLoosePrice, updateProductImage, type Item, type Party, type StockDetail, type StockProduct, type StockSummary } from '../../api.ts';
 import { computeDefaultLoosePriceText, formatExpiry, splitQty, validateStockRow, type StockField, type StockRow } from '../../../../shared/stockImport.ts';
 import { ProductImage } from './ProductImage.tsx';
 import { ErrorBox, Field, ModalShell, SearchSelect } from './ProductSettingsModals.tsx';
-import { SupplierOrderModal } from './SupplierOrderModal.tsx';
 import './ProductSettings.css';
 import './BulkUploadStock.css';
 
@@ -58,13 +57,9 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<StockDetail | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
-  const [showShortbookOrderModal, setShowShortbookOrderModal] = useState(false);
   const [tab, setTab] = useState<Tab>('BATCHES');
   const [showZero, setShowZero] = useState(false);
   const [addingBatch, setAddingBatch] = useState(false);
-  const [shortbookIds, setShortbookIds] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem('pharmacy_shortbook_ids') || '[]'); } catch { return []; }
-  });
   const listRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -115,16 +110,6 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
   const select = (id: string) => { setSelectedId(id); setTab('BATCHES'); };
   const shown = detail && detail.product.id === selectedId ? detail : null;
   const selectedItem = useMemo(() => (shown ? items.find((i) => i.id === shown.product.id) ?? null : null), [items, shown]);
-
-  const toggleShortbook = (id: string, name: string) => {
-    setShortbookIds((prev) => {
-      const exists = prev.includes(id);
-      const next = exists ? prev.filter((x) => x !== id) : [...prev, id];
-      try { localStorage.setItem('pharmacy_shortbook_ids', JSON.stringify(next)); } catch {}
-      showToast(exists ? `Removed ${name} from Shortbook` : `Added ${name} to Shortbook`, exists ? 'info' : 'success');
-      return next;
-    });
-  };
 
   useEffect(() => {
     if (!selectedItem || !onEditItem) return;
@@ -186,26 +171,6 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
           <button type="button" className="btn btn-primary" onClick={onAddItem} style={{ flex: 1 }}>
             <Plus size={16} aria-hidden="true" /> Add New Item
           </button>
-          {shortbookIds.length > 0 && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => setShowShortbookOrderModal(true)}
-              title="Generate a Supplier Order slip for Shortbook items"
-              style={{
-                background: '#EAE5EA',
-                color: '#49364A',
-                border: '1px solid #DDD6DE',
-                fontWeight: 700,
-                padding: '0.5rem 0.85rem',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Order Shortbook ({shortbookIds.length})
-            </button>
-          )}
         </div>
       </section>
 
@@ -216,7 +181,6 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
               const rawSched = String((selectedItem?.custom as any)?.f_schedule || '').trim();
               const sched = rawSched && rawSched.toLowerCase() !== 'none' ? rawSched.toUpperCase() : null;
               const isRx = Boolean(sched || shown.product.composition);
-              const isShortlisted = shortbookIds.includes(shown.product.id);
               return (
                 <div className="vs-header-top">
                   <div className="vs-title">
@@ -267,15 +231,6 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
                           )}
                         </div>
                         <div className="vs-header-actions">
-                          <button
-                            type="button"
-                            className={`vs-shortbook-btn ${isShortlisted ? 'active' : ''}`}
-                            onClick={() => toggleShortbook(shown.product.id, shown.product.name)}
-                            title={isShortlisted ? 'Remove from Shortbook' : 'Add to Shortbook'}
-                          >
-                            <Check size={15} strokeWidth={2.75} aria-hidden="true" />
-                            <span>Shortbook</span>
-                          </button>
                           {onEditItem && selectedItem && (
                             <button
                               type="button"
@@ -338,37 +293,6 @@ export const ViewStocks: React.FC<Props> = ({ items, suppliers, showToast, onAdd
           onSaved={() => { setAddingBatch(false); showToast(`New batch added to ${shown.product.name}`, 'success'); load(); onReloadItems(); }}
         />
       )}
-
-      <SupplierOrderModal
-        isOpen={showShortbookOrderModal}
-        onClose={() => setShowShortbookOrderModal(false)}
-        items={items}
-        suppliers={suppliers}
-        initialLines={shortbookIds
-          .map((id): SupplierOrderLine | null => {
-            const p = products.find((pr) => pr.id === id);
-            const it = items.find((i) => i.id === id);
-            if (!p && !it) return null;
-            return {
-              itemId: id,
-              itemName: p?.name || it?.name || 'Product',
-              company: p?.company || it?.company || null,
-              sku: it?.sku || null,
-              hsn: p?.hsn || it?.hsn || null,
-              unitsPerPack: p?.unitsPerPack || it?.unitsPerPack || 1,
-              orderPacks: 5,
-              unitCostMinor: p?.costMinor || it?.costMinor || 0,
-            };
-          })
-          .filter((x): x is SupplierOrderLine => x !== null)}
-        initialSupplierId={
-          shortbookIds.length > 0
-            ? (items.find((i) => i.id === shortbookIds[0])?.preferredSupplierId || null)
-            : null
-        }
-        initialNotes="Shortbook stock refill order"
-        showToast={showToast}
-      />
     </div>
   );
 };
