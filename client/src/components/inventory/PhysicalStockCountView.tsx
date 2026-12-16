@@ -27,6 +27,7 @@ import { TableSkeleton, type TableSkeletonColumn } from '../common/TableSkeleton
 import { CardSkeleton } from '../common/CardSkeleton.tsx';
 import { Skeleton } from '../common/Skeleton.tsx';
 import { Pagination } from '../common/Pagination.tsx';
+import { ConfirmModal } from '../common/ConfirmModal.tsx';
 import { useDelayedLoading } from '../../hooks/useDelayedLoading.ts';
 
 interface PhysicalStockCountViewProps {
@@ -58,6 +59,8 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
   );
 
   const showSkeleton = (loading && !hasLoadedOnce) || showDelayed;
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const isRefreshing = loading && hasLoadedOnce;
 
@@ -327,16 +330,17 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
 
   // Cancel count
   const handleCancel = async () => {
-    if (!activeCountId || !activeCount) return;
-    if (!confirm('Are you sure you want to cancel this stock count session? No inventory changes will be made.')) {
-      return;
-    }
+    if (!activeCountId || !activeCount || isCancelling) return;
+    setIsCancelling(true);
     try {
       await cancelStockCount(activeCountId);
+      setShowCancelConfirm(false);
       showToast(`Stock count ${activeCount.countNumber} cancelled.`);
       loadCountDetails(activeCountId);
     } catch (err: any) {
-      alert(err?.message || 'Failed to cancel session.');
+      showToast(err?.message || 'Failed to cancel session.');
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -715,8 +719,28 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
                   >
                     <SlidersIcon size={15} /> Finalize & Apply Adjustments
                   </button>
-                  <button type="button" className="btn-text-danger" onClick={handleCancel}>
-                    Cancel Session
+                  <button
+                    type="button"
+                    onClick={() => setShowCancelConfirm(true)}
+                    disabled={isCancelling}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      padding: '0.6rem 1.15rem',
+                      borderRadius: '999px',
+                      border: '1px solid #fecaca',
+                      background: '#fef2f2',
+                      color: '#dc2626',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      cursor: isCancelling ? 'not-allowed' : 'pointer',
+                      opacity: isCancelling ? 0.6 : 1,
+                      transition: 'all 0.15s ease',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <XIcon size={14} /> Cancel Session
                   </button>
                 </>
               )}
@@ -1164,6 +1188,21 @@ export const PhysicalStockCountView: React.FC<PhysicalStockCountViewProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={showCancelConfirm}
+        title="Cancel Stock Count Session?"
+        message={
+          activeCount
+            ? `Are you sure you want to cancel stock count "${activeCount.countNumber}"? No inventory adjustments will be applied.`
+            : 'Are you sure you want to cancel this stock count session? No inventory adjustments will be applied.'
+        }
+        confirmText={isCancelling ? 'Cancelling...' : 'Yes, Cancel Session'}
+        cancelText="Keep Editing"
+        variant="danger"
+        onConfirm={handleCancel}
+        onCancel={() => { if (!isCancelling) setShowCancelConfirm(false); }}
+      />
     </div>
   );
 };
