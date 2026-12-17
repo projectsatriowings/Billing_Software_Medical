@@ -215,6 +215,7 @@ import { OpenShiftModal } from './components/shifts/OpenShiftModal.tsx';
 import { SelectCounterModal } from './components/shifts/SelectCounterModal.tsx';
 import { LogoutShiftModal } from './components/shifts/LogoutShiftModal.tsx';
 import { RecentBillsBentoView } from './components/invoices/RecentBillsBentoView.tsx';
+import { BillReceiptPreviewModal } from './components/invoices/BillReceiptPreviewModal.tsx';
 import { TodayDashboardView, AnimatedCounter } from './components/dashboard/TodayDashboardView.tsx';
 import { PaymentsView } from './components/finance/PaymentsView.tsx';
 import { ReceivablesView } from './components/finance/ReceivablesView.tsx';
@@ -5486,14 +5487,20 @@ export function App() {
 
   // The server adds GST to a counter bill only when the shop has GST switched on, so the counter screen does the same.
   const posGstOn = Boolean(shop?.gstEnabled);
+  // GST is charged on the price after the line's offer and promo discount, the same way the server works out the bill.
+  const posLineTaxMinor = (c: PosCartItem, idx: number) => {
+    const taxable = cartLineTaxableMinor(c);
+    const offer = !c.isReturn && c.item.offerPercentage && c.item.offerPercentage > 0
+      ? Math.round((taxable * c.item.offerPercentage) / 100)
+      : 0;
+    const promo = c.isReturn ? 0 : (promoEvalResult?.lineDiscounts?.[idx] || 0);
+    const base = Math.max(0, taxable - offer - promo);
+    return Math.round((base * (c.item.taxRateBp || 0)) / 10000);
+  };
   const newItemsTaxMinor = useMemo(() => {
     if (!posGstOn) return 0;
-    return normalCartItems.reduce((acc, c) => {
-      const taxable = cartLineTaxableMinor(c);
-      const tax = Math.round((taxable * (c.item.taxRateBp || 0)) / 10000);
-      return acc + tax;
-    }, 0);
-  }, [normalCartItems, posGstOn]);
+    return normalCartItems.reduce((acc, c, idx) => acc + posLineTaxMinor(c, idx), 0);
+  }, [normalCartItems, posGstOn, promoEvalResult]);
 
   const newItemsSubtotalMinor = newItemsTaxableMinor + newItemsTaxMinor;
   const newItemsCgstMinor = Math.floor(newItemsTaxMinor / 2);
@@ -5506,11 +5513,7 @@ export function App() {
 
   const cartTaxMinor = isExchangeActive
     ? newItemsTaxMinor
-    : !posGstOn ? 0 : cart.reduce((acc, c) => {
-      const taxable = cartLineTaxableMinor(c);
-      const tax = Math.round((taxable * (c.item.taxRateBp || 0)) / 10000);
-      return acc + tax;
-    }, 0);
+    : !posGstOn ? 0 : cart.reduce((acc, c, idx) => acc + posLineTaxMinor(c, idx), 0);
 
   const cartCgstMinor = isExchangeActive ? newItemsCgstMinor : Math.floor(cartTaxMinor / 2);
   const cartSgstMinor = isExchangeActive ? newItemsSgstMinor : cartTaxMinor - cartCgstMinor;
@@ -10286,19 +10289,6 @@ export function App() {
                             <span className="nav-text">Stock Adjustment</span>
                           </button>
                         )}
-                        {isModuleVisible('inventory.transfers') && (
-                          <button
-                            type="button"
-                            className={`sidebar-nav-item ${!stockTransferLocked && activeTab === 'stock-transfer' ? 'active' : ''} ${stockTransferLocked ? 'plan-locked' : ''}`}
-                            onClick={() => (stockTransferLocked ? handleLockedFeatureClick('Stock Transfer') : setActiveTab('stock-transfer'))}
-                          >
-                            <span className="nav-icon">
-                              <Truck size={16} strokeWidth={2.2} />
-                            </span>
-                            <span className="nav-text">Stock Transfer</span>
-                            {stockTransferLocked && renderPlanLockSlot()}
-                          </button>
-                        )}
                         {isModuleVisible('inventory.reports') && (
                           <button
                             type="button"
@@ -12238,6 +12228,10 @@ export function App() {
                                   ? Math.round((lineTaxable * item.offerPercentage) / 100)
                                   : 0;
                                 const totalLineDiscount = lineOfferDiscount + (isReturn ? 0 : promoDiscount);
+                                // After a line discount, GST is charged on the reduced price (as on the printed bill).
+                                const netLineTaxable = Math.max(0, lineTaxable - totalLineDiscount);
+                                const netLineGst = isReturn ? 0 : Math.round((netLineTaxable * taxRateBp) / 10000);
+                                const netLineTotal = netLineTaxable + netLineGst;
 
                                 const exp = (() => {
                                   if (!item.expiry || isReturn || cartItem.isTemporary) return null;
@@ -12436,7 +12430,7 @@ export function App() {
                                       {!isReturn && taxRateBp > 0 ? (
                                         <>
                                           <span className="mpos-gst">{taxRateBp / 100}%</span>
-                                          <span className="mpos-muted mono">{formatRupees(lineGst)}</span>
+                                          <span className="mpos-muted mono">{formatRupees(netLineGst)}</span>
                                         </>
                                       ) : (
                                         <span className="mpos-muted">{isReturn ? '—' : 'Nil'}</span>
@@ -12450,7 +12444,7 @@ export function App() {
                                       ) : totalLineDiscount > 0 ? (
                                         <>
                                           <span className="mono mpos-strike">{formatRupees(lineTotal)}</span>
-                                          <span className="mono mpos-pos">{formatRupees(Math.max(0, lineTotal - totalLineDiscount))}</span>
+                                          <span className="mono mpos-pos">{formatRupees(netLineTotal)}</span>
                                         </>
                                       ) : (
                                         <span className="mono">{formatRupees(lineTotal)}</span>
@@ -19471,120 +19465,15 @@ export function App() {
           </div>
         </main>
 
-        {/* PRINT RECEIPT MODAL */}
-        {printModalInvoiceId && (() => {
-          const targetInv = invoices.find(i => i.id === printModalInvoiceId);
-          const isCreditNote = targetInv?.kind === 'credit_note';
-          const activePaper = 'a5' as const;
-          const modalTitle = isCreditNote
-            ? `Credit Note Preview: ${targetInv?.number || ''}`
-            : `Pharmacy Invoice Preview: ${targetInv?.number || ''}`;
-          const previewUrl = withAuthToken(
-            isCreditNote
-              ? `/api/credit-notes/${printModalInvoiceId}/print?paper=${activePaper}`
-              : `/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}`,
-          );
-          const printUrl = withAuthToken(
-            isCreditNote
-              ? `/api/credit-notes/${printModalInvoiceId}/print?paper=${activePaper}&autoprint=true`
-              : `/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}&autoprint=true`,
-          );
-          const downloadPdfUrl = withAuthToken(
-            `/api/invoices/${printModalInvoiceId}/print?paper=${activePaper}&format=pdf&download=true`,
-          );
-          const closeModal = () => {
-            setPrintModalInvoiceId(null);
-          };
-
-          return (
-            <div
-              className="modal-overlay"
-              style={{ zIndex: 1000005 }}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) closeModal();
-              }}
-            >
-              <div
-                className="modal-content"
-                style={{
-                  maxWidth: '880px',
-                  width: '95%',
-                  background: '#ffffff',
-                  color: '#111827',
-                  zIndex: 1000006,
-                  boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
-                  position: 'relative',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', padding: '0.9rem 1rem', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#111827', margin: 0 }}>
-                    {modalTitle}
-                  </h3>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span
-                      style={{
-                        padding: '0.3rem 0.65rem',
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        borderRadius: '8px',
-                        border: '1px solid #e5e7eb',
-                        background: '#f9fafb',
-                        color: '#374151',
-                      }}
-                    >
-                      A5 (Portrait)
-                    </span>
-                    <button
-                      style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#6b7280' }}
-                      onClick={closeModal}
-                      aria-label="Close"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-                <div style={{ padding: '0.5rem', maxHeight: '72vh', overflowY: 'auto', background: '#e2e8f0' }}>
-                  <iframe
-                    src={previewUrl}
-                    style={{ width: '100%', height: '560px', border: 'none', background: '#fff' }}
-                    title={modalTitle}
-                  />
-                </div>
-                <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', borderTop: '1px solid #e5e7eb' }}>
-                  <a
-                    href={printUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn btn-primary"
-                    style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <PrinterIcon size={12} />{' '}
-                      {isCreditNote ? 'Print Credit Note' : 'Print A5 Invoice'}
-                    </span>
-                  </a>
-                  {!isCreditNote && (
-                    <a
-                      href={downloadPdfUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn btn-secondary"
-                      style={{ textDecoration: 'none', textAlign: 'center' }}
-                    >
-                      Download PDF
-                    </a>
-                  )}
-                  <button
-                    className="btn btn-secondary"
-                    onClick={closeModal}
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
+        {/* PRINT RECEIPT MODAL: the bill preview with the A5 / A4 choice */}
+        {printModalInvoiceId && (
+          <BillReceiptPreviewModal
+            invoiceId={printModalInvoiceId}
+            onClose={() => setPrintModalInvoiceId(null)}
+            invoices={invoices}
+            onToast={(message, type) => showToast(message, type === 'error' ? 'error' : 'success')}
+          />
+        )}
 
         {/* CASHIER KEYBOARD SHORTCUTS CHEATSHEET MODAL */}
         {showShortcutsModal && (
@@ -24442,7 +24331,7 @@ export function App() {
                   {/* Print Options */}
                   <div className="checkout-action-links">
                     <a
-                      href={withAuthToken(`/api/invoices/${checkoutSuccess.invoiceId}/print?paper=a5&autoprint=true`)}
+                      href={withAuthToken(`/api/invoices/${checkoutSuccess.invoiceId}/print?paper=default&autoprint=true`)}
                       target="_blank"
                       rel="noreferrer"
                       className="btn btn-secondary checkout-action-btn"
@@ -24452,7 +24341,7 @@ export function App() {
                         <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                         <rect x="6" y="14" width="12" height="8"></rect>
                       </svg>
-                      <span>Print A5 Invoice</span>
+                      <span>Print Bill</span>
                     </a>
                     <button
                       type="button"
