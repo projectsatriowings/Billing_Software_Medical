@@ -1586,25 +1586,19 @@ export function registerItems(r: Router) {
         ],
       );
 
-      if (
-        priceMinor !== Number(item.price_minor ?? 0) ||
-        mrpMinor !== Number(item.mrp_minor ?? 0) ||
-        costMinor !== Number(item.cost_minor ?? 0)
-      ) {
-        const priceChanged = priceMinor !== Number(item.price_minor ?? 0);
-        await q.exec(
-          `UPDATE stock_batches SET
-            price_minor = ?,
-            mrp_minor = ?,
-            cost_minor = ?,
-            loose_price_minor = CASE
-              WHEN ? THEN ROUND(?::numeric / GREATEST(COALESCE(units_per_pack, 1), 1))::bigint
-              ELSE loose_price_minor
-            END
-           WHERE item_id = ? AND tenant_id = ?`,
-          [priceMinor, mrpMinor, costMinor, priceChanged, priceMinor, item.id, tenantId],
-        );
-      }
+      await q.exec(
+        `UPDATE stock_batches SET
+          loose_price_minor = CASE
+            WHEN price_minor IS DISTINCT FROM ? THEN ROUND(?::numeric / GREATEST(COALESCE(units_per_pack, 1), 1))::bigint
+            ELSE loose_price_minor
+          END,
+          price_minor = ?,
+          mrp_minor = ?,
+          cost_minor = ?
+         WHERE item_id = ? AND tenant_id = ?
+           AND (price_minor IS DISTINCT FROM ? OR mrp_minor IS DISTINCT FROM ? OR cost_minor IS DISTINCT FROM ?)`,
+        [priceMinor, priceMinor, priceMinor, mrpMinor, costMinor, item.id, tenantId, priceMinor, mrpMinor, costMinor],
+      );
 
       if (!userActiveSpecified) {
         await syncItemStockStatus(q, tenantId, [item.id], branchId);
