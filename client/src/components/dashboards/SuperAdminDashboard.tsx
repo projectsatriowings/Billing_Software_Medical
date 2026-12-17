@@ -621,7 +621,27 @@ export function SuperAdminDashboard({
                   Consolidated sales, payment collections, and branch performance across all authorized branches.
                 </p>
               </div>
-\n            </div>
+              <button
+                type="button"
+                onClick={() => setShowAddBranchModal(true)}
+                style={{
+                  padding: '0.55rem 1.1rem',
+                  background: '#49364A',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '10px',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                + Add Branch
+              </button>
+            </div>
 
             {report?.branchComparison && report.branchComparison.length > 0 ? (
               <div style={{ overflowX: 'auto' }}>

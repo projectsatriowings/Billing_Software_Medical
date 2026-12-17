@@ -137,13 +137,23 @@ export async function generatePharmacyBillPdf(bill: PrintableBill, tpl: { terms?
     const docW = W * 0.31;
     const docX = X1 - docW;
     page.drawRectangle({ x: docX, y: y - 15, width: docW, height: 15, color: SHADE });
-    let sx = X0 + 8;
+    // Logo box: its own cell on the left. Shop initials in a circle when there is no logo.
+    const logoW = paper === 'a4' ? 70 : 60;
+    const logoCx = X0 + logoW / 2;
+    const logoCy = y - headerH / 2;
     if (logo) {
-      const box = paper === 'a4' ? 40 : 34;
-      const s = Math.min(box / logo.width, box / logo.height);
-      page.drawImage(logo, { x: sx, y: y - headerH / 2 - (logo.height * s) / 2, width: logo.width * s, height: logo.height * s });
-      sx += box + 8;
+      const boxW = logoW - 10;
+      const boxH = headerH - 10;
+      const s = Math.min(boxW / logo.width, boxH / logo.height);
+      page.drawImage(logo, { x: logoCx - (logo.width * s) / 2, y: logoCy - (logo.height * s) / 2, width: logo.width * s, height: logo.height * s });
+    } else {
+      const r = paper === 'a4' ? 21 : 19;
+      page.drawCircle({ x: logoCx, y: logoCy, size: r, borderColor: rgb(0, 0, 0), borderWidth: 1.2 });
+      const fs = paper === 'a4' ? 14 : 13;
+      text(c, m.shop.initials, logoCx, logoCy - fs * 0.35, fs, { bold: true, align: 'c' });
     }
+    vline(c, X0 + logoW, y, y - headerH, 0.9);
+    const sx = X0 + logoW + 8;
     const shopMax = docX - sx - 6;
     text(c, fit(m.shop.name, bold, paper === 'a4' ? 13 : 12, shopMax), sx, y - 15, paper === 'a4' ? 13 : 12, { bold: true });
     let hy = y - 25;

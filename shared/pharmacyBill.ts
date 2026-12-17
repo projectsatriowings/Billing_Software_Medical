@@ -44,7 +44,8 @@ export interface PharmacyBillModel {
   isTaxInvoice: boolean;
   intra: boolean;
   cancelled: boolean;
-  shop: { name: string; address: string; contact: string; licence: string; gstin: string; logoUrl: string };
+  /** initials: shown in the logo box when the shop has not uploaded a logo. */
+  shop: { name: string; address: string; contact: string; licence: string; gstin: string; logoUrl: string; initials: string };
   number: string;
   date: string;
   patient: { name: string; phone: string; address: string; doctor: string; rxNo: string };
@@ -133,6 +134,16 @@ function lineView(l: PrintableLine, i: number, isTaxInvoice: boolean): PharmacyL
 
 const DEFAULT_TERMS = 'Medicines once sold will not be taken back or exchanged.';
 
+/** Up to two letters from the shop name, e.g. "Sri Lakshmi Pharmacy" -> "SL". Used when there is no logo. */
+export function shopInitials(name: string): string {
+  const skip = /^(the|and|&|of|pharmacy|pharma|medicals?|chemists?|drug|drugs|store|stores)$/i;
+  const words = name.replace(/[^A-Za-z0-9 &]/g, ' ').split(/\s+/).filter(Boolean);
+  const main = words.filter((w) => !skip.test(w));
+  const use = main.length ? main : words;
+  const letters = use.slice(0, 2).map((w) => w[0]).join('');
+  return (letters || 'Rx').toUpperCase();
+}
+
 export function pharmacyBillModel(bill: PrintableBill, tpl: Pick<PrintTemplate, 'terms' | 'footer'>): PharmacyBillModel {
   const t = bill.totals;
   const totalTax = t.cgstMinor + t.sgstMinor + t.igstMinor;
@@ -211,6 +222,7 @@ export function pharmacyBillModel(bill: PrintableBill, tpl: Pick<PrintTemplate, 
       licence: (bill.shop.drugLicenceNo || bill.shop.drugLicenseNo || '').trim(),
       gstin: (bill.shop.gstin || '').trim(),
       logoUrl: (bill.shop.logoUrl || '').trim(),
+      initials: shopInitials(bill.shop.name || 'Pharmacy'),
     },
     number: bill.number,
     date: bill.dateText,
@@ -289,9 +301,10 @@ body{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;color:#000;backgrou
 
 /* Header */
 .hd{display:flex;border-bottom:1.2px solid #000}
-.hd-shop{flex:1;display:flex;gap:9px;align-items:center;padding:6px 9px;min-width:0}
-.hd-logo{width:${paper === 'a4' ? 54 : 46}px;height:${paper === 'a4' ? 54 : 46}px;flex:none;display:flex;align-items:center;justify-content:center}
-.hd-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.hd-logo{width:${paper === 'a4' ? 92 : 80}px;flex:none;border-right:1.2px solid #000;display:flex;align-items:center;justify-content:center;padding:5px}
+.hd-logo img{display:block;max-width:100%;max-height:${paper === 'a4' ? 66 : 58}px;object-fit:contain}
+.hd-mono{width:${paper === 'a4' ? 54 : 48}px;height:${paper === 'a4' ? 54 : 48}px;border:1.6px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:${paper === 'a4' ? 19 : 17}px;letter-spacing:.5px}
+.hd-shop{flex:1;display:flex;align-items:center;padding:6px 10px;min-width:0}
 .hd-name{font-size:${paper === 'a4' ? 17 : 15}px;font-weight:800;letter-spacing:.4px;line-height:1.1}
 .hd-addr{font-size:8.6px;margin-top:2px}
 .hd-meta{font-size:8.3px;margin-top:2px;display:flex;flex-wrap:wrap;gap:2px 14px}
@@ -380,8 +393,10 @@ function copySheet(m: PharmacyBillModel, paper: PharmacyPaper, copyLabel: string
   ${m.cancelled ? '<div class="stamp">CANCELLED</div>' : ''}
   <div class="sheet">
     <div class="hd">
+      <div class="hd-logo">${m.shop.logoUrl
+        ? `<img src="${esc(m.shop.logoUrl)}" alt="${esc(m.shop.name)} logo">`
+        : `<div class="hd-mono">${esc(m.shop.initials)}</div>`}</div>
       <div class="hd-shop">
-        ${m.shop.logoUrl ? `<div class="hd-logo"><img src="${esc(m.shop.logoUrl)}" alt=""></div>` : ''}
         <div style="min-width:0">
           <div class="hd-name">${esc(m.shop.name)}</div>
           ${m.shop.address ? `<div class="hd-addr">${esc(m.shop.address)}</div>` : ''}
