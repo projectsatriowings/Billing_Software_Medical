@@ -49,6 +49,19 @@ export function registerShop(r: Router) {
           tenantId,
         ],
       );
+      if (next.name !== cur.name && cur.name) {
+        await q.exec(
+          `UPDATE branches
+           SET name = CASE
+             WHEN LOWER(TRIM(name)) = LOWER(TRIM(? || ' (' || code || ')')) THEN ? || ' (' || code || ')'
+             WHEN LOWER(TRIM(name)) = LOWER(TRIM(?)) THEN ?
+             ELSE name
+           END
+           WHERE tenant_id = ?
+             AND (LOWER(TRIM(name)) = LOWER(TRIM(? || ' (' || code || ')')) OR LOWER(TRIM(name)) = LOWER(TRIM(?)))`,
+          [cur.name, next.name, cur.name, next.name, tenantId, cur.name, cur.name],
+        );
+      }
       await audit(q, ctx, { action: 'shop.update', entity: 'tenant', entityId: tenantId, detail: { changed } });
       return shopView(await q.one('SELECT * FROM tenants WHERE id = ?', [tenantId]));
     });

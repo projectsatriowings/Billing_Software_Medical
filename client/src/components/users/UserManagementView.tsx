@@ -1592,7 +1592,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                 <option value="ALL">All branches</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.name} ({b.code})
+                    {b.name.toLowerCase().includes(`(${b.code.toLowerCase()})`) ? b.name : `${b.name} (${b.code})`}
                   </option>
                 ))}
                 <option value="NOT_ASSIGNED">Not assigned</option>
@@ -2521,7 +2521,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     <option value="">No branch (unassigned)</option>
                     {branches.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.name} ({b.code}) · {b.active ? 'active' : 'inactive'}
+                        {b.name.toLowerCase().includes(`(${b.code.toLowerCase()})`) ? b.name : `${b.name} (${b.code})`} · {b.active ? 'active' : 'inactive'}
                       </option>
                     ))}
                   </select>
@@ -2996,7 +2996,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       >
                         {branches.map((b) => (
                           <option key={b.id} value={b.id}>
-                            {b.name} ({b.code})
+                            {b.name.toLowerCase().includes(`(${b.code.toLowerCase()})`) ? b.name : `${b.name} (${b.code})`}
                           </option>
                         ))}
                       </select>
