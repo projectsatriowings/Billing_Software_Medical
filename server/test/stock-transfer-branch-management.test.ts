@@ -153,6 +153,7 @@ test('Test 1: Main Branch creates transfer to Anna Nagar. Only Anna Nagar can ac
   const createRes = await api('POST', '/api/stock-transfers', {}, {
     fromBranch: 'MAIN',
     toBranch: 'ANNA',
+    dispatch: true, // sent at once: stock leaves the sending branch, as in the app's Send now
     lines: [{ itemId: ITEM_MAIN_RICE, qty: 10 }]
   }, mainMgrToken);
 
@@ -188,6 +189,7 @@ test('Test 2: Anna Nagar creates transfer to Main Branch. Only Main Branch can a
   const createRes = await api('POST', '/api/stock-transfers', {}, {
     fromBranch: 'ANNA',
     toBranch: 'MAIN',
+    dispatch: true, // sent at once: stock leaves the sending branch, as in the app's Send now
     lines: [{ itemId: ITEM_ANNA_OIL, qty: 5 }]
   }, annaMgrToken);
 
@@ -223,6 +225,7 @@ test('Test 3: T. Nagar creates transfer to Anna Nagar. Only Anna Nagar can accep
   const createRes = await api('POST', '/api/stock-transfers', {}, {
     fromBranch: 'TNAGAR',
     toBranch: 'ANNA',
+    dispatch: true, // sent at once: stock leaves the sending branch, as in the app's Send now
     lines: [{ itemId: ITEM_TNAGAR_SOAP, qty: 15 }]
   }, tnagarMgrToken);
 
@@ -287,6 +290,7 @@ test('Test 6: Try accepting a Main → Anna Nagar transfer using Main Branch API
   const trf = await api('POST', '/api/stock-transfers', {}, {
     fromBranch: 'MAIN',
     toBranch: 'ANNA',
+    dispatch: true, // sent at once: stock leaves the sending branch, as in the app's Send now
     lines: [{ itemId: ITEM_MAIN_RICE, qty: 2 }]
   }, mainMgrToken);
   assert.equal(trf.status, 200);
@@ -296,7 +300,7 @@ test('Test 6: Try accepting a Main → Anna Nagar transfer using Main Branch API
   const rejectRes = await api('POST', `/api/stock-transfers/${trfId}/accept`, {}, {}, mainMgrToken);
   assert.equal(rejectRes.status, 403);
   const msg = rejectRes.body.error?.message || rejectRes.body.message || '';
-  assert.match(msg, /Only destination branch/i);
+  assert.match(msg, /Only destination branch|cannot receive its own transfer/i);
 
   // Try to accept with Super Admin scoped to Main Branch -> Must be rejected with 403 Forbidden
   const rejectSuperRes = await api('POST', `/api/stock-transfers/${trfId}/accept`, { 'x-branch-id': 'MAIN' }, {}, ownerToken);
@@ -304,18 +308,19 @@ test('Test 6: Try accepting a Main → Anna Nagar transfer using Main Branch API
 });
 
 test('Test 7: Try accepting the same transfer twice. The second attempt must be rejected without changing stock again.', async () => {
+  // Stock before the transfer: sending takes it off Main, receiving must not take it off again
+  const mainStockBefore = await api('GET', '/api/stock-transfers/branch-stock?branch=MAIN', {}, undefined, ownerToken);
+  const riceBefore = mainStockBefore.body.items.find((i: any) => i.id === ITEM_MAIN_RICE).availableStockUnits;
+
   // Create a transfer from Main to Anna Nagar (5 bags of rice)
   const trf = await api('POST', '/api/stock-transfers', {}, {
     fromBranch: 'MAIN',
     toBranch: 'ANNA',
+    dispatch: true, // sent at once: stock leaves the sending branch, as in the app's Send now
     lines: [{ itemId: ITEM_MAIN_RICE, qty: 5 }]
   }, mainMgrToken);
   assert.equal(trf.status, 200);
   const trfId = trf.body.transferId;
-
-  // Stock before first accept
-  const mainStockBefore = await api('GET', '/api/stock-transfers/branch-stock?branch=MAIN', {}, undefined, ownerToken);
-  const riceBefore = mainStockBefore.body.items.find((i: any) => i.id === ITEM_MAIN_RICE).availableStockUnits;
 
   // First accept by Anna Nagar -> Success (200)
   const firstAccept = await api('POST', `/api/stock-transfers/${trfId}/accept`, {}, {}, annaMgrToken);

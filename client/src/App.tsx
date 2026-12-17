@@ -61,6 +61,7 @@ import {
 } from './api';
 import { BranchProvider } from './contexts/BranchContext';
 import { CartQtyInput } from './components/CartQtyInput';
+import './components/pos/MedPos.css';
 import { moneyInWords } from '../../shared/money.ts';
 import { qrSvg } from '../../shared/qr.ts';
 import {
@@ -5483,13 +5484,16 @@ export function App() {
     return normalCartItems.reduce((acc, c) => acc + cartLineTaxableMinor(c), 0);
   }, [normalCartItems]);
 
+  // The server adds GST to a counter bill only when the shop has GST switched on, so the counter screen does the same.
+  const posGstOn = Boolean(shop?.gstEnabled);
   const newItemsTaxMinor = useMemo(() => {
+    if (!posGstOn) return 0;
     return normalCartItems.reduce((acc, c) => {
       const taxable = cartLineTaxableMinor(c);
       const tax = Math.round((taxable * (c.item.taxRateBp || 0)) / 10000);
       return acc + tax;
     }, 0);
-  }, [normalCartItems]);
+  }, [normalCartItems, posGstOn]);
 
   const newItemsSubtotalMinor = newItemsTaxableMinor + newItemsTaxMinor;
   const newItemsCgstMinor = Math.floor(newItemsTaxMinor / 2);
@@ -5502,7 +5506,7 @@ export function App() {
 
   const cartTaxMinor = isExchangeActive
     ? newItemsTaxMinor
-    : cart.reduce((acc, c) => {
+    : !posGstOn ? 0 : cart.reduce((acc, c) => {
       const taxable = cartLineTaxableMinor(c);
       const tax = Math.round((taxable * (c.item.taxRateBp || 0)) / 10000);
       return acc + tax;
@@ -11968,36 +11972,38 @@ export function App() {
                 )}
 
                 {/* MAIN BENTO GRID */}
-                <div className="bento-pos-grid">
+                <div className="bento-pos-grid mpos">
                   {/* ================= LEFT / MAIN BENTO COLUMN: Master Billing Terminal ================= */}
                   <div className="bento-main-col">
-                    <div className="bento-card bento-billing-terminal">
-                      {/* Terminal Header */}
-                      <div className="bento-terminal-header">
-                        <div className="terminal-title-group">
-                          <div className="terminal-icon-box">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                              <circle cx="9" cy="21" r="1"></circle>
-                              <circle cx="20" cy="21" r="1"></circle>
-                              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    <div className="bento-card bento-billing-terminal mpos-card">
+                      {/* Bill header: what is on the bill, and the bill actions */}
+                      <div className="mpos-head">
+                        <div className="mpos-head-title">
+                          <span className="mpos-head-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                              <polyline points="14 2 14 8 20 8"></polyline>
+                              <line x1="12" y1="18" x2="12" y2="12"></line>
+                              <line x1="9" y1="15" x2="15" y2="15"></line>
                             </svg>
-                          </div>
+                          </span>
                           <div>
-                            <h2 className="terminal-heading">Billing Terminal</h2>
-                            <span className="terminal-subheading">
-                              {cart.length} item{cart.length === 1 ? '' : 's'} • {cartUnitCount(cart)} units
+                            <h2 className="mpos-title">Sale Bill</h2>
+                            <span className="mpos-subtitle">
+                              {cart.length === 0
+                                ? 'Scan a barcode or press F2 to add medicines'
+                                : `${cart.length} ${cart.length === 1 ? 'medicine' : 'medicines'} · ${cartUnitCount(cart)} qty`}
                             </span>
                           </div>
                         </div>
-
-                        <div className="terminal-actions">
+                        <div className="mpos-head-actions">
                           <button
                             type="button"
-                            className="bento-hold-cart-btn"
+                            className="mpos-btn"
                             onClick={handleHoldOrder}
-                            title="Hold or restore order"
+                            title="Hold this bill, or bring back a held bill"
                           >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                               <rect x="6" y="4" width="4" height="16" rx="1"></rect>
                               <rect x="14" y="4" width="4" height="16" rx="1"></rect>
                             </svg>
@@ -12005,36 +12011,24 @@ export function App() {
                           </button>
                           <button
                             type="button"
-                            style={{
-                              background: '#fffbeb',
-                              border: '1px solid #fde68a',
-                              color: '#b45309',
-                              padding: '0.35rem 0.65rem',
-                              borderRadius: '8px',
-                              fontSize: '0.76rem',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                            }}
+                            className="mpos-btn"
                             onClick={() => setShowTemporaryProductModal(true)}
-                            title="Add non-inventory product purchased from a supplier before stock import"
+                            title="Bill a product bought from a supplier that is not in stock yet"
                           >
-                            <PackageIcon size={13} style={{ flexShrink: 0 }} />
-                            <span>+ Non-Inventory Product</span>
+                            <PackageIcon size={14} style={{ flexShrink: 0 }} />
+                            <span>Non-stock item</span>
                           </button>
                           <button
                             type="button"
-                            className="bento-clear-cart-btn"
+                            className="mpos-btn mpos-btn-danger"
                             disabled={cart.length === 0}
                             onClick={() => {
                               if (cart.length === 0) return;
                               askConfirmation({
-                                title: 'Clear Billing Terminal?',
-                                message: `Are you sure you want to clear ${cart.length} item(s) from the billing counter?`,
-                                confirmText: 'Yes, Clear Cart',
-                                cancelText: 'Keep Items',
+                                title: 'Clear this bill?',
+                                message: `All ${cart.length} item(s) will be removed from the bill.`,
+                                confirmText: 'Yes, clear bill',
+                                cancelText: 'Keep items',
                                 variant: 'danger',
                                 onConfirm: () => {
                                   setCart([]);
@@ -12051,13 +12045,13 @@ export function App() {
                                   setSplitAmount1('');
                                   setSplitAmount2('');
                                   setSplitCashTendered('');
-                                  showToast('Billing cart cleared');
+                                  showToast('Bill cleared');
                                 },
                               });
                             }}
-                            title="Clear all cart items"
+                            title="Remove all items from the bill"
                           >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                               <polyline points="3 6 5 6 21 6"></polyline>
                               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                             </svg>
@@ -12155,85 +12149,73 @@ export function App() {
                         </div>
                       )}
 
-                      {/* 2. CATEGORY TOTAL PRODUCT PRICE STRIP */}
-                      {cart.length > 0 && (
-                        <div className="bento-category-strip-container">
-                          <div className="bento-category-strip-title">
-                            <span>Category Breakdown:</span>
-                          </div>
-                          <div className="bento-category-strip">
-                            {Object.values(cartCategoryBreakdown).map((cat) => (
-                              <div key={cat.name} className="bento-cat-summary-pill">
-                                <span className="cat-pill-name">{cat.name}</span>
-                                <span className="cat-pill-count">({cat.count} pcs)</span>
-                                <span className="cat-pill-total mono">{formatRupees(cat.totalMinor)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 3. CART ITEMS TABLE / LIST */}
-                      <div className="bento-cart-body">
+                      {/* Bill lines: one row per medicine, the way a pharmacy bill reads */}
+                      <div className="mpos-body">
                         {cart.length === 0 ? (
-                          <div className="bento-empty-cart">
-                            <div className="bento-empty-icon-wrap">
-                              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke={user?.role === 'cashier' ? 'var(--primary)' : isSuperAdminUser ? '#302A31' : '#49364A'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <circle cx="9" cy="21" r="1"></circle>
-                                <circle cx="20" cy="21" r="1"></circle>
-                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                          <div className="mpos-empty">
+                            <div className="mpos-empty-icon" aria-hidden="true">
+                              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7Z"></path>
+                                <line x1="8.5" y1="8.5" x2="15.5" y2="15.5"></line>
                               </svg>
-                              <div className="empty-cart-ping">+</div>
                             </div>
-                            <h4 className="empty-title">Cart is Empty</h4>
-                            <p className="empty-desc">Scan a barcode or click products to build the bill</p>
+                            <h4 className="mpos-empty-title">No medicines on this bill yet</h4>
+                            <p className="mpos-empty-text">Scan the barcode on the strip, or search by medicine name, salt or company.</p>
                             <button
                               type="button"
-                              className="bento-start-add-btn"
+                              className="mpos-btn mpos-btn-primary"
                               onClick={() => {
                                 setShowProductCatalogDrawer(true);
                               }}
                             >
-                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
                                 <circle cx="11" cy="11" r="8"></circle>
                                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                               </svg>
-                              <span>Find Products</span>
+                              <span>Find medicine</span>
+                              <kbd className="mpos-kbd">F2</kbd>
                             </button>
                           </div>
                         ) : (
-                          <div className="bento-cart-table-wrapper">
-                            {/* Table Header Bar */}
-                            <div className="bento-cart-table-header">
-                              <span className="th-item" title="Product & Category">Product</span>
-                              <span className="th-qty" title="Quantity">Qty</span>
-                              <span className="th-mrp" title="Maximum Retail Price">MRP</span>
-                              <span className="th-price" title="Selling Price before GST">Selling Price</span>
-                              <span className="th-total" title="Final POS Price including GST">Final Total</span>
-                              <span className="th-action"></span>
+                          <div className="mpos-table" role="table" aria-label="Bill items">
+                            <div className="mpos-tr mpos-th" role="row">
+                              <span role="columnheader" className="c-no">#</span>
+                              <span role="columnheader" className="c-med">Medicine</span>
+                              <span role="columnheader" className="c-batch">Batch / Exp</span>
+                              <span role="columnheader" className="c-qty">Qty</span>
+                              <span role="columnheader" className="c-num" title="Maximum Retail Price, per strip / pack">MRP</span>
+                              <span role="columnheader" className="c-num" title="Selling rate before GST">Rate</span>
+                              <span role="columnheader" className="c-gst">GST</span>
+                              <span role="columnheader" className="c-num">Amount</span>
+                              <span role="columnheader" className="c-act" aria-label="Remove"></span>
                             </div>
 
-                            {/* Cart Rows: Base Selling Price + GST calculated separately */}
-                            <div className="bento-cart-rows-scroll">
+                            <div className="mpos-rows">
                               {cart.map((cartItem, cartIdx) => {
                                 const { item, qty, isReturn, origInvoiceNumber } = cartItem;
                                 const mrp = getItemMrp(item);
                                 const isLooseLine = cartItem.looseUnits != null;
+                                const packSize = Math.max(1, cartItem.loosePack || item.unitsPerPack || 1);
                                 const storePrice = cartLineUnitPriceMinor(cartItem);
                                 const lineTaxable = cartLineTaxableMinor(cartItem);
-                                const taxRateBp = item.taxRateBp || 0;
+                                const taxRateBp = posGstOn ? item.taxRateBp || 0 : 0;
                                 const lineGst = isReturn ? 0 : Math.round((lineTaxable * taxRateBp) / 10000);
                                 const lineTotal = lineTaxable + lineGst;
                                 const unitGst = isReturn ? 0 : Math.round((storePrice * taxRateBp) / 10000);
                                 const unitFinalPrice = storePrice + unitGst;
+                                const unitMrp = isLooseLine ? mrp / packSize : mrp;
+                                const aboveMrp = !isReturn && !cartItem.isTemporary && unitFinalPrice > Math.ceil(unitMrp);
                                 const lineSavings = isReturn ? 0 : Math.max(0, cartLineMrpTotalMinor(cartItem, mrp) - lineTotal);
                                 const availStock = isReturn ? qty : getAvailableStockUnits(item.id, item);
                                 const isMaxStock = isReturn || (!cartItem.isTemporary && availStock !== Infinity && qty >= availStock);
+                                const isLength = item.unit === 'm' || item.unit === 'meter' || item.unit === 'yd' || item.unit === 'yard' || Boolean(cartItem.lengthUnit);
+                                const canLoose = Boolean(item.looseSale) && !isReturn && !cartItem.isTemporary && (packSize > 1 || isLooseLine);
+                                const looseWord = /cap/i.test(String((item as any).productForm ?? item.name)) ? 'cap' : 'tab';
+                                const company = item.company || (item as any).manufacturer || '';
+                                const salt = (item as any).composition || '';
 
                                 const linePromo = promoEvalResult?.linePromotions?.[cartIdx];
                                 const promoDiscount = promoEvalResult?.lineDiscounts[cartIdx] || 0;
-
-                                // Also check active promo for this item if not yet unlocked
                                 const activePromoForItem = !isReturn
                                   ? activePromotionsList.find((p) => {
                                     if (p.rules?.qualifyingProductId === item.id) return true;
@@ -12242,385 +12224,135 @@ export function App() {
                                     return false;
                                   })
                                   : undefined;
-
                                 const promoBadgeText = (() => {
-                                  if (linePromo) {
-                                    if (linePromo.promotionType === 'bogo') {
-                                      const matchP = activePromotionsList.find((p) => p.id === linePromo.promotionId);
-                                      const q = matchP?.rules?.qualifyingQty || 2;
-                                      const f = matchP?.rules?.freeQty || 1;
-                                      return `Promo: Buy ${q} Get ${f} Free`;
-                                    }
-                                    const cleanName = linePromo.promotionName.split(/\s*[-–—]\s*/)[0].replace(/\s+(on|for|with)\s+.*$/i, '').trim();
-                                    return cleanName ? (cleanName.toLowerCase().startsWith('promo') ? cleanName : `Promo: ${cleanName}`) : 'Promo';
+                                  const named = linePromo ?? (activePromoForItem ? { promotionType: activePromoForItem.type, promotionName: activePromoForItem.name, promotionId: activePromoForItem.id } : null);
+                                  if (!named) return null;
+                                  if (named.promotionType === 'bogo') {
+                                    const matchP = activePromotionsList.find((p) => p.id === named.promotionId);
+                                    return `Buy ${matchP?.rules?.qualifyingQty || 2} Get ${matchP?.rules?.freeQty || 1} Free`;
                                   }
-                                  if (activePromoForItem) {
-                                    if (activePromoForItem.type === 'bogo') {
-                                      const q = activePromoForItem.rules?.qualifyingQty || 2;
-                                      const f = activePromoForItem.rules?.freeQty || 1;
-                                      return `Promo: Buy ${q} Get ${f} Free`;
-                                    }
-                                    const cleanName = activePromoForItem.name.split(/\s*[-–—]\s*/)[0].replace(/\s+(on|for|with)\s+.*$/i, '').trim();
-                                    return cleanName ? (cleanName.toLowerCase().startsWith('promo') ? cleanName : `Promo: ${cleanName}`) : 'Promo';
-                                  }
-                                  return null;
+                                  const cleanName = String(named.promotionName).split(/\s*[-–—]\s*/)[0].replace(/\s+(on|for|with)\s+.*$/i, '').trim();
+                                  return cleanName || 'Offer';
+                                })();
+                                const lineOfferDiscount = !isReturn && item.offerPercentage && item.offerPercentage > 0
+                                  ? Math.round((lineTaxable * item.offerPercentage) / 100)
+                                  : 0;
+                                const totalLineDiscount = lineOfferDiscount + (isReturn ? 0 : promoDiscount);
+
+                                const exp = (() => {
+                                  if (!item.expiry || isReturn || cartItem.isTemporary) return null;
+                                  const nowYm = new Date().toISOString().slice(0, 7);
+                                  const soon = new Date();
+                                  soon.setMonth(soon.getMonth() + 3);
+                                  const ym = String(item.expiry).slice(0, 7);
+                                  return { text: formatExpiry(item.expiry), tone: ym < nowYm ? 'expired' : ym <= soon.toISOString().slice(0, 7) ? 'soon' : '' };
                                 })();
 
                                 return (
                                   <div
                                     key={`${item.id}-${cartItem.variant?.id || 'base'}-${cartIdx}`}
-                                    className={`bento-cart-row ${isReturn ? 'return-row' : ''} ${selectedCartIndex === cartIdx ? 'keyboard-selected' : ''}`}
-                                    style={isReturn ? { background: '#fff5f5', borderLeft: '3.5px solid #ef4444' } : undefined}
+                                    role="row"
+                                    className={`mpos-tr mpos-row${isReturn ? ' is-return' : ''}${selectedCartIndex === cartIdx ? ' is-selected' : ''}${exp?.tone === 'expired' ? ' is-expired' : ''}`}
                                     onClick={() => setSelectedCartIndex(cartIdx)}
                                   >
-                                    {/* Col 1: Product Name & Category Badge */}
-                                    <div className="bento-row-item-col">
-                                      <div className="bento-cart-item-name" title={item.name} style={isReturn ? { color: '#991b1b', fontWeight: 700 } : undefined}>
-                                        {item.name}
-                                      </div>
-                                      <div className="bento-cart-item-meta" style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', marginTop: '3px' }}>
-                                        {item.looseSale && !isReturn && !cartItem.isTemporary && (
-                                          <span className="pos-loose" onClick={(e) => e.stopPropagation()} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                                            <span
-                                              style={{
-                                                display: 'inline-flex',
-                                                borderRadius: '6px',
-                                                overflow: 'hidden',
-                                                border: '1px solid #DDD6DE',
-                                              }}
-                                            >
-                                              <button
-                                                type="button"
-                                                onClick={() => { if (!cartItem.looseUnits) toggleCartLoose(cartIdx); }}
-                                                title="Sell individual loose units / tablets"
-                                                style={{
-                                                  background: cartItem.looseUnits ? '#49364A' : '#FAF9FA',
-                                                  color: cartItem.looseUnits ? '#FFFFFF' : '#6B5D6C',
-                                                  border: 'none',
-                                                  padding: '2px 8px',
-                                                  fontSize: '0.7rem',
-                                                  fontWeight: 700,
-                                                  cursor: cartItem.looseUnits ? 'default' : 'pointer',
-                                                }}
-                                              >
-                                                Loose
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() => { if (cartItem.looseUnits) toggleCartLoose(cartIdx); }}
-                                                title="Sell full packs / strips"
-                                                style={{
-                                                  background: !cartItem.looseUnits ? '#49364A' : '#FAF9FA',
-                                                  color: !cartItem.looseUnits ? '#FFFFFF' : '#6B5D6C',
-                                                  border: 'none',
-                                                  borderLeft: '1px solid #DDD6DE',
-                                                  padding: '2px 8px',
-                                                  fontSize: '0.7rem',
-                                                  fontWeight: 700,
-                                                  cursor: !cartItem.looseUnits ? 'default' : 'pointer',
-                                                }}
-                                              >
-                                                Pack
-                                              </button>
-                                            </span>
-                                            {cartItem.looseUnits != null && (item.unitsPerPack ? (
-                                              <span>Loose {cartItem.looseUnits} of {cartItem.loosePack} per pack</span>
-                                            ) : (
-                                              <>
-                                                <span>Units per pack</span>
-                                                <input
-                                                  type="number"
-                                                  min={1}
-                                                  max={1000}
-                                                  aria-label={`Units per pack of ${item.name}`}
-                                                  defaultValue={cartItem.loosePack}
-                                                  onChange={(e) => {
-                                                    const pack = parseInt(e.target.value, 10);
-                                                    if (pack >= 1 && pack <= 1000) setCartLoose(cartIdx, cartItem.looseUnits!, pack);
-                                                  }}
-                                                />
-                                              </>
-                                            ))}
-                                          </span>
+                                    <span role="cell" className="c-no">{cartIdx + 1}</span>
+
+                                    {/* Medicine: name, company / salt, and what applies to this line */}
+                                    <div role="cell" className="c-med">
+                                      <div className="mpos-med-name" title={item.name}>{item.name}</div>
+                                      {(company || salt || item.category || item.stockLocation) && !isReturn && !cartItem.isTemporary && (
+                                        <div className="mpos-med-sub">
+                                          {[company, salt].filter(Boolean).join(' · ') || item.category}
+                                          {item.stockLocation && <span className="mpos-rack">Rack {item.stockLocation}</span>}
+                                        </div>
+                                      )}
+                                      <div className="mpos-tags">
+                                        {cartItem.isTemporary && <span className="mpos-tag warn">Non-stock</span>}
+                                        {cartItem.isTemporary && cartItem.supplierInvoiceNumber && (
+                                          <span className="mpos-tag">Supplier inv {cartItem.supplierInvoiceNumber}</span>
                                         )}
-                                        {cartItem.isTemporary ? (
-                                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                            <span
-                                              style={{
-                                                background: '#fef3c7',
-                                                color: '#92400e',
-                                                border: '1px solid #fde68a',
-                                                padding: '1px 6px',
-                                                borderRadius: '4px',
-                                                fontSize: '0.68rem',
-                                                fontWeight: 800,
-                                                letterSpacing: '0.2px',
-                                              }}
-                                            >
-                                              NON-INVENTORY
-                                            </span>
-                                            {cartItem.supplierInvoiceNumber && (
-                                              <span
-                                                style={{
-                                                  background: '#f0f9ff',
-                                                  color: '#0369a1',
-                                                  border: '1px solid #bae6fd',
-                                                  padding: '1px 6px',
-                                                  borderRadius: '4px',
-                                                  fontSize: '0.68rem',
-                                                  fontWeight: 700,
-                                                  fontFamily: 'monospace',
-                                                }}
-                                              >
-                                                Supplier Inv: {cartItem.supplierInvoiceNumber}
-                                              </span>
-                                            )}
-                                          </div>
-                                        ) : isReturn ? (
-                                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                            <span
-                                              style={{
-                                                background: '#fee2e2',
-                                                color: '#b91c1c',
-                                                border: '1px solid #fca5a5',
-                                                padding: '1px 6px',
-                                                borderRadius: '4px',
-                                                fontSize: '0.68rem',
-                                                fontWeight: 800,
-                                                letterSpacing: '0.3px',
-                                              }}
-                                            >
-                                              RETURN / EXCHANGE
-                                            </span>
-                                            <span style={{ fontSize: '0.72rem', color: '#746D75', fontWeight: 600 }}>
-                                              Ref: Bill #{origInvoiceNumber || ''}
-                                            </span>
-                                          </div>
-                                        ) : (
+                                        {isReturn && <span className="mpos-tag danger">Return</span>}
+                                        {isReturn && <span className="mpos-tag">Bill #{origInvoiceNumber || ''}</span>}
+                                        {cartItem.variant && (
                                           <>
-                                            <span className="bento-cart-cat-badge">
-                                              {item.category || 'General'}
-                                            </span>
-                                            {item.stockLocation && (
-                                              <span
-                                                style={{
-                                                  background: '#F4F0F4',
-                                                  color: '#49364A',
-                                                  border: '1px solid #DDD6DE',
-                                                  padding: '1px 6px',
-                                                  borderRadius: '4px',
-                                                  fontSize: '0.68rem',
-                                                  fontWeight: 700,
-                                                }}
-                                              >
-                                                Rack: {item.stockLocation}
-                                              </span>
-                                            )}
-                                            {item.expiry && (() => {
-                                              const nowYm = new Date().toISOString().slice(0, 7);
-                                              const soonDate = new Date();
-                                              soonDate.setMonth(soonDate.getMonth() + 3);
-                                              const soonYm = soonDate.toISOString().slice(0, 7);
-                                              const expStr = String(item.expiry).slice(0, 7);
-                                              const isExpired = expStr < nowYm;
-                                              const isExpiringSoon = !isExpired && expStr <= soonYm;
-                                              return (
-                                                <span
-                                                  title={item.batchNo ? `Batch: ${item.batchNo}` : undefined}
-                                                  style={{
-                                                    background: isExpired ? '#FEE2E2' : isExpiringSoon ? '#FEF3C7' : '#FAF9FA',
-                                                    color: isExpired ? '#B91C1C' : isExpiringSoon ? '#92400E' : '#746D75',
-                                                    border: `1px solid ${isExpired ? '#FECACA' : isExpiringSoon ? '#FDE68A' : '#E8E3E8'}`,
-                                                    padding: '1px 6px',
-                                                    borderRadius: '4px',
-                                                    fontSize: '0.68rem',
-                                                    fontWeight: isExpired || isExpiringSoon ? 700 : 600,
-                                                  }}
-                                                >
-                                                  {isExpired ? `EXPIRED (${formatExpiry(item.expiry)})` : isExpiringSoon ? `Expiring: ${formatExpiry(item.expiry)}` : `Exp: ${formatExpiry(item.expiry)}`}
-                                                </span>
-                                              );
-                                            })()}
-                                            {/* Textile Variant Size & Colour Badges + Exchange */}
-                                            {cartItem.variant && (
-                                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                                <span
-                                                  style={{
-                                                    background: '#eff6ff',
-                                                    color: '#1d4ed8',
-                                                    border: '1px solid #bfdbfe',
-                                                    padding: '1px 5px',
-                                                    borderRadius: '4px',
-                                                    fontSize: '0.68rem',
-                                                    fontWeight: 750,
-                                                  }}
-                                                >
-                                                  Size: {cartItem.variant.size}
-                                                </span>
-                                                {cartItem.variant.colour && (
-                                                  <span
-                                                    style={{
-                                                      background: '#FAF9FA',
-                                                      color: '#746D75',
-                                                      border: '1px solid #DDD6DE',
-                                                      padding: '1px 5px',
-                                                      borderRadius: '4px',
-                                                      fontSize: '0.68rem',
-                                                      fontWeight: 600,
-                                                    }}
-                                                  >
-                                                    {cartItem.variant.colour}
-                                                  </span>
-                                                )}
-                                                <button
-                                                  type="button"
-                                                  onClick={() => {
-                                                    setVariantPickerItem(cartItem.item);
-                                                    setVariantPickerCurrentVarId(cartItem.variant?.id || null);
-                                                    setVariantPickerMode('exchange');
-                                                    setIsVariantPickerOpen(true);
-                                                  }}
-                                                  style={{
-                                                    background: '#EAE5EA',
-                                                    border: '1px solid #DDD6DE',
-                                                    color: '#382A39',
-                                                    padding: '1px 6px',
-                                                    borderRadius: '4px',
-                                                    fontSize: '0.68rem',
-                                                    fontWeight: 750,
-                                                    cursor: 'pointer',
-                                                  }}
-                                                  title="One-tap size/colour exchange with price difference settlement"
-                                                >
-                                                  ⇄ Exchange
-                                                </button>
-                                              </div>
-                                            )}
-                                            {taxRateBp > 0 && !isReturn && (
-                                              <span
-                                                className="bento-cart-tax-badge"
-                                                style={{
-                                                  background: '#F4F0F4',
-                                                  color: '#49364A',
-                                                  border: '1px solid #DDD6DE',
-                                                  borderRadius: '4px',
-                                                  padding: '1px 5px',
-                                                  fontSize: '0.68rem',
-                                                  fontWeight: 750,
-                                                  letterSpacing: '0.2px',
-                                                  display: 'inline-flex',
-                                                  alignItems: 'center',
-                                                  gap: '2px',
-                                                }}
-                                              >
-                                                GST {taxRateBp / 100}% (+{formatRupees(lineGst)})
-                                              </span>
-                                            )}
-                                            {/* Promotion Badge directly below the product title (clean, without full product name) */}
-                                            {promoBadgeText && (
-                                              <span
-                                                className="bento-cart-promo-badge"
-                                                style={{
-                                                  background: linePromo ? '#eff6ff' : '#fffbeb',
-                                                  color: linePromo ? '#1d4ed8' : '#b45309',
-                                                  border: linePromo ? '1.5px solid #93c5fd' : '1.5px solid #fde68a',
-                                                  borderRadius: '4px',
-                                                  fontWeight: 800,
-                                                  letterSpacing: '0.2px',
-                                                  display: 'inline-flex',
-                                                  alignItems: 'center',
-                                                  gap: '3px',
-                                                }}
-                                                title={linePromo?.promotionName || activePromoForItem?.name}
-                                              >
-                                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                                                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
-                                                  <line x1="7" y1="7" x2="7.01" y2="7"></line>
-                                                </svg>
-                                                <span>{promoBadgeText}</span>
-                                              </span>
-                                            )}
-                                            {lineSavings > 0 && (
-                                              <span className="bento-cart-savings-tag">
-                                                Save {formatRupees(lineSavings)}
-                                              </span>
-                                            )}
-                                            {item.offerPercentage != null && item.offerPercentage > 0 && (
-                                              <span
-                                                className="bento-cart-savings-tag bento-cart-offer-tag"
-                                                style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #86efac', fontWeight: 750 }}
-                                              >
-                                                Offer: {item.offerPercentage}% (-{formatRupees(Math.round((item.priceMinor * item.offerPercentage) / 100) * qty)})
-                                              </span>
-                                            )}
-                                            {promoDiscount > 0 && (
-                                              <span
-                                                className="bento-cart-savings-tag bento-cart-offer-tag"
-                                                style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #86efac', fontWeight: 750 }}
-                                              >
-                                                Promo: -{formatRupees(promoDiscount)}
-                                              </span>
-                                            )}
+                                            <span className="mpos-tag">Size {cartItem.variant.size}</span>
+                                            {cartItem.variant.colour && <span className="mpos-tag">{cartItem.variant.colour}</span>}
+                                            <button
+                                              type="button"
+                                              className="mpos-tag mpos-tag-btn"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setVariantPickerItem(cartItem.item);
+                                                setVariantPickerCurrentVarId(cartItem.variant?.id || null);
+                                                setVariantPickerMode('exchange');
+                                                setIsVariantPickerOpen(true);
+                                              }}
+                                              title="Exchange size / colour"
+                                            >
+                                              ⇄ Exchange
+                                            </button>
                                           </>
                                         )}
+                                        {aboveMrp && (
+                                          <span className="mpos-tag danger" title="The selling rate with GST is higher than the MRP. Medicines cannot be sold above MRP — fix the rate in Product Settings.">
+                                            Rate above MRP
+                                          </span>
+                                        )}
+                                        {promoBadgeText && <span className={`mpos-tag ${linePromo ? 'info' : 'warn'}`} title={linePromo?.promotionName || activePromoForItem?.name}>{promoBadgeText}</span>}
+                                        {item.offerPercentage != null && item.offerPercentage > 0 && !isReturn && (
+                                          <span className="mpos-tag ok">{item.offerPercentage}% off</span>
+                                        )}
+                                        {lineSavings > 0 && <span className="mpos-tag ok">Saves {formatRupees(lineSavings)}</span>}
                                       </div>
                                     </div>
 
-                                    {/* Col 2: Quantity Stepper & Metre/Yard Decimal Entry */}
-                                    <div className="bento-row-qty-col">
-                                      {item.unit === 'm' || item.unit === 'meter' || item.unit === 'yd' || item.unit === 'yard' || cartItem.lengthUnit ? (
-                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
-                                          <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
-                                            <input
-                                              type="number"
-                                              step="0.01"
-                                              min="0.01"
-                                              className="mono"
-                                              value={qty}
-                                              onChange={(e) => handleDirectCartQtyChange(cartIdx, parseFloat(e.target.value) || 0)}
-                                              style={{
-                                                width: '56px',
-                                                padding: '2px 4px',
-                                                fontSize: '0.8rem',
-                                                fontWeight: 700,
-                                                textAlign: 'center',
-                                                border: '1px solid #DDD6DE',
-                                                borderRadius: '5px',
-                                              }}
-                                            />
-                                            <button
-                                              type="button"
-                                              onClick={() => toggleLengthUnit(cartIdx)}
-                                              style={{
-                                                fontSize: '0.68rem',
-                                                padding: '2px 5px',
-                                                borderRadius: '4px',
-                                                background: '#F4F0F4',
-                                                border: '1px solid #DDD6DE',
-                                                cursor: 'pointer',
-                                                fontWeight: 700,
-                                                color: '#302A31',
-                                              }}
-                                              title={`Current: ${cartItem.lengthUnit === 'yd' ? 'Yards' : 'Metres'} (1 yd = 0.9144 m). Click to convert.`}
-                                            >
-                                              {cartItem.lengthUnit === 'yd' ? 'yd' : 'm'}
-                                            </button>
-                                          </div>
-                                          <span style={{ fontSize: '0.65rem', color: '#746D75' }}>
-                                            {cartItem.lengthUnit === 'yd'
-                                              ? `≈ ${(qty * 0.9144).toFixed(2)} m`
-                                              : `≈ ${(qty / 0.9144).toFixed(2)} yd`}
-                                          </span>
-                                        </div>
+                                    {/* Batch and expiry */}
+                                    <div role="cell" className="c-batch">
+                                      {isReturn || cartItem.isTemporary ? (
+                                        <span className="mpos-muted">—</span>
                                       ) : (
-                                        <div className="bento-qty-stepper">
+                                        <>
+                                          <span className="mpos-batch">{item.batchNo || '—'}</span>
+                                          {exp && (
+                                            <span className={`mpos-exp ${exp.tone}`} title={exp.tone === 'expired' ? 'This batch has expired' : exp.tone === 'soon' ? 'Expires within 3 months' : 'Expiry'}>
+                                              {exp.tone === 'expired' ? 'Expired ' : ''}{exp.text}
+                                            </span>
+                                          )}
+                                        </>
+                                      )}
+                                    </div>
+
+                                    {/* Quantity: strips, or loose tablets */}
+                                    <div role="cell" className="c-qty" onClick={(e) => e.stopPropagation()}>
+                                      {isLength ? (
+                                        <div className="mpos-length">
+                                          <input
+                                            type="number"
+                                            step="0.01"
+                                            min="0.01"
+                                            className="mpos-length-input mono"
+                                            value={qty}
+                                            onChange={(e) => handleDirectCartQtyChange(cartIdx, parseFloat(e.target.value) || 0)}
+                                            aria-label={`Length of ${item.name}`}
+                                          />
                                           <button
                                             type="button"
-                                            className="bento-qty-btn"
-                                            onClick={() => updateCartQtyByIndex(cartIdx, -1)}
-                                            title="Decrease quantity"
+                                            className="mpos-unit-btn"
+                                            onClick={() => toggleLengthUnit(cartIdx)}
+                                            title={`Current: ${cartItem.lengthUnit === 'yd' ? 'Yards' : 'Metres'} (1 yd = 0.9144 m). Click to convert.`}
                                           >
-                                            -
+                                            {cartItem.lengthUnit === 'yd' ? 'yd' : 'm'}
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <div className="mpos-stepper">
+                                          <button
+                                            type="button"
+                                            className="mpos-step"
+                                            onClick={() => updateCartQtyByIndex(cartIdx, -1)}
+                                            aria-label={`Decrease quantity of ${item.name}`}
+                                          >
+                                            −
                                           </button>
                                           <CartQtyInput
                                             id={`pos-cart-qty-input-${cartIdx}`}
@@ -12631,79 +12363,111 @@ export function App() {
                                           />
                                           <button
                                             type="button"
-                                            className={`bento-qty-btn ${isMaxStock ? 'disabled' : ''}`}
+                                            className="mpos-step"
                                             disabled={isMaxStock}
                                             onClick={() => updateCartQtyByIndex(cartIdx, 1)}
-                                            title={isReturn ? 'Return quantity cannot exceed original bill quantity' : (isMaxStock ? `Insufficient stock. Only ${availStock} units available.` : 'Increase quantity')}
+                                            aria-label={`Increase quantity of ${item.name}`}
+                                            title={isReturn ? 'Return quantity cannot exceed the original bill' : (isMaxStock ? `Only ${availStock} in stock` : 'Increase quantity')}
                                           >
                                             +
                                           </button>
                                         </div>
                                       )}
-                                    </div>
-
-                                    {/* Col 3: MRP */}
-                                    <div className="bento-row-mrp-col">
-                                      <span className="bento-mrp-val mono" style={isReturn ? { color: '#A29AA3' } : undefined}>
-                                        {isReturn ? '-' : formatRupees(mrp)}
-                                      </span>
-                                    </div>
-
-                                    {/* Col 4: Store Price */}
-                                    <div className="bento-row-store-col" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center' }}>
-                                      <span className="bento-store-val mono" style={isReturn ? { color: '#dc2626', fontWeight: 700 } : undefined}>
-                                        {isReturn ? `-${formatRupees(Math.abs(storePrice))}` : isLooseLine ? `${formatRupees(storePrice)}/u` : formatRupees(storePrice)}
-                                      </span>
-                                      {!isReturn && taxRateBp > 0 && (
-                                        <span style={{ fontSize: '0.67rem', color: '#49364A', fontWeight: 600 }} title={`Final unit price including ${taxRateBp / 100}% GST`}>
-                                          +GST: {formatRupees(unitFinalPrice)}
-                                        </span>
+                                      {canLoose ? (
+                                        <div className="mpos-loose">
+                                          <span className="mpos-seg" role="group" aria-label="Sell as">
+                                            <button
+                                              type="button"
+                                              className={!isLooseLine ? 'on' : ''}
+                                              onClick={() => { if (isLooseLine) toggleCartLoose(cartIdx); }}
+                                              title="Sell full strips / packs"
+                                            >
+                                              {packSize > 1 ? 'Strip' : 'Pack'}
+                                            </button>
+                                            <button
+                                              type="button"
+                                              className={isLooseLine ? 'on' : ''}
+                                              onClick={() => { if (!isLooseLine) toggleCartLoose(cartIdx); }}
+                                              title="Sell loose tablets / units"
+                                            >
+                                              {packSize > 1 ? (looseWord === 'cap' ? 'Cap' : 'Tab') : 'Loose'}
+                                            </button>
+                                          </span>
+                                          {isLooseLine && !item.unitsPerPack ? (
+                                            <label className="mpos-pack-size">
+                                              <input
+                                                type="number"
+                                                min={1}
+                                                max={1000}
+                                                aria-label={`Units per pack of ${item.name}`}
+                                                defaultValue={cartItem.loosePack}
+                                                onChange={(e) => {
+                                                  const pack = parseInt(e.target.value, 10);
+                                                  if (pack >= 1 && pack <= 1000) setCartLoose(cartIdx, cartItem.looseUnits!, pack);
+                                                }}
+                                              />
+                                              /pack
+                                            </label>
+                                          ) : (
+                                            packSize > 1 && <span className="mpos-muted">{packSize}/{packSize > 1 ? 'strip' : 'pack'}</span>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        !isLength && packSize > 1 && !isReturn && <span className="mpos-muted mpos-qty-note">{packSize} {looseWord}s/strip</span>
                                       )}
                                     </div>
 
-                                    {/* Col 5: Total Product Price */}
-                                    <div className="bento-row-total-col">
-                                      {isReturn ? (
-                                        <span className="bento-total-val mono" style={{ color: '#dc2626', fontWeight: 800 }}>
-                                          -{formatRupees(Math.abs(lineTotal))}
-                                        </span>
-                                      ) : (() => {
-                                        const lineOfferDiscount = item.offerPercentage && item.offerPercentage > 0
-                                          ? Math.round((lineTaxable * item.offerPercentage) / 100)
-                                          : 0;
-                                        const linePromoDiscount = promoEvalResult?.lineDiscounts[cartIdx] || 0;
-                                        const totalLineDiscount = lineOfferDiscount + linePromoDiscount;
-                                        if (totalLineDiscount > 0) {
-                                          return (
-                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                                              <span style={{ textDecoration: 'line-through', color: '#A29AA3' }} className="bento-total-orig-val mono">
-                                                {formatRupees(lineTotal)}
-                                              </span>
-                                              <span className="bento-total-val mono text-success" style={{ fontWeight: 800 }}>
-                                                {formatRupees(Math.max(0, lineTotal - totalLineDiscount))}
-                                              </span>
-                                            </div>
-                                          );
-                                        }
-                                        return (
-                                          <span className="bento-total-val mono">
-                                            {formatRupees(lineTotal)}
-                                          </span>
-                                        );
-                                      })()}
+                                    {/* MRP (per strip / pack) */}
+                                    <div role="cell" className="c-num">
+                                      <span className="mono">{isReturn ? '—' : formatRupees(mrp)}</span>
+                                      {isLooseLine && !isReturn && <span className="mpos-muted">{formatRupees(Math.round(unitMrp))}/{looseWord}</span>}
                                     </div>
 
-                                    {/* Col 6: Remove Action */}
-                                    <div className="bento-row-action-col">
+                                    {/* Rate before GST */}
+                                    <div role="cell" className="c-num">
+                                      <span className={`mono${isReturn ? ' mpos-neg' : ''}${aboveMrp ? ' mpos-neg' : ''}`}>
+                                        {isReturn ? `-${formatRupees(Math.abs(storePrice))}` : formatRupees(storePrice)}
+                                      </span>
+                                      {isLooseLine && !isReturn && <span className="mpos-muted">per {looseWord}</span>}
+                                    </div>
+
+                                    {/* GST */}
+                                    <div role="cell" className="c-gst">
+                                      {!isReturn && taxRateBp > 0 ? (
+                                        <>
+                                          <span className="mpos-gst">{taxRateBp / 100}%</span>
+                                          <span className="mpos-muted mono">{formatRupees(lineGst)}</span>
+                                        </>
+                                      ) : (
+                                        <span className="mpos-muted">{isReturn ? '—' : 'Nil'}</span>
+                                      )}
+                                    </div>
+
+                                    {/* Amount with GST, after line offers */}
+                                    <div role="cell" className="c-num c-amount">
+                                      {isReturn ? (
+                                        <span className="mono mpos-neg">-{formatRupees(Math.abs(lineTotal))}</span>
+                                      ) : totalLineDiscount > 0 ? (
+                                        <>
+                                          <span className="mono mpos-strike">{formatRupees(lineTotal)}</span>
+                                          <span className="mono mpos-pos">{formatRupees(Math.max(0, lineTotal - totalLineDiscount))}</span>
+                                        </>
+                                      ) : (
+                                        <span className="mono">{formatRupees(lineTotal)}</span>
+                                      )}
+                                    </div>
+
+                                    <div role="cell" className="c-act">
                                       <button
                                         type="button"
-                                        className="bento-row-remove-btn"
-                                        onClick={() => updateCartQtyByIndex(cartIdx, -(cartItem.looseUnits ?? qty))}
-                                        title={isReturn ? 'Remove return item' : 'Remove item'}
+                                        className="mpos-remove"
+                                        onClick={(e) => { e.stopPropagation(); updateCartQtyByIndex(cartIdx, -(cartItem.looseUnits ?? qty)); }}
+                                        title={isReturn ? 'Remove return item' : 'Remove from bill'}
+                                        aria-label={`Remove ${item.name}`}
                                       >
-                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
-                                          <line x1="18" y1="6" x2="6" y2="18"></line>
-                                          <line x1="6" y1="6" x2="18" y2="18"></line>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                                          <polyline points="3 6 5 6 21 6"></polyline>
+                                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                                         </svg>
                                       </button>
                                     </div>
@@ -12715,130 +12479,92 @@ export function App() {
                         )}
                       </div>
 
-                      {/* 4. OVERALL TOTAL & CONSOLIDATED GST SUMMARY */}
-                      <div className="bento-cart-footer">
-                        {/* Overall Summary Breakdown */}
-                        <div className="bento-summary-box">
-                          <div className="bento-summary-row">
-                            <span className="summary-label">Items / Total Units</span>
-                            <span className="summary-val mono">
-                              {isExchangeActive
-                                ? `${normalCartItems.length} new (${cartUnitCount(normalCartItems)} units) + ${returnCartItems.length} return`
-                                : `${cart.length} items (${cartUnitCount(cart)} units)`}
-                            </span>
+                      {/* Bill totals: the figures printed at the foot of a pharmacy bill */}
+                      {cart.length > 0 && (
+                        <div className="mpos-foot">
+                          {(Object.keys(cartCategoryBreakdown).length > 1 || isExchangeActive || effectiveBillDiscountMinor > 0 || pointsDiscountMinor > 0 || (promoEvalResult && (promoEvalResult.totalDiscountMinor > 0 || promoEvalResult.nudges?.length))) && (
+                            <div className="mpos-notes">
+                              {Object.keys(cartCategoryBreakdown).length > 1 && (
+                                <div className="mpos-cats">
+                                  {Object.values(cartCategoryBreakdown).map((cat) => (
+                                    <span key={cat.name} className="mpos-cat">
+                                      {cat.name} <b>{cat.count}</b> · <span className="mono">{formatRupees(cat.totalMinor)}</span>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              {isExchangeActive && totalExchangeCreditMinor > 0 && (
+                                <div className="mpos-note ok">
+                                  <span>Return credit (Bill #{activeExchangeOrigBill || returnCartItems[0]?.origInvoiceNumber || ''})</span>
+                                  <span className="mono">-{formatRupees(totalExchangeCreditMinor)}</span>
+                                </div>
+                              )}
+                              {effectiveBillDiscountMinor > 0 && (
+                                <div className="mpos-note ok">
+                                  <span>{hasCustomFinal ? 'Bill discount (custom)' : `Bill discount (${appliedDiscountPercent}%)`}</span>
+                                  <span className="mono">-{formatRupees(effectiveBillDiscountMinor)}</span>
+                                </div>
+                              )}
+                              {pointsDiscountMinor > 0 && (
+                                <div className="mpos-note ok">
+                                  <span>Loyalty points redeemed ({pointsActuallyRedeemed} pts)</span>
+                                  <span className="mono">-{formatRupees(pointsDiscountMinor)}</span>
+                                </div>
+                              )}
+                              {promoEvalResult && promoEvalResult.totalDiscountMinor > 0 && promoEvalResult.appliedPromotions.map((p, idx) => (
+                                <div key={idx} className="mpos-note ok">
+                                  <span>Offer: {p.promotionName}</span>
+                                  <span className="mono">-{formatRupees(p.discountMinor)}</span>
+                                </div>
+                              ))}
+                              {promoEvalResult && promoEvalResult.nudges && promoEvalResult.nudges.length > 0 && (
+                                <div className="mpos-note warn"><span>💡 {promoEvalResult.nudges[0].message}</span></div>
+                              )}
+                            </div>
+                          )}
+
+                          <div className="mpos-totals">
+                            <div className="mpos-total">
+                              <span>Items / Qty</span>
+                              <strong className="mono">
+                                {isExchangeActive
+                                  ? `${normalCartItems.length} + ${returnCartItems.length} ret`
+                                  : `${cart.length} / ${cartUnitCount(cart)}`}
+                              </strong>
+                            </div>
+                            <div className="mpos-total">
+                              <span>MRP value</span>
+                              <strong className="mono">{formatRupees(cartTotalMrpMinor)}</strong>
+                            </div>
+                            <div className="mpos-total">
+                              <span>Taxable</span>
+                              <strong className="mono">{formatRupees(cartTaxableMinor)}</strong>
+                            </div>
+                            {Boolean(shop?.gstEnabled) && (
+                              <div className="mpos-total" title={`CGST ${formatRupees(cartCgstMinor)} + SGST ${formatRupees(cartSgstMinor)}`}>
+                                <span>GST</span>
+                                <strong className="mono">{formatRupees(cartTaxMinor)}</strong>
+                                <em>C {formatRupees(cartCgstMinor)} · S {formatRupees(cartSgstMinor)}</em>
+                              </div>
+                            )}
+                            <div className="mpos-total">
+                              <span>Discount</span>
+                              <strong className={`mono${discountMinor > 0 ? ' mpos-pos' : ''}`}>{discountMinor > 0 ? `-${formatRupees(discountMinor)}` : formatRupees(0)}</strong>
+                            </div>
+                            {!isExchangeActive && finalPayableMinor !== rawPayableMinor && (
+                              <div className="mpos-total">
+                                <span>Round off</span>
+                                <strong className="mono">{finalPayableMinor - rawPayableMinor > 0 ? '+' : '-'}{formatRupees(Math.abs(finalPayableMinor - rawPayableMinor))}</strong>
+                              </div>
+                            )}
+                            <div className="mpos-total mpos-net">
+                              <span>{isExchangeActive ? 'Net to settle' : 'Net amount'}</span>
+                              <strong className="mono">{formatRupees(isExchangeActive ? (exchangeCustomerPayableMinor || exchangeCustomerRefundMinor) : finalPayableMinor)}</strong>
+                              {totalMrpSavingsMinor > 0 && <em>Customer saves {formatRupees(totalMrpSavingsMinor)}</em>}
+                            </div>
                           </div>
-
-                          {cartTotalMrpMinor > 0 && (
-                            <div className="bento-summary-row">
-                              <span className="summary-label">Total MRP Value</span>
-                              <span className="summary-val mono">{formatRupees(cartTotalMrpMinor)}</span>
-                            </div>
-                          )}
-
-                          {isExchangeActive && totalExchangeCreditMinor > 0 && (
-                            <div className="bento-summary-row" style={{ background: '#f0fdf4', padding: '0.35rem 0.65rem', borderRadius: '6px', border: '1px solid #bbf7d0', margin: '3px 0' }}>
-                              <span className="summary-label" style={{ color: '#166534', fontWeight: 700 }}>
-                                Return Credit (Ref: #{activeExchangeOrigBill || returnCartItems[0]?.origInvoiceNumber || 'BILL'})
-                              </span>
-                              <span className="summary-val mono" style={{ color: '#166534', fontWeight: 800 }}>
-                                -{formatRupees(totalExchangeCreditMinor)}
-                              </span>
-                            </div>
-                          )}
-
-                          {effectiveBillDiscountMinor > 0 && (
-                            <div className="bento-summary-row discount-row">
-                              <span className="summary-label">
-                                {hasCustomFinal ? 'Bill Discount (Custom)' : `Bill Discount (${appliedDiscountPercent}%)`}
-                              </span>
-                              <span className="summary-val mono text-success">-{formatRupees(effectiveBillDiscountMinor)}</span>
-                            </div>
-                          )}
-
-                          {pointsDiscountMinor > 0 && (
-                            <div className="bento-summary-row discount-row" style={{ background: '#ecfdf5', padding: '0.25rem 0.5rem', borderRadius: '6px' }}>
-                              <span className="summary-label" style={{ color: '#047857', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#047857" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                  <circle cx="12" cy="8" r="7"></circle>
-                                  <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
-                                </svg>
-                                Points Redeemed ({pointsActuallyRedeemed} pts)
-                              </span>
-                              <span className="summary-val mono text-success">-{formatRupees(pointsDiscountMinor)}</span>
-                            </div>
-                          )}
-                          {/* PROMOTION DISCOUNTS & OFFERS APPLIED */}
-                          {promoEvalResult && promoEvalResult.totalDiscountMinor > 0 && (
-                            <div className="bento-summary-row discount-row bento-offers-applied-card">
-                              <div className="offers-applied-header">
-                                <span className="offers-applied-title">
-                                  <span className="offers-applied-icon" aria-hidden="true">🏷️</span>
-                                  <span className="offers-applied-title-text">Offers Applied ({promoEvalResult.appliedPromotions.length})</span>
-                                </span>
-                                <span className="summary-val mono text-success offers-applied-total">
-                                  -{formatRupees(promoEvalResult.totalDiscountMinor)}
-                                </span>
-                              </div>
-                              <div className="offers-applied-list">
-                                {promoEvalResult.appliedPromotions.map((p, idx) => (
-                                  <div key={idx} className="offers-applied-item">
-                                    <span className="offers-applied-name">• {p.promotionName}</span>
-                                    <span className="mono offers-applied-amt">-{formatRupees(p.discountMinor)}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* PROMOTION NUDGE BANNER */}
-                          {promoEvalResult && promoEvalResult.nudges && promoEvalResult.nudges.length > 0 && (
-                            <div
-                              style={{
-                                background: '#fefce8',
-                                border: '1px dashed #eab308',
-                                borderRadius: '8px',
-                                padding: '0.4rem 0.65rem',
-                                margin: '4px 0',
-                                fontSize: '0.75rem',
-                                color: '#854d0e',
-                                fontWeight: 600,
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.35rem',
-                              }}
-                            >
-                              <span>💡</span>
-                              <span>{promoEvalResult.nudges[0].message}</span>
-                            </div>
-                          )}
-
-                          {/* CONSOLIDATED OVERALL GST WITH TAX BREAKDOWN */}
-                          {Boolean(shop?.gstEnabled) && (
-                            <div className="bento-summary-row tax-row">
-                              <div className="tax-label-group">
-                                <span className="summary-label">{isExchangeActive ? 'New Items GST Tax' : 'Total GST Amount'}</span>
-                                <span className="tax-sub-breakdown">
-                                  (CGST: {formatRupees(cartCgstMinor)} + SGST: {formatRupees(cartSgstMinor)})
-                                </span>
-                              </div>
-                              <span className="summary-val mono tax-val">+{formatRupees(cartTaxMinor)}</span>
-                            </div>
-                          )}
-
-                          {/* Overall Customer Savings Celebration */}
-                          {totalMrpSavingsMinor > 0 && (
-                            <div className="bento-savings-alert">
-                              <span className="savings-icon">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#047857" strokeWidth="2.2">
-                                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                                </svg>
-                              </span>
-                              <span>Total Customer Savings: <strong>{formatRupees(totalMrpSavingsMinor)}</strong></span>
-                            </div>
-                          )}
                         </div>
-
-                      </div>
+                      )}
                     </div>
                   </div>
 
@@ -12857,7 +12583,8 @@ export function App() {
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                       </svg>
-                      <span>Find Products (F2)</span>
+                      <span>Find medicine</span>
+                      <kbd className="mpos-kbd">F2</kbd>
                     </button>
 
                     {/* Bento Payment & Checkout Hub */}
@@ -12871,8 +12598,8 @@ export function App() {
                             </svg>
                           </span>
                           <div>
-                            <h3 className="bento-card-title">Payment & Settlement</h3>
-                            <span className="bento-card-subtitle">Fast Counter Checkout</span>
+                            <h3 className="bento-card-title">Patient & Payment</h3>
+                            <span className="bento-card-subtitle">Customer, prescription and how they pay</span>
                           </div>
                         </div>
                       </div>
@@ -12910,17 +12637,7 @@ export function App() {
                         }
 
                         return (
-                          <div
-                            className="bento-billing-customer-box"
-                            style={{
-                              margin: '0.65rem 0 0.85rem 0',
-                              padding: '0.75rem 0.9rem',
-                              borderRadius: '12px',
-                              background: user?.role === 'cashier' ? 'var(--surface)' : (isPhoneValid ? '#f0fdf4' : '#fff7ed'),
-                              border: user?.role === 'cashier' ? (isPhoneValid ? '1.5px solid var(--primary)' : '1.5px solid var(--border)') : (isPhoneValid ? '1.5px solid #86efac' : '1.5px solid #fed7aa'),
-                              transition: 'all 0.2s ease',
-                            }}
-                          >
+                          <div className={`bento-billing-customer-box mpos-cust${isPhoneValid ? ' is-valid' : ''}`}>
                             {/* Header Bar: Title, Validation Badge, and Action Buttons */}
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '4px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -12928,9 +12645,7 @@ export function App() {
                                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                                   <circle cx="12" cy="7" r="4"></circle>
                                 </svg>
-                                <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#302A31' }}>
-                                  Customer Details
-                                </span>
+                                <span className="mpos-section-title">Patient / Customer</span>
                                 <span
                                   style={{
                                     fontSize: '0.68rem',
@@ -13255,20 +12970,29 @@ export function App() {
 
                       {/* Pharmacy Patient, Prescription & Doctor Details */}
                       {shop?.businessType !== 'restaurant' && shop?.businessType !== 'service' && (
-                        <div className="bento-pharmacy-row" style={{ margin: '0.5rem 0', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                        <div className="bento-pharmacy-row mpos-rx">
+                          <div className="mpos-section-title">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M4 4h6a4 4 0 0 1 0 8H4z"></path>
+                              <line x1="4" y1="4" x2="4" y2="20"></line>
+                              <line x1="9" y1="12" x2="17" y2="20"></line>
+                              <line x1="17" y1="14" x2="13" y2="18"></line>
+                            </svg>
+                            Prescription
+                          </div>
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
                             <div>
-                              <label className="bento-sublabel">Doctor Name</label>
+                              <label className="bento-sublabel">Doctor</label>
                               <input
                                 type="text"
                                 className="bento-input compact"
                                 value={doctorName}
                                 onChange={(e) => setDoctorName(e.target.value)}
-                                placeholder="Doctor name"
+                                placeholder="Dr. name"
                               />
                             </div>
                             <div>
-                              <label className="bento-sublabel">Prescription No</label>
+                              <label className="bento-sublabel">Rx No.</label>
                               <input
                                 type="text"
                                 className="bento-input compact"
@@ -13280,7 +13004,7 @@ export function App() {
                           </div>
                           <div style={{ display: 'grid', gridTemplateColumns: '0.75fr 1.25fr', gap: '0.45rem' }}>
                             <div>
-                              <label className="bento-sublabel">Patient Gender</label>
+                              <label className="bento-sublabel">Gender</label>
                               <select
                                 className="bento-input compact"
                                 value={patientGender}
@@ -13293,7 +13017,7 @@ export function App() {
                               </select>
                             </div>
                             <div>
-                              <label className="bento-sublabel">Invoice Remarks</label>
+                              <label className="bento-sublabel">Remarks</label>
                               <input
                                 type="text"
                                 className="bento-input compact"
@@ -14401,7 +14125,7 @@ export function App() {
                             </div>
                           ) : (
                             <>
-                              <span className="grand-total-label">Grand Total Amount</span>
+                              <span className="grand-total-label">Net Payable</span>
                               <span className="grand-total-val mono">{formatRupees(finalPayableMinor)}</span>
                             </>
                           )}

@@ -5,6 +5,8 @@ import { newId } from '../security.ts';
 import type { Queryable } from '../db/index.ts';
 import type { StockTransfer, StockTransferLine, StockTransferStatus, StockMove } from '../../../shared/types.ts';
 import { syncItemStockStatus } from '../services/stockStatus.ts';
+import { batchesAt, pickBatches, sameBatch, ShortStock, todayIst, type ItemBatch } from '../services/transferBatches.ts';
+import { parseExpiry } from '../../../shared/stockImport.ts';
 
 async function resolveBranch(
   db: { one: <T>(sql: string, params?: unknown[]) => Promise<T | null | undefined> },
@@ -89,9 +91,8 @@ async function getItemBarcodes(
 }
 
 /**
- * Finds the destination branch's own product record for a transferred item, creating one if the
- * branch does not stock it yet. Matching order: same record, SKU, any barcode, then name.
- * Never returns the source branch's item id (unless that item already belongs to the destination).
+ * Finds the destination branch's own product record for a transferred item. Matching order: same record, SKU,
+ * any barcode, then name. Without one, the branch shares the source product.
  */
 async function resolveDestinationItem(
   q: Queryable,
@@ -134,24 +135,57 @@ async function resolveDestinationItem(
     if (match.active === false) {
       await q.exec('UPDATE items SET active = true, updated_at = now() WHERE id = ? AND tenant_id = ?', [match.id, tenantId]);
     }
+    // Fill medicine details the branch's own record is missing; what it has is kept.
+    await q.exec(
+      `UPDATE items d SET units_per_pack = COALESCE(d.units_per_pack, s.units_per_pack), company = COALESCE(d.company, s.company),
+         composition = COALESCE(d.composition, s.composition), product_form = COALESCE(d.product_form, s.product_form),
+         mrp_minor = COALESCE(NULLIF(d.mrp_minor, 0), s.mrp_minor), category = COALESCE(d.category, s.category)
+       FROM items s WHERE d.id = ? AND d.tenant_id = ? AND s.id = ? AND s.tenant_id = d.tenant_id`,
+      [match.id, tenantId, sourceItemId],
+    );
     return match.id;
   }
 
-  // Destination does not stock this product yet: create its own record (copy of the source product).
-  const newItemId = newId('i');
-  await q.exec(
-    `INSERT INTO items (
-       id, tenant_id, branch_id, name, sku, barcode, barcode_type, hsn, unit, category,
-       price_minor, wholesale_price_minor, min_wholesale_qty_milli, cost_minor, tax_rate_bp, tax_inclusive, track_stock,
-       reorder_milli, preferred_supplier_id, favorite, custom, active, image_url
-     )
-     SELECT ?, tenant_id, ?, name, sku, barcode, barcode_type, hsn, unit, category,
-            price_minor, wholesale_price_minor, min_wholesale_qty_milli, cost_minor, tax_rate_bp, tax_inclusive, track_stock,
-            reorder_milli, preferred_supplier_id, false, custom, true, image_url
-     FROM items WHERE id = ? AND tenant_id = ?`,
-    [newItemId, toBranchId, sourceItemId, tenantId],
+  // The branch has no record of its own: it shares the product. Barcodes and SKUs are unique across the shop,
+  // so a copy cannot be made; stock and batches stay apart per branch (stock_moves and stock_batches carry the branch).
+  return sourceItemId;
+}
+
+/**
+ * A DATE column as YYYY-MM-DD. The driver reads a date as local midnight and the db layer turns it into a UTC
+ * timestamp, so on a server running in Indian time 16 Dec arrives as "2026-12-15T18:30:00.000Z": read it back as local.
+ */
+function dateOnly(v: unknown): string {
+  if (v == null || v === '') return '';
+  const s = String(v);
+  if (!(v instanceof Date) && /^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = v instanceof Date ? v : new Date(s);
+  if (Number.isNaN(d.getTime())) return s.slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Rates of the batch that was sent, for the batch the receiving branch gets: from the batch record of the sending
+ * branch (a purchase or stock upload), else from the product.
+ */
+async function sentBatch(q: Queryable, tenantId: string, itemId: string, batchNo: string | null, expiry: string | null) {
+  const n = (v: unknown) => Number(v ?? 0) || 0;
+  const records = await q.query<any>(
+    `SELECT * FROM stock_batches WHERE tenant_id = ? AND item_id = ? AND COALESCE(LOWER(TRIM(batch_no)), '') = COALESCE(LOWER(TRIM(?::text)), '')
+     ORDER BY created_at DESC`,
+    [tenantId, itemId, batchNo],
   );
-  return newItemId;
+  const rec = records.find((r) => sameBatch({ batchNo: r.batchNo ?? null, expiry: r.expiry ? parseExpiry(String(r.expiry)) : null }, batchNo, expiry)) ?? records[0];
+  const item = await q.one<any>('SELECT units_per_pack, mrp_minor, cost_minor, price_minor, loose_price_minor, tax_rate_bp FROM items WHERE id = ? AND tenant_id = ?', [itemId, tenantId]);
+  return {
+    unitsPerPack: n(rec?.unitsPerPack) || n(item?.unitsPerPack) || 1,
+    mrpMinor: n(rec?.mrpMinor) || n(item?.mrpMinor) || n(item?.priceMinor),
+    costMinor: n(rec?.costMinor) || n(item?.costMinor),
+    priceMinor: n(rec?.priceMinor) || n(item?.priceMinor),
+    loosePriceMinor: rec?.loosePriceMinor != null ? n(rec.loosePriceMinor) : item?.loosePriceMinor != null ? n(item.loosePriceMinor) : null,
+    gstBp: rec ? n(rec.gstBp) : n(item?.taxRateBp),
+    billHasGst: rec ? rec.billHasGst !== false : true,
+  };
 }
 
 /** Links every barcode of the source product to the destination's own product, skipping ones the branch already uses. */
@@ -226,9 +260,41 @@ export function registerStockTransfers(r: Router) {
         params.push(toBranch);
       }
     }
+    // Counts for the cards above the list: what this branch has to receive, what it sent that is on the way.
+    const mine = activeBranch ? [activeBranch.code, activeBranch.id] : null;
+    const inMine = (col: string) => (mine ? `st.${col} IN (?, ?)` : 'TRUE');
+    const summaryRow = await ctx.db.one<any>(
+      `SELECT
+         COUNT(*) FILTER (WHERE st.status = 'in_transit' AND ${inMine('to_branch')})::int AS to_receive,
+         COUNT(*) FILTER (WHERE st.status = 'in_transit' AND ${inMine('from_branch')})::int AS on_the_way,
+         COUNT(*) FILTER (WHERE st.status = 'draft' AND ${inMine('from_branch')})::int AS drafts,
+         COUNT(*) FILTER (WHERE st.status IN ('completed', 'received', 'partially_received') AND st.transfer_date >= date_trunc('month', CURRENT_DATE))::int AS done_this_month
+       FROM stock_transfers st
+       WHERE st.tenant_id = ?${mine ? ' AND (st.from_branch IN (?, ?) OR st.to_branch IN (?, ?))' : ''}`,
+      mine ? [...mine, ...mine, ...mine, tenantId, ...mine, ...mine] : [tenantId],
+    );
+    const summary = {
+      toReceive: Number(summaryRow?.toReceive ?? summaryRow?.to_receive ?? 0),
+      onTheWay: Number(summaryRow?.onTheWay ?? summaryRow?.on_the_way ?? 0),
+      drafts: Number(summaryRow?.drafts ?? 0),
+      doneThisMonth: Number(summaryRow?.doneThisMonth ?? summaryRow?.done_this_month ?? 0),
+    };
+
+    const direction = String(ctx.query.direction ?? '').trim().toLowerCase();
+    if (mine && direction === 'incoming') {
+      whereSql += ` AND st.to_branch IN (?, ?)`;
+      params.push(...mine);
+    } else if (mine && direction === 'outgoing') {
+      whereSql += ` AND st.from_branch IN (?, ?)`;
+      params.push(...mine);
+    }
     if (status && status !== 'all') {
-      whereSql += ` AND st.status = ?`;
-      params.push(status);
+      if (status === 'done') {
+        whereSql += ` AND st.status IN ('completed', 'received', 'partially_received')`;
+      } else {
+        whereSql += ` AND st.status = ?`;
+        params.push(status);
+      }
     }
     if (search) {
       whereSql += ` AND (lower(st.transfer_number) LIKE ? OR lower(COALESCE(st.notes, '')) LIKE ?)`;
@@ -276,7 +342,10 @@ export function registerStockTransfers(r: Router) {
         st.notes,
         st.created_at,
         st.updated_at,
-        COALESCE((SELECT COUNT(*)::int FROM stock_transfer_lines stl WHERE stl.transfer_id = st.id), 0) AS items_count
+        COALESCE((SELECT COUNT(*)::int FROM stock_transfer_lines stl WHERE stl.transfer_id = st.id), 0) AS items_count,
+        COALESCE((SELECT COUNT(DISTINCT stl.item_id)::int FROM stock_transfer_lines stl WHERE stl.transfer_id = st.id), 0) AS products_count,
+        COALESCE((SELECT SUM(stl.qty_milli) FROM stock_transfer_lines stl WHERE stl.transfer_id = st.id), 0)::bigint AS total_qty_milli,
+        COALESCE((SELECT SUM(stl.received_qty_milli) FROM stock_transfer_lines stl WHERE stl.transfer_id = st.id), 0)::bigint AS total_received_milli
        FROM stock_transfers st
        LEFT JOIN branches fb ON fb.tenant_id = st.tenant_id AND (fb.code = st.from_branch OR fb.id = st.from_branch)
        LEFT JOIN branches tb ON tb.tenant_id = st.tenant_id AND (tb.code = st.to_branch OR tb.id = st.to_branch)
@@ -299,7 +368,7 @@ export function registerStockTransfers(r: Router) {
       toBranch: r.toBranch ?? r.to_branch,
       toBranchName: r.toBranchName ?? r.to_branch_name ?? r.toBranch ?? r.to_branch,
       status: (r.status as StockTransferStatus),
-      transferDate: r.transferDate ? String(r.transferDate).split('T')[0] : String(r.transfer_date).split('T')[0],
+      transferDate: dateOnly(r.transferDate ?? r.transfer_date),
       requestedBy: r.requestedBy ?? r.requested_by,
       requestedByName: r.requestedByName ?? r.requested_by_name ?? 'Staff User',
       approvedBy: r.approvedBy ?? r.approved_by,
@@ -313,12 +382,16 @@ export function registerStockTransfers(r: Router) {
       receivedAt: r.receivedAt ?? r.received_at,
       notes: r.notes || null,
       itemsCount: Number(r.itemsCount ?? r.items_count ?? 0),
+      productsCount: Number(r.productsCount ?? r.products_count ?? 0),
+      totalQtyMilli: Number(r.totalQtyMilli ?? r.total_qty_milli ?? 0),
+      totalReceivedMilli: Number(r.totalReceivedMilli ?? r.total_received_milli ?? 0),
       createdAt: r.createdAt ?? r.created_at,
       updatedAt: r.updatedAt ?? r.updated_at,
     }));
 
     return {
       transfers,
+      summary,
       total,
       page,
       limit,
@@ -460,6 +533,11 @@ export function registerStockTransfers(r: Router) {
         OR LOWER(COALESCE(barcode, '')) LIKE ?
         OR LOWER(COALESCE(category, '')) LIKE ?
         OR EXISTS (
+          SELECT 1 FROM items ic
+          WHERE ic.tenant_id = ? AND ic.id = ANY(all_item_ids)
+            AND (LOWER(COALESCE(ic.composition, '')) LIKE ? OR LOWER(COALESCE(ic.company, '')) LIKE ?)
+        )
+        OR EXISTS (
           SELECT 1 
           FROM product_barcodes pb 
           WHERE pb.tenant_id = ? 
@@ -467,7 +545,7 @@ export function registerStockTransfers(r: Router) {
             AND LOWER(pb.barcode) LIKE ?
         )
       )`;
-      params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, tenantId, `%${q}%`);
+      params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, tenantId, `%${q}%`, `%${q}%`, tenantId, `%${q}%`);
     }
 
     if (categoryParam && categoryParam.toUpperCase() !== 'ALL') {
@@ -484,22 +562,58 @@ export function registerStockTransfers(r: Router) {
 
     const rows = await ctx.db.query<any>(querySql, params);
 
+    // Medicine details and batches: what can be sent is the stock of batches that have not expired.
+    const idsOf = (r: any): string[] => r.allItemIds ?? r.all_item_ids ?? [r.id];
+    const allIds = rows.flatMap(idsOf);
+    const [batchMap, extras] = await Promise.all([
+      batchesAt(ctx.db, tenantId, fb, allIds),
+      allIds.length
+        ? ctx.db.query<any>(
+          `SELECT i.id, i.company, i.composition, i.product_form, i.units_per_pack, i.mrp_minor, i.loose_sale, c.name AS category_name
+           FROM items i LEFT JOIN categories c ON c.id = i.category_id AND c.tenant_id = i.tenant_id
+           WHERE i.tenant_id = ? AND i.id = ANY(?)`,
+          [tenantId, allIds],
+        )
+        : Promise.resolve([] as any[]),
+    ]);
+    const extraOf = new Map(extras.map((e) => [e.id as string, e]));
+
     return {
       branch: fb.code,
-      items: rows.map((r) => ({
-        id: r.id,
-        name: r.name,
-        sku: r.sku || null,
-        barcode: r.barcode || null,
-        unit: r.unit || 'pcs',
-        category: r.category || 'General',
-        costMinor: Number(r.costMinor ?? r.cost_minor ?? 0),
-        priceMinor: Number(r.priceMinor ?? r.price_minor ?? 0),
-        trackBatch: Boolean(r.trackBatch ?? r.track_batch),
-        availableStockMilli: Number(r.availableStockMilli ?? r.available_stock_milli ?? 0),
-        availableStockUnits: Number(r.availableStockMilli ?? r.available_stock_milli ?? 0) / 1000,
-        allItemIds: r.allItemIds ?? r.all_item_ids ?? [r.id],
-      })),
+      items: rows.map((r) => {
+        const x = extraOf.get(r.id) ?? {};
+        const batches = idsOf(r).flatMap((id) => batchMap.get(id) ?? []).filter((b) => b.remainingMilli > 0)
+          .sort((a, b) => Number(a.expired) - Number(b.expired) || (a.expiry ?? '9999').localeCompare(b.expiry ?? '9999'));
+        const usable = batches.filter((b) => !b.expired).reduce((s, b) => s + b.remainingMilli, 0);
+        const expired = batches.filter((b) => b.expired).reduce((s, b) => s + b.remainingMilli, 0);
+        const unitsPerPack = Number(x.unitsPerPack ?? x.units_per_pack ?? 0) || batches.find((b) => b.unitsPerPack)?.unitsPerPack || 1;
+        return {
+          id: r.id,
+          name: r.name,
+          sku: r.sku || null,
+          barcode: r.barcode || null,
+          unit: r.unit || 'pcs',
+          category: x.categoryName ?? x.category_name ?? r.category ?? 'General',
+          company: x.company ?? null,
+          composition: x.composition ?? null,
+          productForm: x.productForm ?? x.product_form ?? null,
+          unitsPerPack,
+          looseSale: Boolean(x.looseSale ?? x.loose_sale),
+          mrpMinor: Number(x.mrpMinor ?? x.mrp_minor ?? 0) || batches[0]?.mrpMinor || Number(r.priceMinor ?? r.price_minor ?? 0),
+          costMinor: Number(r.costMinor ?? r.cost_minor ?? 0),
+          priceMinor: Number(r.priceMinor ?? r.price_minor ?? 0),
+          trackBatch: Boolean(r.trackBatch ?? r.track_batch),
+          availableStockMilli: Number(r.availableStockMilli ?? r.available_stock_milli ?? 0),
+          availableStockUnits: Number(r.availableStockMilli ?? r.available_stock_milli ?? 0) / 1000,
+          transferableMilli: usable,
+          expiredMilli: expired,
+          batches: batches.map((b) => ({
+            batchNo: b.batchNo, expiry: b.expiry, expired: b.expired, remainingMilli: b.remainingMilli,
+            mrpMinor: b.mrpMinor, costMinor: b.costMinor, unitsPerPack: b.unitsPerPack ?? unitsPerPack,
+          })),
+          allItemIds: idsOf(r),
+        };
+      }),
     };
   });
 
@@ -572,6 +686,11 @@ export function registerStockTransfers(r: Router) {
         stl.unit,
         stl.batch_no,
         stl.expiry,
+        COALESCE(cat.name, i.category) AS category,
+        i.company,
+        i.units_per_pack,
+        COALESCE(NULLIF(i.mrp_minor, 0), i.price_minor) AS mrp_minor,
+        i.cost_minor,
         COALESCE((
           SELECT SUM(sm.qty_milli)
           FROM stock_moves sm
@@ -590,6 +709,7 @@ export function registerStockTransfers(r: Router) {
         ), 0)::bigint AS available_stock_milli
        FROM stock_transfer_lines stl
        JOIN items i ON i.id = stl.item_id AND i.tenant_id = stl.tenant_id
+       LEFT JOIN categories cat ON cat.id = i.category_id AND cat.tenant_id = i.tenant_id
        WHERE stl.tenant_id = ? AND stl.transfer_id = ?
        ORDER BY stl.created_at ASC`,
       [fbId, fbCode, fbId, tenantId, transferId],
@@ -610,20 +730,36 @@ export function registerStockTransfers(r: Router) {
       batchNo: l.batchNo ?? l.batch_no ?? null,
       expiry: l.expiry ?? null,
       availableStockMilli: Number(l.availableStockMilli ?? l.available_stock_milli ?? 0),
+      category: l.category ?? null,
+      company: l.company ?? null,
+      unitsPerPack: Number(l.unitsPerPack ?? l.units_per_pack ?? 0) || 1,
+      mrpMinor: Number(l.mrpMinor ?? l.mrp_minor ?? 0),
+      costMinor: Number(l.costMinor ?? l.cost_minor ?? 0),
     }));
+    // A line of one batch shows that batch's MRP and cost (a batch can differ from the product's current MRP).
+    for (const line of lines) {
+      if (!line.batchNo && !line.expiry) continue;
+      const sent = await sentBatch(ctx.db, tenantId, line.itemId, line.batchNo ?? null, line.expiry ?? null);
+      if (sent.mrpMinor) line.mrpMinor = sent.mrpMinor;
+      if (sent.costMinor) line.costMinor = sent.costMinor;
+      if (sent.unitsPerPack) line.unitsPerPack = sent.unitsPerPack;
+    }
 
-    // Fetch associated stock movements for both source and destination branches
+    // Stock movements of both branches: the dispatch out, and what was received (booked on the received batch).
     const moves = await ctx.db.query<any>(
-      `SELECT 
+      `SELECT
         sm.id, sm.seq, sm.branch_id, sm.item_id, sm.location, sm.qty_milli, sm.kind,
         sm.ref_type, sm.ref_id, sm.ref_line_id, sm.batch_no, sm.expiry,
         sm.reason, sm.notes, sm.created_at,
         i.name AS item_name, i.sku AS item_sku, i.barcode AS item_barcode, i.unit AS item_unit
        FROM stock_moves sm
        JOIN items i ON i.id = sm.item_id AND i.tenant_id = sm.tenant_id
-       WHERE sm.tenant_id = ? AND sm.ref_type = 'stock_transfer' AND sm.ref_id = ?
+       WHERE sm.tenant_id = ? AND (
+         (sm.ref_type IN ('stock_transfer', 'stock_transfer_reversal') AND sm.ref_id = ?)
+         OR (sm.kind = 'transfer' AND sm.ref_type = 'stock_batch' AND sm.ref_line_id = ANY(?))
+       )
        ORDER BY sm.seq ASC`,
-      [tenantId, transferId],
+      [tenantId, transferId, lines.map((l) => l.id)],
     );
 
     const sourceMoves: StockMove[] = [];
@@ -683,7 +819,7 @@ export function registerStockTransfers(r: Router) {
       toBranch: row.toBranch ?? row.to_branch,
       toBranchName: row.toBranchName ?? row.to_branch_name ?? row.toBranch ?? row.to_branch,
       status: (row.status as StockTransferStatus),
-      transferDate: row.transferDate ? String(row.transferDate).split('T')[0] : String(row.transfer_date).split('T')[0],
+      transferDate: dateOnly(row.transferDate ?? row.transfer_date),
       requestedBy: row.requestedBy ?? row.requested_by,
       requestedByName: row.requestedByName ?? row.requested_by_name ?? 'Staff User',
       approvedBy: row.approvedBy ?? row.approved_by,
@@ -815,10 +951,12 @@ export function registerStockTransfers(r: Router) {
 
       // 3. Validate products & available stock, then insert stock_transfer_lines
       const seenItems = new Set<string>();
+      const seenBatches = new Set<string>();
       for (const item of rawLines) {
         const itemId = V.str(item.itemId ?? item.id, 'Product ID');
 
-        const rawQty = item.qty ?? item.quantity ?? (item.qtyMilli ? item.qtyMilli / 1000 : 0);
+        // qtyMilli: thousandths of a pack, exact for loose tablets (3 of a strip of 15 = 200).
+        const rawQty = item.qtyMilli != null ? Number(item.qtyMilli) / 1000 : (item.qty ?? item.quantity ?? 0);
         const qty = typeof rawQty === 'number' ? rawQty : Number(rawQty);
         if (!Number.isFinite(qty) || qty <= 0) {
           throw bad('Quantity must be greater than zero.', 'VALIDATION', { field: 'quantity' });
@@ -835,11 +973,14 @@ export function registerStockTransfers(r: Router) {
         }
 
         const productKey = itemRow.sku ? `sku:${String(itemRow.sku).trim().toUpperCase()}` : (itemRow.barcode ? `bc:${String(itemRow.barcode).trim()}` : `name:${String(itemRow.name).trim().toLowerCase()}`);
-        if (seenItems.has(itemId) || seenItems.has(productKey)) {
+        // The same medicine may come twice only as different batches.
+        const rowBatch = item.batchNo ? `|${String(item.batchNo).trim().toLowerCase()}|${item.expiry ? parseExpiry(String(item.expiry)) ?? item.expiry : ''}` : '';
+        if (seenItems.has(itemId + rowBatch) || seenItems.has(productKey + rowBatch) || (!rowBatch && seenItems.has(`any:${productKey}`)) || (rowBatch && seenItems.has(`all:${productKey}`))) {
           throw bad(`Duplicate product "${itemRow.name}" in transfer list. Please consolidate quantities into one row.`);
         }
-        seenItems.add(itemId);
-        seenItems.add(productKey);
+        seenItems.add(itemId + rowBatch);
+        seenItems.add(productKey + rowBatch);
+        seenItems.add(rowBatch ? `any:${productKey}` : `all:${productKey}`);
 
         // Find all matching item IDs belonging to this product
         const matchingItems = await q.query<{ id: string }>(
@@ -864,34 +1005,36 @@ export function registerStockTransfers(r: Router) {
           throw bad(`Product "${itemRow.name}" does not belong to source branch ${fb.name} (${fb.code}).`);
         }
 
-        // Available stock check across all consolidated item records for this product at fromBranch
-        const stockRow = await q.one<{ stockMilli?: number; stock_milli?: number }>(
-          `SELECT COALESCE(SUM(qty_milli), 0)::bigint AS stock_milli
-           FROM stock_moves
-           WHERE tenant_id = ? AND item_id = ANY(?) AND (
-             branch_id = ? OR (branch_id IS NULL AND (UPPER(location) = UPPER(?) OR UPPER(location) = UPPER(?)))
-           )`,
-          [tenantId, matchingIds, fromBranchId, fromBranchCode, fromBranchId],
-        );
-        const availableStockMilli = Number(stockRow?.stockMilli ?? stockRow?.stock_milli ?? 0);
-
-        if (availableStockMilli <= 0) {
-          throw bad(`Cannot transfer "${itemRow.name}": 0 available stock at source branch ${fb.name} (${fb.code}).`);
+        // Medicines go batch by batch: the batch asked for, or else the batches that expire first. Expired stock never goes.
+        const batches = [...(await batchesAt(q, tenantId, fb, matchingIds)).values()].flat();
+        const usable = batches.filter((b) => b.remainingMilli > 0 && !b.expired).reduce((s, b) => s + b.remainingMilli, 0);
+        if (usable <= 0) {
+          const expired = batches.some((b) => b.remainingMilli > 0 && b.expired);
+          throw bad(expired
+            ? `Cannot transfer "${itemRow.name}": all its stock at ${fb.name} (${fb.code}) has expired.`
+            : `Cannot transfer "${itemRow.name}": 0 available stock at source branch ${fb.name} (${fb.code}).`);
         }
-
-        if (availableStockMilli < qtyMilli) {
-          throw bad(
-            `Insufficient stock for "${itemRow.name}" at source branch ${fb.name} (${fb.code}). Available: ${(availableStockMilli / 1000).toLocaleString('en-IN')}, Requested: ${qty.toLocaleString('en-IN')}`,
+        const want = item.batchNo || item.expiry ? { batchNo: item.batchNo ? String(item.batchNo) : null, expiry: item.expiry ? String(item.expiry) : null } : null;
+        let picks;
+        try {
+          picks = pickBatches(batches, qtyMilli, want, itemRow.name);
+        } catch (e) {
+          if (e instanceof ShortStock) throw bad(`${e.message} Branch: ${fb.name} (${fb.code}).`.replace('Not enough stock', 'Insufficient stock'));
+          throw e;
+        }
+        for (const p of picks) {
+          const batchKey = `${productKey}|${(p.batch.batchNo ?? '').toLowerCase()}|${p.batch.expiry ?? ''}`;
+          if (seenBatches.has(batchKey)) {
+            throw bad(`Duplicate product "${itemRow.name}"${p.batch.batchNo ? ` batch ${p.batch.batchNo}` : ''} in transfer list. Please consolidate quantities into one row.`);
+          }
+          seenBatches.add(batchKey);
+          await q.exec(
+            `INSERT INTO stock_transfer_lines (
+              id, tenant_id, transfer_id, item_id, qty_milli, received_qty_milli, discrepancy_milli, unit, batch_no, expiry, created_at
+            ) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, now())`,
+            [newId('trfl'), tenantId, transferId, p.itemId, p.qtyMilli, item.unit || itemRow.unit || 'pcs', p.batch.batchNo, p.batch.expiry],
           );
         }
-
-        const lineId = newId('trfl');
-        await q.exec(
-          `INSERT INTO stock_transfer_lines (
-            id, tenant_id, transfer_id, item_id, qty_milli, received_qty_milli, discrepancy_milli, unit, batch_no, expiry, created_at
-          ) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, now())`,
-          [lineId, tenantId, transferId, itemId, qtyMilli, item.unit || itemRow.unit || 'pcs', item.batchNo || null, item.expiry || null],
-        );
       }
 
       await audit(q, ctx, {
@@ -907,6 +1050,18 @@ export function registerStockTransfers(r: Router) {
         },
       });
 
+      // "Send Now": stock leaves the branch at once, in the same transaction.
+      if (body.dispatch === true) {
+        await dispatchInTx(ctx, q, transferId);
+        return {
+          success: true,
+          transferId,
+          transferNumber,
+          status: 'in_transit',
+          message: `Stock transfer ${transferNumber} sent. Stock is deducted from ${fb.name} and is on the way to ${tb.name}.`,
+        };
+      }
+
       return {
         success: true,
         transferId,
@@ -917,11 +1072,10 @@ export function registerStockTransfers(r: Router) {
   });
 
   // 6. Dispatch stock transfer (reduces available stock at source branch and marks in_transit)
-  r.post('/api/stock-transfers/:id/dispatch', requirePerm('stock.transfer'), requireFeature('multi_branch'), async (ctx) => {
+  // Sending a transfer happens here and, for "Send Now", right after it is created in the same transaction.
+  const dispatchInTx = async (ctx: any, q: Queryable, transferId: string) => {
     const tenantId = ctx.user!.tenantId;
-    const transferId = ctx.params.id;
-
-    return await ctx.db.tx(async (q: Queryable) => {
+    {
       // 1. Lock transfer row
       const st = await q.one<any>(
         `SELECT * FROM stock_transfers WHERE tenant_id = ? AND id = ? FOR UPDATE`,
@@ -984,7 +1138,8 @@ export function registerStockTransfers(r: Router) {
       );
       if (lines.length === 0) throw bad('Transfer has no line items.');
 
-      // 3. Re-verify source branch stock with row-level safety and allocate across underlying product item records
+      // 3. Take the stock out of the sending branch, batch by batch. The batch on the line goes; when it has
+      //    expired since the transfer was made, or its stock was sold meanwhile, the transfer stops here.
       for (const line of lines) {
         const lineItemId = line.itemId ?? line.item_id;
         const lineItemName = line.itemName ?? line.item_name;
@@ -1006,78 +1161,35 @@ export function registerStockTransfers(r: Router) {
            )`,
           [tenantId, lineItemId, lineItemRow?.sku || '', lineItemRow?.barcode || '', lineItemRow?.name || ''],
         );
-        const matchingIds = matchingItems.map((m) => m.id);
+        const matchingIds = [...new Set([lineItemId, ...matchingItems.map((m) => m.id)])];
+        const source = fb ?? { id: fromBranchId, code: fromBranchCode, name: fromBranchCode };
+        const batches = [...(await batchesAt(q, tenantId, source, matchingIds)).values()].flat();
 
-        const stockRows = await q.query<{ itemId?: string; item_id?: string; availableMilli?: number; available_milli?: number }>(
-          `SELECT sm.item_id, COALESCE(SUM(sm.qty_milli), 0)::bigint AS available_milli
-           FROM stock_moves sm
-           WHERE sm.tenant_id = ? 
-             AND sm.item_id = ANY(?) 
-             AND (
-               sm.branch_id = ? OR (sm.branch_id IS NULL AND (UPPER(sm.location) = UPPER(?) OR UPPER(sm.location) = UPPER(?)))
-             )
-           GROUP BY sm.item_id
-           HAVING COALESCE(SUM(sm.qty_milli), 0) > 0
-           ORDER BY (sm.item_id = ?) DESC, available_milli DESC`,
-          [tenantId, matchingIds, fromBranchId, fromBranchCode, fromBranchId, lineItemId],
-        );
-
-        const totalAvailable = stockRows.reduce((acc, r) => acc + Number(r.availableMilli ?? r.available_milli ?? 0), 0);
-        if (totalAvailable < required) {
-          throw bad(
-            `Cannot dispatch: stock for "${lineItemName}" dropped below transfer quantity at ${fromBranchCode}. Available: ${totalAvailable / 1000}, Required: ${required / 1000}`,
-          );
+        let picks;
+        try {
+          picks = pickBatches(batches, required, lineBatchNo || lineExpiry ? { batchNo: lineBatchNo, expiry: lineExpiry } : null, lineItemName);
+        } catch (e) {
+          if (e instanceof ShortStock) throw bad(`Cannot dispatch: ${e.message} Branch: ${fromBranchCode}.`);
+          throw e;
         }
 
-        let remainingToDeduct = required;
-        for (const sr of stockRows) {
-          if (remainingToDeduct <= 0) break;
-          const targetItemId = sr.itemId ?? sr.item_id!;
-          const avail = Number(sr.availableMilli ?? sr.available_milli ?? 0);
-          const deductMilli = Math.min(remainingToDeduct, avail);
-          if (deductMilli <= 0) continue;
-
-          const moveId = newId('sm');
+        for (const p of picks) {
           await q.exec(
             `INSERT INTO stock_moves (
-              id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, batch_no, expiry, reason, notes, user_id, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, 'transfer', 'stock_transfer', ?, ?, ?, ?, 'Stock transfer dispatch out', ?, ?, now())`,
+              id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, batch_no, expiry, unit_cost_minor, reason, notes, user_id, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, 'transfer', 'stock_transfer', ?, ?, ?, ?, ?, 'Stock transfer dispatch out', ?, ?, now())`,
             [
-              moveId,
+              newId('sm'),
               tenantId,
               fromBranchId,
-              targetItemId,
+              p.itemId,
               fromBranchCode,
-              -deductMilli, // Negative movement at source branch
+              -p.qtyMilli, // Negative movement at source branch
               transferId,
               line.id,
-              lineBatchNo,
-              lineExpiry,
-              `Transferred to ${toBranchCode} (${transferNumber})`,
-              ctx.user!.id,
-            ],
-          );
-
-          remainingToDeduct -= deductMilli;
-        }
-
-        if (remainingToDeduct > 0) {
-          const moveId = newId('sm');
-          await q.exec(
-            `INSERT INTO stock_moves (
-              id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, batch_no, expiry, reason, notes, user_id, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, 'transfer', 'stock_transfer', ?, ?, ?, ?, 'Stock transfer dispatch out', ?, ?, now())`,
-            [
-              moveId,
-              tenantId,
-              fromBranchId,
-              lineItemId,
-              fromBranchCode,
-              -remainingToDeduct,
-              transferId,
-              line.id,
-              lineBatchNo,
-              lineExpiry,
+              p.batch.batchNo,
+              p.batch.expiry,
+              p.batch.costMinor || null,
               `Transferred to ${toBranchCode} (${transferNumber})`,
               ctx.user!.id,
             ],
@@ -1119,8 +1231,10 @@ export function registerStockTransfers(r: Router) {
         status: 'in_transit',
         message: `Transfer ${transferNumber} dispatched. Stock successfully deducted from ${fromBranch} and marked in transit.`,
       };
-    });
-  });
+    }
+  };
+  r.post('/api/stock-transfers/:id/dispatch', requirePerm('stock.transfer'), requireFeature('multi_branch'), async (ctx) =>
+    ctx.db.tx((q: Queryable) => dispatchInTx(ctx, q, ctx.params.id)));
 
   // 7. Accept / Receive stock transfer at destination branch
   const handleAcceptTransfer = async (ctx: any) => {
@@ -1213,14 +1327,17 @@ export function registerStockTransfers(r: Router) {
 
       // 6. Check destination stock moves to prevent duplicate addition
       const existingDestMoves = await q.query<any>(
-        `SELECT id FROM stock_moves WHERE tenant_id = ? AND ref_type = 'stock_transfer' AND ref_id = ? AND qty_milli > 0`,
-        [tenantId, transferId],
+        `SELECT id FROM stock_moves WHERE tenant_id = ? AND qty_milli > 0 AND (
+           (ref_type = 'stock_transfer' AND ref_id = ?) OR (kind = 'transfer' AND ref_type = 'stock_batch' AND ref_line_id = ANY(?))
+         )`,
+        [tenantId, transferId, lines.map((l: any) => l.id)],
       );
       if (existingDestMoves.length > 0) {
         throw conflict('Destination stock has already been credited for this transfer.', 'ALREADY_ACCEPTED');
       }
 
       let hasDiscrepancy = false;
+      const destItemIds: string[] = [];
       const receiptMap = new Map<string, { receivedQtyMilli: number; discrepancyReason?: string }>();
 
       for (const rItem of itemReceipts) {
@@ -1283,24 +1400,41 @@ export function registerStockTransfers(r: Router) {
         // never under the source branch's item id. Barcodes from the source are linked to that record.
         const destItemId = await resolveDestinationItem(q, tenantId, toBranchId, lineItemId);
 
+        destItemIds.push(destItemId);
+
         if (deltaToAddMilli > 0) {
-          // Append positive stock movement at destination branch
-          const moveId = newId('sm');
+          // The receiving branch gets the same batch: batch no, expiry, MRP, rates and strip size of the batch sent.
+          // It is recorded as a batch of that branch, so View Stocks and billing there see it like a purchased batch.
+          const sent = await sentBatch(q, tenantId, lineItemId, lineBatchNo, lineExpiry);
+          const batchId = newId('sb');
+          await q.exec(
+            `INSERT INTO stock_batches (
+               id, tenant_id, branch_id, item_id, batch_no, expiry, units_per_pack, received_milli, mrp_minor, cost_minor, price_minor,
+               loose_price_minor, gst_bp, discount, supplier_name, invoice_no, invoice_date, bill_has_gst, created_by, created_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, now())`,
+            [
+              batchId, tenantId, toBranchId, destItemId, lineBatchNo, lineExpiry, sent.unitsPerPack, deltaToAddMilli,
+              sent.mrpMinor, sent.costMinor, sent.priceMinor, sent.loosePriceMinor, sent.gstBp,
+              `Transfer from ${fb?.name || fromBranchCode}`, transferNumber, dateOnly(st.transferDate ?? st.transfer_date) || null,
+              sent.billHasGst, ctx.user!.id,
+            ],
+          );
           await q.exec(
             `INSERT INTO stock_moves (
-              id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, batch_no, expiry, reason, notes, user_id, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, 'transfer', 'stock_transfer', ?, ?, ?, ?, 'Stock transfer accepted - received at destination', ?, ?, now())`,
+              id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, batch_no, expiry, unit_cost_minor, reason, notes, user_id, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, 'transfer', 'stock_batch', ?, ?, ?, ?, ?, 'Stock transfer accepted - received at destination', ?, ?, now())`,
             [
-              moveId,
+              newId('sm'),
               tenantId,
               toBranchId,
               destItemId,
               toBranchCode,
               deltaToAddMilli, // Positive movement at destination branch
-              transferId,
+              batchId,
               line.id,
               lineBatchNo,
               lineExpiry,
+              sent.costMinor || null,
               `Received from ${fromBranchCode} (${transferNumber})`,
               ctx.user!.id,
             ],
@@ -1309,7 +1443,7 @@ export function registerStockTransfers(r: Router) {
 
         // Link the source product's barcodes to the destination's own product, so scanning the
         // Anna Nagar barcode at Main finds Main's record. Barcodes the branch already uses are left alone.
-        await linkSourceBarcodesToDestination(q, tenantId, toBranchId, lineItemId, destItemId);
+        if (destItemId !== lineItemId) await linkSourceBarcodesToDestination(q, tenantId, toBranchId, lineItemId, destItemId);
 
         // Update line record
         await q.exec(
@@ -1323,7 +1457,7 @@ export function registerStockTransfers(r: Router) {
       }
 
       // Synchronize product active status at destination branch (reactivates if restocked)
-      const receivedItemIds = lines.map((l: any) => l.destItemId || l.itemId || l.item_id).filter(Boolean);
+      const receivedItemIds = destItemIds.filter(Boolean);
       if (receivedItemIds.length > 0) {
         await syncItemStockStatus(q, tenantId, receivedItemIds, toBranchId);
       }
@@ -1402,20 +1536,35 @@ export function registerStockTransfers(r: Router) {
         );
 
         for (const dm of dispatchMoves) {
-          const moveId = newId('sm');
+          // Stock goes back into the batch it left: the batch record when there is one, else the same batch number.
+          const dmItemId = dm.itemId ?? dm.item_id;
+          const dmBatch = dm.batchNo ?? dm.batch_no ?? null;
+          const dmExpiry = dm.expiry ?? null;
+          const dmBranch = dm.branchId ?? dm.branch_id ?? fromBranchIdRev;
+          const recs = await q.query<any>(
+            `SELECT id, batch_no, expiry FROM stock_batches WHERE tenant_id = ? AND item_id = ? AND (branch_id = ? OR branch_id IS NULL)
+               AND COALESCE(LOWER(TRIM(batch_no)), '') = COALESCE(LOWER(TRIM(?::text)), '') ORDER BY created_at`,
+            [tenantId, dmItemId, dmBranch, dmBatch],
+          );
+          const rec = dmBatch || dmExpiry
+            ? recs.find((r) => sameBatch({ batchNo: r.batchNo ?? r.batch_no ?? null, expiry: r.expiry ? parseExpiry(String(r.expiry)) : null }, dmBatch, dmExpiry))
+            : undefined;
           await q.exec(
             `INSERT INTO stock_moves (
-              id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, reason, notes, user_id, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, 'transfer', 'stock_transfer_reversal', ?, ?, 'Stock transfer cancellation reversal', ?, ?, now())`,
+              id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, batch_no, expiry, reason, notes, user_id, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, 'transfer', ?, ?, ?, ?, ?, 'Stock transfer cancellation reversal', ?, ?, now())`,
             [
-              moveId,
+              newId('sm'),
               tenantId,
-              dm.branchId ?? dm.branch_id ?? fromBranchIdRev,
-              dm.itemId ?? dm.item_id,
+              dmBranch,
+              dmItemId,
               dm.location ?? fromBranchCodeRev,
               Math.abs(Number(dm.qtyMilli ?? dm.qty_milli)), // Re-credit source branch exactly what was deducted
-              transferId,
+              rec ? 'stock_batch' : 'stock_transfer_reversal',
+              rec ? rec.id : transferId,
               dm.refLineId ?? dm.ref_line_id,
+              dmBatch,
+              dmExpiry,
               `Reversal due to cancellation of ${transferNumber}`,
               ctx.user!.id,
             ],

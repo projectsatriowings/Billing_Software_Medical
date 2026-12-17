@@ -2208,9 +2208,12 @@ export const getStockTransfers = (params?: {
   to?: string;
   page?: number;
   limit?: number;
+  /** incoming: sent to this branch; outgoing: sent from it. */
+  direction?: 'incoming' | 'outgoing';
 }) => {
   const query = new URLSearchParams();
   if (params?.branch) query.set('branch', params.branch);
+  if (params?.direction) query.set('direction', params.direction);
   if (params?.fromBranch) query.set('fromBranch', params.fromBranch);
   if (params?.toBranch) query.set('toBranch', params.toBranch);
   if (params?.status) query.set('status', params.status);
@@ -2226,7 +2229,31 @@ export const getStockTransfers = (params?: {
     page: number;
     limit: number;
     totalPages: number;
+    summary?: StockTransferSummary;
   }>(`/api/stock-transfers${qs ? `?${qs}` : ''}`);
+};
+
+/** Counts for the active branch: transfers waiting to be received here, sent and on the way, drafts, done this month. */
+export interface StockTransferSummary { toReceive: number; onTheWay: number; drafts: number; doneThisMonth: number }
+
+/** A medicine as the sending branch holds it, with what can be sent batch by batch. */
+export interface TransferStockItem {
+  id: string;
+  name: string;
+  sku?: string | null;
+  barcode?: string | null;
+  unit?: string;
+  category?: string | null;
+  company?: string | null;
+  composition?: string | null;
+  productForm?: string | null;
+  unitsPerPack?: number;
+  looseSale?: boolean;
+  mrpMinor?: number;
+  availableStockMilli: number;
+  transferableMilli?: number;
+  expiredMilli?: number;
+  batches?: { batchNo: string | null; expiry: string | null; expired: boolean; remainingMilli: number; mrpMinor: number; costMinor: number; unitsPerPack: number }[];
 };
 
 export const getNextStockTransferNumber = (branch?: string) =>
@@ -2238,7 +2265,7 @@ export const getBranchStock = (branch: string, q?: string, limit?: number, categ
   if (q) query.set('q', q);
   if (limit) query.set('limit', String(limit));
   if (category && category !== 'ALL') query.set('category', category);
-  return api<{ branch: string; items: any[] }>(`/api/stock-transfers/branch-stock?${query.toString()}`);
+  return api<{ branch: string; items: TransferStockItem[] }>(`/api/stock-transfers/branch-stock?${query.toString()}`);
 };
 
 export const getStockTransfer = (id: string) =>
@@ -2250,7 +2277,7 @@ export const getStockTransfer = (id: string) =>
   }>(`/api/stock-transfers/${encodeURIComponent(id)}`);
 
 export const createStockTransfer = (data: CreateStockTransferInput) =>
-  api<{ success: boolean; transferId: string; transferNumber: string; message: string }>(
+  api<{ success: boolean; transferId: string; transferNumber: string; message: string; status?: string }>(
     '/api/stock-transfers',
     {
       method: 'POST',

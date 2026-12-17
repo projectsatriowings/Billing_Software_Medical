@@ -534,6 +534,12 @@ export interface StockTransferLine {
   batchNo?: string | null;
   expiry?: string | null;
   availableStockMilli?: number;
+  /** Medicine details, for the transfer screens. */
+  category?: string | null;
+  company?: string | null;
+  unitsPerPack?: number;
+  mrpMinor?: number;
+  costMinor?: number;
   createdAt?: string;
 }
 
@@ -560,6 +566,10 @@ export interface StockTransfer {
   receivedAt?: string | null;
   notes?: string | null;
   itemsCount?: number;
+  /** Different medicines (a medicine sent from two batches has two lines). */
+  productsCount?: number;
+  totalQtyMilli?: number;
+  totalReceivedMilli?: number;
   lines?: StockTransferLine[];
   stockMoves?: {
     source: StockMove[];
@@ -582,6 +592,8 @@ export interface CreateStockTransferInput {
     batchNo?: string;
     expiry?: string;
   }[];
+  /** Send at once: the stock leaves the branch in the same step. */
+  dispatch?: boolean;
 }
 
 export interface InventoryDashboardStats {

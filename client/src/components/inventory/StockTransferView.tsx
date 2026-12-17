@@ -1,45 +1,48 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback, useContext } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  getStockTransfers,
-  getNextStockTransferNumber,
-  getBranchStock,
-  getStockTransfer,
+  api,
+  cancelStockTransfer,
   createStockTransfer,
   dispatchStockTransfer,
+  getBranchStock,
+  getNextStockTransferNumber,
+  getStockTransfer,
+  getStockTransfers,
   receiveStockTransfer,
-  acceptStockTransfer,
-  cancelStockTransfer,
-  api,
+  type StockTransferSummary,
+  type TransferStockItem,
   type User,
 } from '../../api';
 import { BranchContext } from '../../contexts/BranchContext';
-import type {
-  StockTransfer,
-  StockTransferLine,
-  StockTransferStatus,
-  StockMove,
-  Branch,
-} from '../../../../shared/types';
+import type { Branch, StockMove, StockTransfer, StockTransferLine } from '../../../../shared/types';
+import { StatCard } from '../common/BentoUI';
+import { ConfirmModal } from '../common/ConfirmModal';
 import {
+  AlertTriangleIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  FileTextIcon,
+  InboxIcon,
   PackageIcon,
+  PlusIcon,
+  PrinterIcon,
+  RefreshCwIcon,
   SearchIcon,
   Trash2Icon,
-  CheckCircleIcon,
-  AlertTriangleIcon,
-  CalendarIcon,
-  UserIcon,
-  ArrowRightIcon,
-  ArrowLeftIcon,
-  FilterIcon,
   TruckIcon,
-  FileTextIcon,
-  ClockIcon,
-  RefreshCwIcon,
   XIcon,
-  PrinterIcon,
 } from './InventoryIcons';
 import './StockTransfer.css';
+
+/*
+ * Stock Transfer for a medical shop.
+ * Medicines move batch by batch: the batch with the earliest expiry goes first, expired batches never move.
+ *   Send      → stock comes off the sending branch at once (−).
+ *   Receive   → the receiving branch checks what arrived and it is added there (+), as the same batch,
+ *               expiry and MRP. A shortage needs a reason and is not added.
+ *   Cancel    → a transfer that is on the way puts the stock back into its batch at the sending branch.
+ */
 
 interface StockTransferViewProps {
   user: User;
@@ -49,4550 +52,1296 @@ interface StockTransferViewProps {
   onReloadItems?: () => void;
 }
 
+type View = { kind: 'list' } | { kind: 'create' } | { kind: 'details'; id: string; receive?: boolean };
+type Tab = 'all' | 'to_receive' | 'on_the_way' | 'draft' | 'done' | 'incoming' | 'outgoing' | 'cancelled';
+type Detail = Awaited<ReturnType<typeof getStockTransfer>>;
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'to_receive', label: 'To receive' },
+  { id: 'on_the_way', label: 'On the way' },
+  { id: 'draft', label: 'Drafts' },
+  { id: 'done', label: 'Received' },
+  { id: 'incoming', label: 'Incoming' },
+  { id: 'outgoing', label: 'Outgoing' },
+  { id: 'cancelled', label: 'Cancelled' },
+];
+
+const TAB_QUERY: Record<Tab, { status?: string; direction?: 'incoming' | 'outgoing' }> = {
+  all: {},
+  to_receive: { status: 'in_transit', direction: 'incoming' },
+  on_the_way: { status: 'in_transit', direction: 'outgoing' },
+  draft: { status: 'draft', direction: 'outgoing' },
+  done: { status: 'done' },
+  incoming: { direction: 'incoming' },
+  outgoing: { direction: 'outgoing' },
+  cancelled: { status: 'cancelled' },
+};
+
+const STATUS: Record<string, { label: string; tone: string }> = {
+  draft: { label: 'Draft', tone: 'slate' },
+  requested: { label: 'Requested', tone: 'slate' },
+  approved: { label: 'Approved', tone: 'blue' },
+  in_transit: { label: 'On the way', tone: 'amber' },
+  partially_received: { label: 'Received (short)', tone: 'orange' },
+  received: { label: 'Received', tone: 'green' },
+  completed: { label: 'Received', tone: 'green' },
+  rejected: { label: 'Rejected', tone: 'red' },
+  cancelled: { label: 'Cancelled', tone: 'red' },
+};
+
+// ── Quantities: qty_milli is thousandths of a pack (strip); loose tablets are a share of the strip ───────────
+
+const packSize = (upp?: number | null) => Math.max(1, Math.round(Number(upp) || 1));
+const trim = (n: number) => String(Math.round(n * 1000) / 1000);
+/** Packs of mixed medicines, for totals: 2 decimals, with the sign. */
+const packs = (milli: number) => `${milli < 0 ? '−' : ''}${Math.round(Math.abs(milli) / 10) / 100}`;
+
+function split(milli: number, upp?: number | null): { packs: number; loose: number } {
+  const u = packSize(upp);
+  if (u <= 1) return { packs: milli / 1000, loose: 0 };
+  let packs = Math.floor(milli / 1000 + 1e-9);
+  let loose = Math.round(((milli - packs * 1000) / 1000) * u);
+  if (loose >= u) { packs += 1; loose = 0; }
+  return { packs, loose };
+}
+
+function toMilli(packs: string | number, loose: string | number, upp?: number | null): number {
+  const u = packSize(upp);
+  const p = Number(packs) || 0;
+  const l = u > 1 ? Number(loose) || 0 : 0;
+  return Math.round(p * 1000) + (u > 1 ? Math.round((l / u) * 1000) : 0);
+}
+
+function looseWord(form?: string | null): string {
+  return /cap/i.test(form ?? '') ? 'caps' : 'tabs';
+}
+
+function fmtQty(milli: number, upp?: number | null, unit?: string | null, form?: string | null): string {
+  const u = packSize(upp);
+  const sign = milli < 0 ? '−' : '';
+  const m = Math.abs(milli);
+  if (u <= 1) return `${sign}${trim(m / 1000)} ${unit && unit !== 'pcs' ? unit : 'nos'}`;
+  const { packs, loose } = split(m, u);
+  const p = `${packs} ${packs === 1 ? 'strip' : 'strips'}`;
+  if (!loose) return `${sign}${p}`;
+  return `${sign}${packs ? `${p} + ` : ''}${loose} ${looseWord(form)}`;
+}
+
+const rupees = (minor: number) =>
+  `₹${(minor / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+function fmtDate(v?: string | null): string {
+  if (!v) return '—';
+  const d = new Date(v.length <= 10 ? `${v}T00:00:00` : v);
+  if (Number.isNaN(d.getTime())) return v;
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function fmtDateTime(v?: string | null): string {
+  if (!v) return '';
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return v;
+  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+/** MM/YY, the way a strip shows it. */
+function fmtExpiry(v?: string | null): string {
+  if (!v) return '—';
+  const m = /^(\d{4})-(\d{2})/.exec(v);
+  return m ? `${m[2]}/${m[1].slice(2)}` : v;
+}
+
+function expiryTone(v?: string | null): '' | 'soon' | 'expired' {
+  if (!v) return '';
+  const d = new Date(`${v.slice(0, 10)}T00:00:00`).getTime();
+  if (Number.isNaN(d)) return '';
+  const days = (d - Date.now()) / 86_400_000;
+  if (days < 0) return 'expired';
+  return days <= 90 ? 'soon' : '';
+}
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const same = (a?: string | null, b?: string | null) => Boolean(a && b && a.trim().toUpperCase() === b.trim().toUpperCase());
+
+function StatusPill({ status }: { status: string }) {
+  const s = STATUS[status] ?? { label: status, tone: 'slate' };
+  return <span className={`trf-pill trf-${s.tone}`}>{s.label}</span>;
+}
+
+/** Category → medicines, total quantity and value, for the summary boxes. */
+function categorySummary(rows: { category?: string | null; itemId: string; qtyMilli: number; valueMinor: number }[]) {
+  const map = new Map<string, { items: Set<string>; packs: number; valueMinor: number }>();
+  for (const r of rows) {
+    const key = (r.category || '').trim() || 'No category';
+    const e = map.get(key) ?? { items: new Set<string>(), packs: 0, valueMinor: 0 };
+    e.items.add(r.itemId);
+    e.packs += r.qtyMilli / 1000;
+    e.valueMinor += r.valueMinor;
+    map.set(key, e);
+  }
+  return [...map.entries()]
+    .map(([name, e]) => ({ name, medicines: e.items.size, packs: e.packs, valueMinor: e.valueMinor }))
+    .sort((a, b) => b.medicines - a.medicines || a.name.localeCompare(b.name));
+}
+
+function CategorySummary({ rows }: { rows: ReturnType<typeof categorySummary> }) {
+  if (!rows.length) return null;
+  return (
+    <div className="trf-cats">
+      {rows.map((c) => (
+        <div key={c.name} className="trf-cat">
+          <span className="trf-cat-name">{c.name}</span>
+          <span className="trf-cat-meta">
+            {c.medicines} {c.medicines === 1 ? 'medicine' : 'medicines'} · {trim(Math.round(c.packs * 100) / 100)} packs
+            {c.valueMinor > 0 && <> · {rupees(c.valueMinor)}</>}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
 export const StockTransferView: React.FC<StockTransferViewProps> = ({
   user,
-  onNavigateToTab,
   showToast = (msg) => console.log(msg),
   selectedBranch,
   onReloadItems,
 }) => {
-  // Navigation / sub-views: 'list' | 'create_step1' | 'create_step2' | 'create_step3' | 'details'
-  const [activeView, setActiveView] = useState<'list' | 'create_step1' | 'create_step2' | 'create_step3' | 'details'>('list');
-  const [selectedTransferId, setSelectedTransferId] = useState<string | null>(null);
-
-  // Branches list
-  const [branches, setBranches] = useState<Branch[]>([]);
-  const [loadingBranches, setLoadingBranches] = useState(false);
-
-  // Screen 1: Transfer List State
-  const [transfers, setTransfers] = useState<StockTransfer[]>([]);
-  const [totalTransfers, setTotalTransfers] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [initialLoading, setInitialLoading] = useState(true);
-  const [loadingList, setLoadingList] = useState(false);
-
-  // Filters for Screen 1 (Date range only)
-  const [filterFromDate, setFilterFromDate] = useState<string>('');
-  const [filterToDate, setFilterToDate] = useState<string>('');
-  const [submittingAcceptId, setSubmittingAcceptId] = useState<string | null>(null);
-  // Mobile View Toggle: 'cards' | 'table'
-  const [mobileTableView, setMobileTableView] = useState<'cards' | 'table'>('cards');
-
-  // Screens 2, 3, 4: Creation Wizard State
-  const [nextTransferNumber, setNextTransferNumber] = useState<string>('TRF-0001');
-  const [wizardFromBranch, setWizardFromBranch] = useState<string>('');
-  const [wizardToBranch, setWizardToBranch] = useState<string>('');
-  const [wizardTransferDate, setWizardTransferDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
-  const [wizardNotes, setWizardNotes] = useState<string>('');
-  const [wizardLines, setWizardLines] = useState<
-    {
-      itemId: string;
-      name: string;
-      sku: string;
-      barcode?: string;
-      unit: string;
-      availableStockMilli: number;
-      transferQty: number; // in normal unit (e.g. 20)
-    }[]
-  >([]);
-
-  // Product search in Screen 3
-  const [productSearchQuery, setProductSearchQuery] = useState('');
-  const [wizardCategoryFilter, setWizardCategoryFilter] = useState('ALL');
-  const [branchProducts, setBranchProducts] = useState<any[]>([]);
-  const [loadingProducts, setLoadingProducts] = useState(false);
-  const [showProductDropdown, setShowProductDropdown] = useState(false);
-
-  // Screen 5 & 6: Transfer Details State
-  const [detailedTransfer, setDetailedTransfer] = useState<StockTransfer | null>(null);
-  const [detailedLines, setDetailedLines] = useState<StockTransferLine[]>([]);
-  const [detailedMoves, setDetailedMoves] = useState<{ source: StockMove[]; destination: StockMove[] }>({
-    source: [],
-    destination: [],
-  });
-  const [detailedActivityLog, setDetailedActivityLog] = useState<any[]>([]);
-  const [detailsTab, setDetailsTab] = useState<'items' | 'moves' | 'activity'>('items');
-  const [loadingDetails, setLoadingDetails] = useState(false);
-
-  // Receiving Modal State
-  const [showReceiveModal, setShowReceiveModal] = useState(false);
-  const [receiveLines, setReceiveLines] = useState<
-    {
-      lineId: string;
-      itemName: string;
-
-      dispatchedQty: number;
-      receivedQty: number;
-      unit: string;
-      discrepancyReason: string;
-    }[]
-  >([]);
-  const [submittingReceive, setSubmittingReceive] = useState(false);
-
-  // Dispatch confirmation modal
-  const [showDispatchModal, setShowDispatchModal] = useState(false);
-  const [submittingDispatch, setSubmittingDispatch] = useState(false);
-
-  // Cancel confirmation modal
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const [submittingCancel, setSubmittingCancel] = useState(false);
-
-  // Submitting Creation
-  const [submittingCreate, setSubmittingCreate] = useState(false);
-
-  // Stable callback refs to prevent unnecessary re-fetches
-  const showToastRef = useRef(showToast);
-  useEffect(() => {
-    showToastRef.current = showToast;
-  }, [showToast]);
-
-  const onReloadItemsRef = useRef(onReloadItems);
-  useEffect(() => {
-    onReloadItemsRef.current = onReloadItems;
-  }, [onReloadItems]);
-
-  // Request deduplication, cancellation & sequence tracking refs
-  const fetchSeqRef = useRef(0);
-  const inFlightKeyRef = useRef<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const hasLoadedBranchRef = useRef<string | null>(null);
-  const prevBranchKeyRef = useRef<string>('');
-
-  // Clean up any pending network request on unmount
-  useEffect(() => {
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, []);
-
-  // Load branches on mount
-  useEffect(() => {
-    loadBranches();
-  }, []);
-
   const branchCtx = useContext(BranchContext);
-  const isSuperAdmin = Boolean(
-    user && (user.role === 'owner' || user.role === 'admin' || String(user.role).toUpperCase() === 'SUPER_ADMIN')
-  );
-  const isStoreManager = Boolean(user && (user.role === 'manager' || user.role === 'store_manager'));
+  const toast = useRef(showToast);
+  toast.current = showToast;
 
-  // Stable active branch key (primitive string) to avoid re-renders on object changes
-  const activeBranchKey = useMemo(() => {
-    if (!isSuperAdmin) {
-      return (user?.branchId || user?.assignedLocation || 'MAIN').trim();
+  const [view, setView] = useState<View>({ kind: 'list' });
+  const [branches, setBranches] = useState<Branch[]>([]);
+
+  useEffect(() => {
+    api<{ branches: Branch[] }>('/api/branches?for=transfer_destinations')
+      .then((r) => setBranches(r.branches || []))
+      .catch((e) => toast.current(e?.message || 'Could not load branches', 'error'));
+  }, []);
+
+  const allBranches = branches.length ? branches : branchCtx?.branches || [];
+  const isAdmin = ['owner', 'admin'].includes(String(user?.role)) || String(user?.role).toUpperCase() === 'SUPER_ADMIN';
+
+  /** The branch this screen works for: the one picked at the top, or the user's own branch. */
+  const current: Branch | null = useMemo(() => {
+    const find = (key?: string | null) =>
+      key ? allBranches.find((b) => b.id === key || same(b.code, key)) ?? null : null;
+    if (!isAdmin) return find(user?.branchId) ?? find(user?.assignedLocation) ?? branchCtx?.activeBranch ?? null;
+    const scope = (branchCtx?.selectedBranch || selectedBranch || '').trim();
+    if (scope && scope.toLowerCase() !== 'all') {
+      const m = find(scope);
+      if (m) return m;
     }
-    const currentScope = (branchCtx?.selectedBranch || selectedBranch || '').trim();
-    const isAll = !currentScope || currentScope.toLowerCase() === 'all';
-    if (!isAll) {
-      return currentScope;
-    }
+    return branchCtx?.activeBranch ?? allBranches.find((b) => same(b.code, 'MAIN')) ?? allBranches[0] ?? null;
+  }, [allBranches, isAdmin, user?.branchId, user?.assignedLocation, branchCtx?.selectedBranch, branchCtx?.activeBranch, selectedBranch]);
+
+  const isMine = useCallback(
+    (code?: string | null, name?: string | null) =>
+      Boolean(current && (same(code, current.code) || same(code, current.id) || same(name, current.name))),
+    [current],
+  );
+
+  // A different branch picked at the top: start again from the list.
+  const branchKey = current?.id ?? '';
+  const lastBranch = useRef(branchKey);
+  useEffect(() => {
+    if (lastBranch.current && lastBranch.current !== branchKey) setView({ kind: 'list' });
+    lastBranch.current = branchKey;
+  }, [branchKey]);
+
+  const done = (message: string) => {
+    toast.current(message, 'success');
+    onReloadItems?.();
+  };
+
+  if (view.kind === 'create' && current) {
     return (
-      branchCtx?.activeBranch?.code ||
-      branchCtx?.selectedBranchCode ||
-      (branches[0] ? branches[0].code : 'MAIN')
-    ).trim();
-  }, [
-    isSuperAdmin,
-    user?.branchId,
-    user?.assignedLocation,
-    branchCtx?.selectedBranch,
-    selectedBranch,
-    branchCtx?.activeBranch?.code,
-    branchCtx?.selectedBranchCode,
-    branches,
-  ]);
-
-  const currentBranchObj = useMemo(() => {
-    const list = branches.length > 0 ? branches : (branchCtx?.branches || []);
-    if (!isSuperAdmin) {
-      const assigned = (user?.branchId || user?.assignedLocation || 'MAIN').trim();
-      return (
-        list.find((b) => b.id === assigned || (b.code && b.code.toUpperCase() === assigned.toUpperCase())) ||
-        branchCtx?.activeBranch ||
-        null
-      );
-    }
-    const currentScope = (branchCtx?.selectedBranch || selectedBranch || '').trim();
-    const isAll = !currentScope || currentScope.toLowerCase() === 'all';
-    if (!isAll) {
-      const match = list.find(
-        (b) => b.id === currentScope || (b.code && b.code.toUpperCase() === currentScope.toUpperCase())
-      );
-      if (match) return match;
-    }
-    return branchCtx?.activeBranch || list[0] || null;
-  }, [
-    branches,
-    branchCtx?.branches,
-    selectedBranch,
-    user?.branchId,
-    user?.assignedLocation,
-    isSuperAdmin,
-    branchCtx?.selectedBranch,
-    branchCtx?.activeBranch,
-  ]);
-
-  const checkIsSourceBranch = useCallback(
-    (trf: StockTransfer | null | undefined) => {
-      if (!trf) return false;
-      if (user?.id && trf.requestedBy === user.id) return true;
-      if (user?.name != null && trf.requestedByName != null && user.name.trim().toLowerCase() === trf.requestedByName.trim().toLowerCase()) return true;
-      if (user?.username != null && trf.requestedByName != null && user.username.trim().toLowerCase() === trf.requestedByName.trim().toLowerCase()) return true;
-
-      const candidates = new Set<string>();
-      if (user?.branchId) {
-        candidates.add(user.branchId.toLowerCase());
-      } else if (user?.assignedLocation) {
-        candidates.add(user.assignedLocation.toLowerCase());
-      }
-      if (branchCtx?.selectedBranch && branchCtx.selectedBranch.toLowerCase() !== 'all') {
-        candidates.add(branchCtx.selectedBranch.toLowerCase());
-      }
-      if (branchCtx?.selectedBranchCode && branchCtx.selectedBranchCode.toLowerCase() !== 'all') {
-        candidates.add(branchCtx.selectedBranchCode.toLowerCase());
-      }
-      if (currentBranchObj?.id) candidates.add(currentBranchObj.id.toLowerCase());
-      if (currentBranchObj?.code) candidates.add(currentBranchObj.code.toLowerCase());
-      if (currentBranchObj?.name) candidates.add(currentBranchObj.name.toLowerCase());
-
-      const list = branches.length > 0 ? branches : (branchCtx?.branches || []);
-      for (const b of list) {
-        if (candidates.has(b.id.toLowerCase()) || candidates.has(b.code.toLowerCase()) || (b.name && candidates.has(b.name.toLowerCase()))) {
-          candidates.add(b.id.toLowerCase());
-          candidates.add(b.code.toLowerCase());
-          if (b.name) candidates.add(b.name.toLowerCase());
-        }
-      }
-
-      const fromB = (trf.fromBranch || '').toLowerCase();
-      const fromN = (trf.fromBranchName || '').toLowerCase();
-
-      return Boolean((fromB && candidates.has(fromB)) || (fromN && candidates.has(fromN)));
-    },
-    [currentBranchObj, user, branchCtx, branches]
-  );
-
-  const checkIsDestinationBranch = useCallback(
-    (trf: StockTransfer | null | undefined) => {
-      if (!trf) return false;
-      // The sending branch / creator can NEVER be the destination branch
-      if (checkIsSourceBranch(trf)) return false;
-      if (user?.id && trf.requestedBy === user.id) return false;
-      if (user?.name != null && trf.requestedByName != null && user.name.trim().toLowerCase() === trf.requestedByName.trim().toLowerCase()) return false;
-      if (user?.username != null && trf.requestedByName != null && user.username.trim().toLowerCase() === trf.requestedByName.trim().toLowerCase()) return false;
-
-      const candidates = new Set<string>();
-      if (user?.branchId) {
-        candidates.add(user.branchId.toLowerCase());
-      } else if (user?.assignedLocation) {
-        candidates.add(user.assignedLocation.toLowerCase());
-      }
-      if (branchCtx?.selectedBranch && branchCtx.selectedBranch.toLowerCase() !== 'all') {
-        candidates.add(branchCtx.selectedBranch.toLowerCase());
-      }
-      if (branchCtx?.selectedBranchCode && branchCtx.selectedBranchCode.toLowerCase() !== 'all') {
-        candidates.add(branchCtx.selectedBranchCode.toLowerCase());
-      }
-      if (currentBranchObj?.id) candidates.add(currentBranchObj.id.toLowerCase());
-      if (currentBranchObj?.code) candidates.add(currentBranchObj.code.toLowerCase());
-      if (currentBranchObj?.name) candidates.add(currentBranchObj.name.toLowerCase());
-
-      const list = branches.length > 0 ? branches : (branchCtx?.branches || []);
-      for (const b of list) {
-        if (candidates.has(b.id.toLowerCase()) || candidates.has(b.code.toLowerCase()) || (b.name && candidates.has(b.name.toLowerCase()))) {
-          candidates.add(b.id.toLowerCase());
-          candidates.add(b.code.toLowerCase());
-          if (b.name) candidates.add(b.name.toLowerCase());
-        }
-      }
-
-      const toB = (trf.toBranch || '').toLowerCase();
-      const toN = (trf.toBranchName || '').toLowerCase();
-
-      return Boolean((toB && candidates.has(toB)) || (toN && candidates.has(toN)));
-    },
-    [currentBranchObj, user, branchCtx, branches, checkIsSourceBranch]
-  );
-
-  const loadBranches = async () => {
-    try {
-      setLoadingBranches(true);
-      const res = await api<{ branches: Branch[] }>('/api/branches?for=transfer_destinations');
-      const bList = res.branches || [];
-      setBranches(bList);
-    } catch (err: any) {
-      showToastRef.current(err.message || 'Failed to load branches', 'error');
-    } finally {
-      setLoadingBranches(false);
-    }
-  };
-
-  // Keep wizard source branch in sync when the branch actually changes
-  useEffect(() => {
-    if (!activeBranchKey) return;
-    if (prevBranchKeyRef.current && prevBranchKeyRef.current !== activeBranchKey) {
-      // User switched branch
-      setCurrentPage(1);
-      setTransfers([]); // Prevent displaying previous branch's records
-      setInitialLoading(true);
-      if (currentBranchObj) {
-        setWizardFromBranch(currentBranchObj.code);
-        const list = branches.length > 0 ? branches : (branchCtx?.branches || []);
-        const other = list.find((b) => b.code !== currentBranchObj.code && b.id !== currentBranchObj.id)?.code || '';
-        setWizardToBranch(other);
-      }
-    } else if (!prevBranchKeyRef.current && currentBranchObj) {
-      setWizardFromBranch(currentBranchObj.code);
-      const list = branches.length > 0 ? branches : (branchCtx?.branches || []);
-      const other = list.find((b) => b.code !== currentBranchObj.code && b.id !== currentBranchObj.id)?.code || '';
-      setWizardToBranch(other);
-    }
-    prevBranchKeyRef.current = activeBranchKey;
-  }, [activeBranchKey, currentBranchObj, branches, branchCtx?.branches]);
-
-  const loadTransfersList = useCallback(
-    async (options?: { isRefresh?: boolean; forceInitialLoading?: boolean }) => {
-      const branchToQuery = currentBranchObj?.code || currentBranchObj?.id || activeBranchKey;
-      if (!branchToQuery) return;
-
-      const isRefresh = Boolean(options?.isRefresh);
-      const queryKey = `${branchToQuery}|${filterFromDate}|${filterToDate}|${currentPage}`;
-
-      // Prevent duplicate identical request if already in-flight (unless user clicked Refresh)
-      if (!isRefresh && inFlightKeyRef.current === queryKey) {
-        return;
-      }
-
-      // Abort previous in-flight request to prevent race conditions
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-      const abortCtrl = new AbortController();
-      abortControllerRef.current = abortCtrl;
-
-      const currentSeq = ++fetchSeqRef.current;
-      inFlightKeyRef.current = queryKey;
-
-      const isNewBranch = hasLoadedBranchRef.current !== branchToQuery;
-      if (isNewBranch || options?.forceInitialLoading) {
-        setInitialLoading(true);
-      }
-      setLoadingList(true);
-
-      try {
-        const res = await getStockTransfers({
-          branch: branchToQuery,
-          from: filterFromDate || undefined,
-          to: filterToDate || undefined,
-          page: currentPage,
-          limit: 10,
-        });
-
-        // Ensure this response is the latest one requested
-        if (currentSeq !== fetchSeqRef.current) return;
-
-        setTransfers(res.transfers || []);
-        setTotalTransfers(res.total || 0);
-        setTotalPages(res.totalPages || 1);
-        hasLoadedBranchRef.current = branchToQuery;
-        setInitialLoading(false);
-      } catch (err: any) {
-        if (err.name === 'AbortError' || abortCtrl.signal.aborted) {
-          return;
-        }
-        if (currentSeq === fetchSeqRef.current) {
-          setInitialLoading(false);
-          showToastRef.current(err.message || 'Failed to load transfers', 'error');
-        }
-      } finally {
-        if (currentSeq === fetchSeqRef.current) {
-          setLoadingList(false);
-          inFlightKeyRef.current = null;
-        }
-      }
-    },
-    [activeBranchKey, currentBranchObj?.code, currentBranchObj?.id, filterFromDate, filterToDate, currentPage]
-  );
-
-  // Load Transfers List only when view, branch, date filters, or page changes
-  useEffect(() => {
-    if (activeView === 'list' && activeBranchKey) {
-      loadTransfersList();
-    }
-  }, [activeView, activeBranchKey, filterFromDate, filterToDate, currentPage, loadTransfersList]);
-
-  // Direct accept handler
-  const handleDirectAccept = async (id: string) => {
-    try {
-      setSubmittingAcceptId(id);
-      const res = await acceptStockTransfer(id);
-      showToastRef.current(res.message || 'Transfer accepted successfully! Stock updated for both branches.', 'success');
-      onReloadItemsRef.current?.();
-      if (activeView === 'details') {
-        handleViewTransferDetails(id);
-      } else {
-        await loadTransfersList({ isRefresh: true });
-      }
-    } catch (err: any) {
-      showToastRef.current(err.message || 'Failed to accept transfer', 'error');
-    } finally {
-      setSubmittingAcceptId(null);
-    }
-  };
-
-  const searchSeqRef = useRef(0);
-
-  // Source branch switching handler
-  const handleSourceBranchChange = (newFrom: string) => {
-    setWizardFromBranch(newFrom);
-    setWizardLines([]);
-    setProductSearchQuery('');
-    setBranchProducts([]);
-    setShowProductDropdown(false);
-    if (wizardToBranch === newFrom) {
-      const other = branches.find((b) => b.code !== newFrom)?.code || '';
-      setWizardToBranch(other);
-    }
-  };
-
-  // Fetch next transfer number when entering Screen 2
-  const handleStartCreateTransfer = async () => {
-    const srcBranch = currentBranchObj?.code || currentBranchObj?.id || 'MAIN';
-    setWizardFromBranch(srcBranch);
-    const dest = branches.find((b) => b.code !== srcBranch && b.id !== currentBranchObj?.id)?.code || '';
-    setWizardToBranch(dest);
-    try {
-      const res = await getNextStockTransferNumber(srcBranch);
-      setNextTransferNumber(res.nextTransferNumber || 'TRF-0001');
-    } catch {
-      setNextTransferNumber('TRF-0001');
-    }
-    setWizardLines([]);
-    setWizardNotes('');
-    setProductSearchQuery('');
-    setWizardCategoryFilter('ALL');
-    setBranchProducts([]);
-    setShowProductDropdown(false);
-    setWizardTransferDate(new Date().toISOString().split('T')[0]);
-    setActiveView('create_step1');
-  };
-
-  // Load branch stock when on Screen 3
-  useEffect(() => {
-    if (activeView === 'create_step2' && wizardFromBranch) {
-      loadSourceBranchProducts();
-    }
-  }, [activeView, wizardFromBranch, productSearchQuery, wizardCategoryFilter]);
-
-  const loadSourceBranchProducts = async () => {
-    if (!wizardFromBranch) return;
-    const currentSeq = ++searchSeqRef.current;
-    try {
-      setLoadingProducts(true);
-      const res = await getBranchStock(wizardFromBranch, productSearchQuery.trim(), 100, wizardCategoryFilter);
-      if (searchSeqRef.current === currentSeq) {
-        const raw = res.items || [];
-        const seen = new Set<string>();
-        const deduplicated: typeof raw = [];
-        for (const p of raw) {
-          const key = (p.sku ? `sku:${String(p.sku).trim().toUpperCase()}` : (p.barcode ? `bc:${String(p.barcode).trim()}` : `name:${String(p.name).trim().toLowerCase()}`));
-          if (!seen.has(key)) {
-            seen.add(key);
-            deduplicated.push(p);
-          }
-        }
-        setBranchProducts(deduplicated);
-      }
-    } catch (err: any) {
-      if (searchSeqRef.current === currentSeq) {
-        console.error(err);
-        setBranchProducts([]);
-      }
-    } finally {
-      if (searchSeqRef.current === currentSeq) {
-        setLoadingProducts(false);
-      }
-    }
-  };
-
-  const wizardCategories = useMemo(() => {
-    const cats = new Set<string>();
-    for (const p of branchProducts) {
-      if (p.category && String(p.category).trim()) {
-        cats.add(String(p.category).trim());
-      }
-    }
-    return Array.from(cats).sort();
-  }, [branchProducts]);
-
-  // Load details for Screen 5 & 6
-  const handleViewTransferDetails = async (id: string) => {
-    setSelectedTransferId(id);
-    setActiveView('details');
-    setDetailsTab('items');
-    try {
-      setLoadingDetails(true);
-      const res = await getStockTransfer(id);
-      setDetailedTransfer(res.transfer);
-      setDetailedLines(res.lines || []);
-      setDetailedMoves(res.stockMoves || { source: [], destination: [] });
-      setDetailedActivityLog(res.activityLog || []);
-    } catch (err: any) {
-      showToast(err.message || 'Failed to load transfer details', 'error');
-    } finally {
-      setLoadingDetails(false);
-    }
-  };
-
-  // Direct receive action from list
-  const handleDirectReceive = async (id: string) => {
-    setSelectedTransferId(id);
-    setActiveView('details');
-    setDetailsTab('items');
-    try {
-      setLoadingDetails(true);
-      const res = await getStockTransfer(id);
-      setDetailedTransfer(res.transfer);
-      setDetailedLines(res.lines || []);
-      setDetailedMoves(res.stockMoves || { source: [], destination: [] });
-      setDetailedActivityLog(res.activityLog || []);
-
-      if (res.lines && res.lines.length > 0) {
-        setReceiveLines(
-          res.lines.map((l: any) => ({
-            lineId: l.id,
-            itemName: l.itemName || 'Product',
-            dispatchedQty: l.qtyMilli / 1000,
-            receivedQty: l.receivedQtyMilli > 0 ? l.receivedQtyMilli / 1000 : l.qtyMilli / 1000,
-            unit: l.unit || 'pcs',
-            discrepancyReason: l.discrepancyReason || '',
-          }))
-        );
-        setShowReceiveModal(true);
-      }
-    } catch (err: any) {
-      showToast(err.message || 'Failed to open transfer for receiving', 'error');
-    } finally {
-      setLoadingDetails(false);
-    }
-  };
-
-  // Screen 2: Proceed to Add Products
-  const handleStep1Next = () => {
-    if (!wizardFromBranch) {
-      showToast('Please select a source branch (From Branch).', 'error');
-      return;
-    }
-    if (!wizardToBranch) {
-      showToast('Please select a destination branch (To Branch).', 'error');
-      return;
-    }
-    if (wizardFromBranch === wizardToBranch) {
-      showToast('Source and Destination branches cannot be the same. Please choose different branches.', 'error');
-      return;
-    }
-    setProductSearchQuery('');
-    setBranchProducts([]);
-    setShowProductDropdown(false);
-    setActiveView('create_step2');
-  };
-
-  // Screen 3: Add product to transfer list
-  const handleAddProductToTransfer = (prod: any) => {
-    const isAlreadyAdded = wizardLines.some((l) =>
-      l.itemId === prod.id ||
-      (prod.sku && l.sku && l.sku.trim().toUpperCase() === prod.sku.trim().toUpperCase()) ||
-      (prod.barcode && l.barcode && l.barcode.trim() === prod.barcode.trim())
+      <CreateTransfer
+        from={current}
+        destinations={allBranches.filter((b) => b.id !== current.id && b.active !== false)}
+        onBack={() => setView({ kind: 'list' })}
+        onDone={(id, message) => { done(message); setView({ kind: 'details', id }); }}
+        toast={(m, t) => toast.current(m, t)}
+      />
     );
-    if (isAlreadyAdded) {
-      showToast(`"${prod.name}" is already in the transfer list. Adjust its quantity below.`, 'info');
-      setShowProductDropdown(false);
-      return;
-    }
-
-    const available = Number(prod.availableStockMilli || 0);
-    if (available <= 0) {
-      showToast(`"${prod.name}" has 0 stock at ${wizardFromBranch}. Cannot transfer out of stock items.`, 'error');
-      return;
-    }
-
-    // Default transfer qty: 1 unit or available
-    const initialQty = Math.min(1, available / 1000);
-    setWizardLines((prev) => [
-      ...prev,
-      {
-        itemId: prod.id,
-        name: prod.name,
-        sku: prod.sku || 'SKU-GEN',
-        barcode: prod.barcode || '',
-        unit: prod.unit || 'pcs',
-        availableStockMilli: available,
-        transferQty: initialQty,
-      },
-    ]);
-    setShowProductDropdown(false);
-    setProductSearchQuery('');
-  };
-
-  // Screen 3: Update qty for line
-  const handleUpdateLineQty = (itemId: string, newQty: number) => {
-    setWizardLines((prev) =>
-      prev.map((l) => {
-        if (l.itemId !== itemId) return l;
-        return {
-          ...l,
-          transferQty: isNaN(newQty) ? 0 : newQty,
-        };
-      })
+  }
+  if (view.kind === 'details') {
+    return (
+      <TransferDetails
+        id={view.id}
+        startReceiving={Boolean(view.receive)}
+        isMine={isMine}
+        onBack={() => setView({ kind: 'list' })}
+        onChanged={done}
+        toast={(m, t) => toast.current(m, t)}
+      />
     );
-  };
+  }
+  return (
+    <TransferList
+      current={current}
+      branchCount={allBranches.length}
+      isMine={isMine}
+      onCreate={() => setView({ kind: 'create' })}
+      onOpen={(id, receive) => setView({ kind: 'details', id, receive })}
+    />
+  );
+};
 
-  // Screen 3: Remove line
-  const handleRemoveLine = (itemId: string) => {
-    setWizardLines((prev) => prev.filter((l) => l.itemId !== itemId));
-  };
+type Toast = (msg: string, type?: 'info' | 'error' | 'success') => void;
 
-  // Screen 3: Proceed to Review
-  const handleStep2Next = () => {
-    if (wizardLines.length === 0) {
-      showToast('Please add at least one product to the stock transfer.', 'error');
+// ── List ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function TransferList({
+  current,
+  branchCount,
+  isMine,
+  onCreate,
+  onOpen,
+}: {
+  current: Branch | null;
+  branchCount: number;
+  isMine: (code?: string | null, name?: string | null) => boolean;
+  onCreate: () => void;
+  onOpen: (id: string, receive?: boolean) => void;
+}) {
+  const [tab, setTab] = useState<Tab>('all');
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [rows, setRows] = useState<StockTransfer[]>([]);
+  const [summary, setSummary] = useState<StockTransferSummary | null>(null);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const t = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const seq = useRef(0);
+  const load = useCallback(async () => {
+    if (!current) return;
+    const n = ++seq.current;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await getStockTransfers({ ...TAB_QUERY[tab], search: query || undefined, page, limit: 15 });
+      if (n !== seq.current) return;
+      setRows(res.transfers || []);
+      setSummary(res.summary ?? null);
+      setTotalPages(Math.max(1, res.totalPages || 1));
+      setTotal(res.total || 0);
+    } catch (e: any) {
+      if (n !== seq.current) return;
+      setError(e?.message || 'Could not load transfers');
+    } finally {
+      if (n === seq.current) setLoading(false);
+    }
+  }, [current, tab, query, page]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const pick = (t: Tab) => { setTab(t); setPage(1); };
+  const canSend = branchCount > 1;
+
+  return (
+    <div className="card trf-page">
+      <div className="trf-head">
+        <div>
+          <h2 className="trf-title">Stock Transfer</h2>
+          <p className="trf-subtitle">
+            Send medicines to another branch batch by batch. Stock comes off this branch when sent and is added at the
+            other branch when they receive it.
+          </p>
+        </div>
+        <div className="trf-head-actions">
+          {current && (
+            <span className="trf-branch-chip" title="Transfers of this branch">
+              <span className="trf-dot" /> {current.name}
+            </span>
+          )}
+          <button type="button" className="trf-icon-btn" onClick={() => void load()} title="Refresh" aria-label="Refresh">
+            <RefreshCwIcon size={16} />
+          </button>
+          <button type="button" className="btn btn-primary trf-btn" onClick={onCreate} disabled={!canSend || !current}>
+            <PlusIcon size={16} /> New Transfer
+          </button>
+        </div>
+      </div>
+
+      {!canSend && (
+        <div className="trf-note trf-note-warn">
+          <AlertTriangleIcon size={16} /> Stock can be sent only between branches. Add a second branch to start transferring.
+        </div>
+      )}
+
+      <div className="trf-stats">
+        <StatCard
+          icon={<InboxIcon size={18} />}
+          iconVariant="amber"
+          label="To receive"
+          count={summary?.toReceive ?? '—'}
+          hint="Sent to this branch, waiting for you to check and receive"
+          isSelected={tab === 'to_receive'}
+          onClick={() => pick('to_receive')}
+        />
+        <StatCard
+          icon={<TruckIcon size={18} />}
+          iconVariant="blue"
+          label="On the way"
+          count={summary?.onTheWay ?? '—'}
+          hint="Sent from this branch, not received yet"
+          isSelected={tab === 'on_the_way'}
+          onClick={() => pick('on_the_way')}
+        />
+        <StatCard
+          icon={<FileTextIcon size={18} />}
+          iconVariant="slate"
+          label="Drafts"
+          count={summary?.drafts ?? '—'}
+          hint="Saved, not sent. Stock is not touched yet"
+          isSelected={tab === 'draft'}
+          onClick={() => pick('draft')}
+        />
+        <StatCard
+          icon={<CheckCircleIcon size={18} />}
+          iconVariant="green"
+          label="Received this month"
+          count={summary?.doneThisMonth ?? '—'}
+          hint="Transfers completed this month"
+          isSelected={tab === 'done'}
+          onClick={() => pick('done')}
+        />
+      </div>
+
+      <div className="trf-toolbar">
+        <div className="trf-tabs" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              className={`trf-tab${tab === t.id ? ' on' : ''}`}
+              onClick={() => pick(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <label className="trf-search">
+          <SearchIcon size={15} />
+          <input
+            className="form-input"
+            placeholder="Transfer no. or branch"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+      </div>
+
+      <div className="trf-table-wrap">
+        <table className="data-table trf-table">
+          <thead>
+            <tr>
+              <th>Transfer No.</th>
+              <th>Date</th>
+              <th>From → To</th>
+              <th className="num">Medicines</th>
+              <th className="num">Received</th>
+              <th>Status</th>
+              <th aria-label="Action" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((t) => {
+              const outgoing = isMine(t.fromBranch, t.fromBranchName);
+              const incoming = isMine(t.toBranch, t.toBranchName);
+              const canReceive = incoming && t.status === 'in_transit';
+              const canDispatch = outgoing && t.status === 'draft';
+              const sent = Number(t.totalQtyMilli ?? 0);
+              const got = Number(t.totalReceivedMilli ?? 0);
+              const isDone = ['completed', 'received', 'partially_received'].includes(t.status);
+              return (
+                <tr key={t.id} className="trf-row" onClick={() => onOpen(t.id)}>
+                  <td>
+                    <span className="trf-no">{t.transferNumber}</span>
+                    {(outgoing || incoming) && (
+                      <span className={`trf-dir ${outgoing ? 'out' : 'in'}`}>{outgoing ? 'Outgoing' : 'Incoming'}</span>
+                    )}
+                  </td>
+                  <td>{fmtDate(t.transferDate)}</td>
+                  <td>
+                    <span className="trf-route">
+                      <span className={outgoing ? 'me' : ''}>{t.fromBranchName || t.fromBranch}</span>
+                      <ArrowRightIcon size={13} />
+                      <span className={incoming ? 'me' : ''}>{t.toBranchName || t.toBranch}</span>
+                    </span>
+                  </td>
+                  <td className="num">
+                    {t.productsCount ?? t.itemsCount ?? 0}
+                    {Number(t.itemsCount) > Number(t.productsCount ?? t.itemsCount) && (
+                      <span className="trf-muted"> · {t.itemsCount} batches</span>
+                    )}
+                  </td>
+                  <td className="num">
+                    {isDone ? (
+                      <span className={got < sent ? 'trf-short' : 'trf-ok'}>{sent ? `${Math.round((got / sent) * 100)}%` : '—'}</span>
+                    ) : (
+                      <span className="trf-muted">—</span>
+                    )}
+                  </td>
+                  <td><StatusPill status={t.status} /></td>
+                  <td className="trf-actions" onClick={(e) => e.stopPropagation()}>
+                    {canReceive ? (
+                      <button type="button" className="btn btn-primary trf-btn-sm" onClick={() => onOpen(t.id, true)}>Receive</button>
+                    ) : canDispatch ? (
+                      <button type="button" className="btn btn-secondary trf-btn-sm" onClick={() => onOpen(t.id)}>Review & send</button>
+                    ) : (
+                      <button type="button" className="trf-link" onClick={() => onOpen(t.id)}>View</button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!loading && !error && rows.length === 0 && (
+          <div className="trf-empty">
+            <PackageIcon size={30} />
+            <p>{tab === 'to_receive' ? 'Nothing waiting to be received.' : 'No transfers here yet.'}</p>
+            {canSend && tab === 'all' && !query && (
+              <button type="button" className="btn btn-primary trf-btn" onClick={onCreate}><PlusIcon size={16} /> New Transfer</button>
+            )}
+          </div>
+        )}
+        {loading && rows.length === 0 && <div className="trf-empty"><p>Loading transfers…</p></div>}
+        {error && (
+          <div className="trf-empty">
+            <p>{error}</p>
+            <button type="button" className="trf-link" onClick={() => void load()}>Try again</button>
+          </div>
+        )}
+      </div>
+
+      <div className="trf-foot">
+        <span className="trf-muted">{total} {total === 1 ? 'transfer' : 'transfers'}</span>
+        {totalPages > 1 && (
+          <div className="trf-pager">
+            <button type="button" className="trf-icon-btn" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
+              <ArrowLeftIcon size={15} />
+            </button>
+            <span>Page {page} of {totalPages}</span>
+            <button type="button" className="trf-icon-btn" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
+              <ArrowRightIcon size={15} />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── New transfer ────────────────────────────────────────────────────────────────────────────────────────────────
+
+interface DraftLine {
+  key: string;
+  item: TransferStockItem;
+  /** '' = earliest expiry first (FEFO); otherwise batchNo|expiry of one batch. */
+  batch: string;
+  packs: string;
+  loose: string;
+}
+
+const batchKey = (b: { batchNo: string | null; expiry: string | null }) => `${b.batchNo ?? ''}|${b.expiry ?? ''}`;
+
+function lineInfo(l: DraftLine) {
+  const upp = packSize(l.item.unitsPerPack);
+  const b = l.batch ? (l.item.batches ?? []).find((x) => batchKey(x) === l.batch) : undefined;
+  const available = b ? b.remainingMilli : Number(l.item.transferableMilli ?? l.item.availableStockMilli ?? 0);
+  const qty = toMilli(l.packs, l.loose, upp);
+  const firstGood = (l.item.batches ?? []).find((x) => !x.expired && x.remainingMilli > 0);
+  const mrp = b?.mrpMinor || firstGood?.mrpMinor || Number(l.item.mrpMinor || 0);
+  const cost = b?.costMinor || firstGood?.costMinor || 0;
+  return { upp, batch: b, available, qty, mrp, cost };
+}
+
+function CreateTransfer({
+  from,
+  destinations,
+  onBack,
+  onDone,
+  toast,
+}: {
+  from: Branch;
+  destinations: Branch[];
+  onBack: () => void;
+  onDone: (id: string, message: string) => void;
+  toast: Toast;
+}) {
+  const [to, setTo] = useState(destinations.length === 1 ? destinations[0].code : '');
+  const [date, setDate] = useState(today());
+  const [notes, setNotes] = useState('');
+  const [number, setNumber] = useState('');
+  const [lines, setLines] = useState<DraftLine[]>([]);
+  const [term, setTerm] = useState('');
+  const [results, setResults] = useState<TransferStockItem[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [active, setActive] = useState(0);
+  const [saving, setSaving] = useState<'' | 'draft' | 'send'>('');
+  const [confirmSend, setConfirmSend] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const qtyRefs = useRef(new Map<string, HTMLInputElement>());
+
+  useEffect(() => {
+    getNextStockTransferNumber(from.code).then((r) => setNumber(r.nextTransferNumber)).catch(() => {});
+    searchRef.current?.focus();
+  }, [from.code]);
+
+  // Medicine search in the sending branch's stock.
+  const seq = useRef(0);
+  useEffect(() => {
+    const q = term.trim();
+    const n = ++seq.current;
+    if (q.length < 2) { setResults([]); setSearching(false); return; }
+    setSearching(true);
+    const t = setTimeout(() => {
+      getBranchStock(from.code, q, 30)
+        .then((r) => { if (n === seq.current) { setResults(r.items || []); setActive(0); } })
+        .catch((e) => { if (n === seq.current) toast(e?.message || 'Search failed', 'error'); })
+        .finally(() => { if (n === seq.current) setSearching(false); });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [term, from.code, toast]);
+
+  const add = (item: TransferStockItem) => {
+    const sendable = Number(item.transferableMilli ?? item.availableStockMilli ?? 0);
+    if (sendable <= 0) {
+      toast(
+        Number(item.expiredMilli) > 0
+          ? `${item.name}: all stock is expired. Expired medicines cannot be transferred.`
+          : `${item.name} has no stock in ${from.name}.`,
+        'error',
+      );
       return;
     }
-    for (const l of wizardLines) {
-      if (l.transferQty <= 0) {
-        showToast(`Quantity for "${l.name}" must be greater than 0.`, 'error');
-        return;
-      }
-      const maxAllowed = l.availableStockMilli / 1000;
-      if (l.transferQty > maxAllowed) {
-        showToast(
-          `Quantity for "${l.name}" (${l.transferQty}) exceeds available stock (${maxAllowed}) at ${wizardFromBranch}.`,
-          'error'
-        );
-        return;
-      }
+    const existing = lines.find((l) => l.item.id === item.id && !l.batch);
+    if (existing) {
+      qtyRefs.current.get(existing.key)?.focus();
+    } else {
+      const key = `${item.id}-${Date.now()}`;
+      setLines((ls) => [...ls, { key, item, batch: '', packs: '1', loose: '' }]);
+      setTimeout(() => qtyRefs.current.get(key)?.select(), 30);
     }
-    setActiveView('create_step3');
+    setTerm('');
+    setResults([]);
   };
 
-  // Screen 4: Confirm and save transfer
-  const handleConfirmTransfer = async () => {
+  const update = (key: string, patch: Partial<DraftLine>) =>
+    setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const remove = (key: string) => setLines((ls) => ls.filter((l) => l.key !== key));
+
+  // Checks before saving: quantity, stock per line, and per medicine across its lines.
+  const problems = useMemo(() => {
+    const out = new Map<string, string>();
+    const perItem = new Map<string, number>();
+    const seen = new Set<string>();
+    for (const l of lines) {
+      const info = lineInfo(l);
+      const dupKey = `${l.item.id}|${l.batch}`;
+      if (seen.has(dupKey)) out.set(l.key, 'Already added — change the quantity on the other row');
+      seen.add(dupKey);
+      if (info.qty <= 0) out.set(l.key, 'Enter a quantity');
+      else if (info.qty > info.available) out.set(l.key, `Only ${fmtQty(info.available, info.upp, l.item.unit, l.item.productForm)} can be sent`);
+      perItem.set(l.item.id, (perItem.get(l.item.id) ?? 0) + info.qty);
+    }
+    for (const l of lines) {
+      const total = perItem.get(l.item.id) ?? 0;
+      const sendable = Number(l.item.transferableMilli ?? l.item.availableStockMilli ?? 0);
+      if (!out.has(l.key) && total > sendable) {
+        out.set(l.key, `${fmtQty(total, l.item.unitsPerPack, l.item.unit, l.item.productForm)} asked in all, only ${fmtQty(sendable, l.item.unitsPerPack, l.item.unit, l.item.productForm)} can be sent`);
+      }
+    }
+    return out;
+  }, [lines]);
+
+  const totals = useMemo(() => {
+    let mrp = 0;
+    let cost = 0;
+    const rows = lines.map((l) => {
+      const i = lineInfo(l);
+      mrp += (i.qty / 1000) * i.mrp;
+      cost += (i.qty / 1000) * i.cost;
+      return { category: l.item.category, itemId: l.item.id, qtyMilli: i.qty, valueMinor: (i.qty / 1000) * i.mrp };
+    });
+    return { mrp, cost, categories: categorySummary(rows), medicines: new Set(lines.map((l) => l.item.id)).size };
+  }, [lines]);
+
+  const toBranch = destinations.find((b) => b.code === to);
+  const ready = Boolean(toBranch) && lines.length > 0 && problems.size === 0;
+
+  const save = async (send: boolean) => {
+    if (!toBranch) { toast('Choose the branch to send to', 'error'); return; }
+    if (!lines.length) { toast('Add at least one medicine', 'error'); return; }
+    if (problems.size) { toast('Fix the highlighted rows first', 'error'); return; }
+    setSaving(send ? 'send' : 'draft');
     try {
-      setSubmittingCreate(true);
       const res = await createStockTransfer({
-        fromBranch: wizardFromBranch,
-        toBranch: wizardToBranch,
-        transferDate: wizardTransferDate,
-        notes: wizardNotes || undefined,
-        lines: wizardLines.map((l) => ({
-          itemId: l.itemId,
-          qtyMilli: Math.round(l.transferQty * 1000),
-          unit: l.unit,
-        })),
+        fromBranch: from.code,
+        toBranch: toBranch.code,
+        transferDate: date,
+        notes: notes.trim() || undefined,
+        dispatch: send,
+        lines: lines.map((l) => {
+          const i = lineInfo(l);
+          return {
+            itemId: l.item.id,
+            qtyMilli: i.qty,
+            unit: l.item.unit || 'pcs',
+            ...(i.batch ? { batchNo: i.batch.batchNo ?? undefined, expiry: i.batch.expiry ?? undefined } : {}),
+          };
+        }),
       });
-
-      showToast(res.message || 'Transfer created successfully!', 'success');
-      // View newly created transfer
-      handleViewTransferDetails(res.transferId);
-    } catch (err: any) {
-      showToast(err.message || 'Failed to create transfer', 'error');
+      onDone(res.transferId, res.message || (send ? 'Transfer sent' : 'Draft saved'));
+    } catch (e: any) {
+      toast(e?.message || 'Could not save the transfer', 'error');
     } finally {
-      setSubmittingCreate(false);
+      setSaving('');
+      setConfirmSend(false);
     }
   };
 
-  // Screen 5: Dispatch Action
-  const handleConfirmDispatch = async () => {
-    if (!detailedTransfer) return;
-    try {
-      setSubmittingDispatch(true);
-      const res = await dispatchStockTransfer(detailedTransfer.id);
-      showToast(res.message || 'Transfer dispatched successfully!', 'success');
-      setShowDispatchModal(false);
-      onReloadItems?.();
-      handleViewTransferDetails(detailedTransfer.id);
-    } catch (err: any) {
-      showToast(err.message || 'Failed to dispatch transfer', 'error');
-    } finally {
-      setSubmittingDispatch(false);
-    }
-  };
-
-  // Screen 5: Open Receiving Modal
-  const handleOpenReceiveModal = () => {
-    if (!detailedLines) return;
-    setReceiveLines(
-      detailedLines.map((l) => ({
-        lineId: l.id,
-        itemName: l.itemName || 'Product',
-        dispatchedQty: l.qtyMilli / 1000,
-        receivedQty: l.receivedQtyMilli > 0 ? l.receivedQtyMilli / 1000 : l.qtyMilli / 1000,
-        unit: l.unit || 'pcs',
-        discrepancyReason: l.discrepancyReason || '',
-      }))
-    );
-    setShowReceiveModal(true);
-  };
-
-  // Screen 5: Submit Receipt
-  const handleSubmitReceipt = async () => {
-    if (!detailedTransfer) return;
-    try {
-      // Validate shortages have reasons
-      for (const line of receiveLines) {
-        if (line.receivedQty < 0) {
-          showToast(`Received quantity cannot be negative for ${line.itemName}.`, 'error');
-          return;
-        }
-        if (line.receivedQty > line.dispatchedQty) {
-          showToast(
-            `Received quantity cannot exceed dispatched quantity (${line.dispatchedQty}) for ${line.itemName}.`,
-            'error'
-          );
-          return;
-        }
-        if (line.receivedQty < line.dispatchedQty && !line.discrepancyReason.trim()) {
-          showToast(
-            `Please specify a shortage reason for "${line.itemName}" (${line.dispatchedQty - line.receivedQty} ${line.unit} missing).`,
-            'error'
-          );
-          return;
-        }
-      }
-
-      setSubmittingReceive(true);
-      const res = await receiveStockTransfer(detailedTransfer.id, {
-        lines: receiveLines.map((l) => ({
-          lineId: l.lineId,
-          receivedQty: l.receivedQty,
-          discrepancyReason: l.discrepancyReason.trim() || undefined,
-        })),
-      });
-
-      showToast(res.message || 'Transfer received successfully!', 'success');
-      setShowReceiveModal(false);
-      onReloadItems?.();
-      handleViewTransferDetails(detailedTransfer.id);
-    } catch (err: any) {
-      showToast(err.message || 'Failed to receive transfer', 'error');
-    } finally {
-      setSubmittingReceive(false);
-    }
-  };
-
-  // Screen 5: Cancel Transfer
-  const handleOpenCancelModal = () => {
-    if (!detailedTransfer) return;
-    setShowCancelModal(true);
-  };
-
-  const handleConfirmCancelTransfer = async () => {
-    if (!detailedTransfer || submittingCancel) return;
-    setSubmittingCancel(true);
-    try {
-      const res = await cancelStockTransfer(detailedTransfer.id, 'Cancelled from management console');
-      showToast(res.message || 'Stock transfer cancelled successfully', 'success');
-      setShowCancelModal(false);
-      onReloadItems?.();
-      handleViewTransferDetails(detailedTransfer.id);
-    } catch (err: any) {
-      showToast(err.message || 'Failed to cancel transfer', 'error');
-    } finally {
-      setSubmittingCancel(false);
-    }
-  };
-
-  // Print Transfer Note
-  const handlePrintTransferNote = () => {
-    window.print();
-  };
-
-  // Helper for Status Badge Styling
-  const renderStatusBadge = (status: StockTransferStatus) => {
-    switch (status) {
-      case 'completed':
-      case 'received':
-        return (
-          <span
-            style={{
-              background: '#dcfce7',
-              color: '#15803d',
-              border: '1px solid #bbf7d0',
-              padding: '0.25rem 0.65rem',
-              borderRadius: '9999px',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            ● Completed
-          </span>
-        );
-      case 'in_transit':
-        return (
-          <span
-            style={{
-              background: '#dbeafe',
-              color: '#1d4ed8',
-              border: '1px solid #bfdbfe',
-              padding: '0.25rem 0.65rem',
-              borderRadius: '9999px',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            ● In Transit
-          </span>
-        );
-      case 'partially_received':
-        return (
-          <span
-            style={{
-              background: '#fef3c7',
-              color: '#b45309',
-              border: '1px solid #fde68a',
-              padding: '0.25rem 0.65rem',
-              borderRadius: '9999px',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            ● Partially Received
-          </span>
-        );
-      case 'cancelled':
-      case 'rejected':
-        return (
-          <span
-            style={{
-              background: '#fee2e2',
-              color: '#b91c1c',
-              border: '1px solid #fecaca',
-              padding: '0.25rem 0.65rem',
-              borderRadius: '9999px',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            ● {status === 'cancelled' ? 'Cancelled' : 'Rejected'}
-          </span>
-        );
-      case 'draft':
-      case 'requested':
-      case 'approved':
-      default:
-        return (
-          <span
-            style={{
-              background: '#fef3c7',
-              color: '#b45309',
-              border: '1px solid #fde68a',
-              padding: '0.25rem 0.65rem',
-              borderRadius: '9999px',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            ● Pending
-          </span>
-        );
-    }
-  };
-
-  // Reusable Action Buttons for both Desktop Table and Mobile Cards
-  const renderActionButtons = (trf: StockTransfer, isMobileCard = false) => {
-    const isPending = ['draft', 'requested', 'approved', 'pending'].includes(trf.status);
-    const isDestOnly =
-      !isSuperAdmin &&
-      checkIsDestinationBranch(trf) &&
-      !checkIsSourceBranch(trf) &&
-      trf.requestedBy !== user?.id;
-    const canDispatchTrf = isPending && !isDestOnly;
-
-    const isTrfSending =
-      checkIsSourceBranch(trf) ||
-      (Boolean(user?.id) && trf.requestedBy === user?.id) ||
-      (trf.requestedByName != null && user?.name != null && user.name.trim().toLowerCase() === trf.requestedByName.trim().toLowerCase()) ||
-      (trf.requestedByName != null && user?.username != null && user.username.trim().toLowerCase() === trf.requestedByName.trim().toLowerCase());
-    const canReceiveTrf = trf.status === 'in_transit' && !isTrfSending && (checkIsDestinationBranch(trf) || isSuperAdmin);
-
-    return (
-      <div className={`stock-transfer-actions-group ${isMobileCard ? 'mobile-card-actions' : ''}`}>
-        <button
-          type="button"
-          onClick={() => handleViewTransferDetails(trf.id)}
-          className="stock-transfer-action-btn view-btn"
-          title="View transfer details"
-        >
-          {isMobileCard ? 'View Details' : 'View'}
-        </button>
-
-        {canDispatchTrf && (
-          <button
-            type="button"
-            className="stock-transfer-action-btn dispatch-btn"
-            onClick={() => {
-              handleViewTransferDetails(trf.id);
-              setShowDispatchModal(true);
-            }}
-            title="Dispatch stock transfer"
-            style={{
-              background: isStoreManager
-                ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
-                : isSuperAdmin
-                ? '#302A31'
-                : 'linear-gradient(135deg, #49364A 0%, #382A39 100%)',
-              color: '#ffffff',
-              boxShadow: isStoreManager
-                ? '0 2px 6px rgba(73, 54, 74, 0.3)'
-                : isSuperAdmin
-                ? '0 2px 6px rgba(48, 42, 49, 0.35)'
-                : '0 2px 6px rgba(79, 70, 229, 0.3)',
-            }}
-          >
-            <TruckIcon size={13} /> <span>Dispatch</span>
-          </button>
-        )}
-
-        {canReceiveTrf && (
-          <button
-            type="button"
-            className="stock-transfer-action-btn receive-btn"
-            onClick={() => handleDirectAccept(trf.id)}
-            disabled={submittingAcceptId === trf.id}
-            title="Receive and credit stock into inventory"
-          >
-            <CheckCircleIcon size={13} />
-            <span>{submittingAcceptId === trf.id ? 'Receiving...' : 'Receive Stock'}</span>
-          </button>
-        )}
-      </div>
-    );
-  };
-
-  const renderCreateStepper = (currentStep: 1 | 2 | 3) => {
-    const steps = [
-      { step: 1, title: 'Transfer Details', subtitle: 'Source & destination' },
-      { step: 2, title: 'Add Items', subtitle: 'Quantities & stock' },
-      { step: 3, title: 'Review & Confirm', subtitle: 'Summary & dispatch' },
-    ];
-    return (
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '2rem',
-          paddingBottom: '1.25rem',
-          borderBottom: '1px solid #F4F0F4',
-        }}
-      >
-        {steps.map((s, idx) => {
-          const isDone = s.step < currentStep;
-          const isActive = s.step === currentStep;
-          return (
-            <React.Fragment key={s.step}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  cursor: isDone ? 'pointer' : 'default',
-                  opacity: isActive || isDone ? 1 : 0.6,
-                }}
-                onClick={() => {
-                  if (isDone) {
-                    if (s.step === 1) setActiveView('create_step1');
-                    if (s.step === 2) setActiveView('create_step2');
-                  }
-                }}
-              >
-                <div
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '50%',
-                    background: isDone
-                      ? '#16a34a'
-                      : isActive
-                      ? isStoreManager
-                        ? '#49364A'
-                        : isSuperAdmin
-                        ? '#302A31'
-                        : '#49364A'
-                      : '#F4F0F4',
-                    color: isDone || isActive ? '#ffffff' : '#746D75',
-                    border: isActive
-                      ? isStoreManager
-                        ? '2px solid #58928A'
-                        : isSuperAdmin
-                        ? '2px solid #49364A'
-                        : '2px solid #746D75'
-                      : isDone
-                      ? 'none'
-                      : '1px solid #DDD6DE',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 700,
-                    fontSize: '0.85rem',
-                    flexShrink: 0,
-                    boxShadow: isActive ? '0 2px 8px rgba(99, 102, 241, 0.3)' : 'none',
-                  }}
-                >
-                  {isDone ? '✓' : s.step}
-                </div>
-                <div>
-                  <div
-                    style={{
-                      fontSize: '0.86rem',
-                      fontWeight: isActive ? 700 : 600,
-                      color: isActive ? '#302A31' : isDone ? '#16a34a' : '#746D75',
-                    }}
-                  >
-                    {s.title}
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: '#A29AA3' }}>{s.subtitle}</div>
-                </div>
-              </div>
-
-              {idx < steps.length - 1 && (
-                <div
-                  style={{
-                    flex: 1,
-                    height: '2px',
-                    margin: '0 1rem',
-                    background: isDone ? '#16a34a' : '#E8E3E8',
-                  }}
-                />
-              )}
-            </React.Fragment>
-          );
-        })}
-      </div>
-    );
+  const onSearchKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+    if (e.key === 'Enter' && results[active]) { e.preventDefault(); add(results[active]); }
+    if (e.key === 'Escape') { setTerm(''); setResults([]); }
   };
 
   return (
-    <div
-      className="stock-transfer-module"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1.5rem',
-        padding: '0 0 2rem 0',
-      }}
-    >
-      {/* =========================================================================
-          SCREEN 1: STOCK TRANSFER – TRANSFER LIST
-          ========================================================================= */}
-      {activeView === 'list' && (
-        <div className="stock-transfer-list-view">
-          {/* Top Actions Row between Top App Bar and the Card */}
-          <div className="stock-transfer-actions-row">
-            <button
-              type="button"
-              onClick={() => loadTransfersList({ isRefresh: true })}
-              disabled={loadingList}
-              title="Refresh transfer list"
-              className="stock-transfer-btn-refresh"
-            >
-              <RefreshCwIcon size={14} className={loadingList ? 'spin' : ''} />
-              <span>Refresh</span>
-            </button>
-
-            <button
-              type="button"
-              className="stock-transfer-btn-create"
-              onClick={handleStartCreateTransfer}
-            >
-              <span>+</span> Create New Transfer
-            </button>
-          </div>
-
-          <div
-            className="card stock-transfer-list-card"
-            style={{
-              background: '#ffffff',
-              borderRadius: '16px',
-              border: '1px solid #E8E3E8',
-              boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
-              padding: '24px',
-            }}
-          >
-
-            {/* Incoming Transfers Alert Banner - Dispatched / In Transit Only */}
-            {(() => {
-              const incomingPending = transfers.filter(
-                (t) =>
-                  checkIsDestinationBranch(t) &&
-                  (t.status === 'in_transit' || t.status === 'partially_received')
-              );
-
-              if (incomingPending.length === 0) return null;
-
-              return (
-                <div
-                  style={{
-                    background: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)',
-                    border: '1px solid #a7f3d0',
-                    borderRadius: '12px',
-                    padding: '0.9rem 1.25rem',
-                    marginBottom: '1.25rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '1rem',
-                    flexWrap: 'wrap',
-                    boxShadow: '0 2px 8px rgba(16, 185, 129, 0.1)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div
-                      style={{
-                        width: '38px',
-                        height: '38px',
-                        borderRadius: '10px',
-                        background: '#16a34a',
-                        color: '#ffffff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                        boxShadow: '0 2px 6px rgba(22, 163, 74, 0.3)',
-                      }}
-                    >
-                      <TruckIcon size={20} />
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 800, color: '#065f46', fontSize: '0.92rem' }}>
-                        {incomingPending.length} Incoming Stock Transfer{incomingPending.length > 1 ? 's' : ''} In Transit
-                      </div>
-                      <div style={{ fontSize: '0.8rem', color: '#047857', marginTop: '2px' }}>
-                        Transfers dispatched to {currentBranchObj?.name || 'your branch'}. Click <strong>Receive Stock</strong> in the table below to credit stock into your live inventory.
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Filters Toolbar - Date Filter Only */}
-            <div
-              className="stock-transfer-filters-toolbar"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                background: '#FAF9FA',
-                padding: '0.75rem 1rem',
-                borderRadius: '12px',
-                border: '1px solid #E8E3E8',
-                marginBottom: '1.25rem',
-                flexWrap: 'wrap',
-                gap: '0.75rem',
-              }}
-            >
-              <div className="stock-transfer-filters-left" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <span
-                  style={{
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    color: '#746D75',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <FilterIcon size={14} /> Date Range:
-                </span>
-
-                {/* Date Range Filter Capsule */}
-                <div
-                  className="stock-transfer-date-capsule"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    background: '#ffffff',
-                    border: '1px solid #DDD6DE',
-                    borderRadius: '8px',
-                    padding: '0 0.6rem',
-                    height: '38px',
-                    boxSizing: 'border-box',
-                    flex: '1 1 auto',
-                    maxWidth: '100%',
-                  }}
-                >
-                  <CalendarIcon size={14} style={{ color: '#A29AA3', flexShrink: 0 }} />
-                  <input
-                    type="date"
-                    value={filterFromDate}
-                    onChange={(e) => {
-                      setFilterFromDate(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    title="From Date"
-                    style={{
-                      border: 'none',
-                      outline: 'none',
-                      fontSize: '0.82rem',
-                      color: filterFromDate ? '#302A31' : '#746D75',
-                      background: 'transparent',
-                      padding: '0',
-                      width: '110px',
-                      minWidth: 0,
-                      flex: '1 1 auto',
-                      cursor: 'pointer',
-                    }}
-                  />
-                  <span style={{ color: '#A29AA3', fontSize: '0.8rem', padding: '0 2px' }}>–</span>
-                  <input
-                    type="date"
-                    value={filterToDate}
-                    onChange={(e) => {
-                      setFilterToDate(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    title="To Date"
-                    style={{
-                      border: 'none',
-                      outline: 'none',
-                      fontSize: '0.82rem',
-                      color: filterToDate ? '#302A31' : '#746D75',
-                      background: 'transparent',
-                      padding: '0',
-                      width: '110px',
-                      minWidth: 0,
-                      flex: '1 1 auto',
-                      cursor: 'pointer',
-                    }}
-                  />
-                </div>
-
-                {/* Reset Date Filter Button */}
-                {(Boolean(filterFromDate) || Boolean(filterToDate)) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFilterFromDate('');
-                      setFilterToDate('');
-                      setCurrentPage(1);
-                    }}
-                    style={{
-                      height: '38px',
-                      padding: '0 0.85rem',
-                      background: '#F4F0F4',
-                      color: '#746D75',
-                      border: '1px solid #DDD6DE',
-                      borderRadius: '8px',
-                      fontSize: '0.82rem',
-                      fontWeight: 600,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <XIcon size={13} />
-                    <span>Reset Date</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="stock-transfer-meta-bar">
-                <div style={{ fontSize: '0.82rem', color: '#746D75' }}>
-                  Showing transfers for <strong>{currentBranchObj?.name || 'Current Branch'}</strong>
-                </div>
-
-                {/* Mobile View Switcher (Cards / Table) */}
-                <div className="stock-transfer-view-toggle">
-                  <button
-                    type="button"
-                    onClick={() => setMobileTableView('cards')}
-                    className={`stock-transfer-toggle-btn ${mobileTableView === 'cards' ? 'active' : ''}`}
-                    title="Card View (Mobile Optimized)"
-                  >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="3" width="7" height="7"></rect>
-                      <rect x="14" y="3" width="7" height="7"></rect>
-                      <rect x="14" y="14" width="7" height="7"></rect>
-                      <rect x="3" y="14" width="7" height="7"></rect>
-                    </svg>
-                    <span>Cards</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMobileTableView('table')}
-                    className={`stock-transfer-toggle-btn ${mobileTableView === 'table' ? 'active' : ''}`}
-                    title="Table View (Full Columns)"
-                  >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 3v18"></path>
-                      <rect width="18" height="18" x="3" y="3" rx="2"></rect>
-                      <path d="M3 9h18"></path>
-                      <path d="M3 15h18"></path>
-                    </svg>
-                    <span>Table</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* 1. Mobile Cards View (Visible on mobile <= 768px when Cards view is selected) */}
-            <div className={`stock-transfers-mobile-cards-wrap ${mobileTableView === 'cards' ? 'active' : ''}`}>
-              {initialLoading && transfers.length === 0 ? (
-                <div className="stock-transfer-mobile-empty" style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#746D75' }}>
-                  <RefreshCwIcon size={24} className="spin" style={{ marginBottom: '8px' }} />
-                  <div>Loading stock transfers...</div>
-                </div>
-              ) : transfers.length === 0 ? (
-                <div className="stock-transfer-mobile-empty" style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#A29AA3' }}>
-                  <PackageIcon size={36} style={{ color: '#DDD6DE', marginBottom: '8px' }} />
-                  <div style={{ fontWeight: 600, color: '#746D75' }}>No stock transfers found</div>
-                  <div style={{ fontSize: '0.8rem', marginTop: '4px', color: '#746D75' }}>
-                    Click "+ Create New Transfer" above to initiate a branch transfer.
-                  </div>
-                </div>
-              ) : (
-                <div className="stock-transfer-cards-list">
-                  {transfers.map((trf) => (
-                    <div key={trf.id} className="stock-transfer-card-item">
-                      <div className="stock-transfer-card-header">
-                        <div>
-                          <div className="stock-transfer-card-id">{trf.transferNumber}</div>
-                          <div className="stock-transfer-card-date">
-                            <CalendarIcon size={12} />
-                            <span>{trf.transferDate}</span>
-                          </div>
-                        </div>
-                        <div className="stock-transfer-card-status">
-                          {renderStatusBadge(trf.status)}
-                        </div>
-                      </div>
-
-                      <div className="stock-transfer-card-route">
-                        <div className="route-node">
-                          <span className="route-label">From Branch</span>
-                          <span className="route-name" title={trf.fromBranchName || trf.fromBranch}>
-                            {trf.fromBranchName || trf.fromBranch}
-                          </span>
-                        </div>
-                        <div className="route-arrow-wrap">
-                          <ArrowRightIcon size={15} />
-                        </div>
-                        <div className="route-node">
-                          <span className="route-label">To Branch</span>
-                          <span className="route-name" title={trf.toBranchName || trf.toBranch}>
-                            {trf.toBranchName || trf.toBranch}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="stock-transfer-card-meta">
-                        <div className="card-meta-item">
-                          <span className="card-meta-label">Items:&nbsp;</span>
-                          <span className="card-meta-val">
-                            <strong>{trf.itemsCount || 0}</strong> items
-                          </span>
-                        </div>
-                        <div className="card-meta-item">
-                          <span className="card-meta-label">Created By:&nbsp;</span>
-                          <span className="card-meta-val" title={trf.requestedByName || 'Staff'}>
-                            {trf.requestedByName || 'Staff'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="stock-transfer-card-footer">
-                        {renderActionButtons(trf, true)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* 2. Desktop & Responsive Mobile Table Container */}
-            <div className={`stock-transfer-table-wrapper ${mobileTableView === 'cards' ? 'mobile-hidden' : 'mobile-active'}`}>
-              <div className="stock-transfer-scroll-hint">
-                <span>↔ Swipe horizontally to view full transfer columns</span>
-              </div>
-              <table
-                className="table stock-transfer-table"
-                style={{
-                  borderCollapse: 'separate',
-                  borderSpacing: '0',
-                }}
-              >
-                <thead>
-                  <tr style={{ background: '#FAF9FA', color: '#746D75', textAlign: 'left' }}>
-                    <th className="sticky-col-left" style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                      Transfer No.
-                    </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                      From Branch
-                    </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                      To Branch
-                    </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                      Date
-                    </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                      Status
-                    </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                      Items
-                    </th>
-                    <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                      Created By
-                    </th>
-                    <th
-                      style={{
-                        padding: '0.85rem 1rem',
-                        borderBottom: '1px solid #E8E3E8',
-                        fontWeight: 700,
-                        textAlign: 'right',
-                      }}
-                    >
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody style={{ opacity: loadingList && !initialLoading ? 0.65 : 1, transition: 'opacity 0.2s ease' }}>
-                  {initialLoading && transfers.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: '3rem', color: '#746D75' }}>
-                        <RefreshCwIcon size={24} className="spin" style={{ marginBottom: '8px' }} />
-                        <div>Loading stock transfers...</div>
-                      </td>
-                    </tr>
-                  ) : transfers.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: '3rem', color: '#A29AA3' }}>
-                        <PackageIcon size={36} style={{ color: '#DDD6DE', marginBottom: '8px' }} />
-                        <div style={{ fontWeight: 600, color: '#746D75' }}>No stock transfers found</div>
-                        <div style={{ fontSize: '0.8rem', marginTop: '4px' }}>
-                          Click "+ Create New Transfer" above to initiate a branch transfer.
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    transfers.map((trf) => (
-                      <tr
-                        key={trf.id}
-                        style={{
-                          borderBottom: '1px solid #F4F0F4',
-                          transition: 'background 0.15s ease',
-                        }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = '#FAF9FA')}
-                        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                      >
-                        <td className="sticky-col-left" style={{ padding: '0.9rem 1rem', fontWeight: 700, color: '#302A31' }}>
-                          <span style={{ display: 'block' }}>{trf.transferNumber}</span>
-                          <span className="trf-mobile-subdate" style={{ fontSize: '0.74rem', color: '#746D75', fontWeight: 500, marginTop: '2px' }}>
-                            {trf.transferDate}
-                          </span>
-                        </td>
-                        <td style={{ padding: '0.9rem 1rem', color: '#302A31' }}>
-                          {trf.fromBranchName || trf.fromBranch}
-                        </td>
-                        <td style={{ padding: '0.9rem 1rem', color: '#302A31' }}>
-                          {trf.toBranchName || trf.toBranch}
-                        </td>
-                        <td style={{ padding: '0.9rem 1rem', color: '#746D75', fontSize: '0.82rem' }}>
-                          {trf.transferDate}
-                        </td>
-                        <td style={{ padding: '0.9rem 1rem' }}>{renderStatusBadge(trf.status)}</td>
-                        <td style={{ padding: '0.9rem 1rem', fontWeight: 600, color: '#302A31' }}>
-                          {trf.itemsCount || 0}
-                        </td>
-                        <td style={{ padding: '0.9rem 1rem', color: '#746D75' }}>
-                          {trf.requestedByName || 'Staff'}
-                        </td>
-                        <td style={{ padding: '0.9rem 1rem', textAlign: 'right' }}>
-                          {renderActionButtons(trf, false)}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination Footer */}
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginTop: '1.25rem',
-                paddingTop: '1rem',
-                borderTop: '1px solid #F4F0F4',
-                fontSize: '0.82rem',
-                color: '#746D75',
-                flexWrap: 'wrap',
-                gap: '0.75rem',
-              }}
-            >
-              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <button
-                  type="button"
-                  disabled={currentPage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  style={{
-                    background: '#ffffff',
-                    border: '1px solid #DDD6DE',
-                    borderRadius: '6px',
-                    padding: '0.3rem 0.6rem',
-                    cursor: currentPage <= 1 ? 'not-allowed' : 'pointer',
-                    opacity: currentPage <= 1 ? 0.5 : 1,
-                  }}
-                >
-                  &lt;
-                </button>
-                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                  const pageNum = i + 1;
-                  const isActive = pageNum === currentPage;
-                  return (
-                    <button
-                      key={pageNum}
-                      type="button"
-                      onClick={() => setCurrentPage(pageNum)}
-                      style={{
-                        background: isActive
-                          ? isStoreManager
-                            ? '#49364A'
-                            : isSuperAdmin
-                            ? '#302A31'
-                            : '#49364A'
-                          : '#ffffff',
-                        color: isActive ? '#ffffff' : '#302A31',
-                        border: isActive
-                          ? isStoreManager
-                            ? '1px solid #49364A'
-                            : isSuperAdmin
-                            ? '1px solid #302A31'
-                            : '1px solid #49364A'
-                          : '1px solid #DDD6DE',
-                        borderRadius: '6px',
-                        padding: '0.3rem 0.65rem',
-                        fontWeight: isActive ? 700 : 500,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {pageNum}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  disabled={currentPage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  style={{
-                    background: '#ffffff',
-                    border: '1px solid #DDD6DE',
-                    borderRadius: '6px',
-                    padding: '0.3rem 0.6rem',
-                    cursor: currentPage >= totalPages ? 'not-allowed' : 'pointer',
-                    opacity: currentPage >= totalPages ? 0.5 : 1,
-                  }}
-                >
-                  &gt;
-                </button>
-              </div>
-            </div>
+    <div className="card trf-page">
+      <div className="trf-head">
+        <div className="trf-head-left">
+          <button type="button" className="trf-icon-btn" onClick={onBack} aria-label="Back to transfers"><ArrowLeftIcon size={16} /></button>
+          <div>
+            <h2 className="trf-title">New Stock Transfer {number && <span className="trf-number">{number}</span>}</h2>
+            <p className="trf-subtitle">Pick medicines from {from.name}'s stock. The batch with the earliest expiry is sent first; expired stock is never sent.</p>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* =========================================================================
-          SCREEN 2: CREATE STOCK TRANSFER – BASIC DETAILS (WIZARD STEP 1)
-          ========================================================================= */}
-      {activeView === 'create_step1' && (
-        <div
-          className="card create-transfer-card"
-          style={{
-            background: '#ffffff',
-            borderRadius: '16px',
-            border: '1px solid #E8E3E8',
-            boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
-            padding: '2rem',
-            maxWidth: '850px',
-            margin: '0 auto',
-            width: '100%',
-          }}
-        >
-          {/* Header Row */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
-            <button
-              type="button"
-              onClick={() => setActiveView('list')}
-              style={{
-                background: '#FAF9FA',
-                border: '1px solid #E8E3E8',
-                borderRadius: '8px',
-                padding: '0.45rem 0.8rem',
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                color: '#746D75',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                cursor: 'pointer',
-              }}
-            >
-              ← Back to List
-            </button>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#302A31', margin: 0 }}>
-              Create New Stock Transfer
-            </h3>
-          </div>
-
-          {/* Stepper Progress */}
-          {renderCreateStepper(1)}
-
-          {/* Form Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
-            {/* Transfer Number */}
-            <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
-                Transfer Number
-              </label>
-              <input
-                type="text"
-                className="form-input"
-                value={nextTransferNumber}
-                disabled
-                style={{
-                  background: '#F4F0F4',
-                  color: '#746D75',
-                  fontWeight: 700,
-                  borderRadius: '8px',
-                  border: '1px solid #DDD6DE',
-                  padding: '0.65rem 0.85rem',
-                }}
-              />
-              <span style={{ fontSize: '0.75rem', color: '#A29AA3', marginTop: '3px', display: 'block' }}>
-                Auto generated
-              </span>
+      <div className="trf-create">
+        <div className="trf-create-main">
+          <div className="trf-route-card">
+            <div className="trf-route-box">
+              <span className="trf-label">From</span>
+              <strong>{from.name}</strong>
+              <span className="trf-muted">{from.code} · stock goes out</span>
             </div>
-
-            {/* From Branch (Source - Read Only) */}
-            <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
-                From Branch <span style={{ fontSize: '0.75rem', color: '#746D75', fontWeight: 500, marginLeft: '4px' }}>(Current Branch - Read Only)</span>
-              </label>
-              <input
-                type="text"
-                className="form-input"
-                value={`${currentBranchObj?.name || wizardFromBranch} (${currentBranchObj?.code || wizardFromBranch})`}
-                disabled
-                readOnly
-                style={{
-                  background: '#FAF9FA',
-                  color: '#302A31',
-                  fontWeight: 600,
-                  borderRadius: '8px',
-                  border: '1px solid #DDD6DE',
-                  padding: '0.65rem 0.85rem',
-                  cursor: 'not-allowed',
-                }}
-              />
-            </div>
-
-            {/* To Branch */}
-            <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
-                To Branch *
-              </label>
-              <select
-                className="form-input"
-                value={wizardToBranch}
-                onChange={(e) => setWizardToBranch(e.target.value)}
-                style={{
-                  borderRadius: '8px',
-                  borderColor: '#DDD6DE',
-                  padding: '0.65rem 0.85rem',
-                }}
-              >
-                <option value="">-- Select Destination Branch --</option>
-                {branches
-                  .filter((b) => b.code !== currentBranchObj?.code && b.id !== currentBranchObj?.id)
-                  .map((b) => (
-                    <option key={b.id} value={b.code}>
-                      {b.name} ({b.code})
-                    </option>
-                  ))}
+            <span className="trf-route-arrow"><TruckIcon size={20} /></span>
+            <div className="trf-route-box">
+              <label className="trf-label" htmlFor="trf-to">To</label>
+              <select id="trf-to" className="form-input" value={to} onChange={(e) => setTo(e.target.value)}>
+                <option value="">Choose branch…</option>
+                {destinations.map((b) => <option key={b.id} value={b.code}>{b.name} ({b.code})</option>)}
               </select>
             </div>
+            <div className="trf-route-box trf-small">
+              <label className="trf-label" htmlFor="trf-date">Date</label>
+              <input id="trf-date" type="date" className="form-input" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
+            </div>
+          </div>
 
-            {/* Transfer Date */}
-            <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
-                Transfer Date *
-              </label>
+          <div className="trf-finder">
+            <label className="trf-search trf-search-lg">
+              <SearchIcon size={16} />
               <input
-                type="date"
+                ref={searchRef}
                 className="form-input"
-                value={wizardTransferDate}
-                onChange={(e) => setWizardTransferDate(e.target.value)}
-                style={{
-                  borderRadius: '8px',
-                  borderColor: '#DDD6DE',
-                  padding: '0.65rem 0.85rem',
-                }}
+                placeholder="Search medicine by name, salt, company or barcode"
+                value={term}
+                onChange={(e) => setTerm(e.target.value)}
+                onKeyDown={onSearchKey}
+                aria-label="Search medicine"
               />
-            </div>
-
-            {/* Requested By */}
-            <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31' }}>
-                Requested By *
-              </label>
-              <input
-                type="text"
-                className="form-input"
-                value={user.name}
-                disabled
-                style={{
-                  background: '#FAF9FA',
-                  color: '#302A31',
-                  fontWeight: 600,
-                  borderRadius: '8px',
-                  border: '1px solid #DDD6DE',
-                  padding: '0.65rem 0.85rem',
-                }}
-              />
-            </div>
+              {searching && <span className="trf-muted trf-search-state">Searching…</span>}
+            </label>
+            {results.length > 0 && (
+              <ul className="trf-results" role="listbox">
+                {results.map((r, i) => {
+                  const sendable = Number(r.transferableMilli ?? r.availableStockMilli ?? 0);
+                  const next = (r.batches ?? []).find((b) => !b.expired && b.remainingMilli > 0);
+                  return (
+                    <li
+                      key={r.id}
+                      role="option"
+                      aria-selected={i === active}
+                      className={`${i === active ? 'on' : ''}${sendable <= 0 ? ' none' : ''}`}
+                      onMouseEnter={() => setActive(i)}
+                      onMouseDown={(e) => { e.preventDefault(); add(r); }}
+                    >
+                      <div className="trf-res-main">
+                        <strong>{r.name}</strong>
+                        <span className="trf-muted">
+                          {[r.company, r.composition].filter(Boolean).join(' · ') || r.sku || ''}
+                        </span>
+                      </div>
+                      {r.category && <span className="trf-cat-chip">{r.category}</span>}
+                      <div className="trf-res-stock">
+                        <strong className={sendable > 0 ? '' : 'trf-short'}>{fmtQty(sendable, r.unitsPerPack, r.unit, r.productForm)}</strong>
+                        <span className="trf-muted">
+                          {next && (next.batchNo || next.expiry) ? `next: ${next.batchNo || 'no batch'} · exp ${fmtExpiry(next.expiry)}` : 'can be sent'}
+                          {Number(r.expiredMilli) > 0 && <span className="trf-short"> · {fmtQty(Number(r.expiredMilli), r.unitsPerPack, r.unit, r.productForm)} expired</span>}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {term.trim().length >= 2 && !searching && results.length === 0 && (
+              <div className="trf-results-empty">No medicine in {from.name} matches “{term.trim()}”.</div>
+            )}
           </div>
 
-          {/* Notes */}
-          <div style={{ marginTop: '1.25rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', color: '#302A31', margin: 0 }}>
-                Notes (Optional)
-              </label>
-              <span style={{ fontSize: '0.75rem', color: '#A29AA3' }}>
-                {wizardNotes.length}/500
-              </span>
-            </div>
-            <textarea
-              className="form-input"
-              rows={3}
-              maxLength={500}
-              placeholder="Urgent stock requirement for destination branch..."
-              value={wizardNotes}
-              onChange={(e) => setWizardNotes(e.target.value)}
-              style={{
-                borderRadius: '8px',
-                borderColor: '#DDD6DE',
-                padding: '0.75rem',
-                width: '100%',
-                resize: 'vertical',
-              }}
-            />
-          </div>
-
-          {/* Footer Action */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '2rem' }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleStep1Next}
-              style={{
-                background: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A',
-                color: '#ffffff',
-                border: 'none',
-                padding: '0.7rem 1.75rem',
-                borderRadius: '10px',
-                fontWeight: 700,
-                fontSize: '0.92rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                cursor: 'pointer',
-                boxShadow: isStoreManager
-                  ? '0 4px 12px rgba(73, 54, 74, 0.25)'
-                  : isSuperAdmin
-                  ? '0 4px 12px rgba(48, 42, 49, 0.25)'
-                  : '0 4px 12px rgba(99, 102, 241, 0.25)',
-              }}
-            >
-              Next: Add Products →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          SCREEN 3: ADD PRODUCTS – TRANSFER ITEMS (WIZARD STEP 2)
-          ========================================================================= */}
-      {activeView === 'create_step2' && (
-        <div
-          className="card add-products-card"
-          style={{
-            background: '#ffffff',
-            borderRadius: '16px',
-            border: '1px solid #E8E3E8',
-            boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
-            padding: '2rem',
-          }}
-        >
-          {/* Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <button
-                type="button"
-                onClick={() => setActiveView('create_step1')}
-                style={{
-                  background: '#FAF9FA',
-                  border: '1px solid #E8E3E8',
-                  borderRadius: '8px',
-                  padding: '0.45rem 0.8rem',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  color: '#746D75',
-                  cursor: 'pointer',
-                }}
-              >
-                ← Back
-              </button>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#302A31', margin: 0 }}>
-                Add Products – Transfer Items
-              </h3>
-            </div>
-
-            <div
-              style={{
-                fontSize: '0.85rem',
-                background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#F4F0F4' : '#ede9fe',
-                color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#5b21b6',
-                border: isStoreManager ? '1px solid #D5E4E2' : isSuperAdmin ? '1px solid #DDD6DE' : 'none',
-                padding: '0.4rem 0.85rem',
-                borderRadius: '8px',
-                fontWeight: 600,
-              }}
-            >
-              Source Branch: <strong>{wizardFromBranch}</strong> → Target: <strong>{wizardToBranch}</strong>
-            </div>
-          </div>
-
-          {/* Stepper Progress */}
-          {renderCreateStepper(2)}
-
-          {/* Product Search Input with Barcode Icon & Category Filter */}
-          <div style={{ position: 'relative', marginBottom: '1.5rem' }}>
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-              <div style={{ position: 'relative', flex: 1 }}>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="Search products by name, SKU or barcode..."
-                  value={productSearchQuery}
-                  onFocus={() => setShowProductDropdown(true)}
-                  onChange={(e) => {
-                    setProductSearchQuery(e.target.value);
-                    setShowProductDropdown(true);
-                  }}
-                  style={{
-                    borderRadius: '10px',
-                    borderColor: '#DDD6DE',
-                    padding: '0.75rem 3rem 0.75rem 2.5rem',
-                    fontSize: '0.92rem',
-                    width: '100%',
-                  }}
-                />
-                <span
-                  style={{
-                    position: 'absolute',
-                    left: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: '#A29AA3',
-                  }}
-                >
-                  <SearchIcon size={18} />
-                </span>
-                <button
-                  type="button"
-                  title="Barcode scanner"
-                  onClick={() => {
-                    showToast('Barcode scanner ready. Focus search bar to scan item.', 'info');
-                  }}
-                  style={{
-                    position: 'absolute',
-                    right: '10px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: '#F4F0F4',
-                    border: '1px solid #DDD6DE',
-                    borderRadius: '6px',
-                    padding: '0.3rem 0.5rem',
-                    fontSize: '0.75rem',
-                    color: '#746D75',
-                    cursor: 'pointer',
-                  }}
-                >
-                  |||| Barcode
-                </button>
-              </div>
-
-              {wizardCategories.length > 0 && (
-                <select
-                  className="form-input"
-                  value={wizardCategoryFilter}
-                  onChange={(e) => {
-                    setWizardCategoryFilter(e.target.value);
-                    setShowProductDropdown(true);
-                  }}
-                  style={{
-                    width: '180px',
-                    borderRadius: '10px',
-                    borderColor: '#DDD6DE',
-                    padding: '0.75rem 0.85rem',
-                    fontSize: '0.88rem',
-                    background: '#ffffff',
-                    color: '#302A31',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <option value="ALL">All Categories</option>
-                  {wizardCategories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            {/* Dropdown Results */}
-            {showProductDropdown && (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '100%',
-                  left: 0,
-                  right: 0,
-                  background: '#ffffff',
-                  border: '1px solid #DDD6DE',
-                  borderRadius: '10px',
-                  boxShadow: '0 10px 25px rgba(48, 42, 49, 0.15)',
-                  maxHeight: '280px',
-                  overflowY: 'auto',
-                  zIndex: 50,
-                  marginTop: '4px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    padding: '0.5rem 0.85rem',
-                    background: '#FAF9FA',
-                    borderBottom: '1px solid #F4F0F4',
-                    fontSize: '0.78rem',
-                    color: '#746D75',
-                  }}
-                >
-                  <span>Select Product to Add</span>
-                  <span
-                    onClick={() => setShowProductDropdown(false)}
-                    style={{ cursor: 'pointer', fontWeight: 600, color: '#ef4444' }}
-                  >
-                    Close ✕
-                  </span>
-                </div>
-                {loadingProducts ? (
-                  <div style={{ padding: '1rem', textAlign: 'center', color: '#746D75', fontSize: '0.85rem' }}>
-                    Loading products...
-                  </div>
-                ) : branchProducts.length === 0 ? (
-                  <div style={{ padding: '1rem', textAlign: 'center', color: '#A29AA3', fontSize: '0.85rem' }}>
-                    No products found matching "{productSearchQuery}"
-                  </div>
-                ) : (
-                  branchProducts.map((p) => {
-                    const isAlreadyAdded = wizardLines.some((l) =>
-                      l.itemId === p.id ||
-                      (p.sku && l.sku && l.sku.trim().toUpperCase() === p.sku.trim().toUpperCase()) ||
-                      (p.barcode && l.barcode && l.barcode.trim() === p.barcode.trim())
-                    );
-                    const stock = p.availableStockUnits;
-                    const isOutOfStock = stock <= 0;
-                    return (
-                      <div
-                        key={p.id}
-                        onClick={() => {
-                          if (isAlreadyAdded) return;
-                          if (isOutOfStock) {
-                            showToast(`"${p.name}" has 0 stock at ${wizardFromBranch}. Cannot transfer out of stock items.`, 'error');
-                            return;
-                          }
-                          handleAddProductToTransfer(p);
-                        }}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          padding: '0.65rem 0.85rem',
-                          borderBottom: '1px solid #FAF9FA',
-                          cursor: isAlreadyAdded || isOutOfStock ? 'not-allowed' : 'pointer',
-                          background: isAlreadyAdded ? '#FAF9FA' : isOutOfStock ? '#fef2f2' : '#ffffff',
-                          opacity: isAlreadyAdded ? 0.6 : isOutOfStock ? 0.8 : 1,
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!isAlreadyAdded && !isOutOfStock) e.currentTarget.style.background = '#F4F0F4';
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!isAlreadyAdded && !isOutOfStock) e.currentTarget.style.background = isOutOfStock ? '#fef2f2' : '#ffffff';
-                        }}
-                      >
-                        <div>
-                          <div style={{ fontWeight: 600, color: '#302A31', fontSize: '0.88rem' }}>
-                            {p.name}
-                          </div>
-                          <div style={{ fontSize: '0.76rem', color: '#746D75' }}>
-                            SKU: {p.sku || 'N/A'} {p.barcode ? `• Barcode: ${p.barcode}` : ''}
-                          </div>
-                        </div>
-                        <div style={{ textAlign: 'right' }}>
-                          <span
-                            style={{
-                              fontSize: '0.8rem',
-                              fontWeight: 700,
-                              color: stock > 0 ? '#15803d' : '#b91c1c',
-                              background: stock > 0 ? '#dcfce7' : '#fee2e2',
-                              padding: '0.2rem 0.5rem',
-                              borderRadius: '6px',
-                            }}
-                          >
-                            Stock: {stock} {p.unit}
-                          </span>
-                          {isAlreadyAdded && (
-                            <div
-                              style={{
-                                fontSize: '0.72rem',
-                                color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A',
-                                marginTop: '2px',
-                                fontWeight: 600,
-                              }}
-                            >
-                              ✓ Added
-                            </div>
+          <div className="trf-table-wrap trf-lines">
+            <table className="data-table trf-table">
+              <thead>
+                <tr>
+                  <th>Medicine</th>
+                  <th>Batch</th>
+                  <th>Quantity</th>
+                  <th className="num">MRP</th>
+                  <th aria-label="Remove" />
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((l) => {
+                  const i = lineInfo(l);
+                  const err = problems.get(l.key);
+                  const goodBatches = (l.item.batches ?? []).filter((b) => b.remainingMilli > 0);
+                  return (
+                    <tr key={l.key} className={err ? 'trf-row-err' : ''}>
+                      <td>
+                        <strong className="trf-med">{l.item.name}</strong>
+                        <span className="trf-muted trf-block">
+                          {[l.item.company, l.item.category].filter(Boolean).join(' · ') || '—'}
+                          {i.upp > 1 && <> · {i.upp}/strip</>}
+                        </span>
+                        {err && <span className="trf-err">{err}</span>}
+                      </td>
+                      <td>
+                        <select className="form-input trf-batch" value={l.batch} onChange={(e) => update(l.key, { batch: e.target.value })} aria-label={`Batch of ${l.item.name}`}>
+                          <option value="">Earliest expiry first</option>
+                          {goodBatches.map((b) => (
+                            <option key={batchKey(b)} value={batchKey(b)} disabled={b.expired}>
+                              {b.batchNo || 'No batch'} · exp {fmtExpiry(b.expiry)} · {fmtQty(b.remainingMilli, b.unitsPerPack || i.upp, l.item.unit, l.item.productForm)}{b.expired ? ' · EXPIRED' : ''}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="trf-muted trf-block trf-can">
+                          {i.batch && <span className={`trf-exp ${expiryTone(i.batch.expiry)}`}>Exp {fmtExpiry(i.batch.expiry)}</span>}
+                          Can send: <strong>{fmtQty(i.available, i.upp, l.item.unit, l.item.productForm)}</strong>
+                        </span>
+                      </td>
+                      <td>
+                        <div className="trf-qty">
+                          <input
+                            ref={(el) => { if (el) qtyRefs.current.set(l.key, el); else qtyRefs.current.delete(l.key); }}
+                            className="form-input"
+                            type="number"
+                            min={0}
+                            step={i.upp > 1 ? 1 : 'any'}
+                            value={l.packs}
+                            onChange={(e) => update(l.key, { packs: e.target.value })}
+                            onKeyDown={(e) => { if (e.key === 'Enter') searchRef.current?.focus(); }}
+                            aria-label={`${i.upp > 1 ? 'Strips' : 'Quantity'} of ${l.item.name}`}
+                          />
+                          <span className="trf-unit">{i.upp > 1 ? 'strips' : l.item.unit && l.item.unit !== 'pcs' ? l.item.unit : 'nos'}</span>
+                          {i.upp > 1 && (
+                            <>
+                              <input
+                                className="form-input"
+                                type="number"
+                                min={0}
+                                max={i.upp - 1}
+                                value={l.loose}
+                                placeholder="0"
+                                onChange={(e) => update(l.key, { loose: e.target.value })}
+                                aria-label={`Loose ${looseWord(l.item.productForm)} of ${l.item.name}`}
+                              />
+                              <span className="trf-unit">{looseWord(l.item.productForm)}</span>
+                            </>
                           )}
                         </div>
-                      </div>
-                    );
-                  })
-                )}
+                      </td>
+                      <td className="num">{i.mrp ? rupees(i.mrp) : '—'}</td>
+                      <td>
+                        <button type="button" className="trf-icon-btn trf-danger" onClick={() => remove(l.key)} aria-label={`Remove ${l.item.name}`}>
+                          <Trash2Icon size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {lines.length === 0 && (
+              <div className="trf-empty">
+                <PackageIcon size={28} />
+                <p>Search a medicine above and press Enter to add it.</p>
               </div>
             )}
           </div>
 
-          {/* Table of Added Items Matching Screen 3 */}
-          <div style={{ overflowX: 'auto', marginBottom: '1.5rem' }}>
-            <table
-              className="table"
-              style={{
-                width: '100%',
-                borderCollapse: 'separate',
-                borderSpacing: '0',
-                fontSize: '0.88rem',
-              }}
-            >
-              <thead>
-                <tr style={{ background: '#FAF9FA', color: '#746D75', textAlign: 'left' }}>
-                  <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                    Product
-                  </th>
-                  <th
-                    style={{
-                      padding: '0.85rem 1rem',
-                      borderBottom: '1px solid #E8E3E8',
-                      fontWeight: 700,
-                      textAlign: 'center',
-                    }}
-                  >
-                    Available Stock ({wizardFromBranch})
-                  </th>
-                  <th
-                    style={{
-                      padding: '0.85rem 1rem',
-                      borderBottom: '1px solid #E8E3E8',
-                      fontWeight: 700,
-                      textAlign: 'center',
-                      width: '160px',
-                    }}
-                  >
-                    Transfer Qty *
-                  </th>
-                  <th style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                    Unit
-                  </th>
-                  <th
-                    style={{
-                      padding: '0.85rem 1rem',
-                      borderBottom: '1px solid #E8E3E8',
-                      fontWeight: 700,
-                      textAlign: 'center',
-                      width: '80px',
-                    }}
-                  >
-                    Action
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {wizardLines.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} style={{ textAlign: 'center', padding: '3rem', color: '#A29AA3' }}>
-                      <PackageIcon size={32} style={{ color: '#DDD6DE', marginBottom: '6px' }} />
-                      <div>No products added yet.</div>
-                      <div style={{ fontSize: '0.8rem', marginTop: '4px' }}>
-                        Type a product name, SKU or barcode in the search bar above to add.
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  wizardLines.map((line) => {
-                    const maxStock = line.availableStockMilli / 1000;
-                    const hasError = line.transferQty <= 0 || line.transferQty > maxStock;
-                    return (
-                      <tr key={line.itemId} style={{ borderBottom: '1px solid #F4F0F4' }}>
-                        <td style={{ padding: '0.85rem 1rem' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                            <div
-                              style={{
-                                width: '36px',
-                                height: '36px',
-                                borderRadius: '8px',
-                                background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#F4F0F4' : '#F4F0F4',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A',
-                              }}
-                            >
-                              <PackageIcon size={18} />
-                            </div>
-                            <div>
-                              <div style={{ fontWeight: 700, color: '#302A31' }}>{line.name}</div>
-                              <div style={{ fontSize: '0.78rem', color: '#746D75' }}>
-                                SKU: {line.sku} {line.barcode ? `• ${line.barcode}` : ''}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem', textAlign: 'center', fontWeight: 600, color: '#302A31' }}>
-                          {maxStock}
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>
-                          <input
-                            type="number"
-                            min="0.001"
-                            max={maxStock}
-                            step="any"
-                            className="form-input"
-                            value={line.transferQty === 0 ? '' : line.transferQty}
-                            onChange={(e) => handleUpdateLineQty(line.itemId, parseFloat(e.target.value))}
-                            style={{
-                              width: '100%',
-                              textAlign: 'center',
-                              borderRadius: '8px',
-                              fontWeight: 700,
-                              borderColor: hasError ? '#ef4444' : '#DDD6DE',
-                              background: hasError ? '#fef2f2' : '#ffffff',
-                              color: hasError ? '#b91c1c' : '#302A31',
-                            }}
-                          />
-                          {line.transferQty > maxStock && (
-                            <div style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '2px' }}>
-                              Exceeds stock ({maxStock})
-                            </div>
-                          )}
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem', color: '#746D75', fontWeight: 500 }}>
-                          {line.unit}
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveLine(line.itemId)}
-                            title="Remove product"
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              color: '#A29AA3',
-                              cursor: 'pointer',
-                              padding: '0.35rem',
-                              borderRadius: '6px',
-                            }}
-                            onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')}
-                            onMouseLeave={(e) => (e.currentTarget.style.color = '#A29AA3')}
-                          >
-                            <Trash2Icon size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Footer Bar */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              paddingTop: '1rem',
-              borderTop: '1px solid #F4F0F4',
-            }}
-          >
-            <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.92rem' }}>
-              Total Items: <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A' }}>{wizardLines.length}</span>
-            </div>
-
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setActiveView('create_step1')}
-                style={{
-                  background: '#FAF9FA',
-                  border: '1px solid #DDD6DE',
-                  borderRadius: '10px',
-                  padding: '0.65rem 1.25rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={wizardLines.length === 0}
-                onClick={handleStep2Next}
-                style={{
-                  background: wizardLines.length === 0
-                    ? '#A29AA3'
-                    : isStoreManager
-                    ? '#49364A'
-                    : isSuperAdmin
-                    ? '#302A31'
-                    : '#49364A',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '10px',
-                  padding: '0.65rem 1.5rem',
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  cursor: wizardLines.length === 0 ? 'not-allowed' : 'pointer',
-                  boxShadow: wizardLines.length === 0
-                    ? 'none'
-                    : isStoreManager
-                    ? '0 4px 12px rgba(73, 54, 74, 0.25)'
-                    : isSuperAdmin
-                    ? '0 4px 12px rgba(48, 42, 49, 0.25)'
-                    : '0 4px 12px rgba(99, 102, 241, 0.25)',
-                }}
-              >
-                Next: Review →
-              </button>
-            </div>
-          </div>
+          <label className="trf-notes">
+            <span className="trf-label">Note (optional)</span>
+            <input className="form-input" value={notes} maxLength={300} placeholder="e.g. Urgent — out of stock at branch" onChange={(e) => setNotes(e.target.value)} />
+          </label>
         </div>
-      )}
 
-      {/* =========================================================================
-          SCREEN 4: REVIEW & CONFIRM (WIZARD STEP 3)
-          ========================================================================= */}
-      {activeView === 'create_step3' && (
-        <div
-          className="card review-transfer-card"
-          style={{
-            background: '#ffffff',
-            borderRadius: '16px',
-            border: '1px solid #E8E3E8',
-            boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
-            padding: '2rem',
-            maxWidth: '900px',
-            margin: '0 auto',
-            width: '100%',
-          }}
-        >
-          {/* Header */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
-            <button
-              type="button"
-              onClick={() => setActiveView('create_step2')}
-              style={{
-                background: '#FAF9FA',
-                border: '1px solid #E8E3E8',
-                borderRadius: '8px',
-                padding: '0.45rem 0.8rem',
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                color: '#746D75',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                cursor: 'pointer',
-              }}
-            >
-              ← Back
-            </button>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#302A31', margin: 0 }}>
-              Review &amp; Confirm Transfer
-            </h3>
+        <aside className="trf-side">
+          <h3 className="trf-side-title">Summary</h3>
+          <div className="trf-side-figures">
+            <div><span className="trf-muted">Medicines</span><strong>{totals.medicines}</strong></div>
+            <div><span className="trf-muted">Lines</span><strong>{lines.length}</strong></div>
+            <div><span className="trf-muted">MRP value</span><strong>{rupees(totals.mrp)}</strong></div>
+            <div><span className="trf-muted">Cost value</span><strong>{rupees(totals.cost)}</strong></div>
           </div>
-
-          {/* Stepper Progress */}
-          {renderCreateStepper(3)}
-
-          {/* Transfer Summary Box */}
-          <div
-            style={{
-              background: '#FAF9FA',
-              border: '1px solid #E8E3E8',
-              borderRadius: '12px',
-              padding: '1.25rem',
-              marginBottom: '1.75rem',
-            }}
-          >
-            <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#302A31' }}>
-              Transfer Summary
-            </h4>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '1rem',
-                fontSize: '0.86rem',
-              }}
-            >
-              <div>
-                <span style={{ color: '#746D75' }}>Transfer Number</span>
-                <div style={{ fontWeight: 700, color: '#302A31', marginTop: '2px' }}>
-                  {nextTransferNumber}
-                </div>
-              </div>
-              <div>
-                <span style={{ color: '#746D75' }}>From Branch</span>
-                <div style={{ fontWeight: 700, color: '#302A31', marginTop: '2px' }}>
-                  {branches.find((b) => b.code === wizardFromBranch)?.name || wizardFromBranch}
-                </div>
-              </div>
-              <div>
-                <span style={{ color: '#746D75' }}>To Branch</span>
-                <div style={{ fontWeight: 700, color: '#302A31', marginTop: '2px' }}>
-                  {branches.find((b) => b.code === wizardToBranch)?.name || wizardToBranch}
-                </div>
-              </div>
-              <div>
-                <span style={{ color: '#746D75' }}>Transfer Date</span>
-                <div style={{ fontWeight: 700, color: '#302A31', marginTop: '2px' }}>
-                  {wizardTransferDate}
-                </div>
-              </div>
-              <div>
-                <span style={{ color: '#746D75' }}>Requested By</span>
-                <div style={{ fontWeight: 700, color: '#302A31', marginTop: '2px' }}>
-                  {user.name}
-                </div>
-              </div>
-              <div>
-                <span style={{ color: '#746D75' }}>Notes</span>
-                <div style={{ fontWeight: 500, color: '#302A31', marginTop: '2px' }}>
-                  {wizardNotes || 'None'}
-                </div>
-              </div>
+          <h4 className="trf-side-sub">By category</h4>
+          {totals.categories.length ? <CategorySummary rows={totals.categories} /> : <p className="trf-muted trf-small-text">Nothing added yet.</p>}
+          <h4 className="trf-side-sub">What happens to stock</h4>
+          <div className="trf-effect">
+            <div className="trf-effect-row minus">
+              <span>{from.name}</span>
+              <strong>− on Send</strong>
             </div>
-          </div>
-
-          {/* Items Table */}
-          <div style={{ marginBottom: '1.75rem' }}>
-            <h4 style={{ margin: '0 0 0.85rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#302A31' }}>
-              Items ({wizardLines.length})
-            </h4>
-            <div style={{ overflowX: 'auto', border: '1px solid #E8E3E8', borderRadius: '10px' }}>
-              <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
-                <thead>
-                  <tr style={{ background: '#FAF9FA', color: '#746D75', textAlign: 'left' }}>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                      Product
-                    </th>
-                    <th
-                      style={{
-                        padding: '0.75rem 1rem',
-                        borderBottom: '1px solid #E8E3E8',
-                        fontWeight: 700,
-                        textAlign: 'center',
-                      }}
-                    >
-                      Qty
-                    </th>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>
-                      Unit
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {wizardLines.map((l) => (
-                    <tr key={l.itemId} style={{ borderBottom: '1px solid #F4F0F4' }}>
-                      <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#302A31' }}>
-                        {l.name}
-                      </td>
-                      <td style={{ padding: '0.75rem 1rem', textAlign: 'center', fontWeight: 700, color: '#302A31' }}>
-                        {l.transferQty}
-                      </td>
-                      <td style={{ padding: '0.75rem 1rem', color: '#746D75' }}>{l.unit}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="trf-effect-row plus">
+              <span>{toBranch?.name ?? 'Receiving branch'}</span>
+              <strong>+ on Receive</strong>
             </div>
+            <p className="trf-muted trf-small-text">A draft does not touch stock. Same batch, expiry and MRP reach the other branch.</p>
           </div>
-
-          {/* Buttons: Cancel, Previous, Confirm Transfer */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: '0.75rem',
-              paddingTop: '1.25rem',
-              borderTop: '1px solid #F4F0F4',
-            }}
-          >
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setActiveView('list')}
-              style={{
-                background: '#ffffff',
-                border: '1px solid #DDD6DE',
-                borderRadius: '8px',
-                padding: '0.65rem 1.25rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Cancel
+          <div className="trf-side-actions">
+            <button type="button" className="btn btn-primary trf-btn" disabled={!ready || Boolean(saving)} onClick={() => setConfirmSend(true)}>
+              <TruckIcon size={16} /> {saving === 'send' ? 'Sending…' : 'Send now'}
             </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setActiveView('create_step2')}
-              style={{
-                background: '#FAF9FA',
-                border: '1px solid #DDD6DE',
-                borderRadius: '8px',
-                padding: '0.65rem 1.25rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={submittingCreate}
-              onClick={handleConfirmTransfer}
-              style={{
-                background: submittingCreate
-                  ? '#A29AA3'
-                  : isStoreManager
-                  ? '#49364A'
-                  : isSuperAdmin
-                  ? '#302A31'
-                  : '#49364A',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '0.65rem 1.75rem',
-                fontWeight: 700,
-                cursor: submittingCreate ? 'not-allowed' : 'pointer',
-                boxShadow: submittingCreate
-                  ? 'none'
-                  : isStoreManager
-                  ? '0 4px 12px rgba(73, 54, 74, 0.25)'
-                  : isSuperAdmin
-                  ? '0 4px 12px rgba(48, 42, 49, 0.25)'
-                  : '0 4px 12px rgba(99, 102, 241, 0.25)',
-              }}
-            >
-              {submittingCreate ? 'Saving Transfer...' : 'Confirm Transfer'}
+            <button type="button" className="btn btn-secondary trf-btn" disabled={!toBranch || !lines.length || problems.size > 0 || Boolean(saving)} onClick={() => void save(false)}>
+              {saving === 'draft' ? 'Saving…' : 'Save as draft'}
             </button>
           </div>
-        </div>
-      )}
+        </aside>
+      </div>
 
-      {/* =========================================================================
-          SCREEN 5 & SCREEN 6: TRANSFER DETAILS, STATUS TRACKING & STOCK MOVEMENTS
-          ========================================================================= */}
-      {activeView === 'details' && detailedTransfer && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          {/* SCREEN 5 CARD: Transfer Details & Status Tracking */}
-          <div
-            className="card transfer-details-card"
-            style={{
-              background: '#ffffff',
-              borderRadius: '16px',
-              border: '1px solid #E8E3E8',
-              boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
-              padding: '1.75rem',
-            }}
-          >
-            {/* Header row */}
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '1rem',
-                marginBottom: '1.25rem',
-                paddingBottom: '1rem',
-                borderBottom: '1px solid #F4F0F4',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => setActiveView('list')}
-                  style={{
-                    background: '#ffffff',
-                    border: '1px solid #DDD6DE',
-                    borderRadius: '10px',
-                    padding: '0.5rem 0.95rem',
-                    fontSize: '0.84rem',
-                    fontWeight: 600,
-                    color: '#302A31',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    cursor: 'pointer',
-                    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
-                    transition: 'all 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = '#FAF9FA')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = '#ffffff')}
-                >
-                  ← Back to Transfers
-                </button>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      background: isStoreManager
-                        ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
-                        : isSuperAdmin
-                        ? 'linear-gradient(135deg, #49364A 0%, #302A31 100%)'
-                        : 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      boxShadow: isStoreManager
-                        ? '0 4px 12px rgba(73, 54, 74, 0.25)'
-                        : isSuperAdmin
-                        ? '0 4px 12px rgba(48, 42, 49, 0.25)'
-                        : '0 4px 12px rgba(99, 102, 241, 0.25)',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <FileTextIcon size={20} />
-                  </div>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                      <h2
-                        style={{
-                          fontSize: '1.35rem',
-                          fontWeight: 800,
-                          color: '#302A31',
-                          margin: 0,
-                          letterSpacing: '-0.01em',
-                        }}
-                      >
-                        Transfer Details
-                      </h2>
-                      <span
-                        style={{
-                          background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#F4F0F4' : '#F4F0F4',
-                          color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#382A39',
-                          fontWeight: 700,
-                          fontSize: '0.88rem',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          border: isStoreManager
-                            ? '1px solid #D5E4E2'
-                            : isSuperAdmin
-                            ? '1px solid #DDD6DE'
-                            : '1px solid #EAE5EA',
-                        }}
-                      >
-                        {detailedTransfer.transferNumber}
-                      </span>
-                      {renderStatusBadge(detailedTransfer.status)}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '4px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.8rem', color: '#746D75', fontWeight: 600 }}>Route:</span>
-                      <span
-                        style={{
-                          background: '#FAF9FA',
-                          color: '#302A31',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          fontSize: '0.8rem',
-                          fontWeight: 600,
-                          border: '1px solid #E8E3E8',
-                        }}
-                      >
-                        {detailedTransfer.fromBranchName || detailedTransfer.fromBranch}
-                      </span>
-                      <span style={{ color: '#A29AA3', fontSize: '0.85rem' }}>➔</span>
-                      <span
-                        style={{
-                          background: '#eff6ff',
-                          color: '#1d4ed8',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          fontSize: '0.8rem',
-                          fontWeight: 600,
-                          border: '1px solid #bfdbfe',
-                        }}
-                      >
-                        {detailedTransfer.toBranchName || detailedTransfer.toBranch}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action buttons */}
-              {(() => {
-                const isPending = ['draft', 'requested', 'approved', 'pending'].includes(detailedTransfer.status);
-                const isInTransit = detailedTransfer.status === 'in_transit';
-
-                // Strict branch role checks
-                const isSendingBranch = 
-                  checkIsSourceBranch(detailedTransfer) || 
-                  (Boolean(user?.id) && detailedTransfer.requestedBy === user?.id) ||
-                  (detailedTransfer.requestedByName != null && user?.name != null && user.name.trim().toLowerCase() === detailedTransfer.requestedByName.trim().toLowerCase()) ||
-                  (detailedTransfer.requestedByName != null && user?.username != null && user.username.trim().toLowerCase() === detailedTransfer.requestedByName.trim().toLowerCase());
-                const isDestBranch = !isSendingBranch && (checkIsDestinationBranch(detailedTransfer) || isSuperAdmin);
-
-                const canDispatch = isPending && isSendingBranch;
-                // STRICTLY REMOVE RECEIVE STOCK FOR SENDING BRANCH
-                const canReceive = isInTransit && !isSendingBranch && isDestBranch;
-                const canCancel = isPending && (isSendingBranch || isSuperAdmin);
-
-                return (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      onClick={handlePrintTransferNote}
-                      style={{
-                        background: '#ffffff',
-                        border: '1px solid #DDD6DE',
-                        color: '#302A31',
-                        padding: '0.6rem 1.1rem',
-                        borderRadius: '8px',
-                        fontSize: '0.86rem',
-                        fontWeight: 600,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.45rem',
-                        cursor: 'pointer',
-                        boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
-                        transition: 'all 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = '#FAF9FA')}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = '#ffffff')}
-                    >
-                      <PrinterIcon size={16} /> Print Transfer Note
-                    </button>
-
-                    {/* 1. Dispatch Transfer Button: Displayed prominently when Pending */}
-                    {canDispatch && (
-                      <button
-                        type="button"
-                        className="stock-transfer-btn-details-dispatch"
-                        onClick={() => setShowDispatchModal(true)}
-                        disabled={submittingDispatch}
-                        style={{
-                          background: isStoreManager
-                            ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
-                            : isSuperAdmin
-                            ? '#302A31'
-                            : 'linear-gradient(135deg, #49364A 0%, #3730a3 100%)',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '0.65rem 1.45rem',
-                          borderRadius: '8px',
-                          fontSize: '0.88rem',
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.55rem',
-                          cursor: submittingDispatch ? 'not-allowed' : 'pointer',
-                          boxShadow: isStoreManager
-                            ? '0 4px 14px rgba(73, 54, 74, 0.45)'
-                            : isSuperAdmin
-                            ? '0 4px 14px rgba(48, 42, 49, 0.45)'
-                            : '0 4px 14px rgba(79, 70, 229, 0.45)',
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        <TruckIcon size={18} />
-                        <span>{submittingDispatch ? 'Dispatching...' : 'Dispatch Transfer'}</span>
-                      </button>
-                    )}
-
-                    {/* 2. Receive Stock Button: Destination branch ONLY AFTER dispatch (In Transit) - NEVER for sending branch */}
-                    {canReceive && (
-                      <button
-                        type="button"
-                        onClick={() => handleDirectAccept(detailedTransfer.id)}
-                        disabled={submittingAcceptId === detailedTransfer.id}
-                        style={{
-                          background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '0.65rem 1.45rem',
-                          borderRadius: '8px',
-                          fontSize: '0.88rem',
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.55rem',
-                          cursor: submittingAcceptId === detailedTransfer.id ? 'not-allowed' : 'pointer',
-                          boxShadow: '0 4px 14px rgba(22, 163, 74, 0.45)',
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        <CheckCircleIcon size={18} />
-                        <span>{submittingAcceptId === detailedTransfer.id ? 'Receiving...' : 'Receive Stock'}</span>
-                      </button>
-                    )}
-
-                    {/* 3. Awaiting Dispatch Indicator: Only for receiving branch while transfer is Pending */}
-                    {isPending && !isSendingBranch && isDestBranch && (
-                      <div
-                        style={{
-                          padding: '0.55rem 1rem',
-                          background: '#fffbeb',
-                          border: '1px solid #fde68a',
-                          borderRadius: '8px',
-                          fontSize: '0.84rem',
-                          color: '#92400e',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                        }}
-                      >
-                        <ClockIcon size={16} /> Awaiting dispatch from {detailedTransfer.fromBranchName || detailedTransfer.fromBranch}
-                      </div>
-                    )}
-
-                    {/* 4. In Transit Indicator: For sending branch while transfer is In Transit */}
-                    {isInTransit && isSendingBranch && (
-                      <div
-                        style={{
-                          padding: '0.55rem 1rem',
-                          background: '#eff6ff',
-                          border: '1px solid #bfdbfe',
-                          borderRadius: '8px',
-                          fontSize: '0.84rem',
-                          color: '#1e40af',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                        }}
-                      >
-                        <TruckIcon size={16} /> Dispatched · In transit to {detailedTransfer.toBranchName || detailedTransfer.toBranch}
-                      </div>
-                    )}
-
-                    {/* Cancel Button: Allowed only when Pending */}
-                    {canCancel && (
-                      <button
-                        type="button"
-                        onClick={handleOpenCancelModal}
-                        style={{
-                          background: '#fee2e2',
-                          color: '#b91c1c',
-                          border: '1px solid #fecaca',
-                          padding: '0.6rem 1rem',
-                          borderRadius: '8px',
-                          fontSize: '0.86rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Cancel Transfer
-                      </button>
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* 4 Modern Stat Cards */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                gap: '1rem',
-                marginBottom: '1.5rem',
-              }}
-            >
-              {/* Card 1: Transfer Date */}
-              <div
-                style={{
-                  background: '#FAF9FA',
-                  border: '1px solid #E8E3E8',
-                  borderRadius: '12px',
-                  padding: '1rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.85rem',
-                }}
-              >
-                <div
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '10px',
-                    background: isStoreManager ? '#EBF5F4' : isSuperAdmin ? '#F4F0F4' : '#EAE5EA',
-                    color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#382A39',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <CalendarIcon size={20} />
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Transfer Date
-                  </div>
-                  <div style={{ fontWeight: 800, color: '#302A31', fontSize: '0.96rem', marginTop: '2px' }}>
-                    {detailedTransfer.transferDate}
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 2: Requested By */}
-              <div
-                style={{
-                  background: '#FAF9FA',
-                  border: '1px solid #E8E3E8',
-                  borderRadius: '12px',
-                  padding: '1rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.85rem',
-                }}
-              >
-                <div
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '10px',
-                    background: '#ecfeff',
-                    color: '#0891b2',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <UserIcon size={20} />
-                </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Requested By
-                  </div>
-                  <div
-                    style={{
-                      fontWeight: 800,
-                      color: '#302A31',
-                      fontSize: '0.92rem',
-                      marginTop: '2px',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                    title={detailedTransfer.requestedByName}
-                  >
-                    {detailedTransfer.requestedByName}
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 3: Items Quantity */}
-              <div
-                style={{
-                  background: '#FAF9FA',
-                  border: '1px solid #E8E3E8',
-                  borderRadius: '12px',
-                  padding: '1rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.85rem',
-                }}
-              >
-                <div
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '10px',
-                    background: '#ecfdf5',
-                    color: '#059669',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <PackageIcon size={20} />
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Total Quantity
-                  </div>
-                  <div style={{ fontWeight: 800, color: '#302A31', fontSize: '0.96rem', marginTop: '2px' }}>
-                    {detailedLines.length} {detailedLines.length === 1 ? 'Product' : 'Products'} (
-                    {detailedLines.reduce((acc, l) => acc + (l.qtyMilli / 1000), 0)} units)
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 4: Notes */}
-              <div
-                style={{
-                  background: '#FAF9FA',
-                  border: '1px solid #E8E3E8',
-                  borderRadius: '12px',
-                  padding: '1rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.85rem',
-                }}
-              >
-                <div
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '10px',
-                    background: '#fffbeb',
-                    color: '#d97706',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <FileTextIcon size={20} />
-                </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#746D75', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Notes / Remarks
-                  </div>
-                  <div
-                    style={{
-                      fontWeight: 600,
-                      color: '#302A31',
-                      fontSize: '0.85rem',
-                      marginTop: '2px',
-                      wordBreak: 'break-word',
-                      overflow: 'hidden',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                    }}
-                    title={detailedTransfer.notes || 'None'}
-                  >
-                    {detailedTransfer.notes || 'No special remarks recorded.'}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Split View: Left (Segmented Tabs & Content) & Right (Connected Timeline Tracker) */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.45fr) minmax(320px, 1fr)', gap: '1.5rem', alignItems: 'start' }}>
-              {/* Left Column */}
-              <div>
-                {/* Segmented Control Tabs */}
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    background: '#F4F0F4',
-                    padding: '4px',
-                    borderRadius: '10px',
-                    gap: '4px',
-                    marginBottom: '1rem',
-                    border: '1px solid #E8E3E8',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setDetailsTab('items')}
-                    style={{
-                      background: detailsTab === 'items' ? '#ffffff' : 'transparent',
-                      color: detailsTab === 'items' ? '#302A31' : '#746D75',
-                      border: 'none',
-                      borderRadius: '8px',
-                      padding: '0.45rem 1rem',
-                      fontWeight: detailsTab === 'items' ? 700 : 600,
-                      fontSize: '0.84rem',
-                      cursor: 'pointer',
-                      boxShadow: detailsTab === 'items' ? '0 1px 3px rgba(0, 0, 0, 0.08)' : 'none',
-                      transition: 'all 0.15s ease',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                    }}
-                  >
-                    <PackageIcon size={14} />
-                    <span>Products ({detailedLines.length})</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDetailsTab('moves')}
-                    style={{
-                      background: detailsTab === 'moves' ? '#ffffff' : 'transparent',
-                      color: detailsTab === 'moves' ? '#302A31' : '#746D75',
-                      border: 'none',
-                      borderRadius: '8px',
-                      padding: '0.45rem 1rem',
-                      fontWeight: detailsTab === 'moves' ? 700 : 600,
-                      fontSize: '0.84rem',
-                      cursor: 'pointer',
-                      boxShadow: detailsTab === 'moves' ? '0 1px 3px rgba(0, 0, 0, 0.08)' : 'none',
-                      transition: 'all 0.15s ease',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                    }}
-                  >
-                    <TruckIcon size={14} />
-                    <span>Stock Moves ({detailedMoves.source.length + detailedMoves.destination.length})</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDetailsTab('activity')}
-                    style={{
-                      background: detailsTab === 'activity' ? '#ffffff' : 'transparent',
-                      color: detailsTab === 'activity' ? '#302A31' : '#746D75',
-                      border: 'none',
-                      borderRadius: '8px',
-                      padding: '0.45rem 1rem',
-                      fontWeight: detailsTab === 'activity' ? 700 : 600,
-                      fontSize: '0.84rem',
-                      cursor: 'pointer',
-                      boxShadow: detailsTab === 'activity' ? '0 1px 3px rgba(0, 0, 0, 0.08)' : 'none',
-                      transition: 'all 0.15s ease',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                    }}
-                  >
-                    <ClockIcon size={14} />
-                    <span>Activity Log ({detailedActivityLog.length})</span>
-                  </button>
-                </div>
-
-                {/* Tab 1: Products */}
-                {detailsTab === 'items' && (
-                  <div style={{ overflowX: 'auto', border: '1px solid #E8E3E8', borderRadius: '12px', background: '#ffffff' }}>
-                    <table
-                      className="table"
-                      style={{
-                        width: '100%',
-                        borderCollapse: 'collapse',
-                        fontSize: '0.86rem',
-                      }}
-                    >
-                      <thead>
-                        <tr style={{ background: '#FAF9FA', color: '#746D75', textAlign: 'left' }}>
-                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>Product</th>
-                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', textAlign: 'center', fontWeight: 700 }}>
-                            Dispatched
-                          </th>
-                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', textAlign: 'center', fontWeight: 700 }}>
-                            Received
-                          </th>
-                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>Unit</th>
-                          <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {detailedLines.map((l) => {
-                          const isShortage = l.discrepancyMilli > 0;
-                          return (
-                            <tr key={l.id} style={{ borderBottom: '1px solid #F4F0F4' }}>
-                              <td style={{ padding: '0.85rem 1rem' }}>
-                                <div style={{ fontWeight: 700, color: '#302A31' }}>{l.itemName}</div>
-                                <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
-                                  SKU: {l.itemSku || 'N/A'}
-                                </div>
-                                {isShortage && (
-                                  <div
-                                    style={{
-                                      fontSize: '0.76rem',
-                                      color: '#b45309',
-                                      background: '#fef3c7',
-                                      border: '1px solid #fde68a',
-                                      padding: '2px 8px',
-                                      borderRadius: '6px',
-                                      marginTop: '5px',
-                                      display: 'inline-block',
-                                    }}
-                                  >
-                                    Shortage: {l.discrepancyMilli / 1000} {l.unit} • Reason: {l.discrepancyReason}
-                                  </div>
-                                )}
-                              </td>
-                              <td style={{ padding: '0.85rem 1rem', textAlign: 'center', fontWeight: 700, color: '#302A31' }}>
-                                {Boolean(detailedTransfer.dispatchedAt) || ['in_transit', 'completed', 'received', 'partially_received'].includes(detailedTransfer.status) ? (
-                                  l.qtyMilli / 1000
-                                ) : (
-                                  <span style={{ color: '#A29AA3', fontSize: '0.82rem' }}>—</span>
-                                )}
-                              </td>
-                              <td style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>
-                                {detailedTransfer.status === 'completed' || detailedTransfer.status === 'partially_received' ? (
-                                  <span
-                                    style={{
-                                      background: isShortage ? '#fef3c7' : '#dcfce7',
-                                      color: isShortage ? '#b45309' : '#15803d',
-                                      padding: '3px 8px',
-                                      borderRadius: '6px',
-                                      fontWeight: 700,
-                                      fontSize: '0.82rem',
-                                    }}
-                                  >
-                                    {l.receivedQtyMilli / 1000}
-                                  </span>
-                                ) : (
-                                  <span style={{ color: '#A29AA3', fontSize: '0.82rem' }}>—</span>
-                                )}
-                              </td>
-                              <td style={{ padding: '0.85rem 1rem', color: '#746D75' }}>{l.unit}</td>
-                              <td style={{ padding: '0.85rem 1rem' }}>
-                                {detailedTransfer.status === 'completed' ? (
-                                  <span style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, fontSize: '0.78rem' }}>
-                                    ● Received
-                                  </span>
-                                ) : detailedTransfer.status === 'in_transit' ? (
-                                  <span style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, fontSize: '0.78rem' }}>
-                                    ● In Transit
-                                  </span>
-                                ) : (
-                                  <span style={{ background: '#fef3c7', color: '#b45309', border: '1px solid #fde68a', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, fontSize: '0.78rem' }}>
-                                    ● Pending
-                                  </span>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {/* Tab 2: Stock Moves */}
-                {detailsTab === 'moves' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <div
-                      style={{
-                        background: '#ffffff',
-                        border: '1px solid #E8E3E8',
-                        borderRadius: '12px',
-                        padding: '1.25rem',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                        <div style={{ fontWeight: 700, color: '#b91c1c', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ background: '#fee2e2', color: '#b91c1c', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75rem' }}>OUTFLOW</span>
-                          Source Branch – {detailedTransfer.fromBranchName}
-                        </div>
-                        <span style={{ fontSize: '0.78rem', color: '#746D75' }}>Stock Deducted</span>
-                      </div>
-                      <table className="table" style={{ width: '100%', fontSize: '0.84rem' }}>
-                        <thead>
-                          <tr style={{ background: '#fef2f2', color: '#991b1b', textAlign: 'left' }}>
-                            <th style={{ padding: '0.5rem 0.75rem' }}>Item</th>
-                            <th style={{ padding: '0.5rem 0.75rem', textAlign: 'center' }}>Qty Change</th>
-                            <th style={{ padding: '0.5rem 0.75rem' }}>Type</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {detailedMoves.source.length === 0 ? (
-                            <tr>
-                              <td colSpan={3} style={{ textAlign: 'center', padding: '1rem', color: '#A29AA3' }}>
-                                No source movements recorded yet.
-                              </td>
-                            </tr>
-                          ) : (
-                            detailedMoves.source.map((m) => (
-                              <tr key={m.id} style={{ borderBottom: '1px solid #FAF9FA' }}>
-                                <td style={{ padding: '0.5rem 0.75rem', fontWeight: 600 }}>{m.itemName}</td>
-                                <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center', fontWeight: 800, color: '#b91c1c' }}>
-                                  -{Math.abs(m.qtyMilli / 1000)}
-                                </td>
-                                <td style={{ padding: '0.5rem 0.75rem', color: '#746D75' }}>Transfer Out</td>
-                              </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div
-                      style={{
-                        background: '#ffffff',
-                        border: '1px solid #E8E3E8',
-                        borderRadius: '12px',
-                        padding: '1.25rem',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                        <div style={{ fontWeight: 700, color: '#15803d', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ background: '#dcfce7', color: '#15803d', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75rem' }}>INFLOW</span>
-                          Destination Branch – {detailedTransfer.toBranchName}
-                        </div>
-                        <span style={{ fontSize: '0.78rem', color: '#746D75' }}>Stock Added</span>
-                      </div>
-                      <table className="table" style={{ width: '100%', fontSize: '0.84rem' }}>
-                        <thead>
-                          <tr style={{ background: '#f0fdf4', color: '#166534', textAlign: 'left' }}>
-                            <th style={{ padding: '0.5rem 0.75rem' }}>Item</th>
-                            <th style={{ padding: '0.5rem 0.75rem', textAlign: 'center' }}>Qty Change</th>
-                            <th style={{ padding: '0.5rem 0.75rem' }}>Type</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {detailedMoves.destination.length === 0 ? (
-                            <tr>
-                              <td colSpan={3} style={{ textAlign: 'center', padding: '1rem', color: '#A29AA3' }}>
-                                {detailedTransfer.status === 'completed'
-                                  ? 'No destination movements found.'
-                                  : 'Pending receipt confirmation at destination.'}
-                              </td>
-                            </tr>
-                          ) : (
-                            detailedMoves.destination.map((m) => (
-                              <tr key={m.id} style={{ borderBottom: '1px solid #FAF9FA' }}>
-                                <td style={{ padding: '0.5rem 0.75rem', fontWeight: 600 }}>{m.itemName}</td>
-                                <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center', fontWeight: 800, color: '#15803d' }}>
-                                  +{Math.abs(m.qtyMilli / 1000)}
-                                </td>
-                                <td style={{ padding: '0.5rem 0.75rem', color: '#746D75' }}>Transfer In</td>
-                              </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-
-                {/* Tab 3: Activity Log */}
-                {detailsTab === 'activity' && (
-                  <div
-                    style={{
-                      border: '1px solid #E8E3E8',
-                      borderRadius: '12px',
-                      padding: '1.25rem',
-                      background: '#ffffff',
-                    }}
-                  >
-                    {detailedActivityLog.length === 0 ? (
-                      <div style={{ color: '#A29AA3', fontSize: '0.85rem', textAlign: 'center', padding: '1.5rem' }}>
-                        No activity records found.
-                      </div>
-                    ) : (
-                      detailedActivityLog.map((log, idx) => (
-                        <div
-                          key={log.id || idx}
-                          style={{
-                            display: 'flex',
-                            gap: '0.75rem',
-                            paddingBottom: '0.85rem',
-                            marginBottom: '0.85rem',
-                            borderBottom: idx < detailedActivityLog.length - 1 ? '1px solid #F4F0F4' : 'none',
-                            fontSize: '0.84rem',
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: '28px',
-                              height: '28px',
-                              borderRadius: '50%',
-                              background: '#eff6ff',
-                              color: '#2563eb',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0,
-                            }}
-                          >
-                            <ClockIcon size={14} />
-                          </div>
-                          <div>
-                            <div style={{ fontWeight: 700, color: '#302A31' }}>
-                              {log.action.replace('stock_transfer.', '').toUpperCase()} by{' '}
-                              <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A' }}>{log.user_name || 'User'}</span>
-                            </div>
-                            <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
-                              {new Date(log.created_at).toLocaleString('en-IN')}
-                            </div>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Right Column: Connected Timeline Tracker */}
-              <div
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #E8E3E8',
-                  borderRadius: '14px',
-                  padding: '1.25rem',
-                  boxShadow: '0 2px 8px rgba(48, 42, 49, 0.04)',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '1.25rem',
-                    paddingBottom: '0.75rem',
-                    borderBottom: '1px solid #F4F0F4',
-                  }}
-                >
-                  <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#302A31' }}>
-                    Status Timeline
-                  </h4>
-                  {renderStatusBadge(detailedTransfer.status)}
-                </div>
-
-                {/* Timeline with Connected Vertical Line */}
-                <div style={{ position: 'relative', paddingLeft: '0.35rem' }}>
-                  {/* Background vertical line */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: '14px',
-                      top: '12px',
-                      bottom: '12px',
-                      width: '2px',
-                      background: '#E8E3E8',
-                      zIndex: 0,
-                    }}
-                  />
-
-                  {/* Step 1: Transfer Created */}
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', position: 'relative', marginBottom: '1.25rem', zIndex: 1 }}>
-                    <div
-                      style={{
-                        width: '24px',
-                        height: '24px',
-                        borderRadius: '50%',
-                        background: '#16a34a',
-                        color: '#ffffff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '0.75rem',
-                        fontWeight: 800,
-                        flexShrink: 0,
-                        boxShadow: '0 2px 4px rgba(22, 163, 74, 0.3)',
-                      }}
-                    >
-                      ✓
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.88rem' }}>
-                        Transfer Created
-                      </div>
-                      <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
-                        {new Date(detailedTransfer.createdAt).toLocaleString('en-IN')}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Step 2: Dispatched & In Transit */}
-                  {(() => {
-                    const isCancelled = ['cancelled', 'rejected'].includes(detailedTransfer.status);
-                    const isDispatched = Boolean(detailedTransfer.dispatchedAt) || ['in_transit', 'completed', 'received', 'partially_received'].includes(detailedTransfer.status);
-                    return (
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', position: 'relative', marginBottom: '1.25rem', zIndex: 1 }}>
-                        <div
-                          style={{
-                            width: '24px',
-                            height: '24px',
-                            borderRadius: '50%',
-                            background: isDispatched ? '#16a34a' : (isCancelled ? '#ef4444' : '#DDD6DE'),
-                            color: '#ffffff',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '0.75rem',
-                            fontWeight: 800,
-                            flexShrink: 0,
-                            boxShadow: isDispatched ? '0 2px 4px rgba(22, 163, 74, 0.3)' : 'none',
-                          }}
-                        >
-                          {isDispatched ? '✓' : (isCancelled ? '✕' : '○')}
-                        </div>
-                        <div>
-                          <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.88rem' }}>
-                            Dispatched &amp; In Transit
-                          </div>
-                          <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
-                            {isCancelled
-                              ? 'Transfer cancelled'
-                              : detailedTransfer.dispatchedAt
-                                ? `Dispatched ${new Date(detailedTransfer.dispatchedAt).toLocaleString('en-IN')}`
-                                : (isDispatched ? 'Dispatched' : `Awaiting dispatch from ${detailedTransfer.fromBranchName || 'source branch'}`)}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Step 3: Received at Destination */}
-                  {(() => {
-                    const isCancelled = ['cancelled', 'rejected'].includes(detailedTransfer.status);
-                    const isDispatched = Boolean(detailedTransfer.dispatchedAt) || ['in_transit', 'completed', 'received', 'partially_received'].includes(detailedTransfer.status);
-                    const isReceived = Boolean(detailedTransfer.receivedAt) || ['completed', 'received', 'partially_received'].includes(detailedTransfer.status);
-                    return (
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', position: 'relative', marginBottom: '1.25rem', zIndex: 1 }}>
-                        <div
-                          style={{
-                            width: '24px',
-                            height: '24px',
-                            borderRadius: '50%',
-                            background: isReceived ? '#16a34a' : (isCancelled ? '#ef4444' : '#DDD6DE'),
-                            color: '#ffffff',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '0.75rem',
-                            fontWeight: 800,
-                            flexShrink: 0,
-                            boxShadow: isReceived ? '0 2px 4px rgba(22, 163, 74, 0.3)' : 'none',
-                          }}
-                        >
-                          {isReceived ? '✓' : (isCancelled ? '✕' : '○')}
-                        </div>
-                        <div>
-                          <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.88rem' }}>
-                            Received at Destination
-                          </div>
-                          <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
-                            {isCancelled
-                              ? 'Transfer cancelled'
-                              : detailedTransfer.receivedAt
-                                ? `Received ${new Date(detailedTransfer.receivedAt).toLocaleString('en-IN')}`
-                                : (isReceived
-                                    ? 'Received at branch'
-                                    : (isDispatched
-                                        ? `In transit to ${detailedTransfer.toBranchName || 'destination'}`
-                                        : 'Awaiting dispatch & receipt'))}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Step 4: Inventory Ledger Synchronized */}
-                  {(() => {
-                    const isCancelled = ['cancelled', 'rejected'].includes(detailedTransfer.status);
-                    const isDispatched = Boolean(detailedTransfer.dispatchedAt) || ['in_transit', 'completed', 'received', 'partially_received'].includes(detailedTransfer.status);
-                    const isStockUpdated = Boolean(detailedTransfer.receivedAt) || ['completed', 'received', 'partially_received'].includes(detailedTransfer.status);
-                    return (
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', position: 'relative', marginBottom: '1.25rem', zIndex: 1 }}>
-                        <div
-                          style={{
-                            width: '24px',
-                            height: '24px',
-                            borderRadius: '50%',
-                            background: isStockUpdated ? '#16a34a' : (isCancelled ? '#ef4444' : '#DDD6DE'),
-                            color: '#ffffff',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '0.75rem',
-                            fontWeight: 800,
-                            flexShrink: 0,
-                            boxShadow: isStockUpdated ? '0 2px 4px rgba(22, 163, 74, 0.3)' : 'none',
-                          }}
-                        >
-                          {isStockUpdated ? '✓' : (isCancelled ? '✕' : '○')}
-                        </div>
-                        <div>
-                          <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.88rem' }}>
-                            Inventory Ledger Synchronized
-                          </div>
-                          <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
-                            {isCancelled
-                              ? 'Transfer cancelled'
-                              : isStockUpdated
-                                ? `+Stock added at ${detailedTransfer.toBranchName || 'destination'}`
-                                : (isDispatched
-                                    ? `Source stock deducted; pending destination receipt`
-                                    : 'Pending destination receipt confirmation')}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Step 5: Transfer Completed */}
-                  {(() => {
-                    const isCancelled = ['cancelled', 'rejected'].includes(detailedTransfer.status);
-                    const isCompleted = ['completed', 'received'].includes(detailedTransfer.status);
-                    const isPartial = detailedTransfer.status === 'partially_received';
-                    return (
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', position: 'relative', zIndex: 1 }}>
-                        <div
-                          style={{
-                            width: '24px',
-                            height: '24px',
-                            borderRadius: '50%',
-                            background: isCompleted ? '#16a34a' : (isPartial ? '#d97706' : (isCancelled ? '#ef4444' : '#DDD6DE')),
-                            color: '#ffffff',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '0.75rem',
-                            fontWeight: 800,
-                            flexShrink: 0,
-                            boxShadow: isCompleted ? '0 2px 4px rgba(22, 163, 74, 0.3)' : 'none',
-                          }}
-                        >
-                          {isCompleted ? '✓' : (isPartial ? '!' : (isCancelled ? '✕' : '○'))}
-                        </div>
-                        <div>
-                          <div style={{ fontWeight: 700, color: '#302A31', fontSize: '0.88rem' }}>
-                            Transfer Completed
-                          </div>
-                          <div style={{ fontSize: '0.76rem', color: '#746D75', marginTop: '2px' }}>
-                            {isCancelled
-                              ? 'Transfer cancelled'
-                              : isCompleted
-                                ? 'Transfer cycle finalized successfully'
-                                : (isPartial
-                                    ? 'Partially received with recorded shortage'
-                                    : (detailedTransfer.status === 'in_transit'
-                                        ? 'Awaiting destination receipt'
-                                        : 'Awaiting dispatch and receipt'))}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* =========================================================================
-              SCREEN 6: AUTOMATIC STOCK MOVEMENT RECORDS (TWO GREEN PANELS)
-              ========================================================================= */}
-          <div
-            className="card stock-movements-card"
-            style={{
-              background: '#ffffff',
-              borderRadius: '16px',
-              border: '1px solid #E8E3E8',
-              boxShadow: '0 4px 20px rgba(48, 42, 49, 0.05)',
-              padding: '1.75rem',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-              <div
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '8px',
-                  background: '#ecfdf5',
-                  color: '#059669',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: '1px solid #a7f3d0',
-                  flexShrink: 0,
-                }}
-              >
-                <PackageIcon size={18} />
-              </div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#302A31', margin: 0 }}>
-                Stock Movement – Automatic Records
-              </h3>
-            </div>
-            <div style={{ fontSize: '0.84rem', color: '#746D75', marginBottom: '1.5rem', marginLeft: '44px' }}>
-              For each transfer, stock movements are recorded in both branches.
-            </div>
-
-            {/* Two Side-by-Side Panels */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-                gap: '1.5rem',
-              }}
-            >
-              {/* Panel 1: Source Branch – Stock Reduce */}
-              <div
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #86efac',
-                  borderRadius: '12px',
-                  padding: '1.25rem',
-                  boxShadow: '0 2px 10px rgba(34, 197, 94, 0.08)',
-                }}
-              >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    color: '#15803d',
-                    fontSize: '0.95rem',
-                    marginBottom: '1rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  Source Branch – {detailedTransfer.fromBranchName} (Stock Reduce)
-                </div>
-
-                <div style={{ overflowX: 'auto', marginBottom: '1rem' }}>
-                  <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
-                    <thead>
-                      <tr style={{ background: '#f0fdf4', color: '#166534', textAlign: 'left' }}>
-                        <th style={{ padding: '0.6rem 0.8rem', borderBottom: '1px solid #dcfce7' }}>Product</th>
-                        <th style={{ padding: '0.6rem 0.8rem', borderBottom: '1px solid #dcfce7', textAlign: 'center' }}>
-                          Qty
-                        </th>
-                        <th style={{ padding: '0.6rem 0.8rem', borderBottom: '1px solid #dcfce7' }}>Type</th>
-                        <th style={{ padding: '0.6rem 0.8rem', borderBottom: '1px solid #dcfce7' }}>Reference</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detailedMoves.source.length === 0 ? (
-                        <tr>
-                          <td colSpan={4} style={{ textAlign: 'center', padding: '1.5rem', color: '#A29AA3' }}>
-                            {detailedTransfer.status === 'draft' || detailedTransfer.status === 'requested'
-                              ? 'Pending dispatch. Stock moves will generate upon dispatch.'
-                              : 'No source stock movements.'}
-                          </td>
-                        </tr>
-                      ) : (
-                        detailedMoves.source.map((m) => (
-                          <tr key={m.id} style={{ borderBottom: '1px solid #FAF9FA' }}>
-                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#302A31' }}>
-                              {m.itemName}
-                            </td>
-                            <td
-                              style={{
-                                padding: '0.6rem 0.8rem',
-                                textAlign: 'center',
-                                fontWeight: 700,
-                                color: '#b91c1c',
-                              }}
-                            >
-                              -{Math.abs(m.qtyMilli / 1000)}
-                            </td>
-                            <td style={{ padding: '0.6rem 0.8rem', color: '#746D75' }}>
-                              Transfer Out
-                            </td>
-                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#302A31' }}>
-                              {detailedTransfer.transferNumber}
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Info banner */}
-                <div
-                  style={{
-                    background: '#eff6ff',
-                    border: '1px solid #bfdbfe',
-                    borderRadius: '8px',
-                    padding: '0.65rem 0.85rem',
-                    fontSize: '0.78rem',
-                    color: '#1d4ed8',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                  }}
-                >
-                  <span style={{ fontSize: '1rem' }}>ⓘ</span>
-                  <span>
-                    Stock is reduced from source branch only after dispatch (or when transfer is marked as 'Dispatched').
-                  </span>
-                </div>
-              </div>
-
-              {/* Panel 2: Destination Branch – Stock Increase */}
-              <div
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #86efac',
-                  borderRadius: '12px',
-                  padding: '1.25rem',
-                  boxShadow: '0 2px 10px rgba(34, 197, 94, 0.08)',
-                }}
-              >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    color: '#15803d',
-                    fontSize: '0.95rem',
-                    marginBottom: '1rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  Destination Branch – {detailedTransfer.toBranchName} (Stock Increase)
-                </div>
-
-                <div style={{ overflowX: 'auto', marginBottom: '1rem' }}>
-                  <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
-                    <thead>
-                      <tr style={{ background: '#f0fdf4', color: '#166534', textAlign: 'left' }}>
-                        <th style={{ padding: '0.6rem 0.8rem', borderBottom: '1px solid #dcfce7' }}>Product</th>
-                        <th style={{ padding: '0.6rem 0.8rem', borderBottom: '1px solid #dcfce7', textAlign: 'center' }}>
-                          Qty
-                        </th>
-                        <th style={{ padding: '0.6rem 0.8rem', borderBottom: '1px solid #dcfce7' }}>Type</th>
-                        <th style={{ padding: '0.6rem 0.8rem', borderBottom: '1px solid #dcfce7' }}>Reference</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detailedMoves.destination.length === 0 ? (
-                        <tr>
-                          <td colSpan={4} style={{ textAlign: 'center', padding: '1.5rem', color: '#A29AA3' }}>
-                            {detailedTransfer.status === 'completed' || detailedTransfer.status === 'partially_received'
-                              ? 'No destination stock movements recorded.'
-                              : 'Pending destination receipt. Stock moves will generate upon receiving.'}
-                          </td>
-                        </tr>
-                      ) : (
-                        detailedMoves.destination.map((m) => (
-                          <tr key={m.id} style={{ borderBottom: '1px solid #FAF9FA' }}>
-                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#302A31' }}>
-                              {m.itemName}
-                            </td>
-                            <td
-                              style={{
-                                padding: '0.6rem 0.8rem',
-                                textAlign: 'center',
-                                fontWeight: 700,
-                                color: '#16a34a',
-                              }}
-                            >
-                              +{Math.abs(m.qtyMilli / 1000)}
-                            </td>
-                            <td style={{ padding: '0.6rem 0.8rem', color: '#746D75' }}>
-                              Transfer In
-                            </td>
-                            <td style={{ padding: '0.6rem 0.8rem', fontWeight: 600, color: '#302A31' }}>
-                              {detailedTransfer.transferNumber}
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Info banner */}
-                <div
-                  style={{
-                    background: '#f0fdf4',
-                    border: '1px solid #bbf7d0',
-                    borderRadius: '8px',
-                    padding: '0.65rem 0.85rem',
-                    fontSize: '0.78rem',
-                    color: '#15803d',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                  }}
-                >
-                  <span style={{ fontSize: '1rem' }}>✓</span>
-                  <span>
-                    Stock is added to destination branch only after receiving and confirming the transfer.
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          DISPATCH CONFIRMATION MODAL
-          ========================================================================= */}
-      {showDispatchModal && detailedTransfer && typeof document !== 'undefined' && createPortal(
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            width: '100vw',
-            height: '100vh',
-            background: 'rgba(48, 42, 49, 0.65)',
-            backdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 99999,
-            padding: '1.25rem',
-            boxSizing: 'border-box',
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !submittingDispatch) {
-              setShowDispatchModal(false);
-            }
-          }}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              borderRadius: '16px',
-              maxWidth: '520px',
-              width: '100%',
-              padding: '2rem',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
-              border: '1px solid #E8E3E8',
-              position: 'relative',
-              boxSizing: 'border-box',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                <div
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '12px',
-                    background: isStoreManager
-                      ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
-                      : isSuperAdmin
-                      ? 'linear-gradient(135deg, #49364A 0%, #302A31 100%)'
-                      : 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: isStoreManager
-                      ? '0 4px 10px rgba(73, 54, 74, 0.25)'
-                      : isSuperAdmin
-                      ? '0 4px 10px rgba(48, 42, 49, 0.25)'
-                      : '0 4px 10px rgba(99, 102, 241, 0.25)',
-                    flexShrink: 0,
-                  }}
-                >
-                  <TruckIcon size={20} />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, color: '#302A31', fontSize: '1.25rem', fontWeight: 800 }}>
-                    Confirm Stock Dispatch
-                  </h3>
-                  <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
-                    Transfer #{detailedTransfer.transferNumber}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowDispatchModal(false)}
-                style={{
-                  background: '#F4F0F4',
-                  border: 'none',
-                  borderRadius: '8px',
-                  width: '32px',
-                  height: '32px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  color: '#746D75',
-                  transition: 'all 0.15s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#E8E3E8')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = '#F4F0F4')}
-              >
-                <XIcon size={18} />
-              </button>
-            </div>
-
-            {/* Route Summary Box */}
-            <div
-              style={{
-                background: '#FAF9FA',
-                border: '1px solid #E8E3E8',
-                borderRadius: '12px',
-                padding: '0.85rem 1rem',
-                marginBottom: '1rem',
-              }}
-            >
-              <div style={{ fontSize: '0.74rem', color: '#746D75', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
-                Dispatch Route
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <span style={{ fontWeight: 700, color: '#302A31', fontSize: '0.9rem' }}>
-                  {detailedTransfer.fromBranchName || detailedTransfer.fromBranch}
-                </span>
-                <span style={{ color: isStoreManager ? '#49364A' : isSuperAdmin ? '#302A31' : '#49364A', fontWeight: 700 }}>➔</span>
-                <span style={{ fontWeight: 700, color: '#302A31', fontSize: '0.9rem' }}>
-                  {detailedTransfer.toBranchName || detailedTransfer.toBranch}
-                </span>
-              </div>
-            </div>
-
-            {/* Confirmation Message matching prompt spec */}
-            <div
-              style={{
-                fontSize: '0.92rem',
-                color: '#302A31',
-                lineHeight: '1.5',
-                marginBottom: '1rem',
-              }}
-            >
-              Are you sure you want to dispatch this stock transfer to{' '}
-              <strong>{detailedTransfer.toBranchName || detailedTransfer.toBranch}</strong>? Once dispatched, the receiving branch will be able to confirm receipt.
-            </div>
-
-            {/* Warning Alert */}
-            <div
-              style={{
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
-                borderRadius: '10px',
-                padding: '0.85rem 1rem',
-                fontSize: '0.84rem',
-                color: '#1e40af',
-                marginBottom: '1.5rem',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '0.65rem',
-                lineHeight: '1.45',
-              }}
-            >
-              <AlertTriangleIcon size={18} style={{ color: '#2563eb', flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <strong>Stock Deduction Notice:</strong> Confirming dispatch will immediately deduct{' '}
-                <strong>{detailedLines.reduce((acc, l) => acc + (l.qtyMilli / 1000), 0)} units</strong> from{' '}
-                <strong>{detailedTransfer.fromBranchName || detailedTransfer.fromBranch}</strong> live inventory ledger and transition the status to{' '}
-                <span style={{ fontWeight: 700, color: '#1d4ed8' }}>In Transit</span>.
-              </div>
-            </div>
-
-            {/* Actions: Go Back and Confirm Dispatch */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', alignItems: 'center' }}>
-              <button
-                type="button"
-                disabled={submittingDispatch}
-                onClick={() => setShowDispatchModal(false)}
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #DDD6DE',
-                  color: '#746D75',
-                  padding: '0.6rem 1.25rem',
-                  borderRadius: '8px',
-                  fontWeight: 600,
-                  fontSize: '0.86rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#FAF9FA')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = '#ffffff')}
-              >
-                Go Back
-              </button>
-              <button
-                type="button"
-                className="stock-transfer-btn-confirm-dispatch"
-                disabled={submittingDispatch}
-                onClick={handleConfirmDispatch}
-                style={{
-                  background: isStoreManager
-                    ? 'linear-gradient(135deg, #49364A 0%, #49364A 100%)'
-                    : isSuperAdmin
-                    ? '#302A31'
-                    : 'linear-gradient(135deg, #49364A 0%, #49364A 100%)',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '0.6rem 1.4rem',
-                  borderRadius: '8px',
-                  fontWeight: 700,
-                  fontSize: '0.88rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  cursor: submittingDispatch ? 'not-allowed' : 'pointer',
-                  boxShadow: isStoreManager
-                    ? '0 4px 12px rgba(73, 54, 74, 0.3)'
-                    : isSuperAdmin
-                    ? '0 4px 12px rgba(48, 42, 49, 0.35)'
-                    : '0 4px 12px rgba(99, 102, 241, 0.3)',
-                  transition: 'all 0.15s ease',
-                  opacity: submittingDispatch ? 0.7 : 1,
-                }}
-              >
-                <TruckIcon size={16} />
-                <span>{submittingDispatch ? 'Dispatching...' : 'Confirm Dispatch'}</span>
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* =========================================================================
-          CANCEL STOCK TRANSFER CONFIRMATION MODAL
-          ========================================================================= */}
-      {showCancelModal && detailedTransfer && typeof document !== 'undefined' && createPortal(
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            width: '100vw',
-            height: '100vh',
-            background: 'rgba(48, 42, 49, 0.65)',
-            backdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 99999,
-            padding: '1.25rem',
-            boxSizing: 'border-box',
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !submittingCancel) {
-              setShowCancelModal(false);
-            }
-          }}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              borderRadius: '16px',
-              maxWidth: '460px',
-              width: '100%',
-              padding: '1.75rem',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
-              border: '1px solid #E8E3E8',
-              position: 'relative',
-              boxSizing: 'border-box',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.15rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                <div
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '12px',
-                    background: '#fef2f2',
-                    border: '1px solid #fecaca',
-                    color: '#dc2626',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: '0 4px 10px rgba(220, 38, 38, 0.15)',
-                    flexShrink: 0,
-                  }}
-                >
-                  <AlertTriangleIcon size={20} />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, color: '#302A31', fontSize: '1.2rem', fontWeight: 800 }}>
-                    Cancel Stock Transfer?
-                  </h3>
-                  <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
-                    Transfer #{detailedTransfer.transferNumber}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                disabled={submittingCancel}
-                onClick={() => setShowCancelModal(false)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  fontSize: '1.4rem',
-                  lineHeight: '1',
-                  color: '#A29AA3',
-                  cursor: submittingCancel ? 'not-allowed' : 'pointer',
-                  padding: '4px 8px',
-                  borderRadius: '6px',
-                  transition: 'color 0.15s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#302A31')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#A29AA3')}
-                title="Close"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Transfer Summary Pill */}
-            <div
-              style={{
-                background: '#FAF9FA',
-                border: '1px solid #E8E3E8',
-                borderRadius: '10px',
-                padding: '0.75rem 1rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: '1.15rem',
-                fontSize: '0.86rem',
-              }}
-            >
-              <span style={{ fontWeight: 600, color: '#302A31' }}>Route</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <span style={{ fontWeight: 700, color: '#302A31' }}>
-                  {detailedTransfer.fromBranchName || detailedTransfer.fromBranch}
-                </span>
-                <span style={{ color: '#A29AA3', fontWeight: 700 }}>➔</span>
-                <span style={{ fontWeight: 700, color: '#302A31' }}>
-                  {detailedTransfer.toBranchName || detailedTransfer.toBranch}
-                </span>
-              </div>
-            </div>
-
-            {/* Confirmation Message matching prompt spec */}
-            <div
-              style={{
-                fontSize: '0.92rem',
-                color: '#746D75',
-                lineHeight: '1.55',
-                marginBottom: '1.5rem',
-              }}
-            >
-              Are you sure you want to cancel this stock transfer? This action cannot be undone.
-            </div>
-
-            {/* Actions: Keep Transfer and Yes, Cancel Transfer */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', alignItems: 'center' }}>
-              <button
-                type="button"
-                disabled={submittingCancel}
-                onClick={() => setShowCancelModal(false)}
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #DDD6DE',
-                  color: '#746D75',
-                  padding: '0.65rem 1.25rem',
-                  borderRadius: '8px',
-                  fontWeight: 600,
-                  fontSize: '0.88rem',
-                  cursor: submittingCancel ? 'not-allowed' : 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-                onMouseEnter={(e) => {
-                  if (!submittingCancel) e.currentTarget.style.background = '#FAF9FA';
-                }}
-                onMouseLeave={(e) => {
-                  if (!submittingCancel) e.currentTarget.style.background = '#ffffff';
-                }}
-              >
-                Keep Transfer
-              </button>
-              <button
-                type="button"
-                disabled={submittingCancel}
-                onClick={handleConfirmCancelTransfer}
-                style={{
-                  background: '#dc2626',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '0.65rem 1.35rem',
-                  borderRadius: '8px',
-                  fontWeight: 700,
-                  fontSize: '0.88rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  cursor: submittingCancel ? 'not-allowed' : 'pointer',
-                  boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)',
-                  transition: 'all 0.15s ease',
-                  opacity: submittingCancel ? 0.7 : 1,
-                }}
-                onMouseEnter={(e) => {
-                  if (!submittingCancel) e.currentTarget.style.background = '#b91c1c';
-                }}
-                onMouseLeave={(e) => {
-                  if (!submittingCancel) e.currentTarget.style.background = '#dc2626';
-                }}
-              >
-                {submittingCancel ? 'Cancelling Transfer...' : 'Yes, Cancel Transfer'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* =========================================================================
-          RECEIVE STOCK MODAL (FULL / PARTIAL WITH DISCREPANCY REASONS)
-          ========================================================================= */}
-      {showReceiveModal && detailedTransfer && typeof document !== 'undefined' && createPortal(
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            width: '100vw',
-            height: '100vh',
-            background: 'rgba(48, 42, 49, 0.65)',
-            backdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 99999,
-            padding: '1.25rem',
-            boxSizing: 'border-box',
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !submittingReceive) {
-              setShowReceiveModal(false);
-            }
-          }}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              borderRadius: '16px',
-              maxWidth: '780px',
-              width: '100%',
-              padding: '2rem',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
-              border: '1px solid #E8E3E8',
-              maxHeight: '90vh',
-              display: 'flex',
-              flexDirection: 'column',
-              boxSizing: 'border-box',
-              position: 'relative',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '10px',
-                    background: '#dcfce7',
-                    color: '#15803d',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <CheckCircleIcon size={20} />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, color: '#302A31', fontSize: '1.25rem', fontWeight: 800 }}>
-                    Receive Stock – {detailedTransfer.transferNumber}
-                  </h3>
-                  <div style={{ fontSize: '0.82rem', color: '#746D75', marginTop: '2px' }}>
-                    Confirm physical arrival of goods into branch warehouse
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowReceiveModal(false)}
-                style={{
-                  background: '#F4F0F4',
-                  border: 'none',
-                  borderRadius: '8px',
-                  width: '32px',
-                  height: '32px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  color: '#746D75',
-                }}
-              >
-                <XIcon size={18} />
-              </button>
-            </div>
-
-            {/* Destination Branch Notice Banner */}
-            <div
-              style={{
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
-                borderRadius: '10px',
-                padding: '0.75rem 1rem',
-                fontSize: '0.84rem',
-                color: '#1e40af',
-                marginBottom: '1.25rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.6rem',
-              }}
-            >
-              <TruckIcon size={18} style={{ color: '#2563eb', flexShrink: 0 }} />
-              <div>
-                Receiving at destination: <strong style={{ color: '#302A31' }}>{detailedTransfer.toBranchName || detailedTransfer.toBranch}</strong>.
-                Verified quantities will be credited directly to this branch's inventory ledger.
-              </div>
-            </div>
-
-            {/* Table of items to receive */}
-            <div style={{ overflowX: 'auto', marginBottom: '1.5rem', maxHeight: '360px', border: '1px solid #E8E3E8', borderRadius: '10px' }}>
-              <table className="table" style={{ width: '100%', fontSize: '0.85rem', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ background: '#FAF9FA', textAlign: 'left', color: '#746D75' }}>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>Product</th>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', textAlign: 'center', fontWeight: 700 }}>Dispatched</th>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', textAlign: 'center', width: '140px', fontWeight: 700 }}>Received Qty</th>
-                    <th style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #E8E3E8', fontWeight: 700 }}>Shortage / Reason</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {receiveLines.map((line, idx) => {
-                    const shortage = line.dispatchedQty - line.receivedQty;
-                    const hasShortage = shortage > 0;
-                    return (
-                      <tr key={line.lineId} style={{ borderBottom: '1px solid #F4F0F4' }}>
-                        <td style={{ padding: '0.75rem 1rem' }}>
-                          <div style={{ fontWeight: 700, color: '#302A31' }}>{line.itemName}</div>
-                          <div style={{ fontSize: '0.75rem', color: '#746D75', marginTop: '2px' }}>
-                            Standard transfer item
-                          </div>
-                        </td>
-                        <td style={{ padding: '0.75rem 1rem', textAlign: 'center' }}>
-                          <span style={{ background: '#F4F0F4', color: '#302A31', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
-                            {line.dispatchedQty} {line.unit}
-                          </span>
-                        </td>
-                        <td style={{ padding: '0.75rem 1rem', textAlign: 'center' }}>
-                          <input
-                            type="number"
-                            min="0"
-                            max={line.dispatchedQty}
-                            step="any"
-                            className="form-input"
-                            value={line.receivedQty}
-                            onChange={(e) => {
-                              const val = parseFloat(e.target.value) || 0;
-                              setReceiveLines((prev) =>
-                                prev.map((item, i) => (i === idx ? { ...item, receivedQty: val } : item))
-                              );
-                            }}
-                            style={{
-                              width: '100%',
-                              textAlign: 'center',
-                              fontWeight: 800,
-                              fontSize: '0.92rem',
-                              height: '38px',
-                              borderRadius: '8px',
-                              border: hasShortage ? '2px solid #f59e0b' : '1px solid #DDD6DE',
-                              boxSizing: 'border-box',
-                            }}
-                          />
-                        </td>
-                        <td style={{ padding: '0.75rem 1rem' }}>
-                          {hasShortage ? (
-                            <div>
-                              <span
-                                style={{
-                                  fontSize: '0.74rem',
-                                  color: '#b45309',
-                                  background: '#fef3c7',
-                                  border: '1px solid #fde68a',
-                                  padding: '2px 6px',
-                                  borderRadius: '4px',
-                                  fontWeight: 700,
-                                  display: 'inline-block',
-                                  marginBottom: '4px',
-                                }}
-                              >
-                                Shortage: {shortage} {line.unit}
-                              </span>
-                              <input
-                                type="text"
-                                className="form-input"
-                                placeholder="Reason (e.g. Broken in transit)"
-                                value={line.discrepancyReason}
-                                onChange={(e) => {
-                                  const rText = e.target.value;
-                                  setReceiveLines((prev) =>
-                                    prev.map((item, i) =>
-                                      i === idx ? { ...item, discrepancyReason: rText } : item
-                                    )
-                                  );
-                                }}
-                                style={{
-                                  fontSize: '0.8rem',
-                                  width: '100%',
-                                  height: '32px',
-                                  borderRadius: '6px',
-                                  border: '1px solid #DDD6DE',
-                                  boxSizing: 'border-box',
-                                  padding: '0 0.5rem',
-                                }}
-                              />
-                            </div>
-                          ) : (
-                            <span
-                              style={{
-                                color: '#15803d',
-                                background: '#dcfce7',
-                                border: '1px solid #bbf7d0',
-                                padding: '3px 8px',
-                                borderRadius: '6px',
-                                fontSize: '0.78rem',
-                                fontWeight: 700,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                              }}
-                            >
-                              ✓ Full Receipt
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Modal Actions */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={submittingReceive}
-                onClick={() => setShowReceiveModal(false)}
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #DDD6DE',
-                  color: '#746D75',
-                  padding: '0.6rem 1.15rem',
-                  borderRadius: '8px',
-                  fontWeight: 600,
-                  fontSize: '0.86rem',
-                  cursor: 'pointer',
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={submittingReceive}
-                onClick={handleSubmitReceipt}
-                style={{
-                  background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '0.6rem 1.4rem',
-                  borderRadius: '8px',
-                  fontWeight: 700,
-                  fontSize: '0.88rem',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(22, 163, 74, 0.35)',
-                }}
-              >
-                {submittingReceive ? 'Processing Receipt...' : '✓ Confirm Stock Receipt'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      <ConfirmModal
+        isOpen={confirmSend}
+        title="Send this transfer?"
+        variant="info"
+        confirmText={saving === 'send' ? 'Sending…' : 'Send now'}
+        message={
+          <>
+            {totals.medicines} {totals.medicines === 1 ? 'medicine' : 'medicines'} ({lines.length} {lines.length === 1 ? 'line' : 'lines'}) will be
+            deducted from <strong>{from.name}</strong> now and added to <strong>{toBranch?.name}</strong> when they receive it.
+          </>
+        }
+        onConfirm={() => { if (!saving) void save(true); }}
+        onCancel={() => setConfirmSend(false)}
+      />
     </div>
   );
-};
+}
+
+// ── Details, send, receive, cancel ───────────────────────────────────────────────────────────────────────────────
+
+interface ReceiveRow { packs: string; loose: string; reason: string }
+
+function TransferDetails({
+  id,
+  startReceiving,
+  isMine,
+  onBack,
+  onChanged,
+  toast,
+}: {
+  id: string;
+  startReceiving: boolean;
+  isMine: (code?: string | null, name?: string | null) => boolean;
+  onBack: () => void;
+  onChanged: (message: string) => void;
+  toast: Toast;
+}) {
+  const [data, setData] = useState<Detail | null>(null);
+  const [error, setError] = useState('');
+  const [receiving, setReceiving] = useState(false);
+  const [rec, setRec] = useState<Record<string, ReceiveRow>>({});
+  const [busy, setBusy] = useState<'' | 'send' | 'receive' | 'cancel'>('');
+  const [ask, setAsk] = useState<'' | 'send' | 'receive' | 'cancel'>('');
+  const [cancelReason, setCancelReason] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const d = await getStockTransfer(id);
+      setData(d);
+      setError('');
+      return d;
+    } catch (e: any) {
+      setError(e?.message || 'Could not open the transfer');
+      return null;
+    }
+  }, [id]);
+
+  const startReceive = (d: Detail) => {
+    const rows: Record<string, ReceiveRow> = {};
+    for (const l of d.lines) {
+      const s = split(Number(l.qtyMilli), l.unitsPerPack);
+      rows[l.id] = { packs: trim(s.packs), loose: s.loose ? String(s.loose) : '', reason: '' };
+    }
+    setRec(rows);
+    setReceiving(true);
+  };
+
+  useEffect(() => {
+    void load().then((d) => {
+      if (d && startReceiving && d.transfer.status === 'in_transit' && isMine(d.transfer.toBranch, d.transfer.toBranchName)) startReceive(d);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load]);
+
+  if (error && !data) {
+    return (
+      <div className="card trf-page">
+        <div className="trf-head-left">
+          <button type="button" className="trf-icon-btn" onClick={onBack} aria-label="Back"><ArrowLeftIcon size={16} /></button>
+          <p>{error}</p>
+        </div>
+      </div>
+    );
+  }
+  if (!data) return <div className="card trf-page"><div className="trf-empty"><p>Opening transfer…</p></div></div>;
+
+  const t = data.transfer;
+  const lines = data.lines;
+  const outgoing = isMine(t.fromBranch, t.fromBranchName);
+  const incoming = isMine(t.toBranch, t.toBranchName);
+  const isDone = ['completed', 'received', 'partially_received'].includes(t.status);
+  const sentTotal = lines.reduce((s, l) => s + Number(l.qtyMilli), 0);
+
+  const recMilli = (l: StockTransferLine) => {
+    const r = rec[l.id];
+    return r ? toMilli(r.packs, r.loose, l.unitsPerPack) : Number(l.qtyMilli);
+  };
+  const recProblems = new Map<string, string>();
+  if (receiving) {
+    for (const l of lines) {
+      const got = recMilli(l);
+      if (got < 0) recProblems.set(l.id, 'Cannot be negative');
+      else if (got > Number(l.qtyMilli)) recProblems.set(l.id, 'More than what was sent');
+      else if (got < Number(l.qtyMilli) && !rec[l.id]?.reason.trim()) recProblems.set(l.id, 'Say why it is short');
+    }
+  }
+
+  const categories = categorySummary(
+    lines.map((l) => ({ category: l.category, itemId: l.itemId, qtyMilli: Number(l.qtyMilli), valueMinor: (Number(l.qtyMilli) / 1000) * Number(l.mrpMinor || 0) })),
+  );
+
+  // Stock effect per medicine line, from the real stock moves of this transfer.
+  const moved = (moves: StockMove[], l: StockTransferLine) =>
+    moves.filter((m) => (m as any).refLineId === l.id || (m as any).ref_line_id === l.id).reduce((s, m) => s + Number(m.qtyMilli), 0);
+  const srcMoves = data.stockMoves?.source ?? [];
+  const dstMoves = data.stockMoves?.destination ?? [];
+  const srcTotal = srcMoves.reduce((s, m) => s + Number(m.qtyMilli), 0);
+  const dstTotal = dstMoves.reduce((s, m) => s + Number(m.qtyMilli), 0);
+
+  const run = async (what: 'send' | 'receive' | 'cancel') => {
+    setBusy(what);
+    try {
+      let res: { message: string };
+      if (what === 'send') res = await dispatchStockTransfer(t.id);
+      else if (what === 'cancel') res = await cancelStockTransfer(t.id, cancelReason.trim() || undefined);
+      else {
+        res = await receiveStockTransfer(t.id, {
+          lines: lines.map((l) => ({
+            lineId: l.id,
+            receivedQtyMilli: recMilli(l),
+            discrepancyReason: rec[l.id]?.reason.trim() || undefined,
+          })),
+        });
+      }
+      setReceiving(false);
+      setAsk('');
+      onChanged(res.message || 'Done');
+      await load();
+    } catch (e: any) {
+      toast(e?.message || 'Something went wrong', 'error');
+      setAsk('');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const steps = [
+    { label: 'Created', at: t.createdAt, by: t.requestedByName, done: true },
+    { label: 'Sent', at: t.dispatchedAt, by: t.dispatchedByName, done: Boolean(t.dispatchedAt) || ['in_transit', ...['completed', 'received', 'partially_received']].includes(t.status) },
+    t.status === 'cancelled'
+      ? { label: 'Cancelled', at: (data.activityLog || []).slice().reverse().find((a: any) => /cancel/i.test(String(a.action)))?.createdAt, by: (data.activityLog || []).slice().reverse().find((a: any) => /cancel/i.test(String(a.action)))?.userName, done: true, bad: true }
+      : { label: t.status === 'partially_received' ? 'Received (short)' : 'Received', at: t.receivedAt, by: t.receivedByName, done: isDone },
+  ];
+
+  const print = () => printTransfer(t, lines);
+
+  return (
+    <div className="card trf-page">
+      <div className="trf-head">
+        <div className="trf-head-left">
+          <button type="button" className="trf-icon-btn" onClick={onBack} aria-label="Back to transfers"><ArrowLeftIcon size={16} /></button>
+          <div>
+            <h2 className="trf-title">
+              {t.transferNumber} <StatusPill status={t.status} />
+            </h2>
+            <p className="trf-subtitle">
+              <span className="trf-route">
+                <span className={outgoing ? 'me' : ''}>{t.fromBranchName}</span>
+                <ArrowRightIcon size={13} />
+                <span className={incoming ? 'me' : ''}>{t.toBranchName}</span>
+              </span>
+              {' · '}{fmtDate(t.transferDate)}
+              {t.notes ? <> · “{t.notes}”</> : null}
+            </p>
+          </div>
+        </div>
+        <div className="trf-head-actions">
+          <button type="button" className="trf-icon-btn" onClick={print} title="Print transfer note" aria-label="Print transfer note"><PrinterIcon size={16} /></button>
+          {outgoing && (t.status === 'draft' || t.status === 'in_transit') && !receiving && (
+            <button type="button" className="btn btn-secondary trf-btn trf-btn-danger" onClick={() => setAsk('cancel')} disabled={Boolean(busy)}>
+              <XIcon size={15} /> Cancel transfer
+            </button>
+          )}
+          {outgoing && t.status === 'draft' && (
+            <button type="button" className="btn btn-primary trf-btn" onClick={() => setAsk('send')} disabled={Boolean(busy)}>
+              <TruckIcon size={16} /> Send now
+            </button>
+          )}
+          {incoming && t.status === 'in_transit' && !receiving && (
+            <button type="button" className="btn btn-primary trf-btn" onClick={() => startReceive(data)}>
+              <InboxIcon size={16} /> Receive stock
+            </button>
+          )}
+        </div>
+      </div>
+
+      <ol className="trf-steps">
+        {steps.map((s) => (
+          <li key={s.label} className={`${s.done ? 'done' : ''}${(s as any).bad ? ' bad' : ''}`}>
+            <span className="trf-step-dot">{s.done ? ((s as any).bad ? <XIcon size={12} /> : <CheckCircleIcon size={14} />) : null}</span>
+            <div>
+              <strong>{s.label}</strong>
+              <span className="trf-muted">{s.done ? [fmtDateTime(s.at), s.by].filter(Boolean).join(' · ') || '—' : 'Pending'}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      {receiving && (
+        <div className="trf-note">
+          <InboxIcon size={16} /> Count what arrived. Change the quantity of anything short and say why — only what you enter is added to {t.toBranchName}.
+        </div>
+      )}
+      {!receiving && incoming && t.status === 'in_transit' && (
+        <div className="trf-note trf-note-warn">
+          <AlertTriangleIcon size={16} /> This stock is on the way to your branch. It is added to your stock only after you receive it.
+        </div>
+      )}
+
+      <div className="trf-detail">
+        <div className="trf-table-wrap trf-lines">
+          <table className="data-table trf-table">
+            <thead>
+              <tr>
+                <th>Medicine</th>
+                <th>Batch</th>
+                <th>Expiry</th>
+                <th className="num">MRP</th>
+                <th className="num">Sent</th>
+                <th className={receiving ? '' : 'num'}>Received</th>
+                {!receiving && <th>Note</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((l) => {
+                const upp = packSize(l.unitsPerPack);
+                const got = Number(l.receivedQtyMilli || 0);
+                const short = isDone ? Number(l.qtyMilli) - got : 0;
+                const r = rec[l.id];
+                const err = recProblems.get(l.id);
+                return (
+                  <tr key={l.id} className={err ? 'trf-row-err' : ''}>
+                    <td>
+                      <strong className="trf-med">{l.itemName}</strong>
+                      <span className="trf-muted trf-block">{[l.company, l.category].filter(Boolean).join(' · ') || '—'}</span>
+                    </td>
+                    <td className="mono">{l.batchNo || '—'}</td>
+                    <td><span className={`trf-exp ${expiryTone(l.expiry)}`}>{fmtExpiry(l.expiry)}</span></td>
+                    <td className="num">{l.mrpMinor ? rupees(Number(l.mrpMinor)) : '—'}</td>
+                    <td className="num">{fmtQty(Number(l.qtyMilli), upp, l.unit)}</td>
+                    {receiving && r ? (
+                      <td>
+                        <div className="trf-qty">
+                          <input className="form-input" type="number" min={0} step={upp > 1 ? 1 : 'any'} value={r.packs}
+                            onChange={(e) => setRec((x) => ({ ...x, [l.id]: { ...r, packs: e.target.value } }))}
+                            aria-label={`Received ${upp > 1 ? 'strips' : 'quantity'} of ${l.itemName}`} />
+                          <span className="trf-unit">{upp > 1 ? 'strips' : 'nos'}</span>
+                          {upp > 1 && (
+                            <>
+                              <input className="form-input" type="number" min={0} max={upp - 1} value={r.loose} placeholder="0"
+                                onChange={(e) => setRec((x) => ({ ...x, [l.id]: { ...r, loose: e.target.value } }))}
+                                aria-label={`Received loose tablets of ${l.itemName}`} />
+                              <span className="trf-unit">tabs</span>
+                            </>
+                          )}
+                        </div>
+                        {recMilli(l) < Number(l.qtyMilli) && (
+                          <input className="form-input trf-reason" placeholder="Why short? e.g. damaged, missing" value={r.reason}
+                            onChange={(e) => setRec((x) => ({ ...x, [l.id]: { ...r, reason: e.target.value } }))}
+                            aria-label={`Reason ${l.itemName} is short`} />
+                        )}
+                        {err && <span className="trf-err">{err}</span>}
+                      </td>
+                    ) : (
+                      <td className="num">
+                        {isDone ? <span className={short > 0 ? 'trf-short' : 'trf-ok'}>{fmtQty(got, upp, l.unit)}</span> : <span className="trf-muted">—</span>}
+                      </td>
+                    )}
+                    {!receiving && (
+                      <td className="trf-small-text">
+                        {short > 0 ? <span className="trf-short">Short {fmtQty(short, upp, l.unit)}{l.discrepancyReason ? ` — ${l.discrepancyReason}` : ''}</span> : ''}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {receiving && (
+            <div className="trf-receive-bar">
+              <button type="button" className="btn btn-secondary trf-btn" onClick={() => setReceiving(false)} disabled={Boolean(busy)}>Back</button>
+              <button type="button" className="btn btn-primary trf-btn" disabled={recProblems.size > 0 || Boolean(busy)} onClick={() => setAsk('receive')}>
+                <CheckCircleIcon size={16} /> {busy === 'receive' ? 'Adding stock…' : 'Receive & add to stock'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <aside className="trf-side">
+          <h3 className="trf-side-title">Stock effect</h3>
+          <div className="trf-effect">
+            <div className={`trf-effect-row ${srcTotal ? 'minus' : 'idle'}`}>
+              <span>{t.fromBranchName}</span>
+              <strong>{srcTotal ? `${packs(srcTotal)} packs out` : t.status === 'draft' ? 'Not sent yet' : t.status === 'cancelled' && srcMoves.length ? 'Put back · net 0' : '—'}</strong>
+            </div>
+            <div className={`trf-effect-row ${dstTotal ? 'plus' : 'idle'}`}>
+              <span>{t.toBranchName}</span>
+              <strong>{dstTotal ? `+${packs(dstTotal)} packs in` : t.status === 'in_transit' ? 'On the way' : t.status === 'cancelled' ? 'Cancelled' : '—'}</strong>
+            </div>
+            {t.status === 'cancelled' && srcMoves.length > 0 && <p className="trf-muted trf-small-text">Sent stock was put back into its batches at {t.fromBranchName}.</p>}
+            {isDone && dstTotal < sentTotal && <p className="trf-short trf-small-text">{packs(sentTotal - dstTotal)} packs short, recorded with a reason.</p>}
+          </div>
+          {lines.length > 0 && (srcMoves.length > 0 || dstMoves.length > 0) && (
+            <table className="trf-effect-table">
+              <thead><tr><th>Batch</th><th className="num">{t.fromBranchName}</th><th className="num">{t.toBranchName}</th></tr></thead>
+              <tbody>
+                {lines.map((l) => {
+                  const out = moved(srcMoves, l);
+                  const inn = moved(dstMoves, l);
+                  return (
+                    <tr key={l.id}>
+                      <td>{l.itemName}<span className="trf-muted trf-block">{l.batchNo || 'no batch'}</span></td>
+                      <td className={`num ${out < 0 ? 'trf-short' : out > 0 ? 'trf-ok' : ''}`}>{out ? fmtQty(out, l.unitsPerPack, l.unit) : '—'}</td>
+                      <td className={`num ${inn > 0 ? 'trf-ok' : ''}`}>{inn ? `+${fmtQty(inn, l.unitsPerPack, l.unit)}` : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          <h4 className="trf-side-sub">By category</h4>
+          <CategorySummary rows={categories} />
+        </aside>
+      </div>
+
+      <ConfirmModal
+        isOpen={ask === 'send'}
+        title={`Send ${t.transferNumber}?`}
+        variant="info"
+        confirmText={busy === 'send' ? 'Sending…' : 'Send now'}
+        message={<>The stock is deducted from <strong>{t.fromBranchName}</strong> now, batch by batch (earliest expiry first).</>}
+        onConfirm={() => { if (!busy) void run('send'); }}
+        onCancel={() => setAsk('')}
+      />
+      <ConfirmModal
+        isOpen={ask === 'receive'}
+        title={`Receive ${t.transferNumber}?`}
+        variant="info"
+        confirmText={busy === 'receive' ? 'Adding…' : 'Receive'}
+        message={<>What you entered is added to <strong>{t.toBranchName}</strong> with the same batch, expiry and MRP. This cannot be undone.</>}
+        onConfirm={() => { if (!busy) void run('receive'); }}
+        onCancel={() => setAsk('')}
+      />
+      <ConfirmModal
+        isOpen={ask === 'cancel'}
+        title={`Cancel ${t.transferNumber}?`}
+        variant="danger"
+        confirmText={busy === 'cancel' ? 'Cancelling…' : 'Cancel transfer'}
+        cancelText="Keep it"
+        message={
+          <>
+            {t.status === 'in_transit'
+              ? <>The stock that was sent goes back into its batches at <strong>{t.fromBranchName}</strong>.</>
+              : <>This draft has not touched stock.</>}
+            <input className="form-input trf-reason" placeholder="Reason (optional)" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
+          </>
+        }
+        onConfirm={() => { if (!busy) void run('cancel'); }}
+        onCancel={() => setAsk('')}
+      />
+    </div>
+  );
+}
+
+// ── Print: a transfer note to send with the stock ──────────────────────────────────────────────────────────────
+
+function printTransfer(t: StockTransfer, lines: StockTransferLine[]) {
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const rows = lines
+    .map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.itemName)}<br><small>${esc([l.company, l.category].filter(Boolean).join(' · '))}</small></td>
+      <td>${esc(l.batchNo || '—')}</td><td>${esc(fmtExpiry(l.expiry))}</td><td class="n">${l.mrpMinor ? esc(rupees(Number(l.mrpMinor))) : '—'}</td>
+      <td class="n">${esc(fmtQty(Number(l.qtyMilli), l.unitsPerPack, l.unit))}</td><td class="n"></td></tr>`)
+    .join('');
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t.transferNumber)}</title>
+  <style>body{font:12px system-ui,sans-serif;margin:24px;color:#222}h1{font-size:18px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px}
+  th,td{border:1px solid #bbb;padding:5px 6px;text-align:left;vertical-align:top}th{background:#f2f2f2}.n{text-align:right}small{color:#666}
+  .meta{display:flex;justify-content:space-between;margin-top:8px}.sign{display:flex;justify-content:space-between;margin-top:48px}</style></head>
+  <body><h1>Stock Transfer Note — ${esc(t.transferNumber)}</h1>
+  <div class="meta"><div><b>From:</b> ${esc(t.fromBranchName)}<br><b>To:</b> ${esc(t.toBranchName)}</div>
+  <div><b>Date:</b> ${esc(fmtDate(t.transferDate))}<br><b>Status:</b> ${esc(STATUS[t.status]?.label ?? t.status)}</div></div>
+  ${t.notes ? `<p><b>Note:</b> ${esc(t.notes)}</p>` : ''}
+  <table><thead><tr><th>#</th><th>Medicine</th><th>Batch</th><th>Exp</th><th class="n">MRP</th><th class="n">Qty sent</th><th class="n">Qty received</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="sign"><div>Sent by: ____________________</div><div>Received by: ____________________</div></div>
+  <script>window.onload=function(){window.print()}</script></body></html>`;
+  const w = window.open('', '_blank', 'width=900,height=700');
+  if (!w) return;
+  w.document.write(html);
+  w.document.close();
+}
+
+export default StockTransferView;
