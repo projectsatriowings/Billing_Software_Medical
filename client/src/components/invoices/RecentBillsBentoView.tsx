@@ -229,14 +229,15 @@ export const RecentBillsBentoView: React.FC<RecentBillsBentoViewProps> = ({
   }, [filteredInvoices]);
 
   // Helper to render actions cleanly for both desktop table and mobile cards (A5 portrait only)
-  const activePaper = 'a5' as const;
+  // Invoices print on the shop's saved paper (A5 or A4); credit notes stay A5.
+  const activePaper = 'default' as const;
 
   const renderActions = (inv: Invoice, isMobileCard = false) => {
     const isCreditNote = inv.kind === 'credit_note';
 
     const directPrintUrl = withAuthToken(
       isCreditNote
-        ? `/api/credit-notes/${inv.id}/print?paper=${activePaper}&autoprint=true`
+        ? `/api/credit-notes/${inv.id}/print?paper=a5&autoprint=true`
         : `/api/invoices/${inv.id}/print?paper=${activePaper}&autoprint=true`,
     );
 

@@ -5,7 +5,8 @@ export interface BillReceiptPreviewModalProps {
   invoiceId: string | null;
   onClose: () => void;
   invoices?: Invoice[];
-  defaultPaper?: 'a5';
+  /** Paper to start on; 'default' uses the shop's saved choice (Store Settings). */
+  defaultPaper?: 'a5' | 'a4' | 'default';
   onToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
@@ -13,12 +14,15 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
   invoiceId,
   onClose,
   invoices = [],
+  defaultPaper = 'default',
   onToast,
 }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [receiptHtml, setReceiptHtml] = useState<string | null>(null);
-  const selectedPaper = 'a5' as const;
+  // Bills print on A5 (half A4, landscape) or A4. 'default' lets the server use the shop's saved choice.
+  const [selectedPaper, setSelectedPaper] = useState<'a5' | 'a4' | 'default'>(defaultPaper);
+  const [shownPaper, setShownPaper] = useState<'a5' | 'a4'>('a5');
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
@@ -60,6 +64,8 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
         throw new Error(errMsg);
       }
       const html = await res.text();
+      const paperMeta = /<meta name="bill-paper" content="(a4|a5)"/.exec(html);
+      if (paperMeta) setShownPaper(paperMeta[1] as 'a5' | 'a4');
       setReceiptHtml(html);
     } catch (err: any) {
       console.error('Failed to fetch receipt preview:', err);
@@ -109,7 +115,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
     if (!invoiceId) return;
     try {
       setIsPrinting(true);
-      const blob = await downloadInvoicePdf(invoiceId, selectedPaper);
+      const blob = await downloadInvoicePdf(invoiceId, isCreditNote ? 'a5' : shownPaper);
       triggerBlobDownload(blob, `Invoice_${targetInv?.number || invoiceId}.pdf`);
       if (onToast) onToast('PDF downloaded successfully', 'success');
     } catch (err: any) {
@@ -173,23 +179,51 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
             <p style={{ margin: '1px 0 0 0', fontSize: '0.78rem', color: '#746D75' }}>
               {isCreditNote
                 ? 'Official return & credit note voucher (A5 Portrait)'
-                : 'A5 (Portrait)'}
+                : shownPaper === 'a4'
+                  ? 'A4 sheet (portrait)'
+                  : 'A5 sheet (half A4, landscape)'}
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span
-              style={{
-                padding: '0.28rem 0.65rem',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                borderRadius: '8px',
-                border: '1px solid #E8E3E8',
-                background: '#ffffff',
-                color: '#302A31',
-              }}
-            >
-              A5 (Portrait)
-            </span>
+            {isCreditNote ? (
+              <span
+                style={{
+                  padding: '0.28rem 0.65rem',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  borderRadius: '8px',
+                  border: '1px solid #E8E3E8',
+                  background: '#ffffff',
+                  color: '#302A31',
+                }}
+              >
+                A5 (Portrait)
+              </span>
+            ) : (
+              <div role="group" aria-label="Paper size" style={{ display: 'inline-flex', border: '1px solid #E8E3E8', borderRadius: '8px', overflow: 'hidden', background: '#ffffff' }}>
+                {(['a5', 'a4'] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setSelectedPaper(p)}
+                    aria-pressed={shownPaper === p}
+                    title={p === 'a5' ? 'A5: half of an A4 sheet, landscape' : 'A4: full sheet, portrait'}
+                    style={{
+                      padding: '0.3rem 0.75rem',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      border: 'none',
+                      borderLeft: p === 'a4' ? '1px solid #E8E3E8' : 'none',
+                      cursor: 'pointer',
+                      background: shownPaper === p ? 'var(--primary, #49364A)' : '#ffffff',
+                      color: shownPaper === p ? '#ffffff' : '#302A31',
+                    }}
+                  >
+                    {p.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -314,7 +348,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
               srcDoc={receiptHtml}
               style={{
                 width: '100%',
-                height: '520px',
+                height: '64vh',
                 minHeight: '480px',
                 border: 'none',
                 borderRadius: '8px',
@@ -360,7 +394,7 @@ export const BillReceiptPreviewModal: React.FC<BillReceiptPreviewModalProps> = (
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                 <rect x="6" y="14" width="12" height="8"></rect>
               </svg>
-              <span>{isCreditNote ? 'Print Credit Note' : 'Print A5 Invoice'}</span>
+              <span>{isCreditNote ? 'Print Credit Note' : `Print ${shownPaper.toUpperCase()} Bill`}</span>
             </button>
             {!isCreditNote && (
               <button

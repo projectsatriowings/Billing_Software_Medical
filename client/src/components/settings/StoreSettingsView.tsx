@@ -964,17 +964,22 @@ export function StoreSettingsView({
                   </label>
                   <select
                     className="form-input"
-                    value="a5"
-                    onChange={() => {
+                    value={invoiceProfiles.retail.paper === 'a4' ? 'a4' : 'a5'}
+                    onChange={(e) => {
+                      const paper = e.target.value === 'a4' ? 'a4' : 'a5';
                       setInvoiceProfiles((prev) => ({
                         ...prev,
-                        retail: { ...prev.retail, paper: 'a5' },
+                        retail: { ...prev.retail, paper },
                       }));
                     }}
                     disabled={!isEditable}
                   >
-                    <option value="a5">A5 (Portrait)</option>
+                    <option value="a5">A5 – half A4 sheet (landscape)</option>
+                    <option value="a4">A4 – full sheet (portrait)</option>
                   </select>
+                  <div style={{ fontSize: '0.74rem', color: '#746D75', marginTop: '0.25rem' }}>
+                    Every bill prints on this paper. You can still switch to the other size in the bill preview.
+                  </div>
                 </div>
 
                 <div>

@@ -2,6 +2,7 @@ import { fmtMoney, fmtQty, bpToPct, moneyInWords } from './money.ts';
 import type { Lang, PrintTemplate } from './types.ts';
 import { stateName } from './states.ts';
 import { qrSvg, upiUri } from './qr.ts';
+import { renderPharmacyBillDoc } from './pharmacyBill.ts';
 
 export interface PrintableLine {
   name: string;
@@ -1366,6 +1367,14 @@ export function renderBillDoc(bill: PrintableBill, tpl: PrintTemplate, opts: Ren
   const effectivePaper: PrintTemplate['paper'] = isWholesale ? 'wholesale_a4' : 'a5';
   const labels = ['', L.copy2, L.copy3];
   const copies = Array.from({ length: tpl.copies }, (_, i) => (i === 0 ? (tpl.copies > 1 ? L.original : '') : labels[i]));
+  // Retail pharmacy sale bills: one sheet layout, A5 (half A4, landscape) or A4 portrait.
+  if (!isWholesale && bill.kind === 'sale') {
+    return renderPharmacyBillDoc(bill, tpl, tpl.paper === 'a4' ? 'a4' : 'a5', {
+      qrSvg: opts.qrSvg,
+      autoPrint: opts.autoPrint,
+      copyLabels: copies.length ? copies : [''],
+    });
+  }
   const sections = copies.map((c) => {
     if (isWholesale) return wholesaleA4Copy(bill, { ...tpl, paper: effectivePaper }, L, c, opts);
     return a4Copy(bill, { ...tpl, paper: effectivePaper }, L, c, opts);

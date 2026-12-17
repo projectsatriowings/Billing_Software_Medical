@@ -3,6 +3,7 @@ import type { PrintableBill } from '../../../shared/bill.ts';
 import { moneyInWords, fmtQty, bpToPct } from '../../../shared/money.ts';
 import { stateName } from '../../../shared/states.ts';
 import { qrMatrix, upiUri } from '../../../shared/qr.ts';
+import { generatePharmacyBillPdf } from './pharmacyBillPdf.ts';
 
 const money = (minor: number = 0) => (Number(minor || 0) / 100).toFixed(2);
 
@@ -1395,13 +1396,16 @@ export async function generatePharmacyA4InvoicePdf(bill: PrintableBill, paper?: 
   return Buffer.from(pdfBytes);
 }
 
-export async function generateInvoicePdf(bill: PrintableBill, paper?: string): Promise<Buffer> {
+export async function generateInvoicePdf(bill: PrintableBill, paper?: string, text: { terms?: string; footer?: string } = {}): Promise<Buffer> {
   const isWholesale =
     bill.invoiceType === 'wholesale' ||
     (!bill.invoiceType && (bill.wholesale?.invoiceType === 'wholesale'));
 
   if (isWholesale) {
     return generateWholesaleInvoicePdf(bill);
+  }
+  if (bill.kind === 'sale') {
+    return generatePharmacyBillPdf(bill, text, paper === 'a4' ? 'a4' : 'a5');
   }
   return generatePharmacyA4InvoicePdf(bill, 'a5');
 }

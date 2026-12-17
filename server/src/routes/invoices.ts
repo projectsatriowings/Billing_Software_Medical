@@ -1285,7 +1285,13 @@ export function registerInvoices(r: Router) {
     // Retail/Pharmacy receipts reflect the store's active settings when printed or previewed.
     const retailProfile = shopProfiles?.retail || {};
     const activeProfile = isWholesale ? wholesaleProfile : retailProfile;
-    const paper = isWholesale ? 'wholesale_a4' : 'a5';
+    // Retail bills print on A5 (half A4) or A4: the paper asked for, else the shop's saved choice, else A5.
+    const askedPaper = String(queryPaper || '').toLowerCase();
+    const paper = isWholesale
+      ? 'wholesale_a4'
+      : askedPaper === 'a4' || askedPaper === 'a5'
+        ? askedPaper
+        : retailProfile?.paper === 'a4' ? 'a4' : 'a5';
 
     const customFields: { label: string; value: string }[] = [];
     const pId = inv.partyId ?? inv.party_id;
@@ -1535,7 +1541,7 @@ export function registerInvoices(r: Router) {
 
     // Support direct PDF download mode via query parameter
     if (ctx.query.format === 'pdf' || ctx.query.download === 'true') {
-      const pdfBuffer = await generateInvoicePdf(printable, paper);
+      const pdfBuffer = await generateInvoicePdf(printable, paper, { terms: retailProfile?.terms, footer: retailProfile?.terms });
       const safeNumber = (printable.number || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
       const filename = isWholesale ? `Wholesale_Invoice_${safeNumber}.pdf` : `Invoice_${safeNumber}.pdf`;
       return new FileResponse(pdfBuffer, 'application/pdf', filename);
@@ -1565,11 +1571,11 @@ export function registerInvoices(r: Router) {
 
   // Dedicated Invoice PDF Download Endpoint (Authenticated via requireUser)
   r.get('/api/invoices/:id/download-pdf', requireUser, async (ctx) => {
-    const { printable, isWholesale, paper, inv } = await loadPrintableInvoice(ctx.db, ctx.params.id, ctx.query.paper);
+    const { printable, isWholesale, paper, inv, retailProfile } = await loadPrintableInvoice(ctx.db, ctx.params.id, ctx.query.paper);
     if ((inv.tenantId ?? inv.tenant_id) !== ctx.user!.tenantId) {
       throw forbidden('You cannot access this invoice');
     }
-    const pdfBuffer = await generateInvoicePdf(printable, paper);
+    const pdfBuffer = await generateInvoicePdf(printable, paper, { terms: retailProfile?.terms, footer: retailProfile?.terms });
     const safeNumber = (printable.number || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = isWholesale ? `Wholesale_Invoice_${safeNumber}.pdf` : `Bill_${safeNumber}.pdf`;
     return new FileResponse(pdfBuffer, 'application/pdf', filename);
@@ -1662,8 +1668,8 @@ export function registerInvoices(r: Router) {
     }
     if (!inv) throw notFound('Bill not found or link has expired.');
 
-    const { printable, isWholesale, paper, shop } = await loadPrintableInvoice(billDb, inv.id, ctx.query.paper);
-    const pdfBuffer = await generateInvoicePdf(printable, paper);
+    const { printable, isWholesale, paper, shop, retailProfile } = await loadPrintableInvoice(billDb, inv.id, ctx.query.paper);
+    const pdfBuffer = await generateInvoicePdf(printable, paper, { terms: retailProfile?.terms, footer: retailProfile?.terms });
     const safeNumber = (printable.number || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = isWholesale ? `Wholesale_Invoice_${safeNumber}.pdf` : `Bill_${safeNumber}.pdf`;
 
@@ -1678,7 +1684,7 @@ export function registerInvoices(r: Router) {
       qrSvgMarkup = qrSvg(upi, { size: 120 });
     }
 
-    let html = renderBillDoc(printable, { ...DEFAULT_CONFIG.template, paper: paper as any }, { qrSvg: qrSvgMarkup, qrCaption: 'Scan UPI to pay balance', autoPrint: false });
+    let html = renderBillDoc(printable, { ...DEFAULT_CONFIG.template, terms: retailProfile?.terms || DEFAULT_CONFIG.template.terms, footer: retailProfile?.terms || DEFAULT_CONFIG.template.footer, paper: paper as any }, { qrSvg: qrSvgMarkup, qrCaption: 'Scan UPI to pay balance', autoPrint: false });
     const safeInvNum = String(inv.number || 'INV').replace(/[&<>"']/g, '');
     const downloadBanner = `
 <div class="public-bill-header" style="position:sticky;top:0;background:#0f172a;color:#ffffff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.18);z-index:9999;font-family:system-ui,-apple-system,sans-serif;">

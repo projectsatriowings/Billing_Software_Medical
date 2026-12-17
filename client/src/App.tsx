@@ -2211,6 +2211,7 @@ export function App() {
   const [settingsGstEnabled, setSettingsGstEnabled] = useState(false);
   const [settingsGstin, setSettingsGstin] = useState('');
   const [settingsDrugLicenceNo, setSettingsDrugLicenceNo] = useState('');
+  const [settingsBillPaper, setSettingsBillPaper] = useState<'a5' | 'a4'>('a5');
   const [settingsPhone, setSettingsPhone] = useState('');
   const [settingsAddress, setSettingsAddress] = useState('');
   const [settingsUpiId, setSettingsUpiId] = useState('');
@@ -3340,6 +3341,7 @@ export function App() {
     setSettingsGstEnabled(Boolean(s.gstEnabled));
     setSettingsGstin(s.gstin || '');
     setSettingsDrugLicenceNo(s.invoiceProfiles?.retail?.drugLicenceNo || '');
+    setSettingsBillPaper(s.invoiceProfiles?.retail?.paper === 'a4' ? 'a4' : 'a5');
     setSettingsPhone(s.phone || '');
     setSettingsAddress(s.address || '');
     setSettingsUpiId(s.upiId || '');
@@ -4520,6 +4522,7 @@ export function App() {
             phone: settingsPhone.trim(),
             gstin: settingsGstin.trim().toUpperCase(),
             drugLicenceNo: settingsDrugLicenceNo.trim(),
+            paper: settingsBillPaper,
             invoicePrefix: resolvedPrefix,
             email: settingsOwnerEmail.trim(),
             logoUrl: resolvedLogo,
@@ -17781,6 +17784,20 @@ export function App() {
                                   value={settingsDrugLicenceNo}
                                   onChange={(e) => setSettingsDrugLicenceNo(e.target.value)}
                                 />
+                              </div>
+                              <div className="form-group">
+                                <label className="form-label">Bill Paper Size</label>
+                                <select
+                                  className="form-input"
+                                  value={settingsBillPaper}
+                                  onChange={(e) => setSettingsBillPaper(e.target.value === 'a4' ? 'a4' : 'a5')}
+                                >
+                                  <option value="a5">A5 (half A4 sheet, landscape)</option>
+                                  <option value="a4">A4 (full sheet, portrait)</option>
+                                </select>
+                                <span style={{ fontSize: '0.74rem', color: '#746D75', marginTop: '0.25rem', display: 'block' }}>
+                                  Every bill prints on this paper. You can still switch size in the bill preview.
+                                </span>
                               </div>
                             </div>
                           </div>
