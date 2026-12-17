@@ -82,22 +82,28 @@ export class ShortStock extends Error {}
  * Takes qtyMilli of a product from its batches: from the batch named, or else from the batches that expire first.
  * Expired batches are never taken. Throws ShortStock with a message for the user.
  */
-export function pickBatches(all: ItemBatch[], qtyMilli: number, want: { batchNo?: string | null; expiry?: string | null } | null, name: string): Pick[] {
+export function pickBatches(
+  all: ItemBatch[],
+  qtyMilli: number,
+  want: { batchNo?: string | null; expiry?: string | null } | null,
+  name: string,
+  verb: { done: string; can: string } = { done: 'transferred', can: 'sent' },
+): Pick[] {
   const live = all.filter((b) => b.remainingMilli > 0);
   const usable = live.filter((b) => !b.expired);
   const pool = want && (want.batchNo || want.expiry) ? live.filter((b) => sameBatch(b, want.batchNo ?? null, want.expiry ?? null)) : usable;
   if (want && (want.batchNo || want.expiry)) {
     if (pool.length === 0) throw new ShortStock(`Batch ${want.batchNo || '(no batch)'} of "${name}" has no stock at this branch.`);
     const dead = pool.find((b) => b.expired);
-    if (dead) throw new ShortStock(`Batch ${dead.batchNo || '(no batch)'} of "${name}" expired on ${dead.expiry}. Expired medicines cannot be transferred.`);
+    if (dead) throw new ShortStock(`Batch ${dead.batchNo || '(no batch)'} of "${name}" expired on ${dead.expiry}. Expired medicines cannot be ${verb.done}.`);
   }
   const sorted = [...pool].sort((a, b) => (a.expiry ?? '9999').localeCompare(b.expiry ?? '9999') || (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
   const have = sorted.reduce((s, b) => s + b.remainingMilli, 0);
   if (have < qtyMilli) {
     const expired = live.filter((b) => b.expired).reduce((s, b) => s + b.remainingMilli, 0);
     throw new ShortStock(
-      `Not enough stock of "${name}"${want?.batchNo ? ` in batch ${want.batchNo}` : ''}. Can be sent: ${have / 1000}, asked: ${qtyMilli / 1000}` +
-        (expired > 0 && !want?.batchNo ? ` (${expired / 1000} more is expired and cannot be sent)` : '') + '.',
+      `Not enough stock of "${name}"${want?.batchNo ? ` in batch ${want.batchNo}` : ''}. Can be ${verb.can}: ${have / 1000}, asked: ${qtyMilli / 1000}` +
+        (expired > 0 && !want?.batchNo ? ` (${expired / 1000} more is expired and cannot be ${verb.can})` : '') + '.',
     );
   }
   const picks: Pick[] = [];

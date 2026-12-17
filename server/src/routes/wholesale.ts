@@ -1,15 +1,19 @@
 import { requireFeature, requireUser } from '../auth.ts';
 import { audit } from '../audit.ts';
 import { resolveBranchScope } from '../branchScope.ts';
-import type { Queryable } from '../db/index.ts';
-import { bad, conflict, forbidden, notFound, V, type Ctx, type Router } from '../http.ts';
+import { j, type Queryable } from '../db/index.ts';
+import { bad, conflict, FileResponse, forbidden, HtmlResponse, notFound, V, type Ctx, type Router } from '../http.ts';
 import { newId } from '../security.ts';
 import {
   assertBranchStockAvailable,
   resolveCanonicalBranch,
   syncItemStockStatus,
 } from '../services/stockStatus.ts';
+import { batchesAt, pickBatches, ShortStock, type Pick } from '../services/transferBatches.ts';
+import { generateWholesaleBillPdf } from '../services/wholesaleBillPdf.ts';
 import { detectInterstate, extractStateCode } from '../../../shared/wholesaleCalculations.ts';
+import { renderWholesaleBillDoc, type WholesaleBillInput } from '../../../shared/wholesaleBill.ts';
+import { qrSvg, upiUri } from '../../../shared/qr.ts';
 
 function assertWholesaleRole(ctx: Ctx) {
   if (!ctx.user || ctx.user.role === 'cashier') {
@@ -28,6 +32,33 @@ function toKolkataYMD(date: Date): string {
   const m = parts.find((p) => p.type === 'month')?.value || '01';
   const d = parts.find((p) => p.type === 'day')?.value || '01';
   return `${y}-${m}-${d}`;
+}
+
+function addDaysYmd(ymd: string, days: number): string {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** "2026-12-17" -> "17 Dec 2026". */
+function ymdText(ymd: unknown): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd ?? ''));
+  if (!m) return String(ymd ?? '');
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${Number(m[3])} ${months[Number(m[2]) - 1] ?? m[2]} ${m[1]}`;
+}
+
+function jsonObj(v: unknown): Record<string, any> {
+  if (v && typeof v === 'object') return v as Record<string, any>;
+  if (typeof v === 'string') {
+    try {
+      const o = JSON.parse(v);
+      return o && typeof o === 'object' ? o : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
 }
 
 function resolveDateRange(
@@ -51,6 +82,21 @@ function resolveDateRange(
   if (preset === 'month') {
     return { from: `${today.slice(0, 7)}-01`, to: today };
   }
+  if (preset === 'lastmonth') {
+    const y = Number(today.slice(0, 4));
+    const m = Number(today.slice(5, 7));
+    const py = m === 1 ? y - 1 : y;
+    const pm = m === 1 ? 12 : m - 1;
+    const last = new Date(Date.UTC(py, pm, 0)).getUTCDate();
+    const mm = String(pm).padStart(2, '0');
+    return { from: `${py}-${mm}-01`, to: `${py}-${mm}-${String(last).padStart(2, '0')}` };
+  }
+  if (preset === 'fy') {
+    // Indian financial year: 1 April to 31 March.
+    const y = Number(today.slice(0, 4));
+    const startYear = Number(today.slice(5, 7)) >= 4 ? y : y - 1;
+    return { from: `${startYear}-04-01`, to: today };
+  }
   if (preset === 'custom') {
     return {
       from: fromRaw && /^\d{4}-\d{2}-\d{2}$/.test(fromRaw) ? fromRaw : null,
@@ -61,10 +107,7 @@ function resolveDateRange(
 }
 
 async function resolveShopWholesaleProfile(db: Queryable, tenantId: string) {
-  const shop = await db.one<any>(
-    'SELECT name, phone, address, gstin, state_code, invoice_profiles, invoice_prefix FROM tenants WHERE id = ?',
-    [tenantId],
-  );
+  const shop = await db.one<any>('SELECT * FROM tenants WHERE id = ?', [tenantId]);
   let profiles: any = shop?.invoiceProfiles ?? shop?.invoice_profiles ?? null;
   if (typeof profiles === 'string') {
     try {
@@ -77,13 +120,25 @@ async function resolveShopWholesaleProfile(db: Queryable, tenantId: string) {
   const shopStateCode =
     extractStateCode(wholesaleGstin, shop?.stateCode ?? shop?.state_code) || '33';
   const invoicePrefix = String(profiles?.wholesale?.invoicePrefix || 'WH').trim().toUpperCase() || 'WH';
+  const ws = profiles?.wholesale || {};
+  const rt = profiles?.retail || {};
+  const custom = jsonObj(shop?.custom);
+  const pick = (...vals: unknown[]) => {
+    for (const v of vals) if (typeof v === 'string' && v.trim()) return v.trim();
+    return null;
+  };
   return {
-    name: profiles?.wholesale?.businessName || shop?.name || 'Store',
-    phone: profiles?.wholesale?.phone || shop?.phone || null,
-    address: profiles?.wholesale?.address || shop?.address || null,
+    name: ws.businessName || ws.displayName || shop?.wholesaleBusinessName || shop?.name || 'Store',
+    phone: ws.phone || shop?.phone || null,
+    email: pick(ws.email, shop?.email),
+    address: ws.address || shop?.address || null,
     gstin: wholesaleGstin,
     stateCode: shopStateCode,
     invoicePrefix,
+    drugLicenceNo: pick(ws.drugLicenceNo, ws.drugLicenseNo, rt.drugLicenceNo, rt.drugLicenseNo, custom.drugLicenceNo, custom.drugLicenseNo, shop?.drugLicenseNo),
+    logoUrl: pick(ws.logoUrl, rt.logoUrl, shop?.logoUrl),
+    upiId: pick(shop?.upiId),
+    terms: pick(ws.terms),
   };
 }
 
@@ -109,6 +164,7 @@ async function resolveOperatingBranch(db: Queryable, ctx: Ctx, bodyBranchId?: st
 }
 
 function mapCustomerRow(r: any) {
+  const custom = jsonObj(r.custom);
   const creditLimitMinor = Number(r.creditLimitMinor ?? r.credit_limit_minor ?? 0);
   const unpaidInvoicesMinor = Number(r.unpaidInvoicesMinor ?? r.unpaid_invoices_minor ?? 0);
   return {
@@ -126,6 +182,8 @@ function mapCustomerRow(r: any) {
     creditLimitMinor,
     unpaidInvoicesMinor,
     availableCreditMinor: creditLimitMinor > 0 ? Math.max(0, creditLimitMinor - unpaidInvoicesMinor) : null,
+    drugLicenceNo: (custom.drugLicenceNo ?? null) as string | null,
+    creditDays: Number(custom.creditDays ?? 0) || 0,
     active: r.active !== false,
     createdAt: r.createdAt ?? r.created_at,
   };
@@ -163,8 +221,20 @@ function mapInvoiceRow(r: any) {
     paymentMethod: r.paymentMethod ?? r.payment_method ?? null,
     notes: r.notes ?? null,
     voidReason: r.voidReason ?? r.void_reason ?? null,
+    orderRef: (jsonObj(r.custom).orderRef ?? null) as string | null,
+    dueDate: (jsonObj(r.custom).dueDate ?? null) as string | null,
     createdAt: r.createdAt ?? r.created_at,
   };
+}
+
+/** Drug licence no. and credit days of a buyer, kept in wholesale_customers.custom. */
+function readBuyerExtras(b: any, prev: Record<string, any> = {}) {
+  const out = { ...prev };
+  const dl = b.drugLicenceNo ?? b.drugLicenseNo ?? b.drug_licence_no;
+  if (dl !== undefined) out.drugLicenceNo = V.optStr(dl, 'Drug licence no.', 80) || null;
+  const days = b.creditDays ?? b.credit_days;
+  if (days !== undefined && days !== null && days !== '') out.creditDays = V.int(days, 'Credit days', { min: 0, max: 365 });
+  return out;
 }
 
 export function registerWholesale(r: Router) {
@@ -239,8 +309,8 @@ export function registerWholesale(r: Router) {
       await q.exec(
         `INSERT INTO wholesale_customers (
           id, tenant_id, branch_id, name, company_name, contact_person, phone, email, gstin, state_code,
-          billing_address, shipping_address, registration_type, credit_limit_minor, active
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true)`,
+          billing_address, shipping_address, registration_type, credit_limit_minor, active, custom
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true, ?::jsonb)`,
         [
           id,
           tenantId,
@@ -256,6 +326,7 @@ export function registerWholesale(r: Router) {
           shippingAddress || null,
           registrationType,
           creditLimitMinor,
+          j(readBuyerExtras(b)),
         ],
       );
       await audit(q, ctx, { action: 'wholesale_customer.create', entity: 'wholesale_customer', entityId: id, detail: { name, gstin } });
@@ -291,7 +362,7 @@ export function registerWholesale(r: Router) {
     await ctx.db.exec(
       `UPDATE wholesale_customers
        SET name = ?, company_name = ?, contact_person = ?, phone = ?, email = ?, gstin = ?, state_code = ?,
-           billing_address = ?, shipping_address = ?, registration_type = ?, credit_limit_minor = ?, updated_at = now()
+           billing_address = ?, shipping_address = ?, registration_type = ?, credit_limit_minor = ?, custom = ?::jsonb, updated_at = now()
        WHERE id = ? AND tenant_id = ?`,
       [
         name,
@@ -305,6 +376,7 @@ export function registerWholesale(r: Router) {
         shippingAddress || null,
         gstin ? 'registered' : 'unregistered',
         creditLimitMinor,
+        j(readBuyerExtras(b, jsonObj(existing.custom))),
         ctx.params.id,
         tenantId,
       ],
@@ -323,6 +395,7 @@ export function registerWholesale(r: Router) {
     let sql = `
       SELECT i.id, i.name, i.sku, i.barcode, i.hsn, i.unit, i.category,
              i.price_minor, i.wholesale_price_minor, i.min_wholesale_qty_milli, i.cost_minor, i.tax_rate_bp, i.track_stock,
+             i.mrp_minor, i.company, i.units_per_pack,
              COALESCE((
                SELECT SUM(sm.qty_milli)
                FROM stock_moves sm
@@ -347,9 +420,24 @@ export function registerWholesale(r: Router) {
     sql += ' ORDER BY i.name ASC LIMIT 400';
 
     const rows = await ctx.db.query<any>(sql, params);
+    const batchMap = rows.length
+      ? await batchesAt(ctx.db, tenantId, { id: branch.branchId, code: branch.branchCode, name: branch.branchName }, rows.map((p) => p.id))
+      : new Map();
     return {
       branch,
       products: rows.map((p) => {
+        const perPack = Number(p.unitsPerPack ?? p.units_per_pack ?? 0);
+        const batches = (batchMap.get(p.id) ?? [])
+          .filter((bt: any) => bt.remainingMilli > 0)
+          .sort((a: any, z: any) => (a.expiry ?? '9999').localeCompare(z.expiry ?? '9999'))
+          .map((bt: any) => ({
+            batchNo: bt.batchNo ?? null,
+            expiry: bt.expiry ?? null,
+            stockMilli: bt.remainingMilli,
+            mrpMinor: Number(bt.mrpMinor || 0),
+            priceMinor: Number(bt.priceMinor || 0),
+            expired: Boolean(bt.expired),
+          }));
         const retailMinor = Number(p.priceMinor ?? p.price_minor ?? 0);
         const wsMinor = p.wholesalePriceMinor ?? p.wholesale_price_minor;
         const resolvedRateMinor = wsMinor !== null && wsMinor !== undefined && Number(wsMinor) > 0 ? Number(wsMinor) : retailMinor;
@@ -368,6 +456,10 @@ export function registerWholesale(r: Router) {
           taxRateBp: Number(p.taxRateBp ?? p.tax_rate_bp ?? 0),
           trackStock: Boolean(p.trackStock ?? p.track_stock ?? true),
           currentStockMilli: Number(p.currentStockMilli ?? p.current_stock_milli ?? 0),
+          mrpMinor: Number(p.mrpMinor ?? p.mrp_minor ?? 0) || retailMinor,
+          company: (p.company ?? '').trim() || null,
+          pack: perPack > 1 ? `1x${perPack}` : null,
+          batches,
         };
       }),
     };
@@ -464,6 +556,13 @@ export function registerWholesale(r: Router) {
         igstMinor: Number(l.igstMinor ?? l.igst_minor ?? 0),
         totalMinor: Number(l.totalMinor ?? l.total_minor ?? 0),
         profitMinor: Number(l.profitMinor ?? l.profit_minor ?? 0),
+        batchNo: l.batchNo ?? l.batch_no ?? null,
+        expiry: l.expiry ?? null,
+        mrpMinor: Number(l.mrpMinor ?? l.mrp_minor ?? 0),
+        freeQtyMilli: Number(l.freeQtyMilli ?? l.free_qty_milli ?? 0),
+        discountBp: Number(l.discountBp ?? l.discount_bp ?? 0),
+        pack: l.pack ?? null,
+        company: l.company ?? null,
       })),
       payments: payRows.map((p) => ({
         id: p.id,
@@ -482,6 +581,9 @@ export function registerWholesale(r: Router) {
   });
 
   // ── 4. ATOMIC WHOLESALE INVOICE CREATION ──────────────────────────────────
+  // A medical wholesale bill: each line names the batch it is sold from (the batch that expires first when none is
+  // named; expired batches are never sold), the billed quantity and any free quantity, MRP, rate and discount %.
+  // Stock leaves the branch batch by batch, so View Stocks, returns and expiry reports stay right.
   r.post('/api/wholesale/invoices', ...gate, async (ctx) => {
     assertWholesaleRole(ctx);
     const tenantId = ctx.user!.tenantId;
@@ -493,10 +595,14 @@ export function registerWholesale(r: Router) {
     );
     const rawLines = Array.isArray(b.lines) ? b.lines : [];
     if (rawLines.length === 0) throw bad('Add at least one product line to create a wholesale invoice.', 'VALIDATION');
+    if (rawLines.length > 300) throw bad('A wholesale invoice can have at most 300 lines.', 'VALIDATION');
 
     const billDiscountMinor = V.int(b.billDiscountMinor ?? b.bill_discount_minor ?? 0, 'Bill discount', { min: 0 });
     const shippingAddressOverride = V.optStr(b.shippingAddress ?? b.shipping_address, 'Shipping address', 400);
     const notes = V.optStr(b.notes, 'Notes', 400);
+    const orderRef = V.optStr(b.orderRef ?? b.order_ref, 'Order reference', 60);
+    const dueDateRaw = V.optStr(b.dueDate ?? b.due_date, 'Due date', 10);
+    if (dueDateRaw && !/^\d{4}-\d{2}-\d{2}$/.test(dueDateRaw)) throw bad('Due date must be a date (YYYY-MM-DD).', 'VALIDATION');
     const paymentObj = b.payment ?? {};
     const rawPayMode = String(paymentObj.mode || paymentObj.method || 'cash').toLowerCase();
     const isFullCredit = rawPayMode === 'credit';
@@ -530,31 +636,43 @@ export function registerWholesale(r: Router) {
         [wholesaleCustomerId, tenantId],
       );
       if (!cust) throw notFound('Wholesale customer');
+      const custView = mapCustomerRow(cust);
 
       const custGstin = cust.gstin ?? null;
       const custState = extractStateCode(custGstin, cust.stateCode ?? cust.state_code);
       const isInterstate = detectInterstate(shopProfile.gstin, custGstin, custState, shopProfile.stateCode);
       const intra = !isInterstate;
 
-      // Aggregate requested qty per item for atomic branch stock check
+      // Aggregate billed + free qty per item for the atomic branch stock check
       const requestedQtyByItem = new Map<string, number>();
-      const preparedInputLines: Array<{
+      const prepared: Array<{
         itemId: string;
         qtyMilli: number;
+        freeQtyMilli: number;
         priceMinor: number;
-        discountMinor: number;
+        discountBp: number;
+        discountMinor: number | null;
         taxRateBp: number;
+        batchNo: string | null;
+        expiry: string | null;
       }> = [];
 
       for (let i = 0; i < rawLines.length; i++) {
-        const l = rawLines[i];
-        const itemId = V.str(l.itemId ?? l.item_id, `Line ${i + 1} item`, { required: true, max: 80 });
-        const qtyMilli = V.int(l.qtyMilli ?? l.qty_milli, `Line ${i + 1} quantity`, { min: 1 });
-        const priceMinor = V.int(l.priceMinor ?? l.price_minor, `Line ${i + 1} rate`, { min: 0 });
-        const discountMinor = V.int(l.discountMinor ?? l.discount_minor ?? 0, `Line ${i + 1} discount`, { min: 0 });
-        const taxRateBp = V.int(l.taxRateBp ?? l.tax_rate_bp ?? 0, `Line ${i + 1} tax rate`, { min: 0, max: 10000 });
-        preparedInputLines.push({ itemId, qtyMilli, priceMinor, discountMinor, taxRateBp });
-        requestedQtyByItem.set(itemId, (requestedQtyByItem.get(itemId) || 0) + qtyMilli);
+        const l = rawLines[i] ?? {};
+        const n = `Line ${i + 1}`;
+        const itemId = V.str(l.itemId ?? l.item_id, `${n} item`, { required: true, max: 80 });
+        const qtyMilli = V.int(l.qtyMilli ?? l.qty_milli, `${n} quantity`, { min: 1 });
+        const freeQtyMilli = V.int(l.freeQtyMilli ?? l.free_qty_milli ?? 0, `${n} free quantity`, { min: 0 });
+        const priceMinor = V.int(l.priceMinor ?? l.price_minor, `${n} rate`, { min: 0 });
+        const discountBp = V.int(l.discountBp ?? l.discount_bp ?? 0, `${n} discount %`, { min: 0, max: 10000 });
+        const discountMinor = l.discountBp == null && l.discount_bp == null && (l.discountMinor ?? l.discount_minor) != null
+          ? V.int(l.discountMinor ?? l.discount_minor, `${n} discount`, { min: 0 })
+          : null;
+        const taxRateBp = V.int(l.taxRateBp ?? l.tax_rate_bp ?? 0, `${n} GST rate`, { min: 0, max: 10000 });
+        const batchNo = V.optStr(l.batchNo ?? l.batch_no, `${n} batch`, 60) || null;
+        const expiry = V.optStr(l.expiry, `${n} expiry`, 20) || null;
+        prepared.push({ itemId, qtyMilli, freeQtyMilli, priceMinor, discountBp, discountMinor, taxRateBp, batchNo, expiry });
+        requestedQtyByItem.set(itemId, (requestedQtyByItem.get(itemId) || 0) + qtyMilli + freeQtyMilli);
       }
 
       // Lock tracked items and assert live branch stock availability
@@ -565,49 +683,63 @@ export function registerWholesale(r: Router) {
         requestedQtyByItem,
       });
 
-      // Compute integer paise totals per line
-      let subtotalMinor = 0;
-      let lineDiscountsTotal = 0;
-      let taxableSumBeforeBillDisc = 0;
-      let cgstTotal = 0;
-      let sgstTotal = 0;
-      let igstTotal = 0;
+      const itemIds = [...requestedQtyByItem.keys()];
+      const itemRows = await q.query<any>(
+        `SELECT id, name, sku, hsn, unit, cost_minor, mrp_minor, price_minor, track_stock, company, units_per_pack
+         FROM items WHERE tenant_id = ? AND id = ANY(?)`,
+        [tenantId, itemIds],
+      );
+      const itemById = new Map(itemRows.map((r) => [r.id as string, r]));
+      const batchesByItem = await batchesAt(q, tenantId, { id: branch.branchId, code: branch.branchCode, name: branch.branchName }, itemIds);
+      // Batches already taken by earlier lines of this bill, so two lines of one product do not take the same stock.
+      const takenByBatch = new Map<string, number>();
 
       const builtLines: any[] = [];
-      for (let i = 0; i < preparedInputLines.length; i++) {
-        const line = preparedInputLines[i];
-        const itemRow = await q.one<any>(
-          'SELECT id, name, sku, hsn, unit, cost_minor, track_stock FROM items WHERE id = ? AND tenant_id = ?',
-          [line.itemId, tenantId],
-        );
+      for (let i = 0; i < prepared.length; i++) {
+        const line = prepared[i];
+        const itemRow = itemById.get(line.itemId);
         if (!itemRow) throw notFound('Product item');
+        const tracked = Boolean(itemRow.trackStock ?? itemRow.track_stock ?? true);
+        const outMilli = line.qtyMilli + line.freeQtyMilli;
 
-        const grossMinor = Math.round((line.qtyMilli * line.priceMinor) / 1000);
-        const cappedLineDisc = Math.min(grossMinor, line.discountMinor);
-        const lineTaxable = Math.max(0, grossMinor - cappedLineDisc);
-        const bp = line.taxRateBp;
-
-        let cgstMinor = 0;
-        let sgstMinor = 0;
-        let igstMinor = 0;
-        if (isInterstate) {
-          igstMinor = Math.round((lineTaxable * bp) / 10000);
-        } else {
-          const halfBp = Math.floor(bp / 2);
-          cgstMinor = Math.round((lineTaxable * halfBp) / 10000);
-          sgstMinor = Math.round((lineTaxable * (bp - halfBp)) / 10000);
+        let picks: Pick[] = [];
+        if (tracked) {
+          const pool = (batchesByItem.get(line.itemId) ?? []).map((bt) => ({
+            ...bt,
+            remainingMilli: bt.remainingMilli - (takenByBatch.get(`${line.itemId}|${bt.id}`) ?? 0),
+          }));
+          try {
+            picks = pickBatches(
+              pool,
+              outMilli,
+              line.batchNo || line.expiry ? { batchNo: line.batchNo, expiry: line.expiry } : null,
+              itemRow.name,
+              { done: 'sold', can: 'sold' },
+            );
+          } catch (e) {
+            if (e instanceof ShortStock) throw bad(`${e.message} Branch: ${branch.branchName}.`, 'INSUFFICIENT_STOCK');
+            throw e;
+          }
+          for (const p of picks) {
+            const k = `${line.itemId}|${p.batch.id}`;
+            takenByBatch.set(k, (takenByBatch.get(k) ?? 0) + p.qtyMilli);
+          }
         }
 
-        const itemCostMinor = Number(itemRow.costMinor ?? itemRow.cost_minor ?? 0);
-        const lineCostTotalMinor = Math.round((line.qtyMilli * itemCostMinor) / 1000);
-        const lineTotalMinor = lineTaxable + cgstMinor + sgstMinor + igstMinor;
-
-        subtotalMinor += grossMinor;
-        lineDiscountsTotal += cappedLineDisc;
-        taxableSumBeforeBillDisc += lineTaxable;
-        cgstTotal += cgstMinor;
-        sgstTotal += sgstMinor;
-        igstTotal += igstMinor;
+        const grossMinor = Math.round((line.qtyMilli * line.priceMinor) / 1000);
+        const lineDisc = Math.min(
+          grossMinor,
+          line.discountMinor != null ? line.discountMinor : Math.round((grossMinor * line.discountBp) / 10000),
+        );
+        const first = picks[0]?.batch ?? null;
+        const batchText = [...new Set(picks.map((p) => p.batch.batchNo).filter(Boolean))].join(', ') || line.batchNo || null;
+        // One expiry per batch, in the same order as the batch numbers.
+        const batchExpiries = [...new Set(picks.filter((p) => p.batch.batchNo).map((p) => `${p.batch.batchNo}|${p.batch.expiry ?? ''}`))].map((k) => k.split('|')[1]);
+        const earliestExpiry = (batchExpiries.length > 1 ? batchExpiries.map((e) => e || '-').join(', ') : null)
+          ?? picks.map((p) => p.batch.expiry).filter(Boolean).sort()[0] ?? line.expiry ?? null;
+        const mrpMinor = Number(first?.mrpMinor || itemRow.mrpMinor || itemRow.mrp_minor || itemRow.priceMinor || itemRow.price_minor || 0);
+        const perPack = Number(itemRow.unitsPerPack ?? itemRow.units_per_pack ?? 0) || Number(first?.unitsPerPack || 0);
+        const itemCostMinor = Number(first?.costMinor || itemRow.costMinor || itemRow.cost_minor || 0);
 
         builtLines.push({
           id: newId('wil'),
@@ -617,32 +749,67 @@ export function registerWholesale(r: Router) {
           sku: itemRow.sku ?? null,
           hsn: itemRow.hsn ?? '',
           unit: itemRow.unit ?? 'pcs',
+          company: (itemRow.company ?? '').trim() || null,
+          pack: perPack > 1 ? `1x${perPack}` : null,
+          batchNo: batchText,
+          expiry: earliestExpiry,
+          mrpMinor,
           qtyMilli: line.qtyMilli,
+          freeQtyMilli: line.freeQtyMilli,
           costMinor: itemCostMinor,
           priceMinor: line.priceMinor,
-          discountMinor: cappedLineDisc,
-          taxRateBp: bp,
-          taxableMinor: lineTaxable,
-          cgstMinor,
-          sgstMinor,
-          igstMinor,
-          totalMinor: lineTotalMinor,
-          profitMinor: lineTaxable - lineCostTotalMinor,
+          grossMinor,
+          lineDiscMinor: lineDisc,
+          discountBp: line.discountMinor != null ? (grossMinor > 0 ? Math.round((lineDisc * 10000) / grossMinor) : 0) : line.discountBp,
+          taxRateBp: line.taxRateBp,
+          picks,
         });
       }
 
-      const cappedBillDiscount = Math.min(taxableSumBeforeBillDisc, billDiscountMinor);
-      const netTaxableMinor = Math.max(0, taxableSumBeforeBillDisc - cappedBillDiscount);
-      if (cappedBillDiscount > 0 && taxableSumBeforeBillDisc > 0) {
-        const ratio = netTaxableMinor / taxableSumBeforeBillDisc;
-        cgstTotal = Math.round(cgstTotal * ratio);
-        sgstTotal = Math.round(sgstTotal * ratio);
-        igstTotal = Math.round(igstTotal * ratio);
-      } else if (netTaxableMinor === 0) {
-        cgstTotal = 0;
-        sgstTotal = 0;
-        igstTotal = 0;
-      }
+      // The bill discount is shared over the lines by value, so every line, the GST summary and the totals agree.
+      const preTaxable = builtLines.map((l) => Math.max(0, l.grossMinor - l.lineDiscMinor));
+      const taxableSum = preTaxable.reduce((s, v) => s + v, 0);
+      const cappedBillDiscount = Math.min(taxableSum, billDiscountMinor);
+      let shareLeft = cappedBillDiscount;
+      let subtotalMinor = 0;
+      let lineDiscountsTotal = 0;
+      let netTaxableMinor = 0;
+      let cgstTotal = 0;
+      let sgstTotal = 0;
+      let igstTotal = 0;
+      builtLines.forEach((l, idx) => {
+        const isLastShare = idx === builtLines.length - 1;
+        const share = cappedBillDiscount > 0 && taxableSum > 0
+          ? (isLastShare ? shareLeft : Math.min(shareLeft, Math.round((cappedBillDiscount * preTaxable[idx]) / taxableSum)))
+          : 0;
+        shareLeft -= share;
+        const taxable = Math.max(0, preTaxable[idx] - share);
+        const bp = l.taxRateBp;
+        let cgst = 0;
+        let sgst = 0;
+        let igst = 0;
+        if (isInterstate) {
+          igst = Math.round((taxable * bp) / 10000);
+        } else {
+          const halfBp = Math.floor(bp / 2);
+          cgst = Math.round((taxable * halfBp) / 10000);
+          sgst = Math.round((taxable * (bp - halfBp)) / 10000);
+        }
+        const costTotal = Math.round(((l.qtyMilli + l.freeQtyMilli) * l.costMinor) / 1000);
+        l.discountMinor = l.lineDiscMinor + share;
+        l.taxableMinor = taxable;
+        l.cgstMinor = cgst;
+        l.sgstMinor = sgst;
+        l.igstMinor = igst;
+        l.totalMinor = taxable + cgst + sgst + igst;
+        l.profitMinor = taxable - costTotal;
+        subtotalMinor += l.grossMinor;
+        lineDiscountsTotal += l.lineDiscMinor;
+        netTaxableMinor += taxable;
+        cgstTotal += cgst;
+        sgstTotal += sgst;
+        igstTotal += igst;
+      });
 
       const rawTotalMinor = netTaxableMinor + cgstTotal + sgstTotal + igstTotal;
       const totalMinor = Math.round(rawTotalMinor / 100) * 100;
@@ -685,6 +852,15 @@ export function registerWholesale(r: Router) {
 
       const custBilling = cust.billingAddress ?? cust.billing_address ?? null;
       const custShipping = shippingAddressOverride || cust.shippingAddress || cust.shipping_address || custBilling;
+      const creditDays = Number(custView.creditDays || 0);
+      const dueDate = dueDateRaw || (balanceMinor > 0 && creditDays > 0 ? addDaysYmd(bdate, creditDays) : null);
+      const invCustom = {
+        orderRef: orderRef || null,
+        dueDate,
+        buyerDrugLicenceNo: custView.drugLicenceNo || null,
+        previousDuesMinor: currentDues,
+        billedBy: ctx.user!.name || null,
+      };
 
       await q.exec(
         `INSERT INTO wholesale_invoices (
@@ -692,8 +868,8 @@ export function registerWholesale(r: Router) {
           wholesale_customer_id, customer_name, customer_company, customer_phone, customer_gstin, customer_state_code,
           billing_address, shipping_address, intra,
           subtotal_minor, discount_minor, bill_discount_minor, taxable_minor, cgst_minor, sgst_minor, igst_minor,
-          round_off_minor, total_minor, paid_minor, balance_minor, payment_method, notes, created_by
-        ) VALUES (?, ?, ?, ?, 'sale', 'posted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          round_off_minor, total_minor, paid_minor, balance_minor, payment_method, notes, created_by, custom
+        ) VALUES (?, ?, ?, ?, 'sale', 'posted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)`,
         [
           createdInvoiceId,
           tenantId,
@@ -723,6 +899,7 @@ export function registerWholesale(r: Router) {
           isFullCredit ? 'credit' : paymentMethod,
           notes || null,
           ctx.user!.id,
+          j(invCustom),
         ],
       );
 
@@ -731,40 +908,36 @@ export function registerWholesale(r: Router) {
           `INSERT INTO wholesale_invoice_lines (
             id, tenant_id, wholesale_invoice_id, pos, item_id, name, sku, hsn, unit,
             qty_milli, cost_minor, price_minor, discount_minor, tax_rate_bp,
-            taxable_minor, cgst_minor, sgst_minor, igst_minor, total_minor, profit_minor
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            taxable_minor, cgst_minor, sgst_minor, igst_minor, total_minor, profit_minor,
+            batch_no, expiry, mrp_minor, free_qty_milli, discount_bp, pack, company
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
-            l.id,
-            tenantId,
-            createdInvoiceId,
-            l.pos,
-            l.itemId,
-            l.name,
-            l.sku,
-            l.hsn,
-            l.unit,
-            l.qtyMilli,
-            l.costMinor,
-            l.priceMinor,
-            l.discountMinor,
-            l.taxRateBp,
-            l.taxableMinor,
-            l.cgstMinor,
-            l.sgstMinor,
-            l.igstMinor,
-            l.totalMinor,
-            l.profitMinor,
+            l.id, tenantId, createdInvoiceId, l.pos, l.itemId, l.name, l.sku, l.hsn, l.unit,
+            l.qtyMilli, l.costMinor, l.priceMinor, l.discountMinor, l.taxRateBp,
+            l.taxableMinor, l.cgstMinor, l.sgstMinor, l.igstMinor, l.totalMinor, l.profitMinor,
+            l.batchNo, l.expiry, l.mrpMinor, l.freeQtyMilli, l.discountBp, l.pack, l.company,
           ],
         );
 
-        await q.exec(
-          `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, user_id, bdate, notes)
-           VALUES (?, ?, ?, ?, ?, ?, 'sale', 'wholesale_invoice', ?, ?, ?, ?)`,
-          [newId('sm'), tenantId, branch.branchId, l.itemId, branch.branchCode, -l.qtyMilli, createdInvoiceId, ctx.user!.id, bdate, `Wholesale Invoice ${assignedNumber}`],
-        );
+        const moveNote = `Wholesale Invoice ${assignedNumber}`;
+        if (l.picks.length === 0) {
+          // Product without stock tracking: one move, as before.
+          await q.exec(
+            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, user_id, bdate, notes)
+             VALUES (?, ?, ?, ?, ?, ?, 'sale', 'wholesale_invoice', ?, ?, ?, ?, ?)`,
+            [newId('sm'), tenantId, branch.branchId, l.itemId, branch.branchCode, -(l.qtyMilli + l.freeQtyMilli), createdInvoiceId, l.id, ctx.user!.id, bdate, moveNote],
+          );
+        }
+        for (const p of l.picks as Pick[]) {
+          await q.exec(
+            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, batch_no, expiry, unit_cost_minor, user_id, bdate, notes)
+             VALUES (?, ?, ?, ?, ?, ?, 'sale', 'wholesale_invoice', ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [newId('sm'), tenantId, branch.branchId, p.itemId, branch.branchCode, -p.qtyMilli, createdInvoiceId, l.id, p.batch.batchNo, p.batch.expiry, p.batch.costMinor || null, ctx.user!.id, bdate, moveNote],
+          );
+        }
       }
 
-      const billedIds = builtLines.map((l) => l.itemId);
+      const billedIds = [...new Set(builtLines.flatMap((l) => [l.itemId, ...(l.picks as Pick[]).map((p) => p.itemId)]))];
       if (billedIds.length > 0) {
         await syncItemStockStatus(q, tenantId, billedIds, branch.branchId);
       }
@@ -949,6 +1122,17 @@ export function registerWholesale(r: Router) {
           igstMinor: lineIgst,
           totalMinor: lineTotal,
           profitMinor: lineProfit,
+          origLineId: ol.id,
+          batchNo: ol.batchNo ?? ol.batch_no ?? null,
+          expiry: ol.expiry ?? null,
+          mrpMinor: Number(ol.mrpMinor ?? ol.mrp_minor ?? 0),
+          // Free goods come back in whole units only (all of them on a full return).
+          freeQtyMilli: reqQty >= origQty
+            ? Number(ol.freeQtyMilli ?? ol.free_qty_milli ?? 0)
+            : Math.floor((Number(ol.freeQtyMilli ?? ol.free_qty_milli ?? 0) * ratio) / 1000) * 1000,
+          discountBp: Number(ol.discountBp ?? ol.discount_bp ?? 0),
+          pack: ol.pack ?? null,
+          company: ol.company ?? null,
         });
       }
 
@@ -1007,8 +1191,9 @@ export function registerWholesale(r: Router) {
           `INSERT INTO wholesale_invoice_lines (
             id, tenant_id, wholesale_invoice_id, pos, item_id, name, sku, hsn, unit,
             qty_milli, cost_minor, price_minor, discount_minor, tax_rate_bp,
-            taxable_minor, cgst_minor, sgst_minor, igst_minor, total_minor, profit_minor, restocked
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            taxable_minor, cgst_minor, sgst_minor, igst_minor, total_minor, profit_minor, restocked,
+            batch_no, expiry, mrp_minor, free_qty_milli, discount_bp, pack, company
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             l.id,
             tenantId,
@@ -1030,16 +1215,46 @@ export function registerWholesale(r: Router) {
             l.totalMinor,
             l.profitMinor,
             restock,
+            l.batchNo,
+            l.expiry,
+            l.mrpMinor,
+            l.freeQtyMilli,
+            l.discountBp,
+            l.pack,
+            l.company,
           ],
         );
 
         if (restock && l.itemId) {
           restockedIds.push(l.itemId);
-          await q.exec(
-            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, user_id, bdate, notes)
-             VALUES (?, ?, ?, ?, ?, ?, 'return', 'wholesale_credit_note', ?, ?, ?, ?)`,
-            [newId('sm'), tenantId, branch.branchId, l.itemId, branch.branchCode, l.qtyMilli, cnId, ctx.user!.id, bdate, `Wholesale Return ${cnNumber} (${orig.number})`],
+          // Back into the batches the goods left from (the sale's stock moves for this line), billed and free qty.
+          const outMoves = await q.query<any>(
+            `SELECT item_id, qty_milli, batch_no, expiry, unit_cost_minor FROM stock_moves
+             WHERE tenant_id = ? AND ref_type = 'wholesale_invoice' AND ref_id = ? AND ref_line_id = ? AND qty_milli < 0
+             ORDER BY expiry NULLS LAST, seq`,
+            [tenantId, orig.id, l.origLineId],
           );
+          let left = l.qtyMilli + l.freeQtyMilli;
+          const note = `Wholesale Return ${cnNumber} (${orig.number})`;
+          for (const m of outMoves) {
+            if (left <= 0) break;
+            const take = Math.min(left, -Number(m.qtyMilli ?? m.qty_milli ?? 0));
+            if (take <= 0) continue;
+            left -= take;
+            await q.exec(
+              `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, batch_no, expiry, unit_cost_minor, user_id, bdate, notes)
+               VALUES (?, ?, ?, ?, ?, ?, 'return', 'wholesale_credit_note', ?, ?, ?, ?, ?, ?, ?, ?)`,
+              [newId('sm'), tenantId, branch.branchId, m.itemId ?? m.item_id ?? l.itemId, branch.branchCode, take, cnId, l.id,
+                m.batchNo ?? m.batch_no ?? null, m.expiry ?? null, m.unitCostMinor ?? m.unit_cost_minor ?? null, ctx.user!.id, bdate, note],
+            );
+          }
+          if (left > 0) {
+            await q.exec(
+              `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, user_id, bdate, notes)
+               VALUES (?, ?, ?, ?, ?, ?, 'return', 'wholesale_credit_note', ?, ?, ?, ?, ?)`,
+              [newId('sm'), tenantId, branch.branchId, l.itemId, branch.branchCode, left, cnId, l.id, ctx.user!.id, bdate, note],
+            );
+          }
         }
       }
 
@@ -1066,6 +1281,13 @@ export function registerWholesale(r: Router) {
       const inv = await q.one<any>('SELECT * FROM wholesale_invoices WHERE id = ? AND tenant_id = ? FOR UPDATE', [ctx.params.id, tenantId]);
       if (!inv) throw notFound('Wholesale invoice');
       if (inv.status === 'voided') throw bad('Wholesale invoice is already voided.', 'VALIDATION');
+      if (inv.kind === 'sale') {
+        const cn = await q.one<any>(
+          "SELECT number FROM wholesale_invoices WHERE tenant_id = ? AND linked_invoice_id = ? AND kind = 'credit_note' AND status = 'posted' LIMIT 1",
+          [tenantId, inv.id],
+        );
+        if (cn) throw bad(`Credit note ${cn.number} is already issued against this invoice. Cancel it with a return instead of voiding.`, 'VALIDATION');
+      }
 
       const lines = await q.query<any>(
         'SELECT * FROM wholesale_invoice_lines WHERE wholesale_invoice_id = ? AND tenant_id = ?',
@@ -1085,19 +1307,39 @@ export function registerWholesale(r: Router) {
 
       if (inv.kind === 'sale') {
         const itemIds: string[] = [];
-        for (const l of lines) {
-          const itemId = l.itemId ?? l.item_id;
-          const qtyMilli = Number(l.qtyMilli ?? l.qty_milli ?? 0);
-          if (!itemId || qtyMilli <= 0) continue;
-          itemIds.push(itemId);
-          await q.exec(
-            `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, user_id, bdate, notes)
-             VALUES (?, ?, ?, ?, ?, ?, 'return', 'wholesale_void', ?, ?, ?, ?)`,
-            [newId('sm'), tenantId, branch.branchId, itemId, branch.branchCode, qtyMilli, inv.id, ctx.user!.id, bdate, `Voided Wholesale Invoice ${inv.number}: ${reason}`],
-          );
+        const note = `Voided Wholesale Invoice ${inv.number}: ${reason}`;
+        // Every stock move the sale made is put back, batch for batch (free quantity included).
+        const outMoves = await q.query<any>(
+          `SELECT item_id, qty_milli, ref_line_id, batch_no, expiry, unit_cost_minor FROM stock_moves
+           WHERE tenant_id = ? AND ref_type = 'wholesale_invoice' AND ref_id = ? AND qty_milli < 0`,
+          [tenantId, inv.id],
+        );
+        if (outMoves.length > 0) {
+          for (const m of outMoves) {
+            const itemId = m.itemId ?? m.item_id;
+            itemIds.push(itemId);
+            await q.exec(
+              `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, ref_line_id, batch_no, expiry, unit_cost_minor, user_id, bdate, notes)
+               VALUES (?, ?, ?, ?, ?, ?, 'return', 'wholesale_void', ?, ?, ?, ?, ?, ?, ?, ?)`,
+              [newId('sm'), tenantId, branch.branchId, itemId, branch.branchCode, -Number(m.qtyMilli ?? m.qty_milli), inv.id, m.refLineId ?? m.ref_line_id ?? null,
+                m.batchNo ?? m.batch_no ?? null, m.expiry ?? null, m.unitCostMinor ?? m.unit_cost_minor ?? null, ctx.user!.id, bdate, note],
+            );
+          }
+        } else {
+          for (const l of lines) {
+            const itemId = l.itemId ?? l.item_id;
+            const qtyMilli = Number(l.qtyMilli ?? l.qty_milli ?? 0);
+            if (!itemId || qtyMilli <= 0) continue;
+            itemIds.push(itemId);
+            await q.exec(
+              `INSERT INTO stock_moves (id, tenant_id, branch_id, item_id, location, qty_milli, kind, ref_type, ref_id, user_id, bdate, notes)
+               VALUES (?, ?, ?, ?, ?, ?, 'return', 'wholesale_void', ?, ?, ?, ?)`,
+              [newId('sm'), tenantId, branch.branchId, itemId, branch.branchCode, qtyMilli, inv.id, ctx.user!.id, bdate, note],
+            );
+          }
         }
         if (itemIds.length > 0) {
-          await syncItemStockStatus(q, tenantId, itemIds, branch.branchId);
+          await syncItemStockStatus(q, tenantId, [...new Set(itemIds)], branch.branchId);
         }
       }
 
@@ -1106,6 +1348,142 @@ export function registerWholesale(r: Router) {
     });
 
     return { invoice: mapInvoiceRow(voidedInv) };
+  });
+
+  // ── 7a. BUYER KHATA: statement and payment received against the oldest bills ──
+  r.get('/api/wholesale/customers/:id/ledger', ...gate, async (ctx) => {
+    assertWholesaleRole(ctx);
+    const tenantId = ctx.user!.tenantId;
+    const cust = await ctx.db.one<any>('SELECT * FROM wholesale_customers WHERE id = ? AND tenant_id = ?', [ctx.params.id, tenantId]);
+    if (!cust) throw notFound('Wholesale customer');
+    const [invRows, payRows] = await Promise.all([
+      ctx.db.query<any>(
+        `SELECT id, number, kind, status, bdate, total_minor, balance_minor, linked_invoice_id, custom, created_at
+         FROM wholesale_invoices WHERE tenant_id = ? AND wholesale_customer_id = ? AND status = 'posted'
+         ORDER BY created_at ASC`,
+        [tenantId, cust.id],
+      ),
+      ctx.db.query<any>(
+        `SELECT p.id, p.method, p.amount_minor, p.reference, p.bdate, p.created_at, wi.number AS invoice_number, wi.id AS invoice_id
+         FROM wholesale_payments p
+         LEFT JOIN wholesale_invoices wi ON wi.id = p.wholesale_invoice_id AND wi.tenant_id = p.tenant_id
+         WHERE p.tenant_id = ? AND p.wholesale_customer_id = ? AND p.status = 'posted' AND p.kind = 'receipt'
+         ORDER BY p.created_at ASC`,
+        [tenantId, cust.id],
+      ),
+    ]);
+    const today = toKolkataYMD(new Date());
+    const n = (v: unknown) => Number(v ?? 0) || 0;
+    const entries = [
+      ...invRows.map((i) => {
+        const custom = jsonObj(i.custom);
+        const isSale = i.kind === 'sale';
+        return {
+          at: String(i.createdAt ?? i.created_at),
+          date: String(i.bdate),
+          type: isSale ? 'bill' : 'credit_note',
+          ref: i.number,
+          invoiceId: i.id,
+          debitMinor: isSale ? n(i.totalMinor ?? i.total_minor) : 0,
+          creditMinor: isSale ? 0 : n(i.totalMinor ?? i.total_minor),
+          note: isSale
+            ? (custom.dueDate ? `Due ${ymdText(custom.dueDate)}` : '')
+            : 'Goods returned',
+          balanceDueMinor: isSale ? n(i.balanceMinor ?? i.balance_minor) : 0,
+          overdue: isSale && n(i.balanceMinor ?? i.balance_minor) > 0 && Boolean(custom.dueDate) && String(custom.dueDate) < today,
+        };
+      }),
+      ...payRows.map((p) => ({
+        at: String(p.createdAt ?? p.created_at),
+        date: String(p.bdate ?? ''),
+        type: 'payment',
+        ref: `${String(p.method).toUpperCase()}${p.reference ? ` · ${p.reference}` : ''}`,
+        invoiceId: p.invoiceId ?? p.invoice_id ?? null,
+        debitMinor: 0,
+        creditMinor: n(p.amountMinor ?? p.amount_minor),
+        note: p.invoiceNumber ?? p.invoice_number ? `Against ${p.invoiceNumber ?? p.invoice_number}` : '',
+        balanceDueMinor: 0,
+        overdue: false,
+      })),
+    ].sort((a, z) => (a.at < z.at ? -1 : a.at > z.at ? 1 : 0));
+    let running = 0;
+    const withRunning = entries.map((e) => {
+      running += e.debitMinor - e.creditMinor;
+      const { at: _at, ...rest } = e;
+      return { ...rest, runningMinor: running };
+    });
+    const outstandingMinor = invRows.filter((i) => i.kind === 'sale').reduce((s, i) => s + n(i.balanceMinor ?? i.balance_minor), 0);
+    const overdueMinor = withRunning.filter((e) => e.overdue).reduce((s, e) => s + e.balanceDueMinor, 0);
+    return {
+      customer: mapCustomerRow({ ...cust, unpaid_invoices_minor: outstandingMinor }),
+      entries: withRunning,
+      outstandingMinor,
+      overdueMinor,
+    };
+  });
+
+  r.post('/api/wholesale/customers/:id/receipts', ...gate, async (ctx) => {
+    assertWholesaleRole(ctx);
+    const tenantId = ctx.user!.tenantId;
+    const b = ctx.body ?? {};
+    const method = V.oneOf(String(b.method || 'cash').toLowerCase(), 'Payment method', ['cash', 'upi', 'cheque', 'bank', 'card'] as const, 'cash');
+    const amountMinor = V.int(b.amountMinor, 'Payment amount', { min: 1 });
+    const reference = V.optStr(b.reference, 'Reference', 100);
+    const notes = V.optStr(b.notes, 'Notes', 300);
+    const bdate = toKolkataYMD(new Date());
+
+    const result = await ctx.db.tx(async (q) => {
+      const cust = await q.one<any>('SELECT id, name FROM wholesale_customers WHERE id = ? AND tenant_id = ? FOR UPDATE', [ctx.params.id, tenantId]);
+      if (!cust) throw notFound('Wholesale customer');
+      // Oldest unpaid bill first.
+      const bills = await q.query<any>(
+        `SELECT * FROM wholesale_invoices
+         WHERE tenant_id = ? AND wholesale_customer_id = ? AND kind = 'sale' AND status = 'posted' AND balance_minor > 0
+         ORDER BY bdate ASC, created_at ASC FOR UPDATE`,
+        [tenantId, cust.id],
+      );
+      const due = bills.reduce((s, i) => s + Number(i.balanceMinor ?? i.balance_minor ?? 0), 0);
+      if (due <= 0) throw bad(`${cust.name} has no unpaid bills.`, 'VALIDATION');
+      if (amountMinor > due) throw bad(`Amount is more than the total due of ₹${(due / 100).toFixed(2)}.`, 'VALIDATION');
+      let left = amountMinor;
+      const allocations: { number: string; amountMinor: number }[] = [];
+      for (const inv of bills) {
+        if (left <= 0) break;
+        const bal = Number(inv.balanceMinor ?? inv.balance_minor ?? 0);
+        const take = Math.min(bal, left);
+        left -= take;
+        await q.exec(
+          'UPDATE wholesale_invoices SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?, updated_at = now() WHERE id = ? AND tenant_id = ?',
+          [take, take, inv.id, tenantId],
+        );
+        await q.exec(
+          `INSERT INTO wholesale_payments (
+            id, tenant_id, branch_id, wholesale_invoice_id, wholesale_customer_id, kind, method, amount_minor, reference, notes, bdate, status, created_by
+          ) VALUES (?, ?, ?, ?, ?, 'receipt', ?, ?, ?, ?, ?, 'posted', ?)`,
+          [newId('wp'), tenantId, inv.branchId ?? inv.branch_id ?? null, inv.id, cust.id, method, take, reference || null, notes || null, bdate, ctx.user!.id],
+        );
+        allocations.push({ number: inv.number, amountMinor: take });
+      }
+      await audit(q, ctx, { action: 'wholesale_payment.receipt', entity: 'wholesale_customer', entityId: cust.id, detail: { amountMinor, method, allocations } });
+      return { allocations, remainingDueMinor: due - amountMinor };
+    });
+    return result;
+  });
+
+  // ── 7b. PRINT / PDF: the wholesale bill (its own A4 format, not the retail bill) ──
+  r.get('/api/wholesale/invoices/:id/print', ...gate, async (ctx) => {
+    assertWholesaleRole(ctx);
+    const bill = await loadWholesaleBill(ctx.db, ctx.user!.tenantId, ctx.params.id);
+    if (ctx.query?.format === 'pdf' || ctx.query?.download === 'true') {
+      const pdf = await generateWholesaleBillPdf(bill);
+      const safe = (bill.number || 'WH').replace(/[^a-zA-Z0-9_-]/g, '_');
+      return new FileResponse(pdf, 'application/pdf', `Wholesale_${bill.kind === 'credit_note' ? 'Credit_Note' : 'Invoice'}_${safe}.pdf`, ctx.query?.download === 'true' ? 'attachment' : 'inline');
+    }
+    let qr = '';
+    if (bill.shop.upiId && bill.kind === 'sale' && bill.totals.balanceMinor > 0) {
+      qr = qrSvg(upiUri({ vpa: bill.shop.upiId, name: bill.shop.name, amountMinor: bill.totals.balanceMinor, note: `Bill ${bill.number}` }), { size: 120 });
+    }
+    return new HtmlResponse(renderWholesaleBillDoc(bill, { qrSvg: qr, autoPrint: ctx.query?.autoprint === 'true' }));
   });
 
   // ── 8. WHOLESALE SALES ANALYSIS ───────────────────────────────────────────
@@ -1148,7 +1526,7 @@ export function registerWholesale(r: Router) {
 
     const profitRow = await ctx.db.one<any>(
       `SELECT
-         COALESCE(SUM(CASE WHEN wi.kind = 'sale' THEN ROUND((wil.qty_milli * wil.cost_minor) / 1000.0) ELSE -ROUND((wil.qty_milli * wil.cost_minor) / 1000.0) END), 0)::bigint AS cogs_minor,
+         COALESCE(SUM(CASE WHEN wi.kind = 'sale' THEN ROUND(((wil.qty_milli + COALESCE(wil.free_qty_milli, 0)) * wil.cost_minor) / 1000.0) ELSE -ROUND(((wil.qty_milli + COALESCE(wil.free_qty_milli, 0)) * wil.cost_minor) / 1000.0) END), 0)::bigint AS cogs_minor,
          COALESCE(SUM(CASE WHEN wi.kind = 'sale' THEN wil.profit_minor ELSE -wil.profit_minor END), 0)::bigint AS gross_profit_minor
        FROM wholesale_invoice_lines wil
        JOIN wholesale_invoices wi ON wi.id = wil.wholesale_invoice_id AND wi.tenant_id = wil.tenant_id
@@ -1190,6 +1568,61 @@ export function registerWholesale(r: Router) {
       params,
     );
 
+    const [dailyRows, payRows, rateRows, openRows] = await Promise.all([
+      ctx.db.query<any>(
+        `SELECT wi.bdate AS day,
+                COALESCE(SUM(CASE WHEN wi.kind = 'sale' THEN wi.total_minor ELSE 0 END), 0)::bigint AS sales_minor,
+                COALESCE(SUM(CASE WHEN wi.kind = 'credit_note' THEN wi.total_minor ELSE 0 END), 0)::bigint AS returns_minor,
+                COUNT(*) FILTER (WHERE wi.kind = 'sale')::int AS bills
+         FROM wholesale_invoices wi WHERE ${where} GROUP BY wi.bdate ORDER BY wi.bdate ASC`,
+        params,
+      ),
+      ctx.db.query<any>(
+        `SELECT p.method, COALESCE(SUM(p.amount_minor), 0)::bigint AS amount_minor, COUNT(*)::int AS cnt
+         FROM wholesale_payments p
+         JOIN wholesale_invoices wi ON wi.id = p.wholesale_invoice_id AND wi.tenant_id = p.tenant_id
+         WHERE ${where.replace(/wi\.bdate/g, 'p.bdate')} AND p.status = 'posted' AND p.kind = 'receipt'
+         GROUP BY p.method ORDER BY amount_minor DESC`,
+        params,
+      ),
+      ctx.db.query<any>(
+        `SELECT wil.tax_rate_bp,
+                COALESCE(SUM(CASE WHEN wi.kind = 'sale' THEN wil.taxable_minor ELSE -wil.taxable_minor END), 0)::bigint AS taxable_minor,
+                COALESCE(SUM(CASE WHEN wi.kind = 'sale' THEN wil.cgst_minor + wil.sgst_minor ELSE -(wil.cgst_minor + wil.sgst_minor) END), 0)::bigint AS cgst_sgst_minor,
+                COALESCE(SUM(CASE WHEN wi.kind = 'sale' THEN wil.igst_minor ELSE -wil.igst_minor END), 0)::bigint AS igst_minor
+         FROM wholesale_invoice_lines wil
+         JOIN wholesale_invoices wi ON wi.id = wil.wholesale_invoice_id AND wi.tenant_id = wil.tenant_id
+         WHERE ${where} GROUP BY wil.tax_rate_bp ORDER BY wil.tax_rate_bp`,
+        params,
+      ),
+      // Every unpaid bill today, whatever the period: for ageing and overdue.
+      ctx.db.query<any>(
+        `SELECT wi.bdate, wi.balance_minor, wi.custom FROM wholesale_invoices wi
+         WHERE wi.tenant_id = ? AND wi.status = 'posted' AND wi.kind = 'sale' AND wi.balance_minor > 0
+         ${!scope.isSuperAdminAll && scope.branchId ? 'AND wi.branch_id = ?' : ''}`,
+        !scope.isSuperAdminAll && scope.branchId ? [tenantId, scope.branchId] : [tenantId],
+      ),
+    ]);
+    const todayYmd = toKolkataYMD(new Date());
+    const ageing = [
+      { label: '0–30 days', minDays: 0, maxDays: 30, amountMinor: 0, bills: 0 },
+      { label: '31–60 days', minDays: 31, maxDays: 60, amountMinor: 0, bills: 0 },
+      { label: '61–90 days', minDays: 61, maxDays: 90, amountMinor: 0, bills: 0 },
+      { label: 'Over 90 days', minDays: 91, maxDays: 100000, amountMinor: 0, bills: 0 },
+    ];
+    let totalDueMinor = 0;
+    let overdueMinor = 0;
+    for (const o of openRows) {
+      const bal = Number(o.balanceMinor ?? o.balance_minor ?? 0);
+      const days = Math.max(0, Math.round((Date.parse(`${todayYmd}T00:00:00Z`) - Date.parse(`${String(o.bdate).slice(0, 10)}T00:00:00Z`)) / 86_400_000));
+      const bucket = ageing.find((a) => days >= a.minDays && days <= a.maxDays) ?? ageing[3];
+      bucket.amountMinor += bal;
+      bucket.bills += 1;
+      totalDueMinor += bal;
+      const due = jsonObj(o.custom).dueDate;
+      if (due && String(due) < todayYmd) overdueMinor += bal;
+    }
+
     const cgstMinor = Number(kpiRow?.cgstMinor ?? kpiRow?.cgst_minor ?? 0);
     const sgstMinor = Number(kpiRow?.sgstMinor ?? kpiRow?.sgst_minor ?? 0);
     const igstMinor = Number(kpiRow?.igstMinor ?? kpiRow?.igst_minor ?? 0);
@@ -1226,6 +1659,101 @@ export function registerWholesale(r: Router) {
         revenueMinor: Number(sRow.revenueMinor ?? sRow.revenue_minor ?? 0),
         profitMinor: Number(sRow.profitMinor ?? sRow.profit_minor ?? 0),
       })),
+      daily: dailyRows.map((d) => ({
+        day: String(d.day),
+        salesMinor: Number(d.salesMinor ?? d.sales_minor ?? 0),
+        returnsMinor: Number(d.returnsMinor ?? d.returns_minor ?? 0),
+        bills: Number(d.bills ?? 0),
+      })),
+      payModes: payRows.map((p) => ({ method: String(p.method), amountMinor: Number(p.amountMinor ?? p.amount_minor ?? 0), count: Number(p.cnt ?? 0) })),
+      gstByRate: rateRows.map((g) => ({
+        rateBp: Number(g.taxRateBp ?? g.tax_rate_bp ?? 0),
+        taxableMinor: Number(g.taxableMinor ?? g.taxable_minor ?? 0),
+        cgstSgstMinor: Number(g.cgstSgstMinor ?? g.cgst_sgst_minor ?? 0),
+        igstMinor: Number(g.igstMinor ?? g.igst_minor ?? 0),
+      })),
+      receivables: { totalDueMinor, overdueMinor, ageing: ageing.map(({ label, amountMinor, bills }) => ({ label, amountMinor, bills })) },
+      range: { from, to },
     };
   });
+}
+
+/** Everything the wholesale bill prints, read from the wholesale tables only. */
+async function loadWholesaleBill(db: Queryable, tenantId: string, id: string): Promise<WholesaleBillInput> {
+  const inv = await db.one<any>('SELECT * FROM wholesale_invoices WHERE id = ? AND tenant_id = ?', [id, tenantId]);
+  if (!inv) throw notFound('Wholesale invoice');
+  const custId = inv.wholesaleCustomerId ?? inv.wholesale_customer_id;
+  const [lines, cust, shop, linked, creator] = await Promise.all([
+    db.query<any>('SELECT * FROM wholesale_invoice_lines WHERE wholesale_invoice_id = ? AND tenant_id = ? ORDER BY pos ASC', [inv.id, tenantId]),
+    custId ? db.one<any>('SELECT * FROM wholesale_customers WHERE id = ? AND tenant_id = ?', [custId, tenantId]) : Promise.resolve(null),
+    resolveShopWholesaleProfile(db, tenantId),
+    inv.linkedInvoiceId ?? inv.linked_invoice_id
+      ? db.one<any>('SELECT number FROM wholesale_invoices WHERE id = ? AND tenant_id = ?', [inv.linkedInvoiceId ?? inv.linked_invoice_id, tenantId])
+      : Promise.resolve(null),
+    inv.createdBy ?? inv.created_by
+      ? db.one<any>('SELECT name FROM users WHERE id = ?', [inv.createdBy ?? inv.created_by]).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const custom = jsonObj(inv.custom);
+  const buyer = cust ? mapCustomerRow(cust) : null;
+  const n = (v: unknown) => Number(v ?? 0) || 0;
+  const createdAt = inv.createdAt ?? inv.created_at;
+  const fmtTime = (d: Date) => d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+  return {
+    kind: inv.kind === 'credit_note' ? 'credit_note' : 'sale',
+    status: inv.status,
+    number: inv.number,
+    dateText: createdAt ? fmtTime(new Date(createdAt)) : ymdText(inv.bdate),
+    dueDateText: custom.dueDate ? ymdText(custom.dueDate) : null,
+    orderRef: custom.orderRef ?? null,
+    linkedNumber: linked?.number ?? null,
+    intra: Boolean(inv.intra),
+    paymentMethod: inv.paymentMethod ?? inv.payment_method ?? null,
+    notes: inv.notes ?? null,
+    shop,
+    buyer: {
+      name: inv.customerCompany ?? inv.customer_company ?? inv.customerName ?? inv.customer_name ?? buyer?.companyName ?? 'Buyer',
+      contactPerson: buyer?.contactPerson ?? null,
+      phone: inv.customerPhone ?? inv.customer_phone ?? buyer?.phone ?? null,
+      gstin: inv.customerGstin ?? inv.customer_gstin ?? null,
+      drugLicenceNo: custom.buyerDrugLicenceNo ?? buyer?.drugLicenceNo ?? null,
+      stateCode: inv.customerStateCode ?? inv.customer_state_code ?? buyer?.stateCode ?? null,
+      billingAddress: inv.billingAddress ?? inv.billing_address ?? null,
+      shippingAddress: inv.shippingAddress ?? inv.shipping_address ?? null,
+    },
+    lines: lines.map((l) => ({
+      name: l.name,
+      company: l.company ?? null,
+      pack: l.pack ?? null,
+      hsn: l.hsn ?? null,
+      batchNo: l.batchNo ?? l.batch_no ?? null,
+      expiry: l.expiry ?? null,
+      qtyMilli: n(l.qtyMilli ?? l.qty_milli),
+      freeQtyMilli: n(l.freeQtyMilli ?? l.free_qty_milli),
+      mrpMinor: n(l.mrpMinor ?? l.mrp_minor),
+      priceMinor: n(l.priceMinor ?? l.price_minor),
+      discountMinor: n(l.discountMinor ?? l.discount_minor),
+      discountBp: n(l.discountBp ?? l.discount_bp),
+      taxRateBp: n(l.taxRateBp ?? l.tax_rate_bp),
+      taxableMinor: n(l.taxableMinor ?? l.taxable_minor),
+      cgstMinor: n(l.cgstMinor ?? l.cgst_minor),
+      sgstMinor: n(l.sgstMinor ?? l.sgst_minor),
+      igstMinor: n(l.igstMinor ?? l.igst_minor),
+      totalMinor: n(l.totalMinor ?? l.total_minor),
+    })),
+    totals: {
+      subtotalMinor: n(inv.subtotalMinor ?? inv.subtotal_minor),
+      discountMinor: n(inv.discountMinor ?? inv.discount_minor),
+      taxableMinor: n(inv.taxableMinor ?? inv.taxable_minor),
+      cgstMinor: n(inv.cgstMinor ?? inv.cgst_minor),
+      sgstMinor: n(inv.sgstMinor ?? inv.sgst_minor),
+      igstMinor: n(inv.igstMinor ?? inv.igst_minor),
+      totalMinor: n(inv.totalMinor ?? inv.total_minor),
+      paidMinor: n(inv.paidMinor ?? inv.paid_minor),
+      balanceMinor: n(inv.balanceMinor ?? inv.balance_minor),
+    },
+    previousDuesMinor: custom.previousDuesMinor != null ? n(custom.previousDuesMinor) : null,
+    billedBy: custom.billedBy ?? creator?.name ?? null,
+    printedAtText: fmtTime(new Date()),
+  };
 }

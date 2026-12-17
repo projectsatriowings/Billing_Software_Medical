@@ -1,4 +1,4 @@
-import { api } from '../../api';
+import { api, withAuthToken } from '../../api';
 import {
   formatPaise,
   formatRsInWords,
@@ -20,6 +20,17 @@ export interface WholesaleCustomerDTO {
   creditLimitMinor: number;
   unpaidInvoicesMinor: number;
   availableCreditMinor?: number | null;
+  drugLicenceNo?: string | null;
+  creditDays?: number;
+}
+
+export interface WholesaleBatchDTO {
+  batchNo: string | null;
+  expiry: string | null;
+  stockMilli: number;
+  mrpMinor: number;
+  priceMinor: number;
+  expired: boolean;
 }
 
 export interface WholesaleProductDTO {
@@ -37,6 +48,10 @@ export interface WholesaleProductDTO {
   taxRateBp: number;
   trackStock: boolean;
   currentStockMilli: number;
+  mrpMinor?: number;
+  company?: string | null;
+  pack?: string | null;
+  batches?: WholesaleBatchDTO[];
 }
 
 export interface WholesaleInvoiceDTO {
@@ -70,6 +85,8 @@ export interface WholesaleInvoiceDTO {
   paymentMethod: string | null;
   notes: string | null;
   voidReason: string | null;
+  orderRef?: string | null;
+  dueDate?: string | null;
   createdAt: string;
 }
 
@@ -91,6 +108,13 @@ export interface WholesaleInvoiceLineDTO {
   igstMinor: number;
   totalMinor: number;
   profitMinor: number;
+  batchNo?: string | null;
+  expiry?: string | null;
+  mrpMinor?: number;
+  freeQtyMilli?: number;
+  discountBp?: number;
+  pack?: string | null;
+  company?: string | null;
 }
 
 export interface WholesalePaymentDTO {
@@ -112,6 +136,9 @@ export interface WholesaleShopProfileDTO {
   gstin: string | null;
   stateCode: string;
   invoicePrefix: string;
+  email?: string | null;
+  drugLicenceNo?: string | null;
+  logoUrl?: string | null;
 }
 
 export interface WholesaleAnalysisDTO {
@@ -146,6 +173,40 @@ export interface WholesaleAnalysisDTO {
     revenueMinor: number;
     profitMinor: number;
   }>;
+  daily?: Array<{ day: string; salesMinor: number; returnsMinor: number; bills: number }>;
+  payModes?: Array<{ method: string; amountMinor: number; count: number }>;
+  gstByRate?: Array<{ rateBp: number; taxableMinor: number; cgstSgstMinor: number; igstMinor: number }>;
+  receivables?: { totalDueMinor: number; overdueMinor: number; ageing: Array<{ label: string; amountMinor: number; bills: number }> };
+  range?: { from: string | null; to: string | null };
+}
+
+export interface WholesaleLedgerEntryDTO {
+  date: string;
+  type: 'bill' | 'payment' | 'credit_note';
+  ref: string;
+  invoiceId: string | null;
+  debitMinor: number;
+  creditMinor: number;
+  note: string;
+  balanceDueMinor: number;
+  overdue: boolean;
+  runningMinor: number;
+}
+
+export function fetchWholesaleLedger(customerId: string) {
+  return api<{ customer: WholesaleCustomerDTO; entries: WholesaleLedgerEntryDTO[]; outstandingMinor: number; overdueMinor: number }>(
+    `/api/wholesale/customers/${encodeURIComponent(customerId)}/ledger`,
+  );
+}
+
+export function receiveWholesalePayment(
+  customerId: string,
+  payload: { method: 'cash' | 'upi' | 'cheque' | 'bank' | 'card'; amountMinor: number; reference?: string; notes?: string },
+) {
+  return api<{ allocations: Array<{ number: string; amountMinor: number }>; remainingDueMinor: number }>(
+    `/api/wholesale/customers/${encodeURIComponent(customerId)}/receipts`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  );
 }
 
 export function fetchWholesaleCustomers(q = '') {
@@ -165,6 +226,9 @@ export function createWholesaleCustomer(payload: {
   billingAddress?: string;
   shippingAddress?: string;
   creditLimitMinor?: number;
+  stateCode?: string;
+  drugLicenceNo?: string;
+  creditDays?: number;
 }) {
   return api<{ customer: WholesaleCustomerDTO }>('/api/wholesale/customers', {
     method: 'POST',
@@ -215,15 +279,21 @@ export function createWholesaleInvoice(payload: {
   shippingAddress?: string;
   billDiscountMinor: number;
   notes?: string;
+  orderRef?: string;
+  dueDate?: string;
   lines: Array<{
     itemId: string;
     qtyMilli: number;
+    freeQtyMilli?: number;
     priceMinor: number;
-    discountMinor: number;
+    discountBp?: number;
+    discountMinor?: number;
     taxRateBp: number;
+    batchNo?: string | null;
+    expiry?: string | null;
   }>;
   payment: {
-    mode: 'cash' | 'upi' | 'cheque' | 'credit';
+    mode: 'cash' | 'upi' | 'cheque' | 'bank' | 'credit';
     amountMinor: number;
     reference?: string;
   };
@@ -266,6 +336,26 @@ export function fetchWholesaleAnalysis(period = 'month', from?: string, to?: str
   if (from) params.set('from', from);
   if (to) params.set('to', to);
   return api<WholesaleAnalysisDTO>(`/api/wholesale/analysis?${params.toString()}`);
+}
+
+/** The wholesale bill (its own A4 format) printed by the server: opens it in a new tab and starts printing. */
+export function wholesaleBillUrl(invoiceId: string, mode: 'print' | 'pdf' | 'download' = 'print'): string {
+  const base = `/api/wholesale/invoices/${encodeURIComponent(invoiceId)}/print`;
+  const qs = mode === 'print' ? '?autoprint=true' : mode === 'pdf' ? '?format=pdf' : '?format=pdf&download=true';
+  return withAuthToken(`${base}${qs}`);
+}
+
+export function printWholesaleBill(invoiceId: string) {
+  window.open(wholesaleBillUrl(invoiceId, 'print'), '_blank');
+}
+
+export function downloadWholesaleBillPdf(invoiceId: string) {
+  const a = document.createElement('a');
+  a.href = wholesaleBillUrl(invoiceId, 'download');
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 export function openWholesalePrintWindow(

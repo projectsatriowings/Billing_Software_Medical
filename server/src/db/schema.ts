@@ -3340,4 +3340,19 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE items ADD COLUMN IF NOT EXISTS loose_price_minor BIGINT`,
     ],
   },
+  {
+    // Medical wholesale bill: batch, expiry, MRP, pack, company and free quantity on each line,
+    // and order details (order ref, due date, buyer D.L. No.) on the invoice. Additive only.
+    version: 2026121731,
+    statements: [
+      `ALTER TABLE wholesale_invoice_lines ADD COLUMN IF NOT EXISTS batch_no TEXT`,
+      `ALTER TABLE wholesale_invoice_lines ADD COLUMN IF NOT EXISTS expiry TEXT`,
+      `ALTER TABLE wholesale_invoice_lines ADD COLUMN IF NOT EXISTS mrp_minor BIGINT NOT NULL DEFAULT 0`,
+      `ALTER TABLE wholesale_invoice_lines ADD COLUMN IF NOT EXISTS free_qty_milli BIGINT NOT NULL DEFAULT 0`,
+      `ALTER TABLE wholesale_invoice_lines ADD COLUMN IF NOT EXISTS discount_bp INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE wholesale_invoice_lines ADD COLUMN IF NOT EXISTS pack TEXT`,
+      `ALTER TABLE wholesale_invoice_lines ADD COLUMN IF NOT EXISTS company TEXT`,
+      `ALTER TABLE wholesale_invoices ADD COLUMN IF NOT EXISTS custom JSONB NOT NULL DEFAULT '{}'::jsonb`,
+    ],
+  },
 ];
