@@ -5,7 +5,7 @@
 //  - Shop name, address, phone, Drug Licence No. and GSTIN: required on a chemist's sale bill (Drugs Rules 65) and a GST invoice.
 //  - Bill No., date and time; patient name, gender, mobile; doctor and Rx No.: needed for prescription (Schedule H/H1) sales.
 //  - Per medicine: manufacturer, pack, HSN, batch, expiry, quantity, MRP, rate, discount, GST % and amount.
-//  - GST summary by rate (CGST / SGST or IGST) on a tax invoice, amount in words, round off, net payable, paid / balance.
+//  - GST summary by rate (CGST / SGST or IGST) on a tax invoice, amount in words, net payable, paid / balance.
 //  - Terms, "E&OE", and a signature space for the registered pharmacist.
 import { fmtMoney, fmtQty, bpToPct, moneyInWords } from './money.ts';
 import type { PrintTemplate } from './types.ts';
@@ -177,7 +177,7 @@ export function pharmacyBillModel(bill: PrintableBill, tpl: Pick<PrintTemplate, 
       totals.push({ label: 'IGST', value: money(t.igstMinor) });
     }
   }
-  if (t.roundOffMinor !== 0) totals.push({ label: 'Round Off', value: `${t.roundOffMinor > 0 ? '+' : '-'}${money(Math.abs(t.roundOffMinor))}` });
+  // Round off is not printed: the Net Payable already shows the rounded amount.
 
   const byRate = new Map<number, { taxable: number; cgst: number; sgst: number; igst: number }>();
   for (const l of bill.lines) {
