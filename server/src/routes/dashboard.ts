@@ -252,16 +252,20 @@ export function registerDashboard(r: Router) {
     }
     shiftSql += ' ORDER BY s.opened_at DESC LIMIT 1';
 
-    // Resolve active counters for this branch from database records (exclude manager counters)
+    // Resolve active counters for this branch from database records
+    // Include Store Manager dedicated counters (-MGR) for Owners/Managers so their POS collections appear in Counters Today.
     let activeCounters: Array<{ id: string; code: string; name: string }> = [];
     if (activeBranch?.id) {
+      const counterFilter = isOwnerOrManager
+        ? ''
+        : " AND upper(code) NOT LIKE '%-MGR' AND lower(name) NOT LIKE 'manager counter%' AND upper(code) != 'ADMIN-POS'";
       const dbCounters = isAllBranches
         ? await ctx.db.query<any>(
-            "SELECT id, code, name, status FROM counters WHERE tenant_id = ? AND status = 'ACTIVE' AND upper(code) NOT LIKE '%-MGR' AND lower(name) NOT LIKE 'manager counter%' ORDER BY branch_id ASC, code ASC",
+            `SELECT id, code, name, status FROM counters WHERE tenant_id = ? AND status = 'ACTIVE'${counterFilter} ORDER BY branch_id ASC, code ASC`,
             [tenantId],
           )
         : await ctx.db.query<any>(
-            "SELECT id, code, name, status FROM counters WHERE tenant_id = ? AND branch_id = ? AND status = 'ACTIVE' AND upper(code) NOT LIKE '%-MGR' AND lower(name) NOT LIKE 'manager counter%' ORDER BY code ASC",
+            `SELECT id, code, name, status FROM counters WHERE tenant_id = ? AND branch_id = ? AND status = 'ACTIVE'${counterFilter} ORDER BY code ASC`,
             [tenantId, activeBranch.id],
           );
       if (dbCounters && dbCounters.length > 0) {

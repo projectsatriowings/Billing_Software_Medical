@@ -92,6 +92,36 @@ export async function ensureDedicatedCounters(db: Queryable, tenantId: string): 
       );
     }
 
+    // 2. Ensure dedicated Store Manager Counter per branch: ${branch.code}-MGR
+    const allBranches = await db.query<{ id: string; code: string; name: string }>(
+      'SELECT id, code, name FROM branches WHERE tenant_id = ? AND deleted_at IS NULL',
+      [tenantId],
+    );
+    for (const br of allBranches) {
+      const brCode = String(br.code || '').trim().toUpperCase();
+      if (!brCode) continue;
+      const mgrCode = `${brCode}-MGR`;
+      const mgrName = `Manager Counter (${br.name || brCode})`;
+      await db.exec(
+        `INSERT INTO counters (id, tenant_id, branch_id, name, code, status, created_at, updated_at)
+         VALUES ('cnt_' || substr(md5(? || '_mgr'), 1, 16), ?, ?, ?, ?, 'ACTIVE', now(), now())
+         ON CONFLICT (tenant_id, code) DO NOTHING`,
+        [br.id, tenantId, br.id, mgrName, mgrCode],
+      );
+      const mgrCnt = await db.one<{ id: string; code: string }>(
+        'SELECT id, code FROM counters WHERE tenant_id = ? AND branch_id = ? AND code = ? LIMIT 1',
+        [tenantId, br.id, mgrCode],
+      );
+      if (mgrCnt) {
+        await db.exec(
+          `UPDATE users
+           SET counter_id = ?, assigned_counter = ?, updated_at = now()
+           WHERE tenant_id = ? AND branch_id = ? AND role = 'manager' AND (counter_id IS NULL OR assigned_counter IS NULL)`,
+          [mgrCnt.id, mgrCnt.code, tenantId, br.id],
+        );
+      }
+    }
+
     // 3. Keep branches.counters JSON column in sync
     await db.exec(
       `UPDATE branches b

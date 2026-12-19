@@ -411,7 +411,7 @@
 
 .theme-cashier .bento-exchange-btn:hover {
   background: var(--primary-hover) !important;
-  border-color: var(--sidebar) !important;
+  border-color: var(--primary, #49364A) !important;
 }
 
 .theme-cashier .bento-hold-cart-btn:hover {
@@ -725,7 +725,7 @@ body:is(.theme-cashier, .theme-manager) .top-pos-badge-label,
 div.app-container:is(.theme-cashier, .theme-manager) .top-pos-badge-val,
 body:is(.theme-cashier, .theme-manager) .top-pos-badge-val,
 :is(.theme-cashier, .theme-manager) .top-pos-badge-val {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
@@ -751,7 +751,7 @@ body:is(.theme-cashier, .theme-manager) .top-notification-btn,
   background: var(--surface) !important;
   background-color: var(--surface) !important;
   border: 1px solid var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   box-shadow: 0 1px 3px rgba(48, 42, 49, 0.05) !important;
 }
 
@@ -821,7 +821,7 @@ body:is(.theme-cashier, .theme-manager) .top-user-avatar,
 div.app-container:is(.theme-cashier, .theme-manager) .top-user-name,
 body:is(.theme-cashier, .theme-manager) .top-user-name,
 :is(.theme-cashier, .theme-manager) .top-user-name {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
@@ -852,7 +852,7 @@ body:is(.theme-cashier, .theme-manager) .bento-pos-badge .bento-badge-icon,
 div.app-container:is(.theme-cashier, .theme-manager) .bento-badge-title,
 body:is(.theme-cashier, .theme-manager) .bento-badge-title,
 :is(.theme-cashier, .theme-manager) .bento-badge-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -959,7 +959,7 @@ body:is(.theme-cashier, .theme-manager) .terminal-icon-box,
 div.app-container:is(.theme-cashier, .theme-manager) .terminal-heading,
 body:is(.theme-cashier, .theme-manager) .terminal-heading,
 :is(.theme-cashier, .theme-manager) .terminal-heading {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -1074,7 +1074,7 @@ body:is(.theme-cashier, .theme-manager) .bento-cart-row:hover,
 div.app-container:is(.theme-cashier, .theme-manager) .bento-cart-item-name,
 body:is(.theme-cashier, .theme-manager) .bento-cart-item-name,
 :is(.theme-cashier, .theme-manager) .bento-cart-item-name {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
@@ -1096,7 +1096,7 @@ body:is(.theme-cashier, .theme-manager) .bento-qty-stepper,
 div.app-container:is(.theme-cashier, .theme-manager) .bento-qty-btn,
 body:is(.theme-cashier, .theme-manager) .bento-qty-btn,
 :is(.theme-cashier, .theme-manager) .bento-qty-btn {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 div.app-container:is(.theme-cashier, .theme-manager) .bento-qty-btn:hover:not(:disabled),
@@ -1109,7 +1109,7 @@ body:is(.theme-cashier, .theme-manager) .bento-qty-btn:hover:not(:disabled),
 div.app-container:is(.theme-cashier, .theme-manager) .bento-qty-value,
 body:is(.theme-cashier, .theme-manager) .bento-qty-value,
 :is(.theme-cashier, .theme-manager) .bento-qty-value {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
@@ -1173,7 +1173,7 @@ body:is(.theme-cashier, .theme-manager) .bento-summary-row .summary-label,
 div.app-container:is(.theme-cashier, .theme-manager) .bento-summary-row .summary-val,
 body:is(.theme-cashier, .theme-manager) .bento-summary-row .summary-val,
 :is(.theme-cashier, .theme-manager) .bento-summary-row .summary-val {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
@@ -1208,7 +1208,7 @@ body:is(.theme-cashier, .theme-manager) .bento-billing-customer-box div[style*="
 :is(.theme-cashier, .theme-manager) .bento-billing-customer-box div[style*="padding: 0 0.55rem"] {
   background: var(--primary-soft) !important;
   background-color: var(--primary-soft) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   border-color: var(--border) !important;
 }
 
@@ -1314,7 +1314,7 @@ body:is(.theme-cashier, .theme-manager) .bento-tender-input,
 :is(.theme-cashier, .theme-manager) .bento-tender-input {
   background: #ffffff !important;
   border: 1.5px solid var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 div.app-container:is(.theme-cashier, .theme-manager) .bento-tender-input:focus,
@@ -1403,7 +1403,7 @@ body:is(.theme-cashier, .theme-manager) .bento-checkout-panel-card .bento-card-t
 :is(.theme-cashier, .theme-manager) .bento-checkout-panel-card .bento-card-title {
   font-size: 0.92rem !important;
   text-transform: none !important;
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
   letter-spacing: -0.01em !important;
 }
@@ -1425,7 +1425,7 @@ body:is(.theme-cashier, .theme-manager) .bento-checkout-panel-card .bento-grand-
 div.app-container:is(.theme-cashier, .theme-manager) .bento-checkout-panel-card .grand-total-val,
 body:is(.theme-cashier, .theme-manager) .bento-checkout-panel-card .grand-total-val,
 :is(.theme-cashier, .theme-manager) .bento-checkout-panel-card .grand-total-val {
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 div.app-container:is(.theme-cashier, .theme-manager) .grand-total-label,
@@ -1437,7 +1437,7 @@ body:is(.theme-cashier, .theme-manager) .grand-total-label,
 div.app-container:is(.theme-cashier, .theme-manager) .grand-total-val,
 body:is(.theme-cashier, .theme-manager) .grand-total-val,
 :is(.theme-cashier, .theme-manager) .grand-total-val {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -1572,7 +1572,7 @@ body:is(.theme-cashier, .theme-manager) .bento-cell-label,
 div.app-container:is(.theme-cashier, .theme-manager) .bento-cell-val,
 body:is(.theme-cashier, .theme-manager) .bento-cell-val,
 :is(.theme-cashier, .theme-manager) .bento-cell-val {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -1644,7 +1644,7 @@ body:is(.theme-cashier, .theme-manager) .bento-action-tile.active-scanner .bento
 div.app-container:is(.theme-cashier, .theme-manager) .bento-tile-heading,
 body:is(.theme-cashier, .theme-manager) .bento-tile-heading,
 :is(.theme-cashier, .theme-manager) .bento-tile-heading {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
@@ -1822,7 +1822,7 @@ body:is(.theme-cashier, .theme-manager) .bento-drawer-cat-pill,
   background: #ffffff !important;
   background-color: #ffffff !important;
   border: 1.5px solid var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 600 !important;
 }
 
@@ -1999,7 +1999,7 @@ body:is(.theme-cashier, .theme-manager) .bento-tile-stepper,
 body:is(.theme-cashier, .theme-manager) .tile-stepper-btn,
 :is(.theme-cashier, .theme-manager) .tile-stepper-btn {
   background: var(--surface) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   border: 1px solid var(--border) !important;
 }
 
@@ -2019,7 +2019,7 @@ body:is(.theme-cashier, .theme-manager) .tile-stepper-btn.plus,
 
 body:is(.theme-cashier, .theme-manager) .tile-stepper-qty,
 :is(.theme-cashier, .theme-manager) .tile-stepper-qty {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -2028,12 +2028,12 @@ body:is(.theme-cashier, .theme-manager) .bento-drawer-footer,
   background: var(--surface) !important;
   background-color: var(--surface) !important;
   border-top: 1.5px solid var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .bento-drawer-footer span,
 :is(.theme-cashier, .theme-manager) .bento-drawer-footer span {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 /* ==========================================================================
@@ -2058,7 +2058,7 @@ body:is(.theme-cashier, .theme-manager) .product-edit-rectangle-modal .modal-hea
 
 body:is(.theme-cashier, .theme-manager) .product-edit-rectangle-modal .card-title,
 :is(.theme-cashier, .theme-manager) .product-edit-rectangle-modal .card-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -2078,7 +2078,7 @@ body:is(.theme-cashier, .theme-manager) .product-edit-split-grid>div>div,
 
 body:is(.theme-cashier, .theme-manager) .product-edit-rectangle-modal .form-label,
 :is(.theme-cashier, .theme-manager) .product-edit-rectangle-modal .form-label {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
@@ -2135,7 +2135,7 @@ body:is(.theme-cashier, .theme-manager) .modal-header,
 
 body:is(.theme-cashier, .theme-manager) .modal-title,
 :is(.theme-cashier, .theme-manager) .modal-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -2166,7 +2166,7 @@ body:is(.theme-cashier, .theme-manager) .modal-close-btn,
 :is(.theme-cashier, .theme-manager) .modal-close-btn {
   background: #FAF9FA !important;
   border: 1px solid var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .btn-secondary,
@@ -2174,7 +2174,7 @@ body:is(.theme-cashier, .theme-manager) .btn-secondary,
   background: #FAF9FA !important;
   background-color: #FAF9FA !important;
   border: 1px solid var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 600 !important;
 }
 
@@ -2182,7 +2182,7 @@ body:is(.theme-cashier, .theme-manager) .btn-secondary:hover,
 :is(.theme-cashier, .theme-manager) .btn-secondary:hover {
   background: #F4F0F4 !important;
   border-color: #E8E3E8 !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 /* ==========================================================================
@@ -2263,7 +2263,7 @@ body:is(.theme-cashier, .theme-manager) .cat-bento-icon-box svg,
 div.app-container:is(.theme-cashier, .theme-manager) .cat-bento-title,
 body:is(.theme-cashier, .theme-manager) .cat-bento-title,
 :is(.theme-cashier, .theme-manager) .cat-bento-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -2297,7 +2297,7 @@ body:is(.theme-cashier, .theme-manager) .cat-bento-subtitle,
 div.app-container:is(.theme-cashier, .theme-manager) .cat-bento-subtitle strong,
 body:is(.theme-cashier, .theme-manager) .cat-bento-subtitle strong,
 :is(.theme-cashier, .theme-manager) .cat-bento-subtitle strong {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 /* Header Action Buttons */
@@ -2474,7 +2474,7 @@ body:is(.theme-cashier, .theme-manager) .cat-kpi-num.text-purple,
 body:is(.theme-cashier, .theme-manager) .kpi-tile-turnover .kpi-tile-value,
 :is(.theme-cashier, .theme-manager) .cat-kpi-num.text-purple,
 :is(.theme-cashier, .theme-manager) .kpi-tile-turnover .kpi-tile-value {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 div.app-container:is(.theme-cashier, .theme-manager) .bento-kpi-turnover:hover,
@@ -2682,7 +2682,7 @@ body:is(.theme-cashier, .theme-manager) .shifts-bento-header-card .cat-bento-hea
 div.app-container:is(.theme-cashier, .theme-manager) .bento-card-title,
 body:is(.theme-cashier, .theme-manager) .bento-card-title,
 :is(.theme-cashier, .theme-manager) .bento-card-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -2790,7 +2790,7 @@ body:is(.theme-cashier, .theme-manager) .formula-step-box.result .step-box-title
 body:is(.theme-cashier, .theme-manager) .formula-step-box.result .text-indigo-900,
 :is(.theme-cashier, .theme-manager) .formula-step-box.result .step-box-title,
 :is(.theme-cashier, .theme-manager) .formula-step-box.result .text-indigo-900 {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 div.app-container:is(.theme-cashier, .theme-manager) .formula-step-box.result .step-box-amount,
@@ -2817,7 +2817,7 @@ body:is(.theme-cashier, .theme-manager) .safety-guarantee-icon,
 div.app-container:is(.theme-cashier, .theme-manager) .safety-guarantee-content,
 body:is(.theme-cashier, .theme-manager) .safety-guarantee-content,
 :is(.theme-cashier, .theme-manager) .safety-guarantee-content {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 div.app-container:is(.theme-cashier, .theme-manager) .safety-guarantee-content strong,
@@ -3008,7 +3008,7 @@ body:is(.theme-cashier, .theme-manager) .modal-top-accent.green-accent,
 body:is(.theme-cashier, .theme-manager) .modal-top-accent.purple-accent,
 :is(.theme-cashier, .theme-manager) .modal-top-accent.green-accent,
 :is(.theme-cashier, .theme-manager) .modal-top-accent.purple-accent {
-  background: linear-gradient(90deg, var(--sidebar) 0%, var(--primary) 50%, var(--ring) 100%) !important;
+  background: linear-gradient(90deg, var(--primary, #49364A) 0%, var(--primary) 50%, var(--ring) 100%) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .modal-top-accent.amber-accent,
@@ -3026,7 +3026,7 @@ body:is(.theme-cashier, .theme-manager) .shift-bento-header,
 
 body:is(.theme-cashier, .theme-manager) .shift-bento-title-wrap h3,
 :is(.theme-cashier, .theme-manager) .shift-bento-title-wrap h3 {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -3037,7 +3037,7 @@ body:is(.theme-cashier, .theme-manager) .shift-bento-title-wrap p,
 
 body:is(.theme-cashier, .theme-manager) .shift-bento-title-wrap p strong,
 :is(.theme-cashier, .theme-manager) .shift-bento-title-wrap p strong {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .shift-ref-pill,
@@ -3134,7 +3134,7 @@ body:is(.theme-cashier, .theme-manager) .ribbon-tile-label svg,
 
 body:is(.theme-cashier, .theme-manager) .ribbon-tile-val,
 :is(.theme-cashier, .theme-manager) .ribbon-tile-val {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -3173,7 +3173,7 @@ body:is(.theme-cashier, .theme-manager) .shift-bento-panel-header,
 
 body:is(.theme-cashier, .theme-manager) .panel-header-title,
 :is(.theme-cashier, .theme-manager) .panel-header-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -3247,7 +3247,7 @@ body:is(.theme-cashier, .theme-manager) .rupee-badge-prefix,
 
 body:is(.theme-cashier, .theme-manager) .rupee-input,
 :is(.theme-cashier, .theme-manager) .rupee-input {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 /* Quick Amount Pills */
@@ -3328,7 +3328,7 @@ body:is(.theme-cashier, .theme-manager) .live-calc-row,
 
 body:is(.theme-cashier, .theme-manager) .live-calc-row strong,
 :is(.theme-cashier, .theme-manager) .live-calc-row strong {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .live-calc-divider,
@@ -3367,7 +3367,7 @@ body:is(.theme-cashier, .theme-manager) .shift-bento-panel>div[style*="backgroun
 
 body:is(.theme-cashier, .theme-manager) .shift-bento-panel>div[style*="background: #FAF9FA"] strong,
 :is(.theme-cashier, .theme-manager) .shift-bento-panel>div[style*="background: #FAF9FA"] strong {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .shift-bento-panel>div[style*="background: #f0fdf4"],
@@ -3378,7 +3378,7 @@ body:is(.theme-cashier, .theme-manager) .shift-bento-panel>div[style*="backgroun
 
 body:is(.theme-cashier, .theme-manager) .shift-bento-panel>div[style*="background: #f0fdf4"] div,
 :is(.theme-cashier, .theme-manager) .shift-bento-panel>div[style*="background: #f0fdf4"] div {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .shift-bento-panel>div[style*="background: #f0fdf4"] strong,
@@ -3610,7 +3610,7 @@ body:is(.theme-cashier, .theme-manager) .fin-kpi-card.highlight .fin-kpi-label,
 div.app-container:is(.theme-cashier, .theme-manager) .fin-kpi-card.highlight .fin-kpi-val,
 body:is(.theme-cashier, .theme-manager) .fin-kpi-card.highlight .fin-kpi-val,
 :is(.theme-cashier, .theme-manager) .fin-kpi-card.highlight .fin-kpi-val {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 900 !important;
 }
 
@@ -3795,7 +3795,7 @@ body.theme-cashier .bento-notif-header-actions,
 
 body:is(.theme-cashier, .theme-manager) .bento-notif-title,
 :is(.theme-cashier, .theme-manager) .bento-notif-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
   white-space: nowrap !important;
 }
@@ -3924,7 +3924,7 @@ body:is(.theme-cashier, .theme-manager) .bento-notif-card-icon.invoices svg,
 
 body:is(.theme-cashier, .theme-manager) .bento-notif-card-title,
 :is(.theme-cashier, .theme-manager) .bento-notif-card-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -4063,13 +4063,13 @@ body:is(.theme-cashier, .theme-manager) .notif-page-header-card,
 
 body:is(.theme-cashier, .theme-manager) .notif-header-icon-box,
 :is(.theme-cashier, .theme-manager) .notif-header-icon-box {
-  background: linear-gradient(135deg, var(--sidebar) 0%, var(--primary) 100%) !important;
+  background: linear-gradient(135deg, var(--primary, #49364A) 0%, var(--primary) 100%) !important;
   box-shadow: 0 4px 12px rgba(73, 54, 74, 0.25) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .notif-header-title,
 :is(.theme-cashier, .theme-manager) .notif-header-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .notif-unread-badge-pill,
@@ -4094,7 +4094,7 @@ body:is(.theme-cashier, .theme-manager) .notif-btn-refresh,
 :is(.theme-cashier, .theme-manager) .notif-btn-refresh {
   background: var(--surface) !important;
   border-color: var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .notif-btn-refresh:hover,
@@ -4127,7 +4127,7 @@ body:is(.theme-cashier, .theme-manager) .notif-tab-btn,
 body:is(.theme-cashier, .theme-manager) .notif-tab-btn:hover,
 :is(.theme-cashier, .theme-manager) .notif-tab-btn:hover {
   background: var(--surface) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   border-color: var(--ring) !important;
 }
 
@@ -4210,7 +4210,7 @@ body.theme-cashier .notif-cashier-badge,
 .theme-cashier .notif-cashier-badge {
   background: var(--surface-inner) !important;
   border-color: var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body.theme-cashier .notif-branch-badge svg,
@@ -4330,7 +4330,7 @@ body:is(.theme-cashier, .theme-manager) .invoices-branch-pill,
 :is(.theme-cashier, .theme-manager) .invoices-branch-pill {
   background: var(--surface) !important;
   border: 1px solid var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .invoices-branch-icon,
@@ -4345,7 +4345,7 @@ body:is(.theme-cashier, .theme-manager) .invoices-branch-label,
 
 body:is(.theme-cashier, .theme-manager) .invoices-branch-name,
 :is(.theme-cashier, .theme-manager) .invoices-branch-name {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -4433,7 +4433,7 @@ body:is(.theme-cashier, .theme-manager) .invoices-kpi-label,
 
 body:is(.theme-cashier, .theme-manager) .invoices-kpi-value,
 :is(.theme-cashier, .theme-manager) .invoices-kpi-value {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -4565,7 +4565,7 @@ body:is(.theme-cashier, .theme-manager) .invoices-card-label,
 
 body:is(.theme-cashier, .theme-manager) .invoices-card-value,
 :is(.theme-cashier, .theme-manager) .invoices-card-value {
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .invoices-card-amount-val,
@@ -4581,7 +4581,7 @@ body:is(.theme-cashier, .theme-manager) .invoices-table-header-bar,
 
 body:is(.theme-cashier, .theme-manager) .invoices-table-title,
 :is(.theme-cashier, .theme-manager) .invoices-table-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -4601,7 +4601,7 @@ body:is(.theme-cashier, .theme-manager) .invoices-table-subtitle,
 body:is(.theme-cashier, .theme-manager) .invoices-bento-table thead th,
 :is(.theme-cashier, .theme-manager) .invoices-bento-table thead th {
   background: #FAF9FA !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   border-bottom: 1.5px solid var(--border) !important;
   font-weight: 800 !important;
 }
@@ -4660,13 +4660,13 @@ body:is(.theme-cashier, .theme-manager) .invoices-branch-tag,
 
 body:is(.theme-cashier, .theme-manager) .invoices-cust-name,
 :is(.theme-cashier, .theme-manager) .invoices-cust-name {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .invoices-amount-total,
 :is(.theme-cashier, .theme-manager) .invoices-amount-total {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -4767,7 +4767,7 @@ body:is(.theme-cashier, .theme-manager) .cfd-header,
   background: var(--bg) !important;
   background-color: var(--bg) !important;
   border-bottom: 1.5px solid var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 /* ==========================================================================
@@ -4791,7 +4791,7 @@ body.theme-cashier .mobile-scanner-modal .modal-header,
 
 body.theme-cashier .mobile-scanner-modal .card-title,
 .theme-cashier .mobile-scanner-modal .card-title {
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -4855,7 +4855,7 @@ body.theme-cashier .scanner-step-item:hover,
 
 body.theme-cashier .scanner-step-item strong,
 .theme-cashier .scanner-step-item strong {
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body.theme-cashier .scanner-step-item p,
@@ -4872,7 +4872,7 @@ body.theme-cashier .scanner-link-box,
 
 body.theme-cashier .scanner-link-label,
 .theme-cashier .scanner-link-label {
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
@@ -4887,7 +4887,7 @@ body.theme-cashier .scanner-copy-btn,
 .theme-cashier .scanner-copy-btn {
   background: var(--surface, #ffffff) !important;
   border: 1px solid var(--border, #E8E3E8) !important;
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body.theme-cashier .scanner-copy-btn:hover,
@@ -4949,7 +4949,7 @@ body.theme-cashier .scanner-troubleshoot-box,
 .theme-cashier .scanner-troubleshoot-box {
   background: var(--primary-soft, #EAE5EA) !important;
   border: 1px solid rgba(73, 54, 74, 0.35) !important;
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body.theme-cashier .troubleshoot-tag,
@@ -4959,7 +4959,7 @@ body.theme-cashier .troubleshoot-tag,
 
 body.theme-cashier .troubleshoot-list,
 .theme-cashier .troubleshoot-list {
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 /* Simulator & Sound Toggle */
@@ -4998,7 +4998,7 @@ body.theme-cashier .mobile-scanner-modal .btn-secondary,
 .theme-cashier .mobile-scanner-modal .btn-secondary {
   background: var(--surface, #ffffff) !important;
   border: 1px solid var(--border, #E8E3E8) !important;
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
@@ -5014,7 +5014,7 @@ div.app-container.theme-cashier .top-pos-cfd-btn,
 .theme-cashier .top-pos-cfd-btn {
   background: var(--surface, #ffffff) !important;
   border: 1.2px solid var(--border, #E8E3E8) !important;
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 div.app-container.theme-cashier .top-pos-cfd-btn:hover,
@@ -5097,7 +5097,7 @@ div.app-container.theme-cashier .top-pos-cfd-btn:hover,
   margin: 0 !important;
   font-size: 1.18rem !important;
   font-weight: 800 !important;
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
   line-height: 1.25 !important;
 }
 
@@ -5152,7 +5152,7 @@ div.app-container.theme-cashier .top-pos-cfd-btn:hover,
 .select-counter-close-btn:hover,
 .select-counter-header .modal-close-btn:hover {
   background: var(--surface-muted, #F4F0F4) !important;
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 /* Modal Body */
@@ -5737,7 +5737,7 @@ div.app-container.theme-cashier .top-pos-cfd-btn:hover,
   .theme-cashier .formula-op-pill {
     background: #F4F0F4 !important;
     border-color: var(--border) !important;
-    color: var(--sidebar) !important;
+    color: var(--primary, #49364A) !important;
   }
 
   .theme-cashier .bento-action-card {
@@ -6347,7 +6347,7 @@ div.app-container.theme-cashier .top-pos-cfd-btn:hover,
     font-size: 1.45rem !important;
     font-weight: 900 !important;
     text-align: right !important;
-    color: var(--sidebar, #302A31) !important;
+    color: var(--primary, #49364A) !important;
     font-family: monospace !important;
   }
 
@@ -6462,7 +6462,7 @@ div.app-container.theme-cashier .top-pos-cfd-btn:hover,
 
 .logout-modal-btn-cancel:hover {
   background: var(--surface-muted, #F4F0F4) !important;
-  color: var(--sidebar, #49364A) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 .logout-modal-btn-reconcile {

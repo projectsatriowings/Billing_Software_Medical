@@ -315,7 +315,7 @@ body.theme-manager .btn-empty-start:hover,
 }
 
 .theme-manager .top-pos-badge-val {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 700 !important;
 }
 
@@ -325,7 +325,7 @@ body.theme-manager .btn-empty-start:hover,
 }
 
 .theme-manager .bento-badge-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -336,7 +336,7 @@ body.theme-manager .btn-empty-start:hover,
 }
 
 .theme-manager .bento-card-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 .theme-manager .btn-empty-find {
@@ -447,7 +447,7 @@ body.theme-manager .product-edit-rectangle-modal,
 
 body.theme-manager .product-edit-rectangle-modal .card-title,
 .theme-manager .product-edit-rectangle-modal .card-title {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body.theme-manager .bento-catalog-drawer,
@@ -473,7 +473,7 @@ body.theme-manager .bento-catalog-drawer,
 
 .theme-manager .invoices-bento-table thead th {
   background: var(--primary-soft) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   border-bottom: 1.5px solid var(--border) !important;
 }
 

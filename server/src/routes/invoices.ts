@@ -427,10 +427,11 @@ export function registerInvoices(r: Router) {
     if (!partyId && cleanPhoneDigits) {
       const match = await ctx.db.one<any>(
         `SELECT id, name, phone, email, gstin, state_code, address, custom FROM parties 
-         WHERE tenant_id = ? AND branch_id = ? AND type = 'customer' 
+         WHERE tenant_id = ? AND type = 'customer' 
            AND (phone = ? OR REPLACE(phone, ' ', '') LIKE ? OR phone LIKE ?) 
+         ORDER BY (branch_id = ?) DESC, created_at ASC
          LIMIT 1`,
-        [tenantId, invoiceBranchId, customerPhone, `%${cleanPhoneDigits}`, `%${cleanPhoneDigits}`]
+        [tenantId, customerPhone, `%${cleanPhoneDigits}`, `%${cleanPhoneDigits}`, invoiceBranchId]
       );
       if (match) {
         partyId = match.id;
