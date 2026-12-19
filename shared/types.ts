@@ -539,8 +539,41 @@ export interface StockTransferLine {
   company?: string | null;
   unitsPerPack?: number;
   mrpMinor?: number;
+  priceMinor?: number;
   costMinor?: number;
+  destProductId?: string | null;
+  destProductName?: string | null;
+  destProductSku?: string | null;
   createdAt?: string;
+}
+
+export interface ReceivePreviewCategory {
+  name: string;
+  parentName?: string | null;
+}
+
+export interface ReceivePreviewNewItem {
+  lineId: string;
+  itemId: string;
+  itemName: string;
+  sku?: string | null;
+  company?: string | null;
+  unit: string;
+  qtyMilli: number;
+  costMinor: number;
+  priceMinor: number;
+  mrpMinor: number;
+  categoryName?: string | null;
+  parentCategoryName?: string | null;
+}
+
+export interface ReceivePreviewResponse {
+  transferId: string;
+  transferNumber: string;
+  toBranch: string;
+  toBranchName: string;
+  newItems: ReceivePreviewNewItem[];
+  categoriesToCreate: ReceivePreviewCategory[];
 }
 
 export interface StockTransfer {

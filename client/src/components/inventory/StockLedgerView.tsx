@@ -119,7 +119,7 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-  const formatKindBadge = (kind: StockMoveKind) => {
+  const formatKindBadge = (kind: StockMoveKind, qtyMilli?: number) => {
     switch (kind) {
       case 'sale':
         return <span className="ledger-badge sale">Sale (POS)</span>;
@@ -132,6 +132,12 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
       case 'opening':
         return <span className="ledger-badge opening">Opening Stock</span>;
       case 'transfer':
+        if (typeof qtyMilli === 'number' && qtyMilli < 0) {
+          return <span className="ledger-badge transfer">Transfer Out</span>;
+        }
+        if (typeof qtyMilli === 'number' && qtyMilli > 0) {
+          return <span className="ledger-badge transfer">Transfer In</span>;
+        }
         return <span className="ledger-badge transfer">Transfer</span>;
       default:
         return <span className="ledger-badge default">{kind}</span>;
@@ -513,7 +519,7 @@ export const StockLedgerView: React.FC<StockLedgerViewProps> = ({
                         {m.batchNo ? ` • Batch: ${m.batchNo}` : ''}
                       </div>
                     </td>
-                    <td>{formatKindBadge(m.kind)}</td>
+                    <td>{formatKindBadge(m.kind, m.qtyMilli)}</td>
                     <td>
                       {m.refNumber ? (
                         <span className="doc-ref-chip">

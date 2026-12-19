@@ -3355,4 +3355,20 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE wholesale_invoices ADD COLUMN IF NOT EXISTS custom JSONB NOT NULL DEFAULT '{}'::jsonb`,
     ],
   },
+  {
+    version: 2026121901,
+    statements: [
+      `ALTER TABLE stock_transfer_lines ADD COLUMN IF NOT EXISTS dest_product_id TEXT REFERENCES items(id) ON DELETE SET NULL`,
+      `CREATE INDEX IF NOT EXISTS stock_transfer_lines_dest_product_id ON stock_transfer_lines (tenant_id, dest_product_id)`,
+      // Uniqueness on category name and product SKU/barcode must be per branch, never tenant-wide,
+      // so branch-to-branch transfers can copy products and categories into the destination branch.
+      `DROP INDEX IF EXISTS categories_name_uq`,
+      `DROP INDEX IF EXISTS categories_parent_branch_name_uq`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS categories_branch_parent_name_uq ON categories (tenant_id, COALESCE(branch_id, ''), COALESCE(parent_id, ''), lower(trim(name)))`,
+      `DROP INDEX IF EXISTS items_sku_uq`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS items_branch_sku_uq ON items (tenant_id, COALESCE(branch_id, ''), lower(trim(sku))) WHERE sku IS NOT NULL AND trim(sku) <> ''`,
+      `DROP INDEX IF EXISTS items_barcode_uq`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS items_branch_barcode_uq ON items (tenant_id, COALESCE(branch_id, ''), trim(barcode)) WHERE barcode IS NOT NULL AND trim(barcode) <> ''`,
+    ],
+  },
 ];

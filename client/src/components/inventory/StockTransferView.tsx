@@ -4,6 +4,7 @@ import {
   cancelStockTransfer,
   createStockTransfer,
   dispatchStockTransfer,
+  fetchStockTransferReceivePreview,
   getBranchStock,
   getNextStockTransferNumber,
   getStockTransfer,
@@ -14,7 +15,7 @@ import {
   type User,
 } from '../../api';
 import { BranchContext } from '../../contexts/BranchContext';
-import type { Branch, StockMove, StockTransfer, StockTransferLine } from '../../../../shared/types';
+import type { Branch, ReceivePreviewResponse, StockMove, StockTransfer, StockTransferLine } from '../../../../shared/types';
 import { StatCard } from '../common/BentoUI';
 import { ConfirmModal } from '../common/ConfirmModal';
 import {
@@ -252,6 +253,7 @@ export const StockTransferView: React.FC<StockTransferViewProps> = ({
   // A different branch picked at the top: start again from the list.
   const branchKey = current?.id ?? '';
   const lastBranch = useRef(branchKey);
+
   useEffect(() => {
     if (lastBranch.current && lastBranch.current !== branchKey) setView({ kind: 'list' });
     lastBranch.current = branchKey;
@@ -611,6 +613,7 @@ function CreateTransfer({
 
   // Medicine search in the sending branch's stock.
   const seq = useRef(0);
+
   useEffect(() => {
     const q = term.trim();
     const n = ++seq.current;
@@ -988,6 +991,9 @@ function TransferDetails({
   const [busy, setBusy] = useState<'' | 'send' | 'receive' | 'cancel'>('');
   const [ask, setAsk] = useState<'' | 'send' | 'receive' | 'cancel'>('');
   const [cancelReason, setCancelReason] = useState('');
+  const [preview, setPreview] = useState<ReceivePreviewResponse | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [newItemPrices, setNewItemPrices] = useState<Record<string, { cost: string; price: string; mrp: string }>>({});
 
   const load = useCallback(async () => {
     try {
@@ -1010,6 +1016,24 @@ function TransferDetails({
     setRec(rows);
     setReceiving(true);
   };
+
+  const newItemValidationErrors = useMemo(() => {
+    const errs = new Map<string, string>();
+    if (!preview) return errs;
+    for (const ni of preview.newItems) {
+      const row = newItemPrices[ni.lineId];
+      if (!row) continue;
+      const cost = Number(row.cost);
+      const price = Number(row.price);
+      const mrp = Number(row.mrp);
+      if (!Number.isFinite(cost) || cost < 0 || !Number.isFinite(price) || price < 0 || !Number.isFinite(mrp) || mrp < 0) {
+        errs.set(ni.lineId, 'Prices and cost cannot be negative');
+      } else if (price > mrp) {
+        errs.set(ni.lineId, 'Selling price must be ≤ MRP');
+      }
+    }
+    return errs;
+  }, [preview, newItemPrices]);
 
   useEffect(() => {
     void load().then((d) => {
@@ -1063,7 +1087,32 @@ function TransferDetails({
   const srcTotal = srcMoves.reduce((s, m) => s + Number(m.qtyMilli), 0);
   const dstTotal = dstMoves.reduce((s, m) => s + Number(m.qtyMilli), 0);
 
-  const run = async (what: 'send' | 'receive' | 'cancel') => {
+  const openReceiveConfirm = async () => {
+    setPreviewLoading(true);
+    try {
+      const p = await fetchStockTransferReceivePreview(t.id);
+      if (p.newItems && p.newItems.length > 0) {
+        const init: Record<string, { cost: string; price: string; mrp: string }> = {};
+        for (const ni of p.newItems) {
+          init[ni.lineId] = {
+            cost: (Number(ni.costMinor || 0) / 100).toFixed(2),
+            price: (Number(ni.priceMinor || 0) / 100).toFixed(2),
+            mrp: (Number(ni.mrpMinor || 0) / 100).toFixed(2),
+          };
+        }
+        setNewItemPrices(init);
+        setPreview(p);
+      } else {
+        setAsk('receive');
+      }
+    } catch (e: any) {
+      toast(e?.message || 'Could not check destination products', 'error');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const run = async (what: 'send' | 'receive' | 'cancel', confirmedNewItems?: { lineId: string; costMinor: number; priceMinor: number; mrpMinor: number }[]) => {
     setBusy(what);
     try {
       let res: { message: string };
@@ -1076,13 +1125,23 @@ function TransferDetails({
             receivedQtyMilli: recMilli(l),
             discrepancyReason: rec[l.id]?.reason.trim() || undefined,
           })),
+          ...(confirmedNewItems ? { newItems: confirmedNewItems } : {}),
         });
       }
       setReceiving(false);
       setAsk('');
+      setPreview(null);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('stock_updated'));
+      }
       onChanged(res.message || 'Done');
       await load();
     } catch (e: any) {
+      if (what === 'receive' && e?.code === 'NEW_ITEMS_CONFIRMATION_REQUIRED') {
+        setAsk('');
+        await openReceiveConfirm();
+        return;
+      }
       toast(e?.message || 'Something went wrong', 'error');
       setAsk('');
     } finally {
@@ -1171,6 +1230,8 @@ function TransferDetails({
                 <th>Medicine</th>
                 <th>Batch</th>
                 <th>Expiry</th>
+                <th className="num">Cost</th>
+                <th className="num">Selling</th>
                 <th className="num">MRP</th>
                 <th className="num">Sent</th>
                 <th className={receiving ? '' : 'num'}>Received</th>
@@ -1189,9 +1250,16 @@ function TransferDetails({
                     <td>
                       <strong className="trf-med">{l.itemName}</strong>
                       <span className="trf-muted trf-block">{[l.company, l.category].filter(Boolean).join(' · ') || '—'}</span>
+                      {isDone && l.destProductName && (
+                        <span className="trf-muted trf-block" style={{ fontSize: '11.5px', color: '#047857' }}>
+                          → Destination: {l.destProductName}{l.destProductSku ? ` (${l.destProductSku})` : ''}
+                        </span>
+                      )}
                     </td>
                     <td className="mono">{l.batchNo || '—'}</td>
                     <td><span className={`trf-exp ${expiryTone(l.expiry)}`}>{fmtExpiry(l.expiry)}</span></td>
+                    <td className="num">{l.costMinor ? rupees(Number(l.costMinor)) : '—'}</td>
+                    <td className="num">{l.priceMinor ? rupees(Number(l.priceMinor)) : '—'}</td>
                     <td className="num">{l.mrpMinor ? rupees(Number(l.mrpMinor)) : '—'}</td>
                     <td className="num">{fmtQty(Number(l.qtyMilli), upp, l.unit)}</td>
                     {receiving && r ? (
@@ -1235,8 +1303,8 @@ function TransferDetails({
           {receiving && (
             <div className="trf-receive-bar">
               <button type="button" className="btn btn-secondary trf-btn" onClick={() => setReceiving(false)} disabled={Boolean(busy)}>Back</button>
-              <button type="button" className="btn btn-primary trf-btn" disabled={recProblems.size > 0 || Boolean(busy)} onClick={() => setAsk('receive')}>
-                <CheckCircleIcon size={16} /> {busy === 'receive' ? 'Adding stock…' : 'Receive & add to stock'}
+              <button type="button" className="btn btn-primary trf-btn" disabled={recProblems.size > 0 || Boolean(busy) || previewLoading} onClick={() => void openReceiveConfirm()}>
+                <CheckCircleIcon size={16} /> {previewLoading ? 'Checking products…' : busy === 'receive' ? 'Adding stock…' : 'Receive & add to stock'}
               </button>
             </div>
           )}
@@ -1314,6 +1382,128 @@ function TransferDetails({
         onConfirm={() => { if (!busy) void run('cancel'); }}
         onCancel={() => setAsk('')}
       />
+
+      {preview && (
+        <div className="um-modal-overlay" role="presentation" style={{ position: 'fixed', inset: 0, background: 'rgba(26, 24, 48, 0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px' }}>
+          <div className="card" role="dialog" aria-modal="true" style={{ maxWidth: '720px', width: '100%', padding: '24px', background: '#fff', borderRadius: '14px', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700 }}>
+                {preview.newItems.length} new product(s) for {preview.toBranchName}
+              </h3>
+              <button type="button" className="trf-icon-btn" onClick={() => setPreview(null)} disabled={Boolean(busy)} aria-label="Close">
+                <XIcon size={16} />
+              </button>
+            </div>
+            <p className="trf-muted" style={{ marginTop: 0, marginBottom: '12px', fontSize: '13.5px' }}>
+              These products do not exist in <strong>{preview.toBranchName}</strong> yet. Review or edit their Cost, Selling Price, and MRP before creating them.
+            </p>
+            {preview.categoriesToCreate.length > 0 && (
+              <div className="trf-note" style={{ marginBottom: '14px' }}>
+                <PackageIcon size={16} />
+                <span>
+                  Categories that will be created:{' '}
+                  <strong>
+                    {preview.categoriesToCreate
+                      .map((c) => (c.parentName ? `${c.parentName} → ${c.name}` : c.name))
+                      .join(', ')}
+                  </strong>
+                </span>
+              </div>
+            )}
+            <div style={{ overflowX: 'auto', marginBottom: '16px' }}>
+              <table className="data-table trf-table" style={{ width: '100%' }}>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th className="num">Cost (₹)</th>
+                    <th className="num">Selling Price (₹)</th>
+                    <th className="num">MRP (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.newItems.map((ni) => {
+                    const row = newItemPrices[ni.lineId] || { cost: '0', price: '0', mrp: '0' };
+                    const rowErr = newItemValidationErrors.get(ni.lineId);
+                    return (
+                      <tr key={ni.lineId} className={rowErr ? 'trf-row-err' : ''}>
+                        <td>
+                          <strong>{ni.itemName}</strong>
+                          {(ni.sku || ni.categoryName) && (
+                            <span className="trf-muted trf-block" style={{ fontSize: '12px' }}>
+                              {[ni.sku, ni.parentCategoryName ? `${ni.parentCategoryName} → ${ni.categoryName}` : ni.categoryName].filter(Boolean).join(' · ')}
+                            </span>
+                          )}
+                          {rowErr && <span className="trf-err">{rowErr}</span>}
+                        </td>
+                        <td className="num">
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            className="form-input"
+                            style={{ width: '96px', textAlign: 'right' }}
+                            value={row.cost}
+                            onChange={(e) => setNewItemPrices((p) => ({ ...p, [ni.lineId]: { ...row, cost: e.target.value } }))}
+                            aria-label={`Cost for ${ni.itemName}`}
+                          />
+                        </td>
+                        <td className="num">
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            className="form-input"
+                            style={{ width: '96px', textAlign: 'right' }}
+                            value={row.price}
+                            onChange={(e) => setNewItemPrices((p) => ({ ...p, [ni.lineId]: { ...row, price: e.target.value } }))}
+                            aria-label={`Selling price for ${ni.itemName}`}
+                          />
+                        </td>
+                        <td className="num">
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            className="form-input"
+                            style={{ width: '96px', textAlign: 'right' }}
+                            value={row.mrp}
+                            onChange={(e) => setNewItemPrices((p) => ({ ...p, [ni.lineId]: { ...row, mrp: e.target.value } }))}
+                            aria-label={`MRP for ${ni.itemName}`}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button type="button" className="btn btn-secondary trf-btn" onClick={() => setPreview(null)} disabled={Boolean(busy)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary trf-btn"
+                disabled={newItemValidationErrors.size > 0 || Boolean(busy)}
+                onClick={() => {
+                  const confirmed = preview.newItems.map((ni) => {
+                    const row = newItemPrices[ni.lineId] || { cost: '0', price: '0', mrp: '0' };
+                    return {
+                      lineId: ni.lineId,
+                      costMinor: Math.round(Number(row.cost || 0) * 100),
+                      priceMinor: Math.round(Number(row.price || 0) * 100),
+                      mrpMinor: Math.round(Number(row.mrp || 0) * 100),
+                    };
+                  });
+                  void run('receive', confirmed);
+                }}
+              >
+                <CheckCircleIcon size={16} /> {busy === 'receive' ? 'Creating & Receiving…' : 'Create Products & Receive Stock'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

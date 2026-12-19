@@ -1729,7 +1729,7 @@ body:is(.theme-cashier, .theme-manager) .bento-drawer-header,
 
 body:is(.theme-cashier, .theme-manager) .bento-drawer-header h3,
 :is(.theme-cashier, .theme-manager) .bento-drawer-header h3 {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 
@@ -1754,7 +1754,7 @@ body:is(.theme-cashier, .theme-manager) .bento-drawer-close-btn,
 :is(.theme-cashier, .theme-manager) .bento-drawer-close-btn {
   background: #FAF9FA !important;
   border: 1px solid var(--border) !important;
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .bento-drawer-close-btn:hover,
@@ -1937,13 +1937,13 @@ body:is(.theme-cashier, .theme-manager) .bento-stock-tag.out,
 
 body:is(.theme-cashier, .theme-manager) .bento-product-tile .bento-tile-title,
 :is(.theme-cashier, .theme-manager) .bento-product-tile .bento-tile-title {
-  color: var(--sidebar) !important;
+  color: var(--text, #302A31) !important;
   font-weight: 700 !important;
 }
 
 body:is(.theme-cashier, .theme-manager) .pricing-store-val,
 :is(.theme-cashier, .theme-manager) .pricing-store-val {
-  color: var(--sidebar) !important;
+  color: var(--primary, #49364A) !important;
   font-weight: 800 !important;
 }
 

@@ -91,64 +91,250 @@ async function getItemBarcodes(
 }
 
 /**
- * Finds the destination branch's own product record for a transferred item. Matching order: same record, SKU,
- * any barcode, then name. Without one, the branch shares the source product.
+ * Finds the destination branch's own product record for a transferred item.
+ * Matching order (within destination branch ONLY):
+ * 1. Product code / SKU (case-insensitive)
+ * 2. Product name (case-insensitive) + manufacturer/company (when stored)
+ * Returns null when the destination branch does not yet have its own product row.
  */
-async function resolveDestinationItem(
+async function findDestinationProduct(
   q: Queryable,
   tenantId: string,
   toBranchId: string,
-  sourceItemId: string,
-): Promise<string> {
-  const src = await q.one<any>('SELECT * FROM items WHERE id = ? AND tenant_id = ?', [sourceItemId, tenantId]);
-  if (!src) return sourceItemId;
-  if ((src.branchId ?? src.branch_id) === toBranchId) return sourceItemId;
+  src: any,
+): Promise<string | null> {
+  if (!src) return null;
+  if ((src.branchId ?? src.branch_id) === toBranchId) return src.id;
 
   const sku = String(src.sku ?? '').trim();
   const name = String(src.name ?? '').trim();
-  const barcodes = (await getItemBarcodes(q, tenantId, sourceItemId)).map((b) => b.barcode);
+  const company = String(src.company ?? '').trim();
 
-  const match = await q.one<{ id: string; active: boolean }>(
-    `SELECT i.id, i.active FROM items i
-     WHERE i.tenant_id = ? AND i.branch_id = ? AND (
-       (?::text <> '' AND i.sku IS NOT NULL AND UPPER(TRIM(i.sku)) = UPPER(?::text))
-       OR (i.barcode IS NOT NULL AND TRIM(i.barcode) = ANY(?::text[]))
-       OR EXISTS (
-         SELECT 1 FROM product_barcodes pb
-         WHERE pb.tenant_id = i.tenant_id AND pb.product_id = i.id AND pb.barcode = ANY(?::text[])
-       )
-       OR (?::text <> '' AND LOWER(TRIM(i.name)) = LOWER(?::text))
-     )
-     ORDER BY
-       i.active DESC,
-       CASE
-         WHEN ?::text <> '' AND i.sku IS NOT NULL AND UPPER(TRIM(i.sku)) = UPPER(?::text) THEN 0
-         WHEN i.barcode IS NOT NULL AND TRIM(i.barcode) = ANY(?::text[]) THEN 1
-         WHEN LOWER(TRIM(i.name)) = LOWER(?::text) THEN 3
-         ELSE 2
-       END,
-       i.created_at ASC
-     LIMIT 1`,
-    [tenantId, toBranchId, sku, sku, barcodes, barcodes, name, name, sku, sku, barcodes, name],
-  );
-  if (match?.id) {
-    if (match.active === false) {
-      await q.exec('UPDATE items SET active = true, updated_at = now() WHERE id = ? AND tenant_id = ?', [match.id, tenantId]);
-    }
-    // Fill medicine details the branch's own record is missing; what it has is kept.
-    await q.exec(
-      `UPDATE items d SET units_per_pack = COALESCE(d.units_per_pack, s.units_per_pack), company = COALESCE(d.company, s.company),
-         composition = COALESCE(d.composition, s.composition), product_form = COALESCE(d.product_form, s.product_form),
-         mrp_minor = COALESCE(NULLIF(d.mrp_minor, 0), s.mrp_minor), category = COALESCE(d.category, s.category)
-       FROM items s WHERE d.id = ? AND d.tenant_id = ? AND s.id = ? AND s.tenant_id = d.tenant_id`,
-      [match.id, tenantId, sourceItemId],
+  if (sku) {
+    const bySku = await q.one<{ id: string; active: boolean }>(
+      `SELECT id, active FROM items
+       WHERE tenant_id = ? AND branch_id = ? AND sku IS NOT NULL AND UPPER(TRIM(sku)) = UPPER(?::text)
+       ORDER BY active DESC, created_at ASC
+       LIMIT 1`,
+      [tenantId, toBranchId, sku],
     );
-    return match.id;
+    if (bySku?.id) {
+      if (bySku.active === false) {
+        await q.exec('UPDATE items SET active = true, deactivation_reason = NULL, updated_at = now() WHERE id = ? AND tenant_id = ?', [bySku.id, tenantId]);
+      }
+      return bySku.id;
+    }
   }
 
-  // The branch has no record of its own: it shares the product. Barcodes and SKUs are unique across the shop,
-  // so a copy cannot be made; stock and batches stay apart per branch (stock_moves and stock_batches carry the branch).
-  return sourceItemId;
+  if (name) {
+    const byName = company
+      ? await q.one<{ id: string; active: boolean }>(
+          `SELECT id, active FROM items
+           WHERE tenant_id = ? AND branch_id = ?
+             AND LOWER(TRIM(name)) = LOWER(?::text)
+             AND LOWER(TRIM(COALESCE(company, ''))) = LOWER(?::text)
+           ORDER BY active DESC, created_at ASC
+           LIMIT 1`,
+          [tenantId, toBranchId, name, company],
+        )
+      : await q.one<{ id: string; active: boolean }>(
+          `SELECT id, active FROM items
+           WHERE tenant_id = ? AND branch_id = ?
+             AND LOWER(TRIM(name)) = LOWER(?::text)
+           ORDER BY active DESC, created_at ASC
+           LIMIT 1`,
+          [tenantId, toBranchId, name],
+        );
+    if (byName?.id) {
+      if (byName.active === false) {
+        await q.exec('UPDATE items SET active = true, deactivation_reason = NULL, updated_at = now() WHERE id = ? AND tenant_id = ?', [byName.id, tenantId]);
+      }
+      return byName.id;
+    }
+  }
+
+  return null;
+}
+
+type CategoryChainNode = { name: string; description: string | null };
+
+async function resolveCategoryChain(
+  q: Queryable,
+  tenantId: string,
+  src: any,
+): Promise<CategoryChainNode[]> {
+  const catId = src?.categoryId ?? src?.category_id ?? null;
+  if (catId) {
+    const chain: CategoryChainNode[] = [];
+    const visited = new Set<string>();
+    let currId: string | null = String(catId);
+    while (currId && !visited.has(currId)) {
+      visited.add(currId);
+      const row: { id: string; name: string; description: string | null; parent_id?: string | null; parentId?: string | null } | null | undefined = await q.one<any>(
+        `SELECT id, name, description, parent_id FROM categories WHERE tenant_id = ? AND id = ? LIMIT 1`,
+        [tenantId, currId],
+      );
+      if (!row) break;
+      chain.unshift({
+        name: String(row.name).trim(),
+        description: row.description ?? null,
+      });
+      currId = (row.parentId ?? row.parent_id) ? String(row.parentId ?? row.parent_id) : null;
+    }
+    if (chain.length > 0) return chain;
+  }
+  const catText = String(src?.category ?? '').trim();
+  if (catText) {
+    return [{ name: catText, description: null }];
+  }
+  return [];
+}
+
+async function getMissingCategoriesForBranch(
+  q: Queryable,
+  tenantId: string,
+  toBranchId: string,
+  chain: CategoryChainNode[],
+): Promise<{ name: string; parentName: string | null }[]> {
+  const missing: { name: string; parentName: string | null }[] = [];
+  let parentId: string | null = null;
+  let parentBroken = false;
+
+  for (let i = 0; i < chain.length; i++) {
+    const node = chain[i];
+    const parentName = i > 0 ? chain[i - 1].name : null;
+    if (parentBroken) {
+      missing.push({ name: node.name, parentName });
+      continue;
+    }
+    const existing: { id: string } | null | undefined = await q.one<{ id: string }>(
+      `SELECT id FROM categories
+       WHERE tenant_id = ?
+         AND COALESCE(branch_id, '') = ?
+         AND parent_id IS NOT DISTINCT FROM ?
+         AND LOWER(TRIM(name)) = LOWER(?::text)
+       LIMIT 1`,
+      [tenantId, toBranchId, parentId, node.name],
+    );
+    if (existing?.id) {
+      parentId = existing.id;
+    } else {
+      parentBroken = true;
+      missing.push({ name: node.name, parentName });
+    }
+  }
+  return missing;
+}
+
+async function ensureDestinationCategory(
+  q: Queryable,
+  tenantId: string,
+  toBranchId: string,
+  chain: CategoryChainNode[],
+  createdCategories: { id: string; name: string; parentName: string | null }[],
+): Promise<{ destCategoryId: string | null; destCategoryName: string | null }> {
+  if (chain.length === 0) return { destCategoryId: null, destCategoryName: null };
+
+  let parentId: string | null = null;
+  let lastName: string | null = null;
+
+  for (let i = 0; i < chain.length; i++) {
+    const node = chain[i];
+    const parentName = i > 0 ? chain[i - 1].name : null;
+    const existing: { id: string; name: string } | null | undefined = await q.one<{ id: string; name: string }>(
+      `SELECT id, name FROM categories
+       WHERE tenant_id = ?
+         AND COALESCE(branch_id, '') = ?
+         AND parent_id IS NOT DISTINCT FROM ?
+         AND LOWER(TRIM(name)) = LOWER(?::text)
+       LIMIT 1`,
+      [tenantId, toBranchId, parentId, node.name],
+    );
+    if (existing?.id) {
+      parentId = existing.id;
+      lastName = existing.name;
+    } else {
+      const newCatId = newId('cat');
+      await q.exec(
+        `INSERT INTO categories (id, tenant_id, branch_id, parent_id, name, description, active, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, true, now())`,
+        [newCatId, tenantId, toBranchId, parentId, node.name, node.description],
+      );
+      createdCategories.push({ id: newCatId, name: node.name, parentName });
+      parentId = newCatId;
+      lastName = node.name;
+    }
+  }
+
+  return { destCategoryId: parentId, destCategoryName: lastName };
+}
+
+async function createDestinationProduct(
+  q: Queryable,
+  tenantId: string,
+  toBranchId: string,
+  src: any,
+  destCategoryId: string | null,
+  destCategoryName: string | null,
+  prices: { costMinor: number; priceMinor: number; mrpMinor: number },
+): Promise<string> {
+  const newItemId = newId('itm');
+  const rawBarcode = src.barcode ? String(src.barcode).trim() : null;
+  // Avoid duplicating a barcode if the destination branch already uses it on another product.
+  let barcodeToSet: string | null = rawBarcode || null;
+  if (barcodeToSet) {
+    const taken = await q.one(
+      `SELECT id FROM items WHERE tenant_id = ? AND COALESCE(branch_id, '') = ? AND trim(barcode) = ? LIMIT 1`,
+      [tenantId, toBranchId, barcodeToSet],
+    );
+    if (taken) barcodeToSet = null;
+  }
+
+  await q.exec(
+    `INSERT INTO items (
+       id, tenant_id, branch_id, name, sku, barcode, barcode_type, hsn, unit,
+       category, category_id, price_minor, cost_minor, mrp_minor,
+       tax_rate_bp, tax_inclusive, track_stock, track_batch, reorder_milli,
+       company, composition, product_form, units_per_pack, loose_sale, loose_price_minor, pmbi_code,
+       custom, active, deactivation_reason, created_at, updated_at
+     ) VALUES (
+       ?, ?, ?, ?, ?, ?, ?, ?, ?,
+       ?, ?, ?, ?, ?,
+       ?, ?, ?, ?, ?,
+       ?, ?, ?, ?, ?, ?, ?,
+       ?::jsonb, true, NULL, now(), now()
+     )`,
+    [
+      newItemId,
+      tenantId,
+      toBranchId,
+      String(src.name).trim(),
+      src.sku ? String(src.sku).trim() : null,
+      barcodeToSet,
+      src.barcodeType ?? src.barcode_type ?? 'MANUFACTURER',
+      src.hsn ?? null,
+      src.unit || 'pcs',
+      destCategoryName ?? src.category ?? null,
+      destCategoryId,
+      prices.priceMinor,
+      prices.costMinor,
+      prices.mrpMinor,
+      Number(src.taxRateBp ?? src.tax_rate_bp ?? 0),
+      Boolean(src.taxInclusive ?? src.tax_inclusive ?? false),
+      src.trackStock !== false && src.track_stock !== false,
+      Boolean(src.trackBatch ?? src.track_batch ?? false),
+      Number(src.reorderMilli ?? src.reorder_milli ?? 0),
+      src.company ?? null,
+      src.composition ?? null,
+      src.productForm ?? src.product_form ?? null,
+      Number(src.unitsPerPack ?? src.units_per_pack ?? 1) || 1,
+      Boolean(src.looseSale ?? src.loose_sale ?? false),
+      src.loosePriceMinor != null || src.loose_price_minor != null ? Number(src.loosePriceMinor ?? src.loose_price_minor) : null,
+      src.pmbiCode ?? src.pmbi_code ?? null,
+      JSON.stringify(src.custom && typeof src.custom === 'object' ? src.custom : {}),
+    ],
+  );
+  return newItemId;
 }
 
 /**
@@ -676,6 +862,9 @@ export function registerStockTransfers(r: Router) {
         stl.id,
         stl.transfer_id,
         stl.item_id,
+        stl.dest_product_id,
+        dest.name AS dest_product_name,
+        dest.sku AS dest_product_sku,
         i.name AS item_name,
         i.sku AS item_sku,
         i.barcode AS item_barcode,
@@ -690,6 +879,7 @@ export function registerStockTransfers(r: Router) {
         i.company,
         i.units_per_pack,
         COALESCE(NULLIF(i.mrp_minor, 0), i.price_minor) AS mrp_minor,
+        i.price_minor,
         i.cost_minor,
         COALESCE((
           SELECT SUM(sm.qty_milli)
@@ -709,6 +899,7 @@ export function registerStockTransfers(r: Router) {
         ), 0)::bigint AS available_stock_milli
        FROM stock_transfer_lines stl
        JOIN items i ON i.id = stl.item_id AND i.tenant_id = stl.tenant_id
+       LEFT JOIN items dest ON dest.id = stl.dest_product_id AND dest.tenant_id = stl.tenant_id
        LEFT JOIN categories cat ON cat.id = i.category_id AND cat.tenant_id = i.tenant_id
        WHERE stl.tenant_id = ? AND stl.transfer_id = ?
        ORDER BY stl.created_at ASC`,
@@ -734,7 +925,11 @@ export function registerStockTransfers(r: Router) {
       company: l.company ?? null,
       unitsPerPack: Number(l.unitsPerPack ?? l.units_per_pack ?? 0) || 1,
       mrpMinor: Number(l.mrpMinor ?? l.mrp_minor ?? 0),
+      priceMinor: Number(l.priceMinor ?? l.price_minor ?? 0),
       costMinor: Number(l.costMinor ?? l.cost_minor ?? 0),
+      destProductId: l.destProductId ?? l.dest_product_id ?? null,
+      destProductName: l.destProductName ?? l.dest_product_name ?? null,
+      destProductSku: l.destProductSku ?? l.dest_product_sku ?? null,
     }));
     // A line of one batch shows that batch's MRP and cost (a batch can differ from the product's current MRP).
     for (const line of lines) {
@@ -1162,6 +1357,11 @@ export function registerStockTransfers(r: Router) {
           [tenantId, lineItemId, lineItemRow?.sku || '', lineItemRow?.barcode || '', lineItemRow?.name || ''],
         );
         const matchingIds = [...new Set([lineItemId, ...matchingItems.map((m) => m.id)])];
+        // Lock the source product row(s) before re-checking stock and inserting outgoing movements.
+        await q.query(
+          `SELECT id FROM items WHERE tenant_id = ? AND id = ANY(?) ORDER BY id ASC FOR UPDATE`,
+          [tenantId, matchingIds],
+        );
         const source = fb ?? { id: fromBranchId, code: fromBranchCode, name: fromBranchCode };
         const batches = [...(await batchesAt(q, tenantId, source, matchingIds)).values()].flat();
 
@@ -1236,12 +1436,128 @@ export function registerStockTransfers(r: Router) {
   r.post('/api/stock-transfers/:id/dispatch', requirePerm('stock.transfer'), requireFeature('multi_branch'), async (ctx) =>
     ctx.db.tx((q: Queryable) => dispatchInTx(ctx, q, ctx.params.id)));
 
+  // 6b. Receive Preview: identifies products new to destination branch and categories to create
+  r.get('/api/stock-transfers/:id/receive-preview', requirePerm('stock.transfer'), requireFeature('multi_branch'), async (ctx) => {
+    const tenantId = ctx.user!.tenantId;
+    const transferId = ctx.params.id;
+
+    const st = await ctx.db.one<any>(
+      `SELECT * FROM stock_transfers WHERE tenant_id = ? AND id = ?`,
+      [tenantId, transferId],
+    );
+    if (!st) throw notFound('Stock transfer not found.');
+
+    if (st.status !== 'in_transit' && st.status !== 'partially_received') {
+      throw bad(`Cannot preview receive for transfer with status "${st.status}".`, 'INVALID_STATUS');
+    }
+
+    const fromBranch = st.fromBranch ?? st.from_branch;
+    const toBranch = st.toBranch ?? st.to_branch;
+    const transferNumber = st.transferNumber ?? st.transfer_number;
+
+    const fb = await resolveBranch(ctx.db, tenantId, fromBranch);
+    const fromBranchId = fb?.id || fromBranch;
+    const fromBranchCode = fb?.code || fromBranch;
+
+    const tb = await resolveBranch(ctx.db, tenantId, toBranch);
+    const toBranchId = tb?.id || toBranch;
+    const toBranchCode = tb?.code || toBranch;
+
+    // Authorization: ONLY destination branch (or owner/admin) can receive
+    const userRole = String(ctx.user?.role ?? '').toLowerCase();
+    const isSuper = userRole === 'owner' || userRole === 'admin' || userRole === 'super_admin';
+    const headerBranch = (ctx.req?.headers?.['x-branch-id'] as string || ctx.query?.branch as string || '').trim();
+    if (isSuper) {
+      if (headerBranch && headerBranch.toLowerCase() !== 'all') {
+        const cb = await resolveBranch(ctx.db, tenantId, headerBranch);
+        if (cb && (cb.id === fromBranchId || cb.code === fromBranchCode)) {
+          throw forbidden(`Sending branch (${fb?.name || fromBranchCode}) cannot receive its own transfer.`);
+        }
+        if (cb && cb.id !== toBranchId && cb.code !== toBranchCode) {
+          throw forbidden(`Only destination branch (${tb?.name || toBranchCode}) can receive this transfer.`);
+        }
+      }
+    } else {
+      const mgrBranch = ctx.user!.branchId || ctx.user!.assignedLocation;
+      const cb = await resolveBranch(ctx.db, tenantId, mgrBranch);
+      if (cb && (cb.id === fromBranchId || cb.code === fromBranchCode)) {
+        throw forbidden(`Sending branch (${fb?.name || fromBranchCode}) cannot receive its own transfer.`);
+      }
+      if (!cb || (cb.id !== toBranchId && cb.code !== toBranchCode)) {
+        throw forbidden(`Only destination branch (${tb?.name || toBranchCode}) can receive this transfer.`);
+      }
+    }
+
+    const lines = await ctx.db.query<any>(
+      `SELECT stl.*, i.name AS item_name
+       FROM stock_transfer_lines stl
+       JOIN items i ON i.id = stl.item_id AND i.tenant_id = stl.tenant_id
+       WHERE stl.tenant_id = ? AND stl.transfer_id = ?
+       ORDER BY stl.created_at ASC`,
+      [tenantId, transferId],
+    );
+
+    const newItems: any[] = [];
+    const catMap = new Map<string, { name: string; parentName: string | null }>();
+
+    for (const line of lines) {
+      const lineItemId = line.itemId ?? line.item_id;
+      const src = await ctx.db.one<any>('SELECT * FROM items WHERE id = ? AND tenant_id = ?', [lineItemId, tenantId]);
+      if (!src) continue;
+
+      const existingDestId = await findDestinationProduct(ctx.db, tenantId, toBranchId, src);
+      if (existingDestId) continue;
+
+      const lineBatchNo = line.batchNo ?? line.batch_no ?? null;
+      const lineExpiry = line.expiry ?? null;
+      const sent = await sentBatch(ctx.db, tenantId, lineItemId, lineBatchNo, lineExpiry);
+      const costMinor = Math.max(0, Number(sent.costMinor || src.costMinor || src.cost_minor || 0));
+      const priceMinor = Math.max(0, Number(sent.priceMinor || src.priceMinor || src.price_minor || 0));
+      const mrpMinor = Math.max(priceMinor, Number(sent.mrpMinor || src.mrpMinor || src.mrp_minor || priceMinor));
+
+      const chain = await resolveCategoryChain(ctx.db, tenantId, src);
+      const missingCats = await getMissingCategoriesForBranch(ctx.db, tenantId, toBranchId, chain);
+      for (const mc of missingCats) {
+        const key = `${(mc.parentName || '').toLowerCase()}::${mc.name.toLowerCase()}`;
+        if (!catMap.has(key)) catMap.set(key, mc);
+      }
+
+      const leafCat = chain.length > 0 ? chain[chain.length - 1].name : null;
+      const parentCat = chain.length > 1 ? chain[chain.length - 2].name : null;
+
+      newItems.push({
+        lineId: line.id,
+        itemId: lineItemId,
+        itemName: src.name,
+        sku: src.sku ?? null,
+        company: src.company ?? null,
+        unit: line.unit || src.unit || 'pcs',
+        qtyMilli: Number(line.qtyMilli ?? line.qty_milli ?? 0),
+        costMinor,
+        priceMinor,
+        mrpMinor,
+        categoryName: leafCat,
+        parentCategoryName: parentCat,
+      });
+    }
+
+    return {
+      transferId,
+      transferNumber,
+      toBranch: toBranchCode,
+      toBranchName: tb?.name || toBranchCode,
+      newItems,
+      categoriesToCreate: [...catMap.values()],
+    };
+  });
+
   // 7. Accept / Receive stock transfer at destination branch
   const handleAcceptTransfer = async (ctx: any) => {
     const tenantId = ctx.user!.tenantId;
     const transferId = ctx.params.id;
     const body = ctx.body ?? {};
     const itemReceipts: any[] = Array.isArray(body.lines) ? body.lines : [];
+    const newItemsInput: any[] = Array.isArray(body.newItems) ? body.newItems : [];
 
     return await ctx.db.tx(async (q: Queryable) => {
       // 1. Lock transfer row
@@ -1338,7 +1654,58 @@ export function registerStockTransfers(r: Router) {
 
       let hasDiscrepancy = false;
       const destItemIds: string[] = [];
+      const createdCategories: { id: string; name: string; parentName: string | null }[] = [];
+      const createdProducts: { id: string; name: string; sku: string | null; costMinor: number; priceMinor: number; mrpMinor: number }[] = [];
       const receiptMap = new Map<string, { receivedQtyMilli: number; discrepancyReason?: string }>();
+      const newItemsMap = new Map<string, { costMinor: number; priceMinor: number; mrpMinor: number }>();
+
+      for (const ni of newItemsInput) {
+        const lineId = ni?.lineId ?? ni?.id;
+        if (!lineId) continue;
+        const costMinor = Number(ni.costMinor ?? 0);
+        const priceMinor = Number(ni.priceMinor ?? 0);
+        const mrpMinor = Number(ni.mrpMinor ?? 0);
+        if (!Number.isFinite(costMinor) || costMinor < 0 || !Number.isFinite(priceMinor) || priceMinor < 0 || !Number.isFinite(mrpMinor) || mrpMinor < 0) {
+          throw bad('Prices and cost cannot be negative.', 'VALIDATION');
+        }
+        if (priceMinor > mrpMinor) {
+          throw bad('Selling price cannot exceed MRP.', 'VALIDATION');
+        }
+        newItemsMap.set(String(lineId), {
+          costMinor: Math.round(costMinor),
+          priceMinor: Math.round(priceMinor),
+          mrpMinor: Math.round(mrpMinor),
+        });
+      }
+
+      // Mandatory confirmation check: if any line's product does not exist in destination branch,
+      // require confirmed entry in body.newItems before creating anything.
+      const missingNewItems: { lineId: string; itemId: string; itemName: string }[] = [];
+      const srcItemById = new Map<string, any>();
+      for (const line of lines) {
+        const lineItemId = line.itemId ?? line.item_id;
+        const src = await q.one<any>('SELECT * FROM items WHERE id = ? AND tenant_id = ?', [lineItemId, tenantId]);
+        if (!src) throw notFound(`Source product ${lineItemId} not found.`);
+        srcItemById.set(lineItemId, src);
+
+        const existingDestId = await findDestinationProduct(q, tenantId, toBranchId, src);
+        if (!existingDestId && !newItemsMap.has(line.id)) {
+          missingNewItems.push({
+            lineId: line.id,
+            itemId: lineItemId,
+            itemName: src.name,
+          });
+        }
+      }
+
+      if (missingNewItems.length > 0) {
+        const names = missingNewItems.map((m) => m.itemName).join(', ');
+        throw conflict(
+          `Confirmation required before creating new product(s) in ${tb?.name || toBranchCode}: ${names}`,
+          'NEW_ITEMS_CONFIRMATION_REQUIRED',
+          { missingItems: missingNewItems },
+        );
+      }
 
       for (const rItem of itemReceipts) {
         const lineId = rItem.lineId ?? rItem.id;
@@ -1396,9 +1763,38 @@ export function registerStockTransfers(r: Router) {
         // Calculate delta to add to destination branch
         const deltaToAddMilli = newReceivedMilli - previouslyReceivedMilli;
 
-        // Received stock always goes into the DESTINATION branch's own product record ("big box"),
-        // never under the source branch's item id. Barcodes from the source are linked to that record.
-        const destItemId = await resolveDestinationItem(q, tenantId, toBranchId, lineItemId);
+        // Received stock always goes into the DESTINATION branch's own product record,
+        // creating it (with its category chain) if it does not exist yet in the destination branch.
+        const srcItem = srcItemById.get(lineItemId)!;
+        let destItemId = await findDestinationProduct(q, tenantId, toBranchId, srcItem);
+        if (!destItemId) {
+          const confirmedPrices = newItemsMap.get(line.id)!;
+          const chain = await resolveCategoryChain(q, tenantId, srcItem);
+          const { destCategoryId, destCategoryName } = await ensureDestinationCategory(
+            q,
+            tenantId,
+            toBranchId,
+            chain,
+            createdCategories,
+          );
+          destItemId = await createDestinationProduct(
+            q,
+            tenantId,
+            toBranchId,
+            srcItem,
+            destCategoryId,
+            destCategoryName,
+            confirmedPrices,
+          );
+          createdProducts.push({
+            id: destItemId,
+            name: srcItem.name,
+            sku: srcItem.sku ?? null,
+            costMinor: confirmedPrices.costMinor,
+            priceMinor: confirmedPrices.priceMinor,
+            mrpMinor: confirmedPrices.mrpMinor,
+          });
+        }
 
         destItemIds.push(destItemId);
 
@@ -1445,14 +1841,15 @@ export function registerStockTransfers(r: Router) {
         // Anna Nagar barcode at Main finds Main's record. Barcodes the branch already uses are left alone.
         if (destItemId !== lineItemId) await linkSourceBarcodesToDestination(q, tenantId, toBranchId, lineItemId, destItemId);
 
-        // Update line record
+        // Update line record (including dest_product_id)
         await q.exec(
           `UPDATE stock_transfer_lines
            SET received_qty_milli = ?,
                discrepancy_milli = ?,
-               discrepancy_reason = ?
+               discrepancy_reason = ?,
+               dest_product_id = ?
            WHERE id = ?`,
-          [newReceivedMilli, discrepancyMilli, lineReason, line.id],
+          [newReceivedMilli, discrepancyMilli, lineReason, destItemId, line.id],
         );
       }
 
@@ -1484,6 +1881,8 @@ export function registerStockTransfers(r: Router) {
           toBranch: toBranchCode,
           finalStatus,
           hasDiscrepancy,
+          createdCategories,
+          createdProducts,
         },
       });
 

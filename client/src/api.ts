@@ -2291,10 +2291,16 @@ export const dispatchStockTransfer = (id: string) =>
     { method: 'POST' }
   );
 
+export const fetchStockTransferReceivePreview = (id: string) =>
+  api<import('../../shared/types.ts').ReceivePreviewResponse>(
+    `/api/stock-transfers/${encodeURIComponent(id)}/receive-preview`
+  );
+
 export const receiveStockTransfer = (
   id: string,
   data?: {
     lines?: { lineId: string; receivedQty?: number; receivedQtyMilli?: number; discrepancyReason?: string }[];
+    newItems?: { lineId: string; costMinor: number; priceMinor: number; mrpMinor: number }[];
     notes?: string;
   }
 ) =>
@@ -2310,6 +2316,7 @@ export const acceptStockTransfer = (
   id: string,
   data?: {
     lines?: { lineId: string; receivedQty?: number; receivedQtyMilli?: number; discrepancyReason?: string }[];
+    newItems?: { lineId: string; costMinor: number; priceMinor: number; mrpMinor: number }[];
     notes?: string;
   }
 ) =>
