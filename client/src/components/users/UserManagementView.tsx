@@ -1477,9 +1477,6 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
   const filteredCounters = useMemo(() => {
     return counters.filter((c) => {
-      if (c.code.toUpperCase().endsWith('-MGR') || c.name.toLowerCase().startsWith('manager counter')) {
-        return false;
-      }
       if (cntBranchFilter !== 'ALL' && c.branch.id !== cntBranchFilter) {
         return false;
       }

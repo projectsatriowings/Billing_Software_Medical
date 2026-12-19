@@ -1050,6 +1050,7 @@ export function registerUserManagement(r: Router) {
     ctx.res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     requireSuperAdmin(ctx);
     const tenantId = ctx.user!.tenantId;
+    await ensureDedicatedCounters(ctx.db, tenantId);
 
     const search = ctx.query.search ? String(ctx.query.search).trim().toLowerCase() : '';
     const branchId = ctx.query.branchId ? String(ctx.query.branchId).trim() : '';
